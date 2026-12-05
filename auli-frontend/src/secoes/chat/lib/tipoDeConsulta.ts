@@ -3,7 +3,7 @@ import { hasCollection } from "../../../contexto/entities";
 
 /**
  * O tipo de consulta enviado com a pergunta do chat: "1" = Serviços+FAQs (padrão), "2" = Pareceres,
- * "3" = Acórdãos TARF, "4" = Legislação.
+ * "3" = Acórdãos (TARF no RS, TAT em SC), "4" = Legislação.
  *
  * Os valores são **contrato com o backend** (`QueryType::from_code` no `rag.rs`) e não podem ser
  * reordenados: "2" é pareceres desde a primeira versão da tab do auditor.
@@ -17,7 +17,7 @@ export const DEFAULT_TYPE: QuestionType = "1";
  * entidade (a parte ausente simplesmente sai vazia do contexto, tolerância antiga do chat).
  *
  * É esta tabela que liga o seletor ao `registry.toml`: entidade sem a coleção não vê a opção. Sem
- * isso, escolher "Acórdãos TARF" em SP mandaria uma pergunta que só pode voltar como "não está
+ * isso, escolher "Acórdãos" em SP mandaria uma pergunta que só pode voltar como "não está
  * disponível para esta entidade" — um caminho que a interface não deveria oferecer.
  */
 const COLECAO_DO_TIPO: Record<QuestionType, Collection | null> = {

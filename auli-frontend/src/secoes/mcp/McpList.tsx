@@ -77,8 +77,8 @@ const FERRAMENTAS: Ferramenta[] = [
     nome: "listar_entidades",
     oQueFaz: (
       <>
-        Quais estados têm acervo e o que cada um tem (pareceres, TARF, legislação, serviços, FAQs),
-        com os totais. Sem parâmetros.
+        Quais estados têm acervo e o que cada um tem (pareceres, acórdãos do TARF/RS e do TAT/SC,
+        legislação, serviços, FAQs), com os totais. Sem parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),

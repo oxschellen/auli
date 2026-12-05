@@ -1,7 +1,7 @@
 import { Box, Flex, Text, chakra } from "@chakra-ui/react";
 import { MdClose, MdStar, MdStarBorder } from "react-icons/md";
 import { LuPanelRight } from "react-icons/lu";
-import { TIPOS } from "./lib/textoDosTipos";
+import { useTipos } from "./lib/textoDosTipos";
 import type { ItemHistorico } from "./lib/historico";
 
 interface HistoricoProps {
@@ -38,41 +38,44 @@ const Linha = ({
   onUsar,
   onFavoritar,
   onRemover,
-}: { item: ItemHistorico } & Pick<HistoricoProps, "onUsar" | "onFavoritar" | "onRemover">) => (
-  <Flex as="li" align="flex-start" gap="2px" borderRadius="8px" _hover={{ bg: "bg.subtle" }}>
-    <chakra.button
-      type="button"
-      onClick={() => onUsar(item)}
-      flex="1"
-      minW={0}
-      px="10px"
-      py="6px"
-      textAlign="left"
-      cursor="pointer"
-      borderRadius="8px"
-    >
-      <Text fontSize="0.85rem" lineHeight="1.35" color="fg" lineClamp={2}>
-        {item.pergunta}
-      </Text>
-      <Text fontSize="0.7rem" color="fg.muted" mt="2px">
-        {TIPOS[item.tipo].rotulo} · {dia(item.em)}
-      </Text>
-    </chakra.button>
-    {/* `aria-pressed` é o que diz ao leitor de tela que a estrela é um liga/desliga. */}
-    <Acao
-      type="button"
-      aria-pressed={item.favorita}
-      aria-label={item.favorita ? "Tirar das favoritas" : "Marcar como favorita"}
-      onClick={() => onFavoritar(item.id)}
-      color={item.favorita ? "accent" : "fg.muted"}
-    >
-      {item.favorita ? <MdStar size={18} /> : <MdStarBorder size={18} />}
-    </Acao>
-    <Acao type="button" aria-label="Remover esta pergunta" onClick={() => onRemover(item.id)}>
-      <MdClose size={16} />
-    </Acao>
-  </Flex>
-);
+}: { item: ItemHistorico } & Pick<HistoricoProps, "onUsar" | "onFavoritar" | "onRemover">) => {
+  const tipos = useTipos();
+  return (
+    <Flex as="li" align="flex-start" gap="2px" borderRadius="8px" _hover={{ bg: "bg.subtle" }}>
+      <chakra.button
+        type="button"
+        onClick={() => onUsar(item)}
+        flex="1"
+        minW={0}
+        px="10px"
+        py="6px"
+        textAlign="left"
+        cursor="pointer"
+        borderRadius="8px"
+      >
+        <Text fontSize="0.85rem" lineHeight="1.35" color="fg" lineClamp={2}>
+          {item.pergunta}
+        </Text>
+        <Text fontSize="0.7rem" color="fg.muted" mt="2px">
+          {tipos[item.tipo].rotulo} · {dia(item.em)}
+        </Text>
+      </chakra.button>
+      {/* `aria-pressed` é o que diz ao leitor de tela que a estrela é um liga/desliga. */}
+      <Acao
+        type="button"
+        aria-pressed={item.favorita}
+        aria-label={item.favorita ? "Tirar das favoritas" : "Marcar como favorita"}
+        onClick={() => onFavoritar(item.id)}
+        color={item.favorita ? "accent" : "fg.muted"}
+      >
+        {item.favorita ? <MdStar size={18} /> : <MdStarBorder size={18} />}
+      </Acao>
+      <Acao type="button" aria-label="Remover esta pergunta" onClick={() => onRemover(item.id)}>
+        <MdClose size={16} />
+      </Acao>
+    </Flex>
+  );
+};
 
 const Grupo = ({
   titulo,

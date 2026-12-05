@@ -11,7 +11,7 @@ import { useHistorico } from "./hooks/useHistorico";
 import { usePainelHistorico } from "./hooks/usePainelHistorico";
 import { isPromptValid } from "./lib/prompt";
 import type { ItemHistorico } from "./lib/historico";
-import { TIPOS } from "./lib/textoDosTipos";
+import { useTipos } from "./lib/textoDosTipos";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { useAvisarResposta } from "../../contexto/RespostaDaAba";
 
@@ -23,6 +23,7 @@ import { useAvisarResposta } from "../../contexto/RespostaDaAba";
  */
 export const Chat = () => {
   const entity = useSelectedEntity();
+  const tipos = useTipos();
   const conversa = useConversa(entity.id);
   const [prompt, setPrompt] = useState("");
   // O seletor de fonte é dirigido pelo registry: a entidade decide quais tipos existem.
@@ -133,7 +134,7 @@ export const Chat = () => {
         onDigitar={(e) => setPrompt(e.target.value)}
         esperando={conversa.esperando}
         onEnviar={enviar}
-        placeholder={TIPOS[questionType].placeholder}
+        placeholder={tipos[questionType].placeholder}
         painelAberto={painelAberto}
         onAlternarPainel={() => setPainelAberto(!painelAberto)}
         drawerAberto={drawerAberto}

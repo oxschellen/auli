@@ -150,6 +150,9 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// - **`<AA><NNN>` colado** — RS (`PARECER Nº 99028` = 1999 nº 028; `PARECER Nº 00070` = 2000 nº
 ///   070). Exige os 5 dígitos zero-padded: com menos, não há como distinguir ano+sequência de uma
 ///   sequência solta, e chutar seria pior que mandar para o fim.
+/// - **`<AA>70<NNNNNNNNN>`** — os acórdãos do TAT/SC (`ACÓRDÃO 2670000035874` = 2026 nº
+///   000035874), o padrão de número do contencioso de SC: 13 dígitos com o `70` fixo nas posições 3
+///   e 4 (`docs/ESTUDO-SC-TAT.md`). Não cabe no `u32` inteiro, por isso tem o seu ramo.
 ///
 /// **Pivô de século** no ano de 2 dígitos: `> 30` ⇒ 1900+, senão 2000+. Sem ele o parecer do RS de
 /// 1999 (`99…`) apareceria como o mais recente do acervo inteiro. O corte em 30 cobre a faixa real
@@ -163,6 +166,22 @@ fn chave_cronologica(numero: &str) -> Option<(i32, u32)> {
     if let Some((antes, depois)) = numero.rsplit_once('/') {
         let (ano_bruto, digitos) = digitos_iniciais(depois)?;
         return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(antes)?.0));
+    }
+    // TAT/SC: `AA70NNNNNNNNN`, 13 dígitos com o `70` fixo.
+    let fim: String = numero
+        .trim_end()
+        .chars()
+        .rev()
+        .take_while(char::is_ascii_digit)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    if fim.len() == 13 && &fim[2..4] == "70" {
+        return Some((
+            ano_pleno(fim[..2].parse().ok()?, 2)?,
+            fim[4..].parse().ok()?,
+        ));
     }
     // RS: `AANNN` colado, exatamente 5 dígitos.
     let (v, digitos) = digitos_finais(numero)?;
@@ -266,6 +285,10 @@ mod tests {
             ("ACÓRDÃO PLENO 128/24", (2024, 128)),
             ("ACÓRDÃO N° 1389/12", (2012, 1389)),
             ("Acordão 003/21", (2021, 3)),
+            // TAT/SC: `AA70` + 9 dígitos.
+            ("ACÓRDÃO 2670000035874", (2026, 35874)),
+            ("ACÓRDÃO 1970000035114", (2019, 35114)),
+            ("ACÓRDÃO 1270000059023", (2012, 59023)),
         ];
         for (numero, esperada) in casos {
             assert_eq!(chave_cronologica(numero), Some(esperada), "{numero}");
@@ -323,11 +346,13 @@ mod tests {
     fn formato_desconhecido_nao_ganha_data() {
         for numero in [
             "PARECER SEM NUMERO",
-            "PARECER Nº 70",     // 2 dígitos: indistinguível de sequência solta
-            "PARECER Nº 1234",   // 4 dígitos colados: idem
-            "PARECER Nº 123456", // 6 dígitos: fora do AANNN
-            "CONSULTA Nº 1/7",   // ano de 1 dígito
-            "CONSULTA Nº /2012", // sem sequência
+            "PARECER Nº 70",         // 2 dígitos: indistinguível de sequência solta
+            "PARECER Nº 1234",       // 4 dígitos colados: idem
+            "PARECER Nº 123456",     // 6 dígitos: fora do AANNN
+            "CONSULTA Nº 1/7",       // ano de 1 dígito
+            "CONSULTA Nº /2012",     // sem sequência
+            "ACÓRDÃO 2612345678901", // 13 dígitos sem o `70` do TAT
+            "ACÓRDÃO 267000003587",  // 12 dígitos
             "",
         ] {
             assert_eq!(chave_cronologica(numero), None, "{numero:?}");

@@ -11,9 +11,9 @@ registra as decisões. Descoberta feita em 05/12/2026.
 | **D-TAT-1** | **Fonte = as Publicações Eletrônicas do TAT** (PDFs), não a busca de julgados (§2) | medição |
 | **D-TAT-2** | **Recorte: 2020 em diante** (1.358 edições), o mesmo corte do TARF do RS (D-TARF-9) e dos pareceres de SP | user, 05/12 |
 | **D-TAT-3** | **Só acórdãos**: os documentos rotulados `Acórdão`, das câmaras. As `Decisão`, da Unidade de Julgamento Singular, ficam fora (§4) | user, 05/12 |
-| D-TAT-4 | Reaproveitar a coleção `tarf` com **rótulo por entidade** ("Acórdãos TAT" em SC), sem `Kind` novo (§6) | proposta |
-| D-TAT-5 | Identidade = número do acórdão (13 dígitos); `link` = o PDF da edição (§5) | proposta |
-| D-TAT-6 | `## resumo` = a ementa, como no TARF do RS: **sem passo de LLM** | proposta |
+| **D-TAT-4** | Reaproveitar a coleção `tarf`, sem `Kind` novo, com o **tribunal por entidade** (`tribunal` no registry): o bloco de contexto do LLM diz "Acórdão TAT" em SC, e os textos de apoio do chat nomeiam o tribunal. A UI (menu, título da lista, seletor e histórico do chat) diz só **"Acórdãos"** em todos os estados (user, 05/12) (§6) | user, 05/12 |
+| **D-TAT-5** | Identidade = número do acórdão (13 dígitos); `link` = o PDF da edição, com `#page=N` (§5) | user, 05/12 |
+| **D-TAT-6** | `## resumo` = a ementa inteira, sem passo de LLM; o `assunto` (a `ementa` do cabeçalho) é o trecho em caixa alta antes da 1ª tese numerada (§8) | user, 05/12 |
 
 ## 2. Fontes avaliadas
 
@@ -93,9 +93,17 @@ Voto / Decisão
   vira um filtro pelo rótulo, com a unidade como guarda. As cinco unidades são as do `select` da
   busca de julgados (`unidadesJulgamento`, códigos 1 a 5).
 - **Caixa do rótulo varia**: `Acórdão` (2024) e `ACÓRDÃO` (2026). O casamento ignora caixa.
-- **O PDF é em duas colunas.** O `pdftotext` sem `-layout` lê na ordem do fluxo (coluna esquerda,
-  depois direita), que é a ordem do texto. Cabeçalho e rodapé de página (`EDITAIS DO TAT nº 2561 SEÇÃO
-  I - CONTENCIOSO…`, o título da seção repetido) se intercalam no corpo e precisam sair.
+- **O PDF é em duas colunas, e nenhum modo do `pdftotext` dá a ordem de leitura.** O `-layout` põe as
+  colunas lado a lado na mesma linha. Sem ele, o poppler **às vezes adianta o alto da coluna da
+  direita**: na edição 2554, o "Relatório" do acórdão 2670000024015 saía antes do cabeçalho dele, no
+  meio do acórdão anterior — 11 "sem ementa" nas primeiras 48 edições da 1ª rodada. A coleta lê as
+  coordenadas (`pdftotext -bbox-layout`) e ordena os blocos de cada página por (coluna, topo):
+  `kit::pdf::texto_em_duas_colunas`. Cabeçalho e rodapé de página (`EDITAIS DO TAT nº/Nº N`, `SEÇÃO I
+  - CONTENCIOSO…`, o título da seção, `FLORIANÓPOLIS, <data>`, `pg.N`) saem por linha.
+- **Onde um acórdão termina.** No cabeçalho do documento seguinte; no **próximo `Código Pe/SEF:`**,
+  porque todo documento da edição tem exatamente um (na edição 2480 a seção "Documentos Diversos" —
+  a Instrução Normativa TAT nº 01/2026 — tem o título na coluna da direita, depois do código na ordem
+  de leitura); ou no título da seção seguinte do sumário (os Termos de Ciência não têm código).
 - **Um acórdão não tem URL própria.** O `link` é o PDF da edição (opcionalmente com `#page=N`, que os
   leitores de PDF respeitam). O `x=` é estável (§3).
 
@@ -114,7 +122,7 @@ Voto / Decisão
   donatária). É o mesmo caso do TARF do RS: o acervo fica como publicado e o `auli-anon` anonimiza no
   caminho até o LLM (`docs/RELATORIO-ANON-TARF.md`).
 
-## 7. Plano
+## 7. Plano (executado em 05/12, §8)
 
 1. `auli-scraper-sc tat`: listagem ao vivo (1 GET) → filtra edições ≥ 2020 → PDF por edição
    (cache-first, cortesia só depois de ir à rede, como o #248) → `kit::pdf` → recorta os documentos
@@ -126,3 +134,30 @@ Voto / Decisão
 3. Registry (`collections` + rótulo + `prompt_tarf`), `gen-frontend-entities.mjs`, rótulo na aba e
    no MCP.
 4. `scripts/build-packs.sh sc tarf` e o índice da aba.
+
+## 8. Resultado da coleta (05/12/2026)
+
+**3.599 acórdãos** de **1.358 edições** (2020 → 07/12/2026), com 0 PDF indisponível ou ilegível
+(183 MB de cache, ~1 s por edição na 1ª coleta; uma re-coleta só baixa a listagem e as edições
+novas). 18 acórdãos saem republicados em outra edição: fica a 1ª vista, que é a mais nova.
+
+| Medida | Valor |
+| --- | --- |
+| Por unidade | Primeira Câmara 1.494 · Segunda 1.080 · Terceira 639 · Câmara Especial de Recursos 386 |
+| Por ano do número (o acórdão de 2019 publicado em 2020 entra) | 2019 180 · 2020 510 · 2021 660 · 2022 528 · 2023 550 · 2024 239 · 2025 542 · 2026 364 · antes de 2019: 26 |
+| Ementa (`## resumo`) | mediana 1.186 caracteres (112 a 4.505) |
+| Assunto (cabeçalho da ementa) | mediana 226; igual à ementa inteira em 426 (sem tese numerada) |
+| Corpo | mediana 18.491 caracteres (2.496 a 224.985) |
+| Terminam na assinatura | 3.507 do relator + 91 do redator designado; 1 corrigido (abaixo) |
+| Ruído de página no corpo | 0 (as 7 ocorrências de "Florianópolis," e "pauta de julgamento" são texto) |
+
+**Três defeitos pegos na medição, cada um com teste e mutação:**
+
+1. **Ordem das colunas** (§5): 11 "sem ementa" nas primeiras 48 edições pelo `pdftotext` sem
+   `-layout`. Daí o `kit::pdf::texto_em_duas_colunas`.
+2. **Título de seção falso**: a regra dos pontos do sumário casava formulários-modelo do corpo
+   ("NF nº ......, de ......./.....", edição 2224), e um "título" "." encerrava o acórdão na 1ª linha
+   "." do texto. Os títulos passam a vir só do sumário (antes do 1º documento) e com letra. Afetava
+   1 acórdão (o 2570000010134, que voltou).
+3. **Cabeçalho do documento seguinte no fim**: quando o corte vem pelo código de um documento que
+   não é acórdão, o "ESTADO / SECRETARIA / TRIBUNAL" dele ficava no fim deste. 1 acórdão.

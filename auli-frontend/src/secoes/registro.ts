@@ -98,7 +98,8 @@ export const SECOES: Secao[] = [
   },
   {
     id: "tarf",
-    label: "Acórdãos TARF",
+    // Só "Acórdãos": o tribunal muda de estado para estado (TARF no RS, TAT em SC — D-TAT-4).
+    label: "Acórdãos",
     Component: TarfList,
     collection: "tarf",
     grupo: "acervo",

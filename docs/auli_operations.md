@@ -363,16 +363,23 @@ scripts/build-packs.sh <id>      → packs/<id>-pareceres.json     (embedding; l
                                  → raw/<id>-pareceres-index.json (índice leve da tab; idem)
 ```
 
-**Acórdãos do TARF** — só **rs**. São **2 passos**: não há sinopse por LLM.
+**Acórdãos de tribunal administrativo** — **rs** (TARF) e **sc** (TAT), na mesma coleção `tarf`,
+com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
+há sinopse por LLM.
 
 ```text
 auli-scraper-rs tarf             → docs/tarf/<slug>.md        (rede; um .md por acórdão INÉDITO,
                                                                já nasce COM `## resumo`)
 scripts/build-packs.sh rs        → packs/rs-tarf.json + raw/rs-tarf-index.json
+
+auli-scraper-sc tat              → docs/tarf/acordao-<n>.md   (rede; PDFs das Publicações
+                                                               Eletrônicas, 2020+, só acórdãos)
+scripts/build-packs.sh sc tarf   → packs/sc-tarf.json + raw/sc-tarf-index.json
 ```
 
-O `## resumo` do acórdão é a **fundamentação que o próprio documento traz no cabeçalho**, extraída
-na coleta; sem fundamentação, o fallback é a ementa. Por isso a coleção **não depende de passo LLM**
+O `## resumo` do acórdão do TARF é a **fundamentação que o próprio documento traz no cabeçalho**,
+extraída na coleta; sem fundamentação, o fallback é a ementa. No TAT é a **ementa** inteira, e o
+assunto é o cabeçalho dela em caixa alta (`docs/ESTUDO-SC-TAT.md`). Por isso a coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/pareceres/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.

@@ -21,6 +21,10 @@ export interface Entity {
   state: string;
   /** Quais coleções esta entidade tem dados hoje. */
   collections: Collection[];
+  /** O tribunal administrativo cujos acórdãos estão na coleção `tarf` (D-TAT-4): dá
+   *  nome à descrição, ao placeholder e aos exemplos do tipo "3" do chat (a aba e o seletor dizem
+   *  só "Acórdãos"). Default do registry: o TARF do RS. */
+  tribunal: { sigla: string; nome: string };
 }
 
 export const ENTITIES: Entity[] = [
@@ -30,13 +34,15 @@ export const ENTITIES: Entity[] = [
     uf: "RS",
     state: "Rio Grande do Sul",
     collections: ["servicos", "faqs", "pareceres", "notas", "conteudos", "tarf", "legislacao"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "sc",
     name: "SEF-SC",
     uf: "SC",
     state: "Santa Catarina",
-    collections: ["servicos", "faqs", "pareceres"],
+    collections: ["servicos", "faqs", "pareceres", "tarf"],
+    tribunal: { sigla: "TAT", nome: "Tribunal Administrativo Tributário" },
   },
   {
     id: "pr",
@@ -44,6 +50,7 @@ export const ENTITIES: Entity[] = [
     uf: "PR",
     state: "Paraná",
     collections: ["servicos", "faqs", "pareceres"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "sp",
@@ -51,6 +58,7 @@ export const ENTITIES: Entity[] = [
     uf: "SP",
     state: "São Paulo",
     collections: ["servicos", "faqs", "pareceres"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "mg",
@@ -58,6 +66,7 @@ export const ENTITIES: Entity[] = [
     uf: "MG",
     state: "Minas Gerais",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "pe",
@@ -65,6 +74,7 @@ export const ENTITIES: Entity[] = [
     uf: "PE",
     state: "Pernambuco",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ba",
@@ -72,6 +82,7 @@ export const ENTITIES: Entity[] = [
     uf: "BA",
     state: "Bahia",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "rj",
@@ -79,6 +90,7 @@ export const ENTITIES: Entity[] = [
     uf: "RJ",
     state: "Rio de Janeiro",
     collections: ["servicos"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ce",
@@ -86,6 +98,7 @@ export const ENTITIES: Entity[] = [
     uf: "CE",
     state: "Ceará",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ms",
@@ -93,6 +106,7 @@ export const ENTITIES: Entity[] = [
     uf: "MS",
     state: "Mato Grosso do Sul",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "mt",
@@ -100,6 +114,7 @@ export const ENTITIES: Entity[] = [
     uf: "MT",
     state: "Mato Grosso",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "go",
@@ -107,6 +122,7 @@ export const ENTITIES: Entity[] = [
     uf: "GO",
     state: "Goiás",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "pi",
@@ -114,6 +130,7 @@ export const ENTITIES: Entity[] = [
     uf: "PI",
     state: "Piauí",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "am",
@@ -121,6 +138,7 @@ export const ENTITIES: Entity[] = [
     uf: "AM",
     state: "Amazonas",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "pa",
@@ -128,6 +146,7 @@ export const ENTITIES: Entity[] = [
     uf: "PA",
     state: "Pará",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "es",
@@ -135,6 +154,7 @@ export const ENTITIES: Entity[] = [
     uf: "ES",
     state: "Espírito Santo",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ro",
@@ -142,6 +162,7 @@ export const ENTITIES: Entity[] = [
     uf: "RO",
     state: "Rondônia",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "to",
@@ -149,6 +170,7 @@ export const ENTITIES: Entity[] = [
     uf: "TO",
     state: "Tocantins",
     collections: ["servicos"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ma",
@@ -156,6 +178,7 @@ export const ENTITIES: Entity[] = [
     uf: "MA",
     state: "Maranhão",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ap",
@@ -163,6 +186,7 @@ export const ENTITIES: Entity[] = [
     uf: "AP",
     state: "Amapá",
     collections: ["servicos"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "ac",
@@ -170,6 +194,7 @@ export const ENTITIES: Entity[] = [
     uf: "AC",
     state: "Acre",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "df",
@@ -177,6 +202,7 @@ export const ENTITIES: Entity[] = [
     uf: "DF",
     state: "Distrito Federal",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "rn",
@@ -184,6 +210,7 @@ export const ENTITIES: Entity[] = [
     uf: "RN",
     state: "Rio Grande do Norte",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "pb",
@@ -191,6 +218,7 @@ export const ENTITIES: Entity[] = [
     uf: "PB",
     state: "Paraíba",
     collections: ["servicos", "faqs"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "al",
@@ -198,6 +226,7 @@ export const ENTITIES: Entity[] = [
     uf: "AL",
     state: "Alagoas",
     collections: ["servicos"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "se",
@@ -205,6 +234,7 @@ export const ENTITIES: Entity[] = [
     uf: "SE",
     state: "Sergipe",
     collections: ["servicos"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
     id: "rr",
@@ -212,6 +242,7 @@ export const ENTITIES: Entity[] = [
     uf: "RR",
     state: "Roraima",
     collections: ["servicos"],
+    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
 ];
 

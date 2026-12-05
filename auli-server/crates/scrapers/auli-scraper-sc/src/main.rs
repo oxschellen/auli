@@ -6,13 +6,14 @@
 mod faqs;
 mod pareceres;
 mod sc;
+mod tat;
 
 /// A entidade que este scraper conhece (D-F2.1 — um crate binário por entidade).
 pub const ENTITY: &str = "sc";
 const DATA_DIR: &str = "../data/sc/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-sc [--usecache] servicos|faqs|all|pareceres   (omitido -> servicos)
+    // CLI: auli-scraper-sc [--usecache] servicos|faqs|all|pareceres|tat   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -40,9 +41,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pareceres::run(use_cache)?;
             return Ok(());
         }
+        // Acórdãos do TAT: materializa a árvore `../data/sc/docs/tarf/` a partir das Publicações
+        // Eletrônicas (docs/ESTUDO-SC-TAT.md). Como `pareceres`, é opt-in explícito — não entra no
+        // `all` — e não gera snapshot.
+        "tat" => {
+            tat::run(use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres | tat",
                 other
             )
             .into());
