@@ -38,10 +38,16 @@ use crate::errors::{Error, Result};
 
 // Sem `www.` (out/2026): o host `www.` passou a responder 301 para `https://legislacao…`, e o curl
 // não segue redirect — a coleta parseava o stub "Object Moved" (0 pareceres, a guarda abortava). O
-// https tampouco serve: o servidor manda a cadeia incompleta (curl: "unable to get local issuer
-// certificate"). O http sem `www.` devolve o mesmo conteúdo, sem redirect.
+// https mandava a cadeia incompleta (curl: "unable to get local issuer certificate"), e o http sem
+// `www.` devolvia o mesmo conteúdo, sem redirect.
+//
+// A LISTAGEM vai por https desde dez/2026: o `ASP.NET_SessionId` passou a vir `secure`, e o curl
+// descarta cookie `secure` recebido por http — o jar ficava vazio, o POST da página 2 ia sem sessão e
+// o servidor pendurava a conexão (timeout com 0 bytes). O https agora manda a cadeia inteira (GoDaddy
+// DV R1v1). O DETALHE segue em http: GET público, sem sessão; trocá-lo invalidaria o cache dos
+// detalhes e mudaria o `link` só dos pareceres novos.
 const LISTING_URL: &str =
-    "http://legislacao.sefaz.rs.gov.br/Site/Search.aspx?CodArea=3&CodGroup=159";
+    "https://legislacao.sefaz.rs.gov.br/Site/Search.aspx?CodArea=3&CodGroup=159";
 const DETAIL_BASE: &str = "http://legislacao.sefaz.rs.gov.br/Site/DocumentView.aspx?inpKey=";
 const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
