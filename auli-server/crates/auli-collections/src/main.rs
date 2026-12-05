@@ -94,7 +94,7 @@ fn dispatch(positional: Vec<String>, flags: Vec<String>) -> errors::Result<()> {
                 .ok_or_else(|| {
                     format!(
                         "coleção desconhecida para o índice: '{nome}'. \
-                         Use: pareceres | tarf | legislacao"
+                         Use: pareceres | acordaos | legislacao"
                     )
                 })?;
             match colecao {

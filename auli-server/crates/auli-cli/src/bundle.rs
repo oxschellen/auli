@@ -346,7 +346,7 @@ fn schema_tipo(kind: &str) -> &'static str {
              (a página oficial da lei). A resposta é o corpo do arquivo, sob `## corpo`.\n\
              Esta é a única coleção cuja pasta tem um nível a mais: uma subpasta por lei."
         }
-        Kind::Pareceres | Kind::Tarf => {
+        Kind::Pareceres | Kind::Acordaos => {
             "Frontmatter YAML entre `---`, com os campos `titulo` (o número do documento),\n\
              `trilha` (vazia aqui), `ementa` (o assunto) e `link`. O corpo traz duas seções:\n\
              `## resumo`, uma síntese curta, e `## corpo`, o texto integral."
@@ -863,7 +863,7 @@ state = "Estado WW"
         // A lista está vazia desde 08/08/2026 (ver `KINDS_SEGURADOS`). O teste existe para o dia em
         // que alguém puser algo lá: segurar uma coleção é decisão de publicação, não detalhe de
         // implementação, e some do zip sem deixar rastro se ninguém estiver olhando.
-        for k in ["servicos", "faqs", "pareceres", "tarf"] {
+        for k in ["servicos", "faqs", "pareceres", "acordaos"] {
             assert!(!kind_segurado(k), "{k} deixou de ser publicado sem aviso");
         }
     }
@@ -873,7 +873,7 @@ state = "Estado WW"
         // Guarda contra o defeito real de 08/08/2026: o `tarf` entrou nos zips sem caso em
         // `titulo_tipo`, e o README saiu com "tarf/ — 2600 documentos (tarf)". Kind novo tem que
         // ganhar rótulo e schema ANTES de ser publicado.
-        for k in ["servicos", "faqs", "pareceres", "tarf"] {
+        for k in ["servicos", "faqs", "pareceres", "acordaos"] {
             assert_ne!(titulo_tipo(k), k, "`{k}` caiu no rótulo cru");
             assert!(
                 schema_tipo(k).contains("titulo"),

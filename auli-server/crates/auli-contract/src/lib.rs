@@ -190,7 +190,7 @@ pub struct ResumoInfo {
 /// mudam; o nome da struct não aparece na serialização (serde grava só os campos).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Documento {
-    /// De QUAL coleção este documento veio — hoje [`Kind::Pareceres`] ou [`Kind::Tarf`]. É o que
+    /// De QUAL coleção este documento veio — hoje [`Kind::Pareceres`] ou [`Kind::Acordaos`]. É o que
     /// decide o `docs/<kind>/` do `doc_path` gravado no pack; sem ele, um acórdão apontaria para a
     /// árvore dos pareceres e o corpo sairia indisponível na query.
     ///
@@ -240,7 +240,7 @@ fn kind_pareceres() -> Kind {
 
 impl Documento {
     /// Onde o `.md` deste documento vive, relativo ao diretório da entidade
-    /// (ex.: `"docs/tarf/acordao-510-24.md"`).
+    /// (ex.: `"docs/acordaos/acordao-510-24.md"`).
     ///
     /// **Derivado, nunca digitado.** A regra de nome difere por coleção e é a MESMA da
     /// materialização da árvore — recomputá-la com outra regra produz um caminho que não existe, e
@@ -248,7 +248,7 @@ impl Documento {
     pub fn doc_path(&self) -> String {
         let nome = match self.kind {
             // Jurisprudência: o título É a identidade (o número do documento).
-            Kind::Pareceres | Kind::Tarf => mddoc::slug(&self.titulo),
+            Kind::Pareceres | Kind::Acordaos => mddoc::slug(&self.titulo),
             // Serviço: slug do título + hash do link, que é a identidade real.
             Kind::Servicos => mddoc::nome_servico_de(&self.titulo, &self.link),
             // FAQ: o hash cobre o par `(url, pergunta)` — a url sozinha não distingue perguntas da
@@ -1225,9 +1225,9 @@ mod tests {
         let mut d = sample_documento();
         assert_eq!(d.doc_path(), "docs/pareceres/parecer-no-25148.md");
 
-        d.kind = Kind::Tarf;
+        d.kind = Kind::Acordaos;
         d.titulo = "ACÓRDÃO 510/24".into();
-        assert_eq!(d.doc_path(), "docs/tarf/acordao-510-24.md");
+        assert_eq!(d.doc_path(), "docs/acordaos/acordao-510-24.md");
 
         // Serviço e FAQ levam hash de identidade no nome — conferidos contra as MESMAS funções que
         // materializam a árvore, não contra literais copiados (que envelheceriam em silêncio).

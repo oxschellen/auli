@@ -154,7 +154,7 @@ pub struct Manifest {
     /// **Regra central (D-DH-3):** cada entrada significa "o pack desta coleção veio deste estado
     /// da árvore". Numa rodada parcial (`auli update --kind`), só os kinds reconstruídos são
     /// recarimbados; os demais viajam verbatim do manifesto anterior — se alguém mexeu em
-    /// `docs/faqs/` e rodou `--kind tarf`, o hash preservado de `faqs` deixa de bater e o boot
+    /// `docs/faqs/` e rodou `--kind acordaos`, o hash preservado de `faqs` deixa de bater e o boot
     /// recusa NOMEANDO `faqs`. Recarimbar tudo a cada rodada reproduziria o defeito do agregado,
     /// só que particionado.
     ///
@@ -211,7 +211,7 @@ fn fnv_acc(mut acc: u64, bytes: &[u8]) -> u64 {
 ///
 /// **Particiona a VARREDURA de sempre, não a lista de documentos** que o `preparar` enxerga: os
 /// mesmos bytes do antigo agregado, agora agrupados por diretório — um `.tmp` esquecido dentro de
-/// `docs/tarf/` continua sendo detectado (era o requisito que descartou hashear a lista de
+/// `docs/acordaos/` continua sendo detectado (era o requisito que descartou hashear a lista de
 /// documentos). O caminho relativo entra no hash A PARTIR de `docs/` (com o nome do diretório,
 /// portanto): renomear sem mudar conteúdo muda o hash, como antes.
 ///
@@ -449,25 +449,28 @@ mod tests {
     #[test]
     fn mapa_por_diretorio_e_deterministico_e_isola_mudancas() {
         let d = temp_docs("mapa");
-        std::fs::create_dir_all(d.join("tarf")).unwrap();
+        std::fs::create_dir_all(d.join("acordaos")).unwrap();
         std::fs::write(d.join("pareceres/a.md"), "A").unwrap();
-        std::fs::write(d.join("tarf/b.md"), "B").unwrap();
+        std::fs::write(d.join("acordaos/b.md"), "B").unwrap();
         let m1 = hash_docs_map(&d).unwrap().unwrap();
         assert_eq!(m1.len(), 2);
 
         // Mexer em UMA árvore muda SÓ a entrada dela — é a propriedade que o `--kind` compra.
-        std::fs::write(d.join("tarf/b.md"), "B'").unwrap();
+        std::fs::write(d.join("acordaos/b.md"), "B'").unwrap();
         let m2 = hash_docs_map(&d).unwrap().unwrap();
         assert_eq!(m1["pareceres"], m2["pareceres"], "pareceres não foi tocado");
-        assert_ne!(m1["tarf"], m2["tarf"], "tarf mudou");
+        assert_ne!(m1["acordaos"], m2["acordaos"], "acordaos mudou");
 
         // Renomear sem mudar conteúdo também muda (o caminho entra no hash), e desfazer volta:
         // o mapa é determinístico.
-        std::fs::rename(d.join("tarf/b.md"), d.join("tarf/c.md")).unwrap();
+        std::fs::rename(d.join("acordaos/b.md"), d.join("acordaos/c.md")).unwrap();
         let m3 = hash_docs_map(&d).unwrap().unwrap();
-        assert_ne!(m2["tarf"], m3["tarf"]);
-        std::fs::rename(d.join("tarf/c.md"), d.join("tarf/b.md")).unwrap();
-        assert_eq!(hash_docs_map(&d).unwrap().unwrap()["tarf"], m2["tarf"]);
+        assert_ne!(m2["acordaos"], m3["acordaos"]);
+        std::fs::rename(d.join("acordaos/c.md"), d.join("acordaos/b.md")).unwrap();
+        assert_eq!(
+            hash_docs_map(&d).unwrap().unwrap()["acordaos"],
+            m2["acordaos"]
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 

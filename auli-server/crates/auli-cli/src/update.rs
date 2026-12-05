@@ -135,7 +135,7 @@ pub fn run_update(
     // EXCETO quando foi pedida por `--kind`: pedido explícito de árvore inexistente é quase sempre
     // engano, e prosseguir escreveria um manifesto "parcial de nada" que só confundiria.
     //
-    // **Um pack POR coleção** (D-A2): `<id>-pareceres` e `<id>-tarf` nunca se misturam. São acervos
+    // **Um pack POR coleção** (D-A2): `<id>-pareceres` e `<id>-acordaos` nunca se misturam. São acervos
     // de natureza diferente (interpretação da lei × julgamento de recurso) e o usuário escolhe qual
     // consultar; fundi-los tiraria essa escolha dele e diluiria as duas buscas.
     for kind in Kind::TODOS {
@@ -532,7 +532,7 @@ pub(crate) fn documento_de(
             &header.ementa,
             &corpo,
         ),
-        Kind::Pareceres | Kind::Tarf => {
+        Kind::Pareceres | Kind::Acordaos => {
             auli_contract::compose_text_to_embed(&header.titulo, &header.ementa, &resumo)
         }
     };
@@ -723,7 +723,7 @@ pub(crate) fn caminho_log_remocoes(out: &Path, name: &str) -> PathBuf {
 /// ninguém para lembrar de tirá-lo. Sem órfãos, o arquivo é APAGADO — log velho que sobrevive ao
 /// problema é pior que log nenhum, porque alguém vai aprová-lo depois achando que está atual.
 ///
-/// TSV com cabeçalho `#`, no mesmo idioma do `tarf-anomalias.txt`: legível por máquina e por gente,
+/// TSV com cabeçalho `#`, no mesmo idioma do `acordaos-anomalias.txt`: legível por máquina e por gente,
 /// e editável à mão — é o que habilita a aprovação seletiva por linha do D-INC-10.
 ///
 /// Escrito com a mesma disciplina do pack (D-INC-5): `.tmp` + `rename`. O log não é lido no boot,
@@ -980,30 +980,30 @@ mod tests {
     /// `docs/pareceres/...` vetoriza normalmente, entra no índice, é recuperado — e só na hora de
     /// montar o contexto RAG o corpo não é achado, degradando para o resumo sem nenhum erro visível.
     #[test]
-    fn tarf_le_a_propria_arvore_e_grava_o_doc_path_dela() {
+    fn acordaos_le_a_propria_arvore_e_grava_o_doc_path_dela() {
         use auli_contract::{DocumentoPack, Embeddable};
 
         let docs = arvore_de(
-            Kind::Tarf,
-            "tarf",
+            Kind::Acordaos,
+            "acordaos",
             &[("ACÓRDÃO 510/24", Some("FUNDAMENTAÇÃO"))],
         );
-        // A árvore montada é a do TARF: pedir `pareceres` no mesmo `docs_dir` não acha nada.
+        // A árvore montada é a dos acórdãos: pedir `pareceres` no mesmo `docs_dir` não acha nada.
         assert!(
             preparar("rs", &docs, Kind::Pareceres).unwrap().is_none(),
             "cada coleção lê SÓ o próprio diretório"
         );
 
-        let acordaos = preparar("rs", &docs, Kind::Tarf).unwrap().unwrap();
+        let acordaos = preparar("rs", &docs, Kind::Acordaos).unwrap().unwrap();
         assert_eq!(acordaos.len(), 1);
         let a = &acordaos[0];
-        assert_eq!(a.kind, Kind::Tarf);
+        assert_eq!(a.kind, Kind::Acordaos);
         assert_eq!(a.titulo, "ACÓRDÃO 510/24");
         assert_eq!(a.resumo, "FUNDAMENTAÇÃO");
 
-        // O payload que vai ao pack aponta para `docs/tarf/`, não para `docs/pareceres/`.
+        // O payload que vai ao pack aponta para `docs/acordaos/`, não para `docs/pareceres/`.
         let payload: DocumentoPack = serde_json::from_str(&a.stored_repr()).unwrap();
-        assert_eq!(payload.doc_path, "docs/tarf/acordao-510-24.md");
+        assert_eq!(payload.doc_path, "docs/acordaos/acordao-510-24.md");
         // E o `text_to_embed` é o mesmo compose de sempre — nenhuma fórmula nova nesta coleção.
         assert_eq!(
             a.text_to_embed,
@@ -1016,9 +1016,11 @@ mod tests {
     fn acordao_sem_resumo_nao_manda_o_operador_para_o_passo_sinopse() {
         // O passo `sinopse` varre só `docs/pareceres/`: sugeri-lo aqui manda o operador para um
         // comando que roda, não faz nada e não explica por quê.
-        let docs = arvore_de(Kind::Tarf, "tarf-pend", &[("ACÓRDÃO 1/24", None)]);
-        let err = preparar("rs", &docs, Kind::Tarf).unwrap_err().to_string();
-        assert!(err.contains("`tarf`"), "nomeia a coleção: {err}");
+        let docs = arvore_de(Kind::Acordaos, "acordaos-pend", &[("ACÓRDÃO 1/24", None)]);
+        let err = preparar("rs", &docs, Kind::Acordaos)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("`acordaos`"), "nomeia a coleção: {err}");
         // A palavra "sinopse" APARECE — dizendo que aquele passo não existe aqui, que é a informação
         // útil. O que não pode aparecer é o COMANDO, que é o que o operador copiaria e colaria.
         assert!(
@@ -1276,10 +1278,10 @@ mod tests {
 
     #[test]
     fn resolver_kinds_deduplica_preservando_a_ordem() {
-        let sel = resolver_kinds(&["tarf".into(), "faqs".into(), "tarf".into()])
+        let sel = resolver_kinds(&["acordaos".into(), "faqs".into(), "acordaos".into()])
             .unwrap()
             .unwrap();
-        assert_eq!(sel, vec![Kind::Tarf, Kind::Faqs]);
+        assert_eq!(sel, vec![Kind::Acordaos, Kind::Faqs]);
     }
 
     /// Manifesto anterior de brinquedo: duas coleções carimbadas e um diretório SEM pack, que é o
@@ -1295,7 +1297,7 @@ mod tests {
         };
         let mut mapa = manifest::DocsHashes::new();
         mapa.insert("faqs".into(), "arvore-antiga-faqs".into());
-        mapa.insert("tarf".into(), "arvore-antiga-tarf".into());
+        mapa.insert("acordaos".into(), "arvore-antiga-acordaos".into());
         mapa.insert("sem-pack".into(), "arvore-antiga-sem-pack".into());
         Manifest {
             entity: "xx".into(),
@@ -1305,7 +1307,7 @@ mod tests {
             embed_dim: EMBED_DIM,
             strategy_version: manifest::STRATEGY_VERSION,
             pack_format: manifest::PACK_FORMAT,
-            collections: vec![entrada("faqs"), entrada("tarf")],
+            collections: vec![entrada("faqs"), entrada("acordaos")],
             docs_hashes: Some(mapa),
         }
     }
@@ -1324,7 +1326,7 @@ mod tests {
         disco.insert("faqs".into(), "arvore-nova-faqs".into());
         // O disco também tem as outras DIFERENTES do carimbo — a regra central (D-DH-3) é NÃO
         // copiá-las: é a preservação que faz o boot recusá-las nomeando-as.
-        disco.insert("tarf".into(), "arvore-nova-tarf".into());
+        disco.insert("acordaos".into(), "arvore-nova-acordaos".into());
         disco.insert("sem-pack".into(), "arvore-nova-sem-pack".into());
 
         let m = mesclar_parcial(
@@ -1343,7 +1345,7 @@ mod tests {
         // Verificado por mutação: trocar a preservação por cópia do disco mata estes dois asserts
         // — e é exatamente o defeito do agregado, particionado.
         assert_eq!(
-            mapa["tarf"], "arvore-antiga-tarf",
+            mapa["acordaos"], "arvore-antiga-acordaos",
             "fora do filtro viaja verbatim"
         );
         assert_eq!(
@@ -1353,9 +1355,9 @@ mod tests {
 
         let faq = m.collections.iter().find(|c| c.kind == "faqs").unwrap();
         assert_eq!(faq.hash, "hash-novo-faqs");
-        let tarf = m.collections.iter().find(|c| c.kind == "tarf").unwrap();
+        let acordaos_m = m.collections.iter().find(|c| c.kind == "acordaos").unwrap();
         assert_eq!(
-            tarf.hash, "hash-antigo-tarf",
+            acordaos_m.hash, "hash-antigo-acordaos",
             "entrada fora do filtro intacta"
         );
         assert_eq!(m.version, "7", "sem --version, a versão anterior é mantida");
@@ -1539,7 +1541,7 @@ mod tests {
     fn a_politica_de_pack_e_por_familia_de_colecao() {
         // D-INC-8: serviços e faqs são reescritos por inteiro, sempre — quem decide é o `Kind`.
         assert!(Kind::Pareceres.pack_incremental());
-        assert!(Kind::Tarf.pack_incremental());
+        assert!(Kind::Acordaos.pack_incremental());
         assert!(!Kind::Servicos.pack_incremental());
         assert!(!Kind::Faqs.pack_incremental());
     }

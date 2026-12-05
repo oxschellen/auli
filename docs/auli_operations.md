@@ -348,7 +348,8 @@ para o server rodando em `auli-server/`. Variáveis:
 
 ### 4.5 Jurisprudência — pipeline completo (scrape → [sinopse] → vetorizar)
 
-Duas coleções, **pareceres** e **tarf**, com o mesmo formato de `.md` e o mesmo caminho de
+Duas coleções, **pareceres** e **acordaos** (que se chamava `tarf` até 05/12/2026 —
+`docs/ESTUDO-renomear-tarf-acordaos.md`), com o mesmo formato de `.md` e o mesmo caminho de
 vetorização desde ago/2026.
 
 **Pareceres / consultas formais** — 4 entidades: **rs** (Pareceres), **sc** (Consultas COPAT),
@@ -363,19 +364,22 @@ scripts/build-packs.sh <id>      → packs/<id>-pareceres.json     (embedding; l
                                  → raw/<id>-pareceres-index.json (índice leve da tab; idem)
 ```
 
-**Acórdãos de tribunal administrativo** — **rs** (TARF) e **sc** (TAT), na mesma coleção `tarf`,
+**Acórdãos de tribunal administrativo** — **rs** (TARF) e **sc** (TAT), na mesma coleção `acordaos`,
 com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
 há sinopse por LLM.
 
 ```text
-auli-scraper-rs tarf             → docs/tarf/<slug>.md        (rede; um .md por acórdão INÉDITO,
-                                                               já nasce COM `## resumo`)
-scripts/build-packs.sh rs        → packs/rs-tarf.json + raw/rs-tarf-index.json
+auli-scraper-rs acordaos             → docs/acordaos/<slug>.md      (rede; um .md por acórdão
+                                                                     INÉDITO, já nasce COM `## resumo`)
+scripts/build-packs.sh rs acordaos   → packs/rs-acordaos.json + raw/rs-acordaos-index.json
 
-auli-scraper-sc tat              → docs/tarf/acordao-<n>.md   (rede; PDFs das Publicações
-                                                               Eletrônicas, 2020+, só acórdãos)
-scripts/build-packs.sh sc tarf   → packs/sc-tarf.json + raw/sc-tarf-index.json
+auli-scraper-sc acordaos             → docs/acordaos/acordao-<n>.md (rede; PDFs das Publicações
+                                                                     Eletrônicas, 2020+, só acórdãos)
+scripts/build-packs.sh sc acordaos   → packs/sc-acordaos.json + raw/sc-acordaos-index.json
 ```
+
+O argumento do scraper é o nome da **coleção**, como `faqs` e `pareceres`; `tarf` (RS) e `tat` (SC)
+seguem aceitos como apelidos.
 
 O `## resumo` do acórdão do TARF é a **fundamentação que o próprio documento traz no cabeçalho**,
 extraída na coleta; sem fundamentação, o fallback é a ementa. No TAT é a **ementa** inteira, e o
@@ -389,13 +393,13 @@ a tab do frontend (numero/assunto/resumo/link, **sem corpo**, copiado para `publ
 `build-frontend-public.sh`). O `build-packs.sh` deriva os dois da mesma leitura da árvore, de
 propósito: ele já é inevitável depois de qualquer mexida nela (o `docs_hash` muda e o boot recusa até
 ele rodar), então servidor e frontend não têm como divergir de estado. Ele deriva o índice de **toda**
-coleção de jurisprudência presente — `pareceres` e `tarf`.
+coleção de jurisprudência presente — `pareceres` e `acordaos`.
 
-`auli-collections <id> indice [pareceres|tarf]` existe como subcomando avulso — derivação pura,
+`auli-collections <id> indice [pareceres|acordaos]` existe como subcomando avulso — derivação pura,
 re-rodar nunca faz mal — mas no fluxo normal não precisa ser chamado à mão.
 
 > **Estado da coleta do TARF (18/10/2026): completa, 22.514 acórdãos na árvore.** Atualizar é
-> incremental: `./target/release/auli-scraper-rs tarf` refaz a listagem inteira (46 GETs) e só busca o
+> incremental: `./target/release/auli-scraper-rs acordaos` refaz a listagem inteira (46 GETs) e só busca o
 > corpo do que ainda não tem `.md` (~10 min na rodada de 18/10, +38), e o `build-packs.sh rs` vetoriza
 > só o novo. Registro da fonte, das exceções conhecidas e da conta listagem → árvore:
 > `docs/REGISTRO-scrapers.md#tarf`.
@@ -726,11 +730,12 @@ curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
   -d '{"question":"crédito de ICMS na aquisição de energia elétrica","entity":"sc","kind":"pareceres","top_k":5}' \
   | python3 -m json.tool
 # kind inválido -> 400; entidade inválida -> 404; entidade sem acervo -> 200 com arrays vazios.
-# kinds válidos: servicos | faqs | pareceres | tarf | notas.
+# kinds válidos: servicos | faqs | pareceres | acordaos | notas (e `tarf`, o nome antigo dos acórdãos,
+# aceito durante a transição).
 
 # As QUATRO coleções do rs, e a checagem que importa depois de mexer na árvore ou nos packs:
 # nenhum documento pode voltar degradado ("indisponível") — isso significaria doc_path que não resolve.
-for k in servicos faqs pareceres tarf; do
+for k in servicos faqs pareceres acordaos; do
   printf '%-10s ' "$k"
   curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
     -d "{\"entity\":\"rs\",\"kind\":\"$k\",\"question\":\"parcelamento de débito\",\"top_k\":3}" \
@@ -1072,7 +1077,7 @@ Destino e afins saem de variáveis (`DEPLOY_HOST`, `DEPLOY_PORT`, `WEBROOT`, `SM
 > **Conferir o que de fato saiu** continua barato, e é o único jeito de ter certeza:
 >
 > ```bash
-> unzip -p auli-frontend/public/downloads/rs.zip tarf/README.md | head -5
+> unzip -p auli-frontend/public/downloads/rs.zip acordaos/README.md | head -5
 > ```
 
 **O smoke test mede a ORIGEM, não a borda.** Ele conecta direto no IP da VPS (`SMOKE_ORIGIN`,
@@ -1187,7 +1192,7 @@ Faz `initialize` → `notifications/initialized` → `tools/list` → `tools/cal
 ferramentas com seus schemas, os resultados reais e o erro de UF sem acervo.
 
 Desde 09/08/2026 ele exercita **as quatro** — antes só três, porque a `consultar_servicos_faqs`
-entrou na #115 e nunca chegou ao smoke — e também a busca com `colecao: "tarf"`, que é caminho
+entrou na #115 e nunca chegou ao smoke — e também a busca com `colecao: "acordaos"` (ex-`"tarf"`), que é caminho
 distinto no servidor (outra coleção). Sem essas duas, uma quebra em qualquer um dos dois passava com
 o smoke inteiro verde.
 

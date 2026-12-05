@@ -8,6 +8,6 @@ import { JurisprudenciaList } from "./JurisprudenciaList";
  * TAT, o cabeçalho dela em caixa alta) e o `resumo` vem do próprio acórdão — a fundamentação do
  * cabeçalho no TARF, a ementa inteira no TAT —, não uma sinopse gerada.
  */
-export const TarfList = () => (
-  <JurisprudenciaList colecao="tarf" titulo="Acórdãos" singular="acórdão" plural="acórdãos" />
+export const AcordaosList = () => (
+  <JurisprudenciaList colecao="acordaos" titulo="Acórdãos" singular="acórdão" plural="acórdãos" />
 );

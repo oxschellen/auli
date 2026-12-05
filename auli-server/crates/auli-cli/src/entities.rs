@@ -85,12 +85,13 @@ struct RegistryEntity {
     // Optional per-entity prompt for pareceres queries (type=2); empty -> DEFAULT_PARECERES_PROMPT.
     #[serde(default)]
     prompt_pareceres: String,
-    // Optional per-entity prompt for TARF queries (type=3); empty -> DEFAULT_PARECERES_PROMPT. O
+    // Optional per-entity prompt for acórdãos queries (type=3); empty -> DEFAULT_PARECERES_PROMPT. O
     // fallback é o de pareceres, e não um terceiro texto: sem prompt próprio, um acórdão ainda é
-    // jurisprudência, e as instruções de citar o número e o link valem igual.
-    #[serde(default)]
-    prompt_tarf: String,
-    // Sigla do tribunal administrativo cujos acórdãos estão na coleção `tarf` (D-TAT-4): "TAT" em
+    // jurisprudência, e as instruções de citar o número e o link valem igual. `prompt_tarf` é o nome
+    // antigo do campo, aceito durante a transição (D-ACO-2).
+    #[serde(default, alias = "prompt_tarf")]
+    prompt_acordaos: String,
+    // Sigla do tribunal administrativo cujos acórdãos estão na coleção `acordaos` (D-TAT-4): "TAT" em
     // SC. Vazio ⇒ "TARF", o do RS. Dá o rótulo do documento no bloco de contexto do LLM.
     #[serde(default)]
     tribunal: String,
@@ -112,9 +113,10 @@ pub struct EntityConfig {
     pub system_prompt: String,
     // Prompt used for pareceres queries (type=2); the entity's `prompt_pareceres` or the default.
     pub pareceres_prompt: String,
-    // Prompt used for TARF queries (type=3); the entity's `prompt_tarf` or the pareceres default.
-    pub tarf_prompt: String,
-    // Sigla do tribunal dos acórdãos da coleção `tarf` ("TARF" no RS, "TAT" em SC — D-TAT-4).
+    // Prompt used for acórdãos queries (type=3); the entity's `prompt_acordaos` or the pareceres
+    // default.
+    pub acordaos_prompt: String,
+    // Sigla do tribunal dos acórdãos da coleção `acordaos` ("TARF" no RS, "TAT" em SC — D-TAT-4).
     pub tribunal: String,
     // Prompt used for legislação queries (type=4); the entity's `prompt_legislacao` or the global
     // legislação default.
@@ -123,7 +125,7 @@ pub struct EntityConfig {
     pub triagem_prompt: Option<String>,
 }
 
-/// O tribunal da coleção `tarf` quando a entidade não declara o seu: o do RS, o primeiro a tê-la.
+/// O tribunal da coleção `acordaos` quando a entidade não declara o seu: o do RS, o primeiro a tê-la.
 const TRIBUNAL_PADRAO: &str = "TARF";
 
 impl EntityConfig {
@@ -133,7 +135,7 @@ impl EntityConfig {
     /// catarinense (D-TAT-4).
     pub fn rotulo(&self, kind: auli_contract::Kind) -> String {
         match kind {
-            auli_contract::Kind::Tarf => format!("Acórdão {}", self.tribunal),
+            auli_contract::Kind::Acordaos => format!("Acórdão {}", self.tribunal),
             _ => kind.rotulo().to_string(),
         }
     }
@@ -141,12 +143,12 @@ impl EntityConfig {
     /// O nome da coleção inteira, idem [`EntityConfig::rotulo`]: "Acórdãos TAT" em SC.
     pub fn titulo(&self, kind: auli_contract::Kind) -> String {
         match kind {
-            auli_contract::Kind::Tarf => format!("Acórdãos {}", self.tribunal),
+            auli_contract::Kind::Acordaos => format!("Acórdãos {}", self.tribunal),
             _ => kind.titulo().to_string(),
         }
     }
 
-    // kind ∈ {"servicos", "faqs", "pareceres", "tarf", "notas"} -> "rs-faqs"
+    // kind ∈ {"servicos", "faqs", "pareceres", "acordaos", "notas"} -> "rs-faqs"
     pub fn collection(&self, kind: &str) -> String {
         format!("{}-{}", self.id, kind)
     }
@@ -165,7 +167,7 @@ impl EntityConfig {
             "prompt_de é só para coleção consultada sozinha; servicos/faqs usam o system_prompt"
         );
         match kind {
-            Kind::Tarf => &self.tarf_prompt,
+            Kind::Acordaos => &self.acordaos_prompt,
             Kind::Legislacao => &self.legislacao_prompt,
             _ => &self.pareceres_prompt,
         }
@@ -283,9 +285,15 @@ fn load_entities() -> HashMap<String, EntityConfig> {
             "pareceres",
             DEFAULT_PARECERES_PROMPT,
         );
-        // Sem `prompt_tarf`, cai no prompt de PARECERES da própria entidade (não no default global):
+        // Sem `prompt_acordaos`, cai no prompt de PARECERES da própria entidade (não no default global):
         // ele já fala a língua do acervo daquela UF, e é a aproximação mais útil disponível.
-        let tarf_prompt = load_prompt(&base, &ent.id, &ent.prompt_tarf, "tarf", &pareceres_prompt);
+        let acordaos_prompt = load_prompt(
+            &base,
+            &ent.id,
+            &ent.prompt_acordaos,
+            "acordaos",
+            &pareceres_prompt,
+        );
         // Legislação cai no default GLOBAL, não no prompt de pareceres da entidade — ver o doc de
         // `DEFAULT_LEGISLACAO_PROMPT`.
         let legislacao_prompt = load_prompt(
@@ -303,7 +311,7 @@ fn load_entities() -> HashMap<String, EntityConfig> {
                 name: ent.name,
                 system_prompt,
                 pareceres_prompt,
-                tarf_prompt,
+                acordaos_prompt,
                 tribunal: if ent.tribunal.is_empty() {
                     TRIBUNAL_PADRAO.to_string()
                 } else {
@@ -359,7 +367,7 @@ mod tests {
             name: "XX".into(),
             system_prompt: "SISTEMA".into(),
             pareceres_prompt: "PARECERES".into(),
-            tarf_prompt: "TARF".into(),
+            acordaos_prompt: "ACORDAOS".into(),
             tribunal: TRIBUNAL_PADRAO.into(),
             legislacao_prompt: legislacao_prompt.into(),
             triagem_prompt: None,
@@ -367,17 +375,32 @@ mod tests {
     }
 
     #[test]
+    fn prompt_tarf_ainda_vale_como_apelido_de_prompt_acordaos() {
+        // D-ACO-2: um registry de antes do rename (o de quem adotou o Auli) segue carregando.
+        let antigo: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"rs\"\nname = \"SEFAZ-RS\"\nprompt_tarf = \"prompts/rs.txt\"\n",
+        )
+        .unwrap();
+        assert_eq!(antigo.entities[0].prompt_acordaos, "prompts/rs.txt");
+        let novo: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"rs\"\nname = \"SEFAZ-RS\"\nprompt_acordaos = \"prompts/rs.txt\"\n",
+        )
+        .unwrap();
+        assert_eq!(novo.entities[0].prompt_acordaos, "prompts/rs.txt");
+    }
+
+    #[test]
     fn o_rotulo_dos_acordaos_e_o_do_tribunal_da_entidade() {
-        // O padrão reproduz o rótulo do contrato — o RS não muda nada.
+        // O padrão é o TARF — o RS segue vendo "Acórdão TARF" no contexto do LLM.
         let rs = cfg_de("L");
-        assert_eq!(rs.rotulo(Kind::Tarf), Kind::Tarf.rotulo());
-        assert_eq!(rs.titulo(Kind::Tarf), Kind::Tarf.titulo());
+        assert_eq!(rs.rotulo(Kind::Acordaos), "Acórdão TARF");
+        assert_eq!(rs.titulo(Kind::Acordaos), "Acórdãos TARF");
         let sc = EntityConfig {
             tribunal: "TAT".into(),
             ..cfg_de("L")
         };
-        assert_eq!(sc.rotulo(Kind::Tarf), "Acórdão TAT");
-        assert_eq!(sc.titulo(Kind::Tarf), "Acórdãos TAT");
+        assert_eq!(sc.rotulo(Kind::Acordaos), "Acórdão TAT");
+        assert_eq!(sc.titulo(Kind::Acordaos), "Acórdãos TAT");
         // As outras coleções não dependem do tribunal.
         assert_eq!(sc.rotulo(Kind::Pareceres), Kind::Pareceres.rotulo());
         assert_eq!(sc.titulo(Kind::Legislacao), Kind::Legislacao.titulo());
@@ -387,7 +410,7 @@ mod tests {
     fn prompt_de_serve_um_texto_por_colecao_solitaria() {
         let cfg = cfg_de("LEGISLACAO");
         assert_eq!(cfg.prompt_de(Kind::Pareceres), "PARECERES");
-        assert_eq!(cfg.prompt_de(Kind::Tarf), "TARF");
+        assert_eq!(cfg.prompt_de(Kind::Acordaos), "ACORDAOS");
         // O que este teste impede: legislação caindo no prompt de pareceres, que mandaria o modelo
         // citar "o número do parecer" sobre um texto de lei — resposta plausível e errada.
         assert_eq!(cfg.prompt_de(Kind::Legislacao), "LEGISLACAO");

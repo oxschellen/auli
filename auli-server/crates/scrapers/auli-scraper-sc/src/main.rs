@@ -13,7 +13,7 @@ pub const ENTITY: &str = "sc";
 const DATA_DIR: &str = "../data/sc/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-sc [--usecache] servicos|faqs|all|pareceres|tat   (omitido -> servicos)
+    // CLI: auli-scraper-sc [--usecache] servicos|faqs|all|pareceres|acordaos   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -41,16 +41,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pareceres::run(use_cache)?;
             return Ok(());
         }
-        // Acórdãos do TAT: materializa a árvore `../data/sc/docs/tarf/` a partir das Publicações
+        // Acórdãos do TAT: materializa a árvore `../data/sc/docs/acordaos/` a partir das Publicações
         // Eletrônicas (docs/ESTUDO-SC-TAT.md). Como `pareceres`, é opt-in explícito — não entra no
         // `all` — e não gera snapshot.
-        "tat" => {
+        // O argumento é o nome da COLEÇÃO, como `faqs` e `pareceres`; `tat` (o nome do tribunal, o
+        // primeiro que este comando teve) segue aceito como apelido
+        // (docs/ESTUDO-renomear-tarf-acordaos.md §9).
+        "acordaos" | "tat" => {
             tat::run(use_cache)?;
             return Ok(());
         }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres | tat",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres | acordaos",
                 other
             )
             .into());

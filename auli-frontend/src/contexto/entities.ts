@@ -8,7 +8,7 @@
  */
 
 /** As abas de coleção que uma entidade pode ter. `chat` está sempre disponível. */
-export type Collection = "conteudos" | "faqs" | "legislacao" | "notas" | "pareceres" | "servicos" | "tarf";
+export type Collection = "acordaos" | "conteudos" | "faqs" | "legislacao" | "notas" | "pareceres" | "servicos";
 
 export interface Entity {
   /** Id estável; também a pasta `public/<id>/` e a chave de tenant no backend. */
@@ -21,7 +21,7 @@ export interface Entity {
   state: string;
   /** Quais coleções esta entidade tem dados hoje. */
   collections: Collection[];
-  /** O tribunal administrativo cujos acórdãos estão na coleção `tarf` (D-TAT-4): dá
+  /** O tribunal administrativo cujos acórdãos estão na coleção `acordaos` (D-TAT-4): dá
    *  nome à descrição, ao placeholder e aos exemplos do tipo "3" do chat (a aba e o seletor dizem
    *  só "Acórdãos"). Default do registry: o TARF do RS. */
   tribunal: { sigla: string; nome: string };
@@ -33,7 +33,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-RS",
     uf: "RS",
     state: "Rio Grande do Sul",
-    collections: ["servicos", "faqs", "pareceres", "notas", "conteudos", "tarf", "legislacao"],
+    collections: ["servicos", "faqs", "pareceres", "notas", "conteudos", "acordaos", "legislacao"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
@@ -41,7 +41,7 @@ export const ENTITIES: Entity[] = [
     name: "SEF-SC",
     uf: "SC",
     state: "Santa Catarina",
-    collections: ["servicos", "faqs", "pareceres", "tarf"],
+    collections: ["servicos", "faqs", "pareceres", "acordaos"],
     tribunal: { sigla: "TAT", nome: "Tribunal Administrativo Tributário" },
   },
   {

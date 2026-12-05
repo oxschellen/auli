@@ -55,7 +55,7 @@ coletado, gitignored), com `data/<id>/{raw, ref, docs, packs}` por estado:
 
 - `raw/` — saída da derivação: contratos, índices e o cache do scraper.
 - `ref/` — conteúdo autorado (notas, conteúdos).
-- `docs/` — **as árvores `.md`, uma por coleção** (`servicos`, `faqs`, `pareceres`, `tarf`). É a
+- `docs/` — **as árvores `.md`, uma por coleção** (`servicos`, `faqs`, `pareceres`, `acordaos`). É a
   FONTE do `auli update` e é lida na query; o manifesto carimba um `docs_hash` sobre ela e o boot
   recusa se divergir.
 - `packs/` — pacotes vetoriais gerados pelo `auli update`.
@@ -186,7 +186,7 @@ Acionado por `POST /v1/question`. Assinatura:
    - **`ServicosFaqs`** (código 1, o default): consulta **duas** coleções de forma **concorrente**
      (`tokio::try_join!`), `<id>-servicos` (`n_results = 5`) e `<id>-faqs` (`n_results = 10`) —
      eram 10 + 20 até 04/10/2026; ver §3.4.1.
-   - **`Jurisprudencia(Kind)`** (código 2 = `pareceres`, 3 = `tarf`): uma coleção só,
+   - **`Jurisprudencia(Kind)`** (código 2 = `pareceres`, 3 = `acordaos`): uma coleção só,
      `n_results = 10`. Nos **pareceres** há ainda a expansão por grafo — pareceres que citam os
      mesmos dispositivos —, exclusiva deles (o `dispositivos-index.json` é derivado da árvore de
      pareceres).
@@ -201,7 +201,7 @@ Acionado por `POST /v1/question`. Assinatura:
    lido da árvore `docs/` na hora, só para os k escolhidos. Conteúdo ilegível degrada (o `resumo`, na
    jurisprudência; um aviso, em serviços e FAQs) e **nunca** derruba a query.
 7. Envolve cada bloco em `## documento {i}: {rótulo}` e concatena; o system prompt = prompt da
-   entidade **para aquele tipo** (`system_prompt`, `pareceres_prompt` ou `tarf_prompt`) + contexto +
+   entidade **para aquele tipo** (`system_prompt`, `pareceres_prompt` ou `acordaos_prompt`) + contexto +
    delimitador `'''` — ou, com o marcador `{{CONTEXTO}}` no prompt, com o contexto no lugar dele
    (§3.4.1, D-SF-8).
 8. Chama o LLM externo — com a pergunta **anonimizada** se o flag estiver ligado (default), e
@@ -210,7 +210,7 @@ Acionado por `POST /v1/question`. Assinatura:
    `./logs` do CWD; o `start_server.sh` aponta para `<raiz>/logs`).
 
 **As CINCO coleções alimentam respostas.** `servicos` e `faqs` juntas (o chat de atendimento),
-`pareceres`, `tarf` e `legislacao` separadamente — uma coleção por consulta, cada uma com o próprio
+`pareceres`, `acordaos` e `legislacao` separadamente — uma coleção por consulta, cada uma com o próprio
 prompt de sistema. Só `notas` fica de fora: tem rota de listagem, mas não tem fonte struct nem
 pack — ver §3.13.
 
@@ -481,8 +481,9 @@ brasileiro:
 | `consultar_servicos_faqs` | `uf`, `pergunta`                      | o bloco de contexto RAG serviços+FAQs, byte a byte o do chat   |
 | `buscar_legislacao`       | `uf`, `pergunta`                      | o bloco de contexto RAG da legislação, com a trilha da norma   |
 
-O `colecao` das duas de jurisprudência é `pareceres` (padrão) ou `tarf` (D-A6), e o
-`resolver_colecao` recusa qualquer outro nome — inclusive `servicos` e `legislacao`, que são
+O `colecao` das duas de jurisprudência é `pareceres` (padrão) ou `acordaos` (D-A6; `tarf`, o nome
+antigo, segue aceito durante a transição — `Kind::parse_publico`), e o `resolver_colecao` recusa
+qualquer outro nome — inclusive `servicos` e `legislacao`, que são
 coleções legítimas de outra natureza. As duas últimas **não** têm `top_k`: são o caminho do bloco
 pronto, e o número de documentos é a constante do chat, não um knob do cliente. Por que a
 legislação virou ferramenta própria em vez de mais um valor de `colecao` — a estrutura do
@@ -893,7 +894,7 @@ título + 300 chars do corpo; jurisprudência → número + ementa + resumo. Mud
 re-vetoriza os packs daquela coleção. A tentativa de raspar por aqui é rejeitada com erro explícito
 ("a coleta agora é feita pelos binários `auli-scraper-*`").
 
-`pareceres` **tem scraper dedicado** em rs/sc/sp/pr, e `tarf` no rs — os dois emitem `.md` direto na
+`pareceres` **tem scraper dedicado** em rs/sc/sp/pr, e `acordaos` no rs e no sc — os dois emitem `.md` direto na
 árvore, sem passar pelo `auli-collections`. Só `notas` segue autorada e ausente dos packs, por não ter
 fonte struct.
 
@@ -905,7 +906,7 @@ entidade **não é duplicada aqui**: ela vive em
 [SCRAPERS.md](auli-server/crates/scrapers/SCRAPERS.md), ao lado dos crates, e cada linha aponta a
 âncora do relatório de descoberta em [`docs/REGISTRO-scrapers.md`](docs/REGISTRO-scrapers.md).
 
-Além de serviços: **FAQs** só no `rs`; **pareceres** em `rs`/`sc`/`sp`/`pr`; **tarf** só no `rs`.
+Além de serviços: **FAQs** só no `rs`; **pareceres** em `rs`/`sc`/`sp`/`pr`; **acordaos** no `rs` (TARF) e no `sc` (TAT).
 `notas` e `conteudos` seguem autorados, sem scraper.
 
 ---
