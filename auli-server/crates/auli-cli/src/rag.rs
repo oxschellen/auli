@@ -287,12 +287,15 @@ diretamente.";
 /// `pub(crate)` pela mesma razão do `montar_rag_servicos_faqs`: a ferramenta MCP
 /// `buscar_legislacao` monta o bloco por aqui, e é isso que mantém a paridade byte a byte com o
 /// tipo 4 do chat sem ninguém precisar lembrar.
+///
+/// Recebe o **rótulo** do documento, e não o `Kind`: o dos acórdãos depende da entidade ("Acórdão
+/// TAT" em SC — [`EntityConfig::rotulo`](crate::entities::EntityConfig::rotulo), D-TAT-4).
 pub(crate) fn montar_rag_colecao_unica(
-    kind: Kind,
+    rotulo: &str,
     blocos: &[String],
     relacionados: &[String],
 ) -> String {
-    let principal = render(blocos, |i, bloco| envolver(kind.rotulo(), i, bloco));
+    let principal = render(blocos, |i, bloco| envolver(rotulo, i, bloco));
     if relacionados.is_empty() {
         return principal;
     }
@@ -582,7 +585,7 @@ pub async fn exec_all_question(
                 // Idem: sai antes do `log_question`, logo sem `log_id`.
                 return Ok(RespostaChat::so_texto(format!(
                     "A consulta de {} ainda não está disponível para esta entidade.",
-                    kind.titulo()
+                    cfg.titulo(kind)
                 )));
             }
 
@@ -645,7 +648,7 @@ pub async fn exec_all_question(
                 "parecer relacionado",
                 relacionados.iter().map(|_| None),
             ));
-            montar_rag_colecao_unica(kind, &docs, &relacionados)
+            montar_rag_colecao_unica(&cfg.rotulo(kind), &docs, &relacionados)
         }
     };
     tempos.retrieve_ms = t.elapsed().as_millis() as u64;
@@ -1577,10 +1580,13 @@ mod tests {
     fn montar_rag_pareceres_pina_o_formato() {
         let blocos = vec!["BLOCO UM".to_string(), "BLOCO DOIS".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Pareceres, &blocos, &[]),
+            montar_rag_colecao_unica(Kind::Pareceres.rotulo(), &blocos, &[]),
             "\n## documento 1: Parecer\nBLOCO UM\n\n## documento 2: Parecer\nBLOCO DOIS\n"
         );
-        assert_eq!(montar_rag_colecao_unica(Kind::Pareceres, &[], &[]), "");
+        assert_eq!(
+            montar_rag_colecao_unica(Kind::Pareceres.rotulo(), &[], &[]),
+            ""
+        );
     }
 
     /// O bloco do TARF: MESMO template, só o rótulo muda. É o que a D-MARC-1 promete — o que
@@ -1589,8 +1595,13 @@ mod tests {
     fn montar_rag_tarf_pina_o_formato() {
         let blocos = vec!["BLOCO UM".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Tarf, &blocos, &[]),
+            montar_rag_colecao_unica(Kind::Tarf.rotulo(), &blocos, &[]),
             "\n## documento 1: Acórdão TARF\nBLOCO UM\n"
+        );
+        // Em SC o rótulo é o do TAT (D-TAT-4); o template é o mesmo.
+        assert_eq!(
+            montar_rag_colecao_unica("Acórdão TAT", &blocos, &[]),
+            "\n## documento 1: Acórdão TAT\nBLOCO UM\n"
         );
     }
 
@@ -1600,7 +1611,7 @@ mod tests {
         let blocos = vec!["BLOCO UM".to_string()];
         let rel = vec!["BLOCO REL".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Pareceres, &blocos, &rel),
+            montar_rag_colecao_unica(Kind::Pareceres.rotulo(), &blocos, &rel),
             "\n## documento 1: Parecer\nBLOCO UM\n\n## documento 1: Parecer relacionado\nBLOCO REL\n"
         );
     }

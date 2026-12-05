@@ -44,6 +44,9 @@ if (entities.length === 0) {
   process.exit(1);
 }
 
+// O tribunal da coleção `tarf` quando a entidade não declara o seu (D-TAT-4): o do RS.
+const TRIBUNAL = { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" };
+
 // Union de coleções = conjunto distinto presente no registry (ordenado).
 const allCollections = [...new Set(entities.flatMap((e) => e.collections ?? []))].sort();
 const collType = allCollections.map((c) => JSON.stringify(c)).join(" | ");
@@ -57,6 +60,7 @@ const body = entities
       `    uf: ${JSON.stringify(e.uf)},\n` +
       `    state: ${JSON.stringify(e.state)},\n` +
       `    collections: [${(e.collections ?? []).map((c) => JSON.stringify(c)).join(", ")}],\n` +
+      `    tribunal: { sigla: ${JSON.stringify(e.tribunal ?? TRIBUNAL.sigla)}, nome: ${JSON.stringify(e.tribunal_nome ?? TRIBUNAL.nome)} },\n` +
       `  },`,
   )
   .join("\n");
@@ -84,6 +88,9 @@ export interface Entity {
   state: string;
   /** Quais coleções esta entidade tem dados hoje. */
   collections: Collection[];
+  /** O tribunal administrativo cujos acórdãos estão na coleção \`tarf\` (D-TAT-4): dá o rótulo
+   *  "Acórdãos <sigla>" da aba e do chat. Default do registry: o TARF do RS. */
+  tribunal: { sigla: string; nome: string };
 }
 
 export const ENTITIES: Entity[] = [

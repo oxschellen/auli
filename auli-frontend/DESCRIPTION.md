@@ -292,7 +292,12 @@ and [PareceresList.tsx](src/secoes/jurisprudencia/PareceresList.tsx) and
 load `<entity>-<collection>-index.json` (derived by
 `auli-collections <id> indice <collection>`): a flat list of `numero`, `assunto`,
 `resumo` (markdown) and `link`. For TARF, `numero` is the ruling, `assunto` its
-headnote and `resumo` the reasoning the ruling itself carries.
+headnote and `resumo` the reasoning the ruling itself carries. The `tarf` collection
+also holds SC's rulings (TAT, Tribunal Administrativo Tributário): the tab, the list
+title and the chat's question type read the tribunal from the entity
+(`entity.tribunal`, generated from the registry; `useTipos` in
+[textoDosTipos.ts](src/secoes/chat/lib/textoDosTipos.ts)), so SC shows
+"Acórdãos TAT" and RS keeps "Acórdãos TARF".
 
 - The search index ([pareceres.ts](src/secoes/jurisprudencia/pareceres.ts)) is
   built on the **first** search and reused on the next keystrokes: browsing never

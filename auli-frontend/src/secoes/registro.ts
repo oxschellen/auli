@@ -222,5 +222,7 @@ export const GRUPOS: { id: Grupo; titulo: string | null }[] = [
 export const secoesDe = (entity: Entity) =>
   SECOES.map((s) => ({
     ...s,
+    // Os acórdãos são do tribunal da entidade: "Acórdãos TARF" no RS, "Acórdãos TAT" em SC (D-TAT-4).
+    label: s.collection === "tarf" ? `Acórdãos ${entity.tribunal.sigla}` : s.label,
     disabled: s.collection !== null && !hasCollection(entity, s.collection),
   }));

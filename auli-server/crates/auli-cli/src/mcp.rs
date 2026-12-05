@@ -203,8 +203,9 @@ impl AuliMcp {
 
     #[tool(
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
-        Auli, informando o que cada uma tem e os totais: pareceres tributários e acórdãos do TARF \
-        (para `buscar_pareceres`/`obter_parecer`, via o parâmetro `colecao`), serviços de \
+        Auli, informando o que cada uma tem e os totais: pareceres tributários e acórdãos do \
+        tribunal administrativo estadual — TARF no RS, TAT em SC (para \
+        `buscar_pareceres`/`obter_parecer`, via o parâmetro `colecao`), serviços de \
         atendimento e FAQs (para `consultar_servicos_faqs`)."
     )]
     fn listar_entidades(&self) -> Result<CallToolResult, McpError> {
@@ -215,8 +216,10 @@ impl AuliMcp {
     #[tool(
         description = "Busca semântica na jurisprudência tributária de uma UF. Por padrão consulta \
         os PARECERES (interpretação da legislação pela Receita Estadual); com `colecao: \"tarf\"` \
-        consulta os ACÓRDÃOS do Tribunal Administrativo de Recursos Fiscais (decisões em recursos \
-        de contribuintes, caso a caso — não valem como norma geral). Devolve para cada resultado: \
+        consulta os ACÓRDÃOS do tribunal administrativo estadual — o TARF (Tribunal Administrativo \
+        de Recursos Fiscais) no RS, o TAT (Tribunal Administrativo Tributário) em SC —, decisões \
+        em recursos de contribuintes, caso a caso, que não valem como norma geral. Devolve para \
+        cada resultado: \
         número, assunto (ementa), sinopse, link oficial e score de proximidade (menor = mais \
         próximo). NÃO devolve o corpo integral — use `obter_parecer` com o número para lê-lo."
     )]
@@ -492,7 +495,7 @@ impl AuliMcp {
         // pareceres (co-citação de dispositivos), e a legislação não tem grafo.
         let docs_root = self.engine.docs_root();
         let bloco = rag::montar_rag_colecao_unica(
-            Kind::Legislacao,
+            Kind::Legislacao.rotulo(),
             &rag::blocos(&hits, docs_root, &uf),
             &[],
         );

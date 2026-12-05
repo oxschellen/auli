@@ -14,6 +14,7 @@ const entidade = (collections: Entity["collections"]): Entity => ({
   uf: "XX",
   state: "Estado",
   collections,
+  tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
 });
 
 /** O acervo completo de hoje — o do RS, única entidade com TARF e com legislação. */

@@ -31,6 +31,10 @@
 #   collections rótulos de coleção da UI. `servicos` é o kind vetorial `servicos` (unificado — não
 #               existe mais `services`); `conteudos` é só de referência (sem kind vetorial, sem
 #               scraper); `legislacao` é a única cuja árvore tem subpastas — uma por lei.
+#   tribunal, tribunal_nome
+#               sigla e nome do tribunal administrativo cujos acórdãos estão na coleção `tarf`
+#               (o rótulo "Acórdãos <sigla>" da aba, do chat e do bloco de contexto do LLM).
+#               Opcionais: sem eles, "TARF" / "Tribunal Administrativo de Recursos Fiscais".
 
 [[entities]]
 id = "rs"
@@ -73,7 +77,12 @@ uf = "SC"
 state = "Santa Catarina"
 prompt = "prompts/sc.txt"
 prompt_pareceres = "prompts/sc-pareceres.txt"
-collections = ["servicos", "faqs", "pareceres"]
+# Os acórdãos do TAT vivem na coleção `tarf` — a mesma infraestrutura do TARF do RS, com o rótulo
+# desta entidade (D-TAT-4, docs/ESTUDO-SC-TAT.md). A árvore vem do `auli-scraper-sc tat`.
+tribunal = "TAT"
+tribunal_nome = "Tribunal Administrativo Tributário"
+prompt_tarf = "prompts/sc-tarf.txt"
+collections = ["servicos", "faqs", "pareceres", "tarf"]
 
 [[entities]]
 id = "pr"

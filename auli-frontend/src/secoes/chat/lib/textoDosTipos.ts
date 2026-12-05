@@ -1,4 +1,7 @@
+import { useMemo } from "react";
 import type { QuestionType } from "./tipoDeConsulta";
+import type { Entity } from "../../../contexto/entities";
+import { useEntidadeOuNull } from "../../../contexto/EntityContext";
 
 /**
  * O texto de cada tipo de consulta, num lugar só (D-UI-9): rótulo do seletor, descrição do menu,
@@ -13,6 +16,27 @@ export interface TextoDoTipo {
   apresentacao: string;
   placeholder: string;
   exemplos: string[];
+}
+
+type Tribunal = Entity["tribunal"];
+
+/** O tribunal do tipo "3" quando não há entidade: o TARF do RS, o primeiro com acórdãos. */
+const TARF: Tribunal = { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" };
+
+/** O tipo "3" é o único que muda de entidade para entidade: os acórdãos são do tribunal dela
+ *  (TARF no RS, TAT em SC — D-TAT-4, docs/ESTUDO-SC-TAT.md). */
+function textoDoTribunal({ sigla, nome }: Tribunal): TextoDoTipo {
+  return {
+    rotulo: `Acórdãos ${sigla}`,
+    descricao: `Decisões do ${nome}`,
+    apresentacao: `procura nos acórdãos do ${nome}.`,
+    placeholder: `Pergunte como o ${sigla} tem decidido…`,
+    exemplos: [
+      `Como o ${sigla} decide sobre multa por falta de emissão de nota fiscal?`,
+      "Há acórdãos sobre glosa de crédito presumido?",
+      `O que o ${sigla} entende sobre decadência no lançamento por homologação?`,
+    ],
+  };
 }
 
 export const TIPOS: Record<QuestionType, TextoDoTipo> = {
@@ -40,17 +64,7 @@ export const TIPOS: Record<QuestionType, TextoDoTipo> = {
       "Qual o tratamento do diferencial de alíquota na compra para uso e consumo?",
     ],
   },
-  "3": {
-    rotulo: "Acórdãos TARF",
-    descricao: "Decisões do Tribunal Administrativo de Recursos Fiscais",
-    apresentacao: "procura nos acórdãos do Tribunal Administrativo de Recursos Fiscais.",
-    placeholder: "Pergunte como o TARF tem decidido…",
-    exemplos: [
-      "Como o TARF decide sobre multa por falta de emissão de nota fiscal?",
-      "Há acórdãos sobre glosa de crédito presumido?",
-      "O que o TARF entende sobre decadência no lançamento por homologação?",
-    ],
-  },
+  "3": textoDoTribunal(TARF),
   "4": {
     rotulo: "Legislação",
     descricao: "Leis e regulamentos, em perguntas e respostas",
@@ -63,3 +77,14 @@ export const TIPOS: Record<QuestionType, TextoDoTipo> = {
     ],
   },
 };
+
+/** Os textos com o tribunal de uma entidade no tipo "3". */
+export function tiposDo(tribunal: Tribunal): Record<QuestionType, TextoDoTipo> {
+  return { ...TIPOS, "3": textoDoTribunal(tribunal) };
+}
+
+/** Os textos da aba em que o componente está; fora de uma aba, os do TARF ([`TIPOS`]). */
+export function useTipos(): Record<QuestionType, TextoDoTipo> {
+  const tribunal = useEntidadeOuNull()?.tribunal;
+  return useMemo(() => (tribunal ? tiposDo(tribunal) : TIPOS), [tribunal]);
+}

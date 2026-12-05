@@ -90,6 +90,10 @@ struct RegistryEntity {
     // jurisprudência, e as instruções de citar o número e o link valem igual.
     #[serde(default)]
     prompt_tarf: String,
+    // Sigla do tribunal administrativo cujos acórdãos estão na coleção `tarf` (D-TAT-4): "TAT" em
+    // SC. Vazio ⇒ "TARF", o do RS. Dá o rótulo do documento no bloco de contexto do LLM.
+    #[serde(default)]
+    tribunal: String,
     // Optional per-entity prompt for legislação queries (type=4); empty -> DEFAULT_LEGISLACAO_PROMPT
     // (global, não o de pareceres da entidade — ver o doc da const).
     #[serde(default)]
@@ -110,6 +114,8 @@ pub struct EntityConfig {
     pub pareceres_prompt: String,
     // Prompt used for TARF queries (type=3); the entity's `prompt_tarf` or the pareceres default.
     pub tarf_prompt: String,
+    // Sigla do tribunal dos acórdãos da coleção `tarf` ("TARF" no RS, "TAT" em SC — D-TAT-4).
+    pub tribunal: String,
     // Prompt used for legislação queries (type=4); the entity's `prompt_legislacao` or the global
     // legislação default.
     pub legislacao_prompt: String,
@@ -117,7 +123,29 @@ pub struct EntityConfig {
     pub triagem_prompt: Option<String>,
 }
 
+/// O tribunal da coleção `tarf` quando a entidade não declara o seu: o do RS, o primeiro a tê-la.
+const TRIBUNAL_PADRAO: &str = "TARF";
+
 impl EntityConfig {
+    /// Como UM documento da coleção é rotulado no bloco de contexto do LLM (`## documento N: …`).
+    /// É o do contrato ([`auli_contract::Kind::rotulo`]), menos nos acórdãos, que são do tribunal
+    /// DESTA entidade: "Acórdão TAT" em SC, para o modelo não chamar de TARF uma decisão
+    /// catarinense (D-TAT-4).
+    pub fn rotulo(&self, kind: auli_contract::Kind) -> String {
+        match kind {
+            auli_contract::Kind::Tarf => format!("Acórdão {}", self.tribunal),
+            _ => kind.rotulo().to_string(),
+        }
+    }
+
+    /// O nome da coleção inteira, idem [`EntityConfig::rotulo`]: "Acórdãos TAT" em SC.
+    pub fn titulo(&self, kind: auli_contract::Kind) -> String {
+        match kind {
+            auli_contract::Kind::Tarf => format!("Acórdãos {}", self.tribunal),
+            _ => kind.titulo().to_string(),
+        }
+    }
+
     // kind ∈ {"servicos", "faqs", "pareceres", "tarf", "notas"} -> "rs-faqs"
     pub fn collection(&self, kind: &str) -> String {
         format!("{}-{}", self.id, kind)
@@ -276,6 +304,11 @@ fn load_entities() -> HashMap<String, EntityConfig> {
                 system_prompt,
                 pareceres_prompt,
                 tarf_prompt,
+                tribunal: if ent.tribunal.is_empty() {
+                    TRIBUNAL_PADRAO.to_string()
+                } else {
+                    ent.tribunal
+                },
                 legislacao_prompt,
                 triagem_prompt,
             },
@@ -314,7 +347,10 @@ pub fn init() {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_LEGISLACAO_PROMPT, DEFAULT_PARECERES_PROMPT, EntityConfig, load_prompt};
+    use super::{
+        DEFAULT_LEGISLACAO_PROMPT, DEFAULT_PARECERES_PROMPT, EntityConfig, TRIBUNAL_PADRAO,
+        load_prompt,
+    };
     use auli_contract::Kind;
 
     fn cfg_de(legislacao_prompt: &str) -> EntityConfig {
@@ -324,9 +360,27 @@ mod tests {
             system_prompt: "SISTEMA".into(),
             pareceres_prompt: "PARECERES".into(),
             tarf_prompt: "TARF".into(),
+            tribunal: TRIBUNAL_PADRAO.into(),
             legislacao_prompt: legislacao_prompt.into(),
             triagem_prompt: None,
         }
+    }
+
+    #[test]
+    fn o_rotulo_dos_acordaos_e_o_do_tribunal_da_entidade() {
+        // O padrão reproduz o rótulo do contrato — o RS não muda nada.
+        let rs = cfg_de("L");
+        assert_eq!(rs.rotulo(Kind::Tarf), Kind::Tarf.rotulo());
+        assert_eq!(rs.titulo(Kind::Tarf), Kind::Tarf.titulo());
+        let sc = EntityConfig {
+            tribunal: "TAT".into(),
+            ..cfg_de("L")
+        };
+        assert_eq!(sc.rotulo(Kind::Tarf), "Acórdão TAT");
+        assert_eq!(sc.titulo(Kind::Tarf), "Acórdãos TAT");
+        // As outras coleções não dependem do tribunal.
+        assert_eq!(sc.rotulo(Kind::Pareceres), Kind::Pareceres.rotulo());
+        assert_eq!(sc.titulo(Kind::Legislacao), Kind::Legislacao.titulo());
     }
 
     #[test]
