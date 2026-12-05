@@ -139,7 +139,7 @@ qualquer mexida na árvore). **Não reiniciar o servidor no meio.**
 | D-ACO-1 | Escopo: só o diretório (A), a coleção inteira (B) ou B com alias na borda (C)? | **C** |
 | D-ACO-2 | Por quanto tempo o alias `tarf` fica aceito no MCP, na rota e no registry? | até a próxima revisão do MCP, com aviso no `listar_entidades`; sai num PR próprio |
 | D-ACO-3 | Vetores: revetorizar (~42 min, sem ferramenta) ou reescrever os caminhos no pack (~1 min, script de uma vez)? | **revetorizar**: o custo é de uma vez, e não deixa ferramenta órfã |
-| D-ACO-4 | Até onde vai o nome novo: o `id` da seção do frontend, o componente `TarfList`, os arquivos de prompt `<id>-tarf.txt`, o comando `auli-scraper-rs tarf`, o cache do RS? | trocar tudo o que é identificador (seção, componente, campo `prompt_acordaos`, arquivos de prompt); o comando do scraper do RS pode continuar `tarf`, porque coleta o TARF mesmo — o que muda é para onde ele grava |
+| D-ACO-4 | Até onde vai o nome novo: o `id` da seção do frontend, o componente `TarfList`, os arquivos de prompt `<id>-tarf.txt`, o argumento dos scrapers (`auli-scraper-rs tarf`, `auli-scraper-sc tat`), o cache do RS? | trocar tudo o que é identificador (seção, componente, campo `prompt_acordaos`, arquivos de prompt) **e o argumento dos scrapers** (§9) |
 
 ## 8. Plano de implementação (depois das decisões)
 
@@ -157,3 +157,26 @@ qualquer mexida na árvore). **Não reiniciar o servidor no meio.**
    - a aba "Acórdãos" carrega nos dois estados;
    - o zip traz a pasta `acordaos/`;
    - `grep -r "docs/tarf" data/*/packs` vazio.
+
+## 9. O argumento dos scrapers: nome da coleção, não do tribunal
+
+Hoje "tarf" faz dois papéis: é a **sigla do tribunal** do RS (a fonte) e o **nome da coleção** (o
+destino, `docs/tarf/`). No argumento dos scrapers, os dois se misturam:
+
+```bash
+auli-scraper-rs faqs        # coleta FAQs      → data/rs/docs/faqs/
+auli-scraper-rs servicos    # coleta serviços  → data/rs/docs/servicos/
+auli-scraper-rs pareceres   # coleta pareceres → data/rs/docs/pareceres/
+auli-scraper-rs tarf        # coleta acórdãos  → data/rs/docs/tarf/    (coleção ou tribunal?)
+auli-scraper-sc tat         # coleta acórdãos  → data/sc/docs/tarf/    (tribunal: foge do padrão)
+```
+
+Depois do rename, duas convenções são possíveis:
+
+| | RS | SC | A favor | Contra |
+| --- | --- | --- | --- | --- |
+| **(1) argumento = coleção** (recomendada) | `auli-scraper-rs acordaos` | `auli-scraper-sc acordaos` | um nome só do começo ao fim: coleta `acordaos`, vetoriza `acordaos` (`build-packs.sh <id> acordaos`), grava em `acordaos/` — como `faqs`, `servicos` e `pareceres`. Cada scraper já sabe qual tribunal visita | muda o hábito de quem roda os comandos |
+| (2) argumento = tribunal | `auli-scraper-rs tarf` | `auli-scraper-sc tat` | lê bem ("coletar o TARF") | a coleção fica com três nomes (`tarf`, `tat`, `acordaos`), e o argumento quer dizer coisas diferentes nos dois scrapers |
+
+Na (1), `tarf` e `tat` podem seguir aceitos como **apelidos** do argumento por um tempo, como o
+alias do MCP (D-ACO-2), para não quebrar o hábito de quem roda os scripts.
