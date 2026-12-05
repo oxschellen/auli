@@ -110,7 +110,11 @@ qualquer mexida na árvore). **Não reiniciar o servidor no meio.**
    - no RS, `raw/tarf-anomalias.txt` → `acordaos-anomalias.txt` e `raw/cache/tarf` →
      `raw/cache/acordaos`, se o scraper mudar o namespace do cache (D-ACO-4).
 3. **Vetores (D-ACO-3):**
-   - **(a) revetorizar:** `scripts/build-packs.sh <id> acordaos`. Sem ferramenta nova. Custo medido
+   - **(a) revetorizar:** `scripts/build-packs.sh <id>` — a rodada **COMPLETA**, não a parcial
+     `<id> acordaos`. A parcial preserva verbatim as entradas do manifesto que não rodaram
+     (`mesclar_parcial`, D-DH-3), e a entrada antiga `tarf` — com o hash de uma `docs/tarf/` que
+     já não existe — ficaria lá e faria o boot recusar. A completa reescreve o manifesto do zero; as
+     outras coleções reaproveitam os vetores e passam rápido. Sem ferramenta nova. Custo medido
      em 05/12: SC levou 18 min para 3.599 (~3,3/s), então RS ~24 min, **~42 min no total**. Mesmo
      modelo (BGE-M3 FP32, PR #219) e mesmo texto, então os vetores saem iguais aos de hoje.
    - **(b) reescrever os caminhos no pack e reaproveitar:** um script de uma vez reescreve em cada
@@ -118,9 +122,12 @@ qualquer mexida na árvore). **Não reiniciar o servidor no meio.**
      `auli update` casa por `(id, key_hash)` (`update.rs`, `vetores_reaproveitaveis`): com o `id`
      novo, **reaproveita os 8.312 vetores**, e o `build-packs` só regrava o manifesto (~1 min).
      Custa escrever e testar o script, que não serve para mais nada depois.
-4. Reiniciar o servidor (`./start_server.sh`) e publicar o site (`scripts/deploy-frontend.sh`: o
+4. Apagar os órfãos: `data/<id>/packs/<id>-tarf.json` e `data/<id>/raw/<id>-tarf-index.json` (o
+   `build-frontend-public.sh` refaz `public/<id>/` copiando tudo de `raw/`, então um índice antigo
+   esquecido ali voltaria ao site).
+5. Reiniciar o servidor (`./start_server.sh`) e publicar o site (`scripts/deploy-frontend.sh`: o
    índice e o zip com o nome novo).
-5. **Arquivo:** o `rs-tarf-2005-2019.tar.gz` fica como está (é histórico); restaurar dele exige
+6. **Arquivo:** o `rs-tarf-2005-2019.tar.gz` fica como está (é histórico); restaurar dele exige
    trocar o prefixo na extração (`tar --transform 's|docs/tarf/|docs/acordaos/|'`), o que vale
    anotar no próprio `docs/auli_operations.md`. O backup INT8 `packs-bge-m3-q-int8/rs-tarf.json` é
    de um modelo aposentado e não precisa migrar.
