@@ -44,7 +44,7 @@ if (entities.length === 0) {
   process.exit(1);
 }
 
-// O tribunal da coleção `tarf` quando a entidade não declara o seu (D-TAT-4): o do RS.
+// O tribunal da coleção `acordaos` quando a entidade não declara o seu (D-TAT-4): o do RS.
 const TRIBUNAL = { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" };
 
 // Union de coleções = conjunto distinto presente no registry (ordenado).
@@ -88,7 +88,7 @@ export interface Entity {
   state: string;
   /** Quais coleções esta entidade tem dados hoje. */
   collections: Collection[];
-  /** O tribunal administrativo cujos acórdãos estão na coleção \`tarf\` (D-TAT-4): dá
+  /** O tribunal administrativo cujos acórdãos estão na coleção \`acordaos\` (D-TAT-4): dá
    *  nome à descrição, ao placeholder e aos exemplos do tipo "3" do chat (a aba e o seletor dizem
    *  só "Acórdãos"). Default do registry: o TARF do RS. */
   tribunal: { sigla: string; nome: string };

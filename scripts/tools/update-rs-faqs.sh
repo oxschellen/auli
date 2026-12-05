@@ -107,7 +107,7 @@ echo "🌳 derivando artefatos do snapshot (árvore docs/faqs)…"
 #
 # O custo NÃO é mais o da entidade inteira. Até o PR #140 era: atualizar as FAQs re-embeddava os
 # 22.476 acórdãos do TARF que não tinham mudado, ~72 min e pico de ~42 GB de RAM. Com o update
-# incremental, `pareceres` e `tarf` reaproveitam o vetor de quem tem a mesma key, e sobram as
+# incremental, `pareceres` e `acordaos` reaproveitam o vetor de quem tem a mesma key, e sobram as
 # reescritas totais por doutrina (D-INC-8): `faqs` + `servicos`. O log imprime quantos vetores
 # reaproveitou — é a linha a conferir se a rodada parecer cara demais.
 echo "📦 re-vetorizando os packs do RS…"

@@ -49,17 +49,24 @@ const KIND: &str = Kind::Pareceres.as_str();
 const KIND_SERVICOS: &str = Kind::Servicos.as_str();
 const KIND_FAQS: &str = Kind::Faqs.as_str();
 
-/// Kind dos acórdãos do TARF — a coleção opcional das ferramentas de jurisprudência (D-A6).
-const KIND_TARF: &str = Kind::Tarf.as_str();
+/// Kind dos acórdãos (TARF no RS, TAT em SC) — a coleção opcional das ferramentas de
+/// jurisprudência (D-A6).
+const KIND_ACORDAOS: &str = Kind::Acordaos.as_str();
 
 /// Kind dos pares P/R de legislação — a quinta coleção, exposta pelo `buscar_legislacao`.
 const KIND_LEGISLACAO: &str = Kind::Legislacao.as_str();
 
 /// Kinds que o `listar_entidades` reporta, na ordem de exibição: primeiro o que INTERPRETA a norma
-/// (pareceres, TARF), depois a NORMA (legislação), depois o atendimento (serviços, FAQs). Kind com
+/// (pareceres, acórdãos), depois a NORMA (legislação), depois o atendimento (serviços, FAQs). Kind com
 /// zero documentos é omitido da linha, então incluir a legislação não polui as 26 UFs que não a
 /// têm.
-const KINDS_LISTADOS: [&str; 5] = [KIND, KIND_TARF, KIND_LEGISLACAO, KIND_SERVICOS, KIND_FAQS];
+const KINDS_LISTADOS: [&str; 5] = [
+    KIND,
+    KIND_ACORDAOS,
+    KIND_LEGISLACAO,
+    KIND_SERVICOS,
+    KIND_FAQS,
+];
 
 /// Resolve o parâmetro opcional `colecao` das ferramentas de jurisprudência.
 ///
@@ -67,12 +74,15 @@ const KINDS_LISTADOS: [&str; 5] = [KIND, KIND_TARF, KIND_LEGISLACAO, KIND_SERVIC
 /// nunca manda o campo, e continua consultando exatamente o que consultava. Nome fora da
 /// jurisprudência (inclusive `servicos`, que é coleção legítima mas de outra natureza) é erro de
 /// parâmetro, não fallback silencioso para o padrão.
+///
+/// É borda pública: aceita também `tarf`, o nome antigo dos acórdãos, durante a transição
+/// ([`Kind::parse_publico`], D-ACO-2).
 fn resolver_colecao(colecao: Option<&str>) -> Result<Kind, McpError> {
     let nome = colecao.map(str::trim).filter(|s| !s.is_empty());
     let Some(nome) = nome else {
         return Ok(Kind::Pareceres);
     };
-    Kind::parse(nome)
+    Kind::parse_publico(nome)
         .filter(|k| k.exige_resumo())
         .ok_or_else(|| McpError::invalid_params(erro_colecao_invalida(nome), None))
 }
@@ -88,8 +98,9 @@ pub struct BuscarPareceresArgs {
     /// Quantos resultados devolver (1 a 20; padrão 5).
     #[serde(default)]
     pub top_k: Option<usize>,
-    /// Acervo a consultar: "pareceres" (padrão) ou "tarf" (acórdãos do Tribunal Administrativo de
-    /// Recursos Fiscais, disponível só onde `listar_entidades` o reporta).
+    /// Acervo a consultar: "pareceres" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
+    /// estadual — TARF no RS, TAT em SC —, disponível só onde `listar_entidades` o reporta). O nome
+    /// antigo "tarf" ainda é aceito.
     #[serde(default)]
     pub colecao: Option<String>,
 }
@@ -120,7 +131,7 @@ pub struct ObterParecerArgs {
     pub uf: String,
     /// Número EXATO como devolvido por `buscar_pareceres` (ex.: "CONSULTA COPAT nº 0091/17").
     pub numero: String,
-    /// Acervo do documento: "pareceres" (padrão) ou "tarf". Use o MESMO valor da busca que
+    /// Acervo do documento: "pareceres" (padrão) ou "acordaos". Use o MESMO valor da busca que
     /// devolveu este número.
     #[serde(default)]
     pub colecao: Option<String>,
@@ -215,7 +226,7 @@ impl AuliMcp {
 
     #[tool(
         description = "Busca semântica na jurisprudência tributária de uma UF. Por padrão consulta \
-        os PARECERES (interpretação da legislação pela Receita Estadual); com `colecao: \"tarf\"` \
+        os PARECERES (interpretação da legislação pela Receita Estadual); com `colecao: \"acordaos\"` \
         consulta os ACÓRDÃOS do tribunal administrativo estadual — o TARF (Tribunal Administrativo \
         de Recursos Fiscais) no RS, o TAT (Tribunal Administrativo Tributário) em SC —, decisões \
         em recursos de contribuintes, caso a caso, que não valem como norma geral. Devolve para \
@@ -595,7 +606,7 @@ fn erro_colecao_invalida(nome: &str) -> String {
         "Coleção '{nome}' desconhecida para esta ferramenta. Use '{}' (padrão) ou '{}'; para \
          legislação, use `buscar_legislacao`; para serviços e FAQs, `consultar_servicos_faqs`.",
         Kind::Pareceres.as_str(),
-        Kind::Tarf.as_str()
+        Kind::Acordaos.as_str()
     )
 }
 
@@ -635,7 +646,7 @@ impl ServerHandler for AuliMcp {
                  `listar_entidades` → `buscar_pareceres` (uma busca por UF) → `obter_parecer` \
                  para o corpo integral; scores são distância cosseno, menor = mais próximo. As \
                  duas aceitam `colecao`: 'pareceres' (padrão, interpretação da legislação) ou \
-                 'tarf' (acórdãos do tribunal administrativo, decisões caso a caso). \
+                 'acordaos' (acórdãos do tribunal administrativo, decisões caso a caso). \
                  (2) atendimento ao contribuinte ('como fazer') — `consultar_servicos_faqs`, \
                  que devolve os serviços e FAQs da UF num bloco de texto pronto para \
                  fundamentar a resposta."
@@ -704,10 +715,10 @@ mod tests {
             msg.contains("listar_entidades"),
             "ensina o próximo passo: {msg}"
         );
-        // A mensagem NOMEIA a coleção pedida: sem isso, quem pede `tarf` numa UF que só tem
+        // A mensagem NOMEIA a coleção pedida: sem isso, quem pede `acordaos` numa UF que só tem
         // pareceres lê "sem acervo de pareceres" e conclui a coisa errada.
         assert!(
-            erro_uf_sem_acervo("sp", Kind::Tarf).contains("acórdãos"),
+            erro_uf_sem_acervo("sp", Kind::Acordaos).contains("acórdãos"),
             "a coleção pedida tem de aparecer"
         );
     }
@@ -718,13 +729,18 @@ mod tests {
         assert_eq!(resolver_colecao(None).unwrap(), Kind::Pareceres);
         assert_eq!(resolver_colecao(Some("")).unwrap(), Kind::Pareceres);
         assert_eq!(resolver_colecao(Some("  ")).unwrap(), Kind::Pareceres);
-        assert_eq!(resolver_colecao(Some(" tarf ")).unwrap(), Kind::Tarf);
+        assert_eq!(
+            resolver_colecao(Some(" acordaos ")).unwrap(),
+            Kind::Acordaos
+        );
+        // D-ACO-2: o nome antigo segue valendo para os clientes que já o mandam.
+        assert_eq!(resolver_colecao(Some("tarf")).unwrap(), Kind::Acordaos);
         assert_eq!(
             resolver_colecao(Some("pareceres")).unwrap(),
             Kind::Pareceres
         );
         // `servicos` é coleção legítima, mas não DESTAS ferramentas — erro, não fallback mudo.
-        for invalido in ["servicos", "faqs", "acordaos", "TARF"] {
+        for invalido in ["servicos", "faqs", "acordao", "TARF", "tat"] {
             assert!(
                 resolver_colecao(Some(invalido)).is_err(),
                 "{invalido} deveria ser recusado"
@@ -734,9 +750,12 @@ mod tests {
 
     #[test]
     fn mensagem_de_colecao_invalida_lista_as_validas() {
-        let msg = erro_colecao_invalida("acordaos");
-        assert!(msg.contains("acordaos"), "cita o valor recebido: {msg}");
-        assert!(msg.contains("pareceres") && msg.contains("tarf"), "{msg}");
+        let msg = erro_colecao_invalida("acordao");
+        assert!(msg.contains("'acordao'"), "cita o valor recebido: {msg}");
+        assert!(
+            msg.contains("pareceres") && msg.contains("acordaos"),
+            "{msg}"
+        );
         // Quem pediu uma coleção de outra natureza é mandado para a ferramenta certa, não
         // deixado no escuro — e são DUAS as saídas, desde que a legislação ganhou a dela.
         assert!(msg.contains("consultar_servicos_faqs"), "{msg}");
@@ -872,7 +891,7 @@ mod tests {
         // permite incluir a legislação sem poluir as 26 UFs que não a têm.
         assert_eq!(
             KINDS_LISTADOS,
-            ["pareceres", "tarf", "legislacao", "servicos", "faqs"]
+            ["pareceres", "acordaos", "legislacao", "servicos", "faqs"]
         );
         let dados: Vec<AcervoUf> = vec![
             (
@@ -880,7 +899,7 @@ mod tests {
                 "SEFAZ-RS".into(),
                 vec![
                     ("pareceres", 372),
-                    ("tarf", 22476),
+                    ("acordaos", 22476),
                     ("legislacao", 509),
                     ("servicos", 586),
                     ("faqs", 1947),
@@ -891,7 +910,7 @@ mod tests {
                 "SEFAZ-SP".into(),
                 vec![
                     ("pareceres", 16123),
-                    ("tarf", 0),
+                    ("acordaos", 0),
                     ("legislacao", 0),
                     ("servicos", 537),
                     ("faqs", 0),
@@ -901,7 +920,7 @@ mod tests {
         assert_eq!(
             linhas_entidades(&dados),
             "UFs com acervo indexado:\n\
-             - rs (SEFAZ-RS): 372 pareceres, 22476 tarf, 509 legislacao, 586 servicos, 1947 faqs\n\
+             - rs (SEFAZ-RS): 372 pareceres, 22476 acordaos, 509 legislacao, 586 servicos, 1947 faqs\n\
              - sp (SEFAZ-SP): 16123 pareceres, 537 servicos"
         );
     }

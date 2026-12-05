@@ -288,14 +288,15 @@ Two sections, one component:
 [JurisprudenciaList.tsx](src/secoes/jurisprudencia/JurisprudenciaList.tsx) takes
 the collection and its vocabulary ("parecer"/"pareceres", "acórdão"/"acórdãos"),
 and [PareceresList.tsx](src/secoes/jurisprudencia/PareceresList.tsx) and
-[TarfList.tsx](src/secoes/jurisprudencia/TarfList.tsx) only fill them in. Both
+[AcordaosList.tsx](src/secoes/jurisprudencia/AcordaosList.tsx) only fill them in. Both
 load `<entity>-<collection>-index.json` (derived by
 `auli-collections <id> indice <collection>`): a flat list of `numero`, `assunto`,
 `resumo` (markdown) and `link`. For TARF, `numero` is the ruling, `assunto` its
-headnote and `resumo` the reasoning the ruling itself carries. The `tarf` collection
-also holds SC's rulings (TAT, Tribunal Administrativo Tributário). The menu item,
-the list title and the chat's source label say only "Acórdãos" in every state; the
-chat's description, placeholder and examples name the entity's tribunal
+headnote and `resumo` the reasoning the ruling itself carries. The `acordaos`
+collection (called `tarf` until 05/12/2026) also holds SC's rulings (TAT,
+Tribunal Administrativo Tributário). The menu item, the list title and the
+chat's source label say only "Acórdãos" in every state; the chat's
+description, placeholder and examples name the entity's tribunal
 (`entity.tribunal`, generated from the registry; `useTipos` in
 [textoDosTipos.ts](src/secoes/chat/lib/textoDosTipos.ts)).
 
@@ -552,7 +553,7 @@ plain links:
 | `<id>/<id>-servicos-*.json` | Serviços | JSON per audience |
 | `<id>/<id>-faqs-tree.json` | FAQs | JSON tree |
 | `<id>/<id>-pareceres-index.json` | Pareceres | JSON list |
-| `<id>/<id>-tarf-index.json` | Acórdãos (TARF no RS, TAT em SC) | JSON list |
+| `<id>/<id>-acordaos-index.json` | Acórdãos (TARF no RS, TAT em SC) | JSON list |
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
 | `<id>/<id>-portal-notas.txt` | Notas | plain text |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |

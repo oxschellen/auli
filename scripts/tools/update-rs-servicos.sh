@@ -39,7 +39,7 @@ fi
 ANTES=0
 [ -f "$SNAPSHOT.anterior" ] && ANTES="$(jq '.coleta.items | length' "$SNAPSHOT.anterior")"
 
-# 1. Cache fresco — apaga só o cache de serviços. Os irmãos `faqs`, `pareceres` e `tarf` (1,5 GB)
+# 1. Cache fresco — apaga só o cache de serviços. Os irmãos `faqs`, `pareceres` e `acordaos` (1,5 GB)
 #    são namespaces separados e ficam intactos.
 if [ "$FRESH" -eq 1 ]; then
   if [ -d "$CACHE" ]; then
@@ -93,7 +93,7 @@ echo "🌳 derivando artefatos do snapshot (árvore docs/servicos)…"
 # 6. Re-vetoriza os packs (muda o `docs_hashes` de `servicos`; o boot recusa subir até packs e árvore baterem).
 #
 # O custo NÃO é o da entidade inteira. `servicos` e `faqs` são reescrita total por doutrina
-# (D-INC-8) — 586 + 1.947 vetores —, mas `pareceres` e `tarf` são incrementais desde o PR #140: as
+# (D-INC-8) — 586 + 1.947 vetores —, mas `pareceres` e `acordaos` são incrementais desde o PR #140: as
 # keys não mudaram, então os 22.848 vetores da jurisprudência vêm do pack anterior. O log imprime
 # quantos reaproveitou; é a linha a conferir se a rodada parecer cara demais.
 echo "📦 re-vetorizando os packs do RS…"

@@ -18,7 +18,7 @@
 //! ficam em `sat.sef.sc.gov.br` (`robots.txt` = `Disallow: /`, que pela regra da frota não barra):
 //! UA AuliBot, cortesia de 1 s **só depois de ir à rede** e cache do PDF, que é imutável.
 //!
-//! SAÍDA — `data/sc/docs/tarf/<slug>.md`, a coleção `tarf` com rótulo por entidade (D-TAT-4). O
+//! SAÍDA — `data/sc/docs/acordaos/<slug>.md`, a coleção `acordaos` com o tribunal da entidade (D-TAT-4). O
 //! `## resumo` nasce na coleta e é a ementa (D-TAT-6): não há passo de LLM. "Existe ⇒ pula", como no
 //! resto da jurisprudência.
 
@@ -41,7 +41,7 @@ use auli_scraper_kit::{
 use crate::pareceres::{COURTESY, UA};
 
 const LISTA_URL: &str = "https://www.tat.sc.gov.br/documento/lista/1";
-const DOCS_DIR: &str = "../data/sc/docs/tarf";
+const DOCS_DIR: &str = "../data/sc/docs/acordaos";
 const CACHE_DIR: &str = "../data/sc/raw/cache/tat";
 /// D-TAT-2: o mesmo corte do TARF do RS (D-TARF-9), pela data da edição.
 const ANO_MINIMO: u32 = 2020;

@@ -18,7 +18,7 @@ const entidade = (collections: Entity["collections"]): Entity => ({
 });
 
 /** O acervo completo de hoje — o do RS, única entidade com TARF e com legislação. */
-const COMPLETA = entidade(["servicos", "faqs", "pareceres", "tarf", "legislacao"]);
+const COMPLETA = entidade(["servicos", "faqs", "pareceres", "acordaos", "legislacao"]);
 /** Só serviços: o caso de mg/rr, onde não há o que escolher. */
 const SO_SERVICOS = entidade(["servicos"]);
 

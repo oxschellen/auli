@@ -23,7 +23,7 @@ export const DEFAULT_TYPE: QuestionType = "1";
 const COLECAO_DO_TIPO: Record<QuestionType, Collection | null> = {
   "1": null,
   "2": "pareceres",
-  "3": "tarf",
+  "3": "acordaos",
   "4": "legislacao",
 };
 

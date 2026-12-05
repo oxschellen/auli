@@ -6,8 +6,17 @@
 RS e o TAT de SC, e a UI já diz só "Acórdãos". O nome do diretório (e de tudo o que ele arrasta) é
 o último lugar que ainda chama de "TARF" um acórdão catarinense.
 
-Este estudo mapeia o que muda, propõe o escopo e deixa as decisões abertas para o user. Nada foi
-implementado.
+Este estudo mapeia o que muda, propõe o escopo e registra as decisões.
+
+> **Decidido e implementado em 05/12/2026** (branch `refactor/tarf-para-acordaos`): o user escolheu
+> a convenção (1) do §9 para o argumento dos scrapers; nas outras, valeram as recomendações —
+> **D-ACO-1 = C** (a coleção inteira vira `acordaos`, com apelido `tarf` na borda pública: o
+> `colecao` do MCP, a rota `/v1/{kind}/list` e o campo `prompt_tarf` do registry), **D-ACO-2** =
+> apelido até um PR próprio que o remova, **D-ACO-3 = revetorizar**, **D-ACO-4** = trocar todo
+> identificador (seção `acordaos` do frontend, `AcordaosList`, `prompt_acordaos`,
+> `config/prompts/<id>-acordaos.txt`, cache e anomalias do RS) e o argumento dos scrapers (§9),
+> com `tarf`/`tat` como apelidos. As ferramentas avulsas `auli-server/tools/anon-tarf` e
+> `converter-fmt-md` ficaram como estão: são de uso único, fora do pipeline.
 
 ## 1. Recomendação
 

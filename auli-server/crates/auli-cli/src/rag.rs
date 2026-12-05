@@ -88,7 +88,7 @@ impl TemposConsulta {
 pub enum QueryType {
     /// Serviços + FAQs — the default RAG path.
     ServicosFaqs,
-    /// UMA coleção consultada sozinha: pareceres, acórdãos do TARF ou legislação. O caminho é o
+    /// UMA coleção consultada sozinha: pareceres, acórdãos ou legislação. O caminho é o
     /// mesmo (payload leve → corpo lido da árvore → bloco), e o que muda é a coleção, a banda, o
     /// rótulo do bloco e o prompt de sistema — tudo dado, nenhum código a duplicar.
     ///
@@ -104,11 +104,11 @@ impl QueryType {
     /// `type` malformado degrada em vez de derrubar a requisição.
     ///
     /// Os códigos são **contrato com o frontend** e não podem ser reordenados: `2` é pareceres desde
-    /// a primeira versão da tab do auditor, `3` é o TARF e `4` é a legislação.
+    /// a primeira versão da tab do auditor, `3` são os acórdãos e `4` é a legislação.
     pub fn from_code(code: Option<u8>) -> Self {
         match code {
             Some(2) => QueryType::ColecaoUnica(Kind::Pareceres),
-            Some(3) => QueryType::ColecaoUnica(Kind::Tarf),
+            Some(3) => QueryType::ColecaoUnica(Kind::Acordaos),
             Some(4) => QueryType::ColecaoUnica(Kind::Legislacao),
             _ => QueryType::ServicosFaqs,
         }
@@ -135,7 +135,7 @@ fn bandas(kind: Kind) -> (usize, f32) {
         Kind::Servicos => (SVC_FLOOR, SVC_BAND),
         Kind::Faqs => (FAQ_FLOOR, FAQ_BAND),
         Kind::Legislacao => (LEG_FLOOR, LEG_BAND),
-        Kind::Pareceres | Kind::Tarf => (PAR_FLOOR, PAR_BAND),
+        Kind::Pareceres | Kind::Acordaos => (PAR_FLOOR, PAR_BAND),
     }
 }
 
@@ -1172,7 +1172,7 @@ mod tests {
             QueryType::ColecaoUnica(Kind::Pareceres).label(),
             "pareceres"
         );
-        assert_eq!(QueryType::ColecaoUnica(Kind::Tarf).label(), "tarf");
+        assert_eq!(QueryType::ColecaoUnica(Kind::Acordaos).label(), "acordaos");
         // Contrato de grep do log: `grep "tipo: legislacao" logs/*.txt`.
         assert_eq!(
             QueryType::ColecaoUnica(Kind::Legislacao).label(),
@@ -1474,14 +1474,14 @@ mod tests {
     #[test]
     fn query_type_from_code_maps_2_to_pareceres_and_everything_else_to_default() {
         // Os códigos são contrato com o frontend: `2` é pareceres desde a primeira versão da tab do
-        // auditor e não pode ser reordenado; `3` é o TARF; `4` é a legislação.
+        // auditor e não pode ser reordenado; `3` são os acórdãos; `4` é a legislação.
         assert_eq!(
             QueryType::from_code(Some(2)),
             QueryType::ColecaoUnica(Kind::Pareceres)
         );
         assert_eq!(
             QueryType::from_code(Some(3)),
-            QueryType::ColecaoUnica(Kind::Tarf)
+            QueryType::ColecaoUnica(Kind::Acordaos)
         );
         assert_eq!(
             QueryType::from_code(Some(4)),
@@ -1500,7 +1500,7 @@ mod tests {
     fn cada_colecao_solitaria_tem_a_propria_banda() {
         assert_eq!(bandas(Kind::Legislacao), (LEG_FLOOR, LEG_BAND));
         assert_eq!(bandas(Kind::Pareceres), (PAR_FLOOR, PAR_BAND));
-        assert_eq!(bandas(Kind::Tarf), (PAR_FLOOR, PAR_BAND));
+        assert_eq!(bandas(Kind::Acordaos), (PAR_FLOOR, PAR_BAND));
         // Servicos/faqs não chegam por este caminho, mas respondem a própria banda em vez de um
         // `unreachable!` — resposta honesta, e não um pânico esperando o caminho mudar.
         assert_eq!(bandas(Kind::Servicos), (SVC_FLOOR, SVC_BAND));
@@ -1589,13 +1589,14 @@ mod tests {
         );
     }
 
-    /// O bloco do TARF: MESMO template, só o rótulo muda. É o que a D-MARC-1 promete — o que
-    /// distingue as coleções é dado, não estrutura.
+    /// O bloco dos acórdãos: MESMO template, só o rótulo muda. É o que a D-MARC-1 promete — o que
+    /// distingue as coleções é dado, não estrutura. O rótulo vem da entidade
+    /// (`EntityConfig::rotulo`): "Acórdão TARF" no RS, "Acórdão TAT" em SC.
     #[test]
-    fn montar_rag_tarf_pina_o_formato() {
+    fn montar_rag_acordaos_pina_o_formato() {
         let blocos = vec!["BLOCO UM".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Tarf.rotulo(), &blocos, &[]),
+            montar_rag_colecao_unica("Acórdão TARF", &blocos, &[]),
             "\n## documento 1: Acórdão TARF\nBLOCO UM\n"
         );
         // Em SC o rótulo é o do TAT (D-TAT-4); o template é o mesmo.

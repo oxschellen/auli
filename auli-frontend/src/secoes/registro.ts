@@ -23,7 +23,7 @@ import { Chat } from "./chat/Chat";
 import { ServicosList } from "./servicos/ServicosList";
 import { FaqsList } from "./faqs/FaqsList";
 import { PareceresList } from "./jurisprudencia/PareceresList";
-import { TarfList } from "./jurisprudencia/TarfList";
+import { AcordaosList } from "./jurisprudencia/AcordaosList";
 import { LegislacaoList } from "./legislacao/LegislacaoList";
 import { NotasList } from "./notas/NotasList";
 import { ConteudosList } from "./conteudos/ConteudosList";
@@ -97,11 +97,11 @@ export const SECOES: Secao[] = [
     Icone: MdOutlineGavel,
   },
   {
-    id: "tarf",
+    id: "acordaos",
     // Só "Acórdãos": o tribunal muda de estado para estado (TARF no RS, TAT em SC — D-TAT-4).
     label: "Acórdãos",
-    Component: TarfList,
-    collection: "tarf",
+    Component: AcordaosList,
+    collection: "acordaos",
     grupo: "acervo",
     Icone: MdOutlineBalance,
   },

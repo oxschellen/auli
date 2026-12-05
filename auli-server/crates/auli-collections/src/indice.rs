@@ -5,7 +5,7 @@
 //! `raw/*.json` para `auli-frontend/public/<id>/`.
 //!
 //! Serve as coleções de **jurisprudência** — as do contrato com `exige_resumo()`: `pareceres` (o
-//! default, para não quebrar quem já roda `auli-collections <id> indice`) e `tarf`. O que muda entre
+//! default, para não quebrar quem já roda `auli-collections <id> indice`) e `acordaos`. O que muda entre
 //! elas é só o diretório, o nome do artefato e o relatório — a leitura, a ordenação e o shape da
 //! entrada são os mesmos, porque o formato do `.md` é o mesmo desde a unificação do vocabulário.
 //!
@@ -99,7 +99,7 @@ pub fn run(entity: &EntityConfig, colecao: Kind) -> Result<()> {
                 "⚠️  rode `auli-collections {} sinopse` e derive de novo.",
                 entity.id
             ),
-            Kind::Tarf => println!(
+            Kind::Acordaos => println!(
                 "⚠️  acórdão sem resumo não deveria existir: a coleta usa a ementa como fallback \
                  quando não há fundamentação. Investigue o `.md` antes de publicar."
             ),
@@ -302,9 +302,10 @@ mod tests {
         // recusa aqui é o `exige_resumo`, não o parse.
         let aceita = |s: &str| Kind::parse(s).filter(|k| k.exige_resumo());
         assert_eq!(aceita("pareceres"), Some(Kind::Pareceres));
-        assert_eq!(aceita("tarf"), Some(Kind::Tarf));
+        assert_eq!(aceita("acordaos"), Some(Kind::Acordaos));
+        assert_eq!(aceita("tarf"), None, "o nome antigo não vale na CLI");
         assert_eq!(aceita("servicos"), None, "coleção sem `## resumo`");
-        assert_eq!(aceita("acordaos"), None, "nome errado erra alto");
+        assert_eq!(aceita("acordao"), None, "nome errado erra alto");
     }
 
     #[test]
@@ -322,7 +323,11 @@ mod tests {
                 .unwrap()
                 .ends_with("docs/pareceres")
         );
-        assert!(docs_dir(&ent, Kind::Tarf).unwrap().ends_with("docs/tarf"));
+        assert!(
+            docs_dir(&ent, Kind::Acordaos)
+                .unwrap()
+                .ends_with("docs/acordaos")
+        );
     }
 
     /// O pivô de século é o que impede o RS de 1999 de virar o mais recente do acervo.

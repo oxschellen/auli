@@ -23,7 +23,7 @@ pub(crate) fn scraper_info() -> auli_contract::ScraperInfo {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-rs [--usecache] faqs|servicos|all|pareceres|tarf   (omitido -> all)
+    // CLI: auli-scraper-rs [--usecache] faqs|servicos|all|pareceres|acordaos   (omitido -> all)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -50,15 +50,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pareceres::run(use_cache)?;
             return Ok(());
         }
-        // Materializa a árvore `../data/rs/docs/tarf/` (acórdãos do TARF). Como `pareceres`, é
+        // Materializa a árvore `../data/rs/docs/acordaos/` (acórdãos do TARF). Como `pareceres`, é
         // opt-in explícito — não entra no `all` — e não gera snapshot: retorna antes da mensagem.
-        "tarf" => {
+        // O argumento é o nome da COLEÇÃO, como `faqs` e `pareceres`; `tarf` (o nome antigo) segue
+        // aceito como apelido (docs/ESTUDO-renomear-tarf-acordaos.md §9).
+        "acordaos" | "tarf" => {
             tarf::run(use_cache)?;
             return Ok(());
         }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: faqs | servicos | all | pareceres | tarf",
+                "coleção desconhecida: '{}'. Use: faqs | servicos | all | pareceres | acordaos",
                 other
             )
             .into());

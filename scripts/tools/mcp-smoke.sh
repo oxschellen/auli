@@ -88,13 +88,13 @@ print("numero:", p["numero"])
 print("corpo: ", len(corpo), "chars —", repr(corpo[:90]))'
 
 echo
-echo "== tools/call buscar_pareceres (colecao=tarf) — a 2ª coleção de jurisprudência =="
-# O parâmetro `colecao` entrou na #132: sem ele a busca vai nos pareceres; com "tarf", nos acórdãos
-# do TARF (só rs). É caminho distinto no servidor — a coleção é outra —, então precisa de smoke
+echo "== tools/call buscar_pareceres (colecao=acordaos) — a 2ª coleção de jurisprudência =="
+# O parâmetro `colecao` entrou na #132: sem ele a busca vai nos pareceres; com "acordaos" (que se
+# chamava "tarf" até 05/12/2026 e ainda aceita esse nome), nos acórdãos do TARF/RS e do TAT/SC. É caminho distinto no servidor — a coleção é outra —, então precisa de smoke
 # próprio: sem isto, um erro que só afetasse o TARF passaria com os quatro degraus verdes.
 rpc '{"jsonrpc":"2.0","id":7,"method":"tools/call",
       "params":{"name":"buscar_pareceres","arguments":{
-        "uf":"rs","colecao":"tarf","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
+        "uf":"rs","colecao":"acordaos","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
   | python3 -c 'import sys,json
 ps = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
 print(len(ps), "acórdãos:")

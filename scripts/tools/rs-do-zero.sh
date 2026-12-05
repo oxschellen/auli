@@ -45,7 +45,7 @@ main() {
   # Atualiza o TARF sem recoletar: a listagem inteira volta da rede (46 GETs, ~1 min a 1 req/s),
   # mas o corpo só é buscado para acórdão que ainda não tem `.md` na árvore (D-TARF-8).
   echo "Etapa 5/13 — ⚖️  atualizando o TARF (listagem inteira; corpo só dos inéditos)"
-  cargo run --release -p auli-scraper-rs -- tarf
+  cargo run --release -p auli-scraper-rs -- acordaos
   echo
 
   # Compila os dois binários usados nos passos seguintes; `auli` é o bin do pacote auli-cli.
@@ -75,7 +75,7 @@ main() {
   # O mesmo índice, agora para a aba do TARF.
   # Foi exatamente esta divergência que em 09/08/2026 deixou a aba em 3.800 acórdãos e o chat em 22.476.
   echo "Etapa 10/13 — 🗂️  derivando o índice da aba do TARF"
-  ./target/release/auli-collections rs indice tarf
+  ./target/release/auli-collections rs indice acordaos
   echo
 
   # Derruba uma instância anterior, se houver, para liberar a porta 3000.

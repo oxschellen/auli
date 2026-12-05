@@ -683,9 +683,9 @@ mod tests {
             )]),
         );
         cols.insert(
-            "rs-tarf".into(),
+            "rs-acordaos".into(),
             store_de(vec![(
-                payload_json("ACÓRDÃO 510/24", "docs/tarf/acordao-510-24.md").as_str(),
+                payload_json("ACÓRDÃO 510/24", "docs/acordaos/acordao-510-24.md").as_str(),
                 vec![1.0],
             )]),
         );
@@ -696,7 +696,7 @@ mod tests {
                 .map(|h| h.numero)
         };
         assert_eq!(
-            achar(Kind::Tarf, "ACÓRDÃO 510/24"),
+            achar(Kind::Acordaos, "ACÓRDÃO 510/24"),
             Some("ACÓRDÃO 510/24".to_string())
         );
         assert_eq!(
@@ -705,7 +705,7 @@ mod tests {
         );
         // Cruzado: cada número só existe no próprio acervo.
         assert_eq!(achar(Kind::Pareceres, "ACÓRDÃO 510/24"), None);
-        assert_eq!(achar(Kind::Tarf, "PARECER Nº 1"), None);
+        assert_eq!(achar(Kind::Acordaos, "PARECER Nº 1"), None);
 
         let _ = std::fs::remove_dir_all(&root);
     }

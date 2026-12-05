@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # build-packs.sh <entity> — vetoriza os pacotes de uma entidade a partir de data/<id>/docs/.
 #
-# `auli update` lê as ÁRVORES `data/<id>/docs/{servicos,faqs,legislacao,pareceres,tarf}/*.md` — um
+# `auli update` lê as ÁRVORES `data/<id>/docs/{servicos,faqs,legislacao,pareceres,acordaos}/*.md` — um
 # `.md` por documento (a de legislação tem uma subpasta por lei) —, embedda o campo `text_to_embed`
 # de cada registro e escreve os packs em data/<id>/packs/. Coleção sem árvore é pulada.
 #
@@ -73,9 +73,9 @@ COLLECTIONS="${AULI_COLLECTIONS_BIN:-$ROOT/auli-server/target/release/auli-colle
 # deixa a aba lendo o artefato velho, e nada no boot pega isso.
 # Na rodada parcial, só os das coleções pedidas — as outras árvores não mudaram por definição do
 # `--kind` (e se mudaram, o `update` acabou de avisar e o boot vai recusar até serem recarimbadas).
-if [ "${#KINDS[@]}" -gt 0 ]; then LISTA=("${KINDS[@]}"); else LISTA=(pareceres tarf legislacao); fi
+if [ "${#KINDS[@]}" -gt 0 ]; then LISTA=("${KINDS[@]}"); else LISTA=(pareceres acordaos legislacao); fi
 for COLECAO in "${LISTA[@]}"; do
-  case "$COLECAO" in pareceres | tarf | legislacao) ;; *) continue ;; esac
+  case "$COLECAO" in pareceres | acordaos | legislacao) ;; *) continue ;; esac
   [ -d "$DATA/docs/$COLECAO" ] || continue
   # O auli-collections resolve `data/` relativo ao CWD, daí o subshell em auli-server/.
   (cd "$ROOT/auli-server" && "$COLLECTIONS" "$ID" indice "$COLECAO")

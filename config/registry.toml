@@ -11,7 +11,7 @@
 #   3. `data/<id>/` com o conteúdo (o scraper produz; ver crates/scrapers/SCRAPERS.md).
 #   Depois: `node scripts/tools/gen-frontend-entities.mjs` (o frontend lê um espelho gerado daqui).
 #
-# COLEÇÃO NOVA (outro tipo de documento, além de serviços/faqs/pareceres/tarf) ainda EXIGE código —
+# COLEÇÃO NOVA (outro tipo de documento, além de serviços/faqs/pareceres/acordaos) ainda EXIGE código —
 # uma variante no enum `Kind` do auli-contract e uma projeção. É pequeno desde a TAREFA-DOCUMENTO
 # (ver docs/ESTUDO-colecoes-trait.md), mas não é configuração. Dizer o contrário aqui seria mentir
 # para quem está avaliando adotar.
@@ -32,7 +32,7 @@
 #               existe mais `services`); `conteudos` é só de referência (sem kind vetorial, sem
 #               scraper); `legislacao` é a única cuja árvore tem subpastas — uma por lei.
 #   tribunal, tribunal_nome
-#               sigla e nome do tribunal administrativo cujos acórdãos estão na coleção `tarf`
+#               sigla e nome do tribunal administrativo cujos acórdãos estão na coleção `acordaos`
 #               (o "Acórdão <sigla>" do bloco de contexto do LLM e os textos de apoio do chat; a
 #               aba e o seletor dizem só "Acórdãos").
 #               Opcionais: sem eles, "TARF" / "Tribunal Administrativo de Recursos Fiscais".
@@ -46,11 +46,11 @@ prompt = "prompts/rs.txt"
 # Prompt específico para consultas de pareceres (query type=2). Opcional: entidades sem este campo
 # usam o prompt-padrão de pareceres. Campos de UI (uf/state/collections) são ignorados pelo backend.
 prompt_pareceres = "prompts/rs-pareceres.txt"
-# Prompt das consultas ao TARF (query type=3). Opcional: sem ele, a entidade cai no próprio
+# Prompt das consultas aos acórdãos (query type=3). Opcional: sem ele, a entidade cai no próprio
 # `prompt_pareceres` — acórdão também é jurisprudência, e as instruções de citar número e link valem
 # igual. O texto próprio existe para dizer o que só vale ali: um acórdão decide um caso concreto, não
 # é norma geral.
-prompt_tarf = "prompts/rs-tarf.txt"
+prompt_acordaos = "prompts/rs-acordaos.txt"
 # Prompt das consultas de legislação (query type=4). Opcional: sem ele, a entidade cai no default
 # GLOBAL de legislação — e não no `prompt_pareceres` dela, como faz o TARF. O motivo é que acórdão
 # sem prompt próprio ainda é jurisprudência, e legislação não é: cair no de pareceres mandaria o
@@ -61,15 +61,16 @@ prompt_legislacao = "prompts/rs-legislacao.txt"
 # (aplica / condicional / descarta) e a segunda redige vendo só os que não foram descartados. Sem
 # ele, uma chamada só, como antes. A triagem que falha segue com o contexto integral (fail-open).
 prompt_triagem = "prompts/rs-triagem.txt"
-# `tarf` é a coleção dos acórdãos do Tribunal Administrativo de Recursos Fiscais. Ela dirige DUAS
-# coisas: a aba de listagem (que lê o `rs-tarf-index.json`) e a fonte "Acórdãos TARF" do chat (que lê
-# o pack vetorial `rs-tarf`).
+# `acordaos` é a coleção dos acórdãos do tribunal administrativo — aqui, o TARF (Tribunal
+# Administrativo de Recursos Fiscais). Chamava-se `tarf` até 05/12/2026
+# (docs/ESTUDO-renomear-tarf-acordaos.md). Ela dirige DUAS coisas: a aba de listagem (que lê o
+# `rs-acordaos-index.json`) e a fonte "Acórdãos" do chat (que lê o pack vetorial `rs-acordaos`).
 # Esta linha é o interruptor das duas: tirá-la daqui (e rodar gen-frontend-entities.mjs) as desliga.
 #
 # `legislacao` é a coleção dos pares pergunta/resposta sobre o texto das leis, e é o mesmo tipo de
 # interruptor: liga a aba de listagem e a fonte "Legislação" do chat (pack vetorial `rs-legislacao`).
 # É a primeira coleção com árvore em subpastas — uma por lei.
-collections = ["servicos", "faqs", "pareceres", "notas", "conteudos", "tarf", "legislacao"]
+collections = ["servicos", "faqs", "pareceres", "notas", "conteudos", "acordaos", "legislacao"]
 
 [[entities]]
 id = "sc"
@@ -78,12 +79,12 @@ uf = "SC"
 state = "Santa Catarina"
 prompt = "prompts/sc.txt"
 prompt_pareceres = "prompts/sc-pareceres.txt"
-# Os acórdãos do TAT vivem na coleção `tarf` — a mesma infraestrutura do TARF do RS, com o rótulo
-# desta entidade (D-TAT-4, docs/ESTUDO-SC-TAT.md). A árvore vem do `auli-scraper-sc tat`.
+# Os acórdãos do TAT vivem na coleção `acordaos` — a mesma do TARF do RS, com o tribunal desta
+# entidade (D-TAT-4, docs/ESTUDO-SC-TAT.md). A árvore vem do `auli-scraper-sc acordaos`.
 tribunal = "TAT"
 tribunal_nome = "Tribunal Administrativo Tributário"
-prompt_tarf = "prompts/sc-tarf.txt"
-collections = ["servicos", "faqs", "pareceres", "tarf"]
+prompt_acordaos = "prompts/sc-acordaos.txt"
+collections = ["servicos", "faqs", "pareceres", "acordaos"]
 
 [[entities]]
 id = "pr"
