@@ -282,7 +282,7 @@ rendered as a searchable, keyboard-operable accordion
 list, not in the accordion, so the counter and the results share one pass over
 the tree; it is deferred with `useDeferredValue` since the dataset is large.
 
-### 4. Pareceres and Acórdãos TARF (`src/secoes/jurisprudencia/`)
+### 4. Pareceres and Acórdãos (`src/secoes/jurisprudencia/`)
 
 Two sections, one component:
 [JurisprudenciaList.tsx](src/secoes/jurisprudencia/JurisprudenciaList.tsx) takes
@@ -293,11 +293,11 @@ load `<entity>-<collection>-index.json` (derived by
 `auli-collections <id> indice <collection>`): a flat list of `numero`, `assunto`,
 `resumo` (markdown) and `link`. For TARF, `numero` is the ruling, `assunto` its
 headnote and `resumo` the reasoning the ruling itself carries. The `tarf` collection
-also holds SC's rulings (TAT, Tribunal Administrativo Tributário): the tab, the list
-title and the chat's question type read the tribunal from the entity
+also holds SC's rulings (TAT, Tribunal Administrativo Tributário). The menu item,
+the list title and the chat's source label say only "Acórdãos" in every state; the
+chat's description, placeholder and examples name the entity's tribunal
 (`entity.tribunal`, generated from the registry; `useTipos` in
-[textoDosTipos.ts](src/secoes/chat/lib/textoDosTipos.ts)), so SC shows
-"Acórdãos TAT" and RS keeps "Acórdãos TARF".
+[textoDosTipos.ts](src/secoes/chat/lib/textoDosTipos.ts)).
 
 - The search index ([pareceres.ts](src/secoes/jurisprudencia/pareceres.ts)) is
   built on the **first** search and reused on the next keystrokes: browsing never
@@ -552,7 +552,7 @@ plain links:
 | `<id>/<id>-servicos-*.json` | Serviços | JSON per audience |
 | `<id>/<id>-faqs-tree.json` | FAQs | JSON tree |
 | `<id>/<id>-pareceres-index.json` | Pareceres | JSON list |
-| `<id>/<id>-tarf-index.json` | Acórdãos TARF | JSON list |
+| `<id>/<id>-tarf-index.json` | Acórdãos (TARF no RS, TAT em SC) | JSON list |
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
 | `<id>/<id>-portal-notas.txt` | Notas | plain text |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |

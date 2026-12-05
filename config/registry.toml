@@ -33,7 +33,8 @@
 #               scraper); `legislacao` é a única cuja árvore tem subpastas — uma por lei.
 #   tribunal, tribunal_nome
 #               sigla e nome do tribunal administrativo cujos acórdãos estão na coleção `tarf`
-#               (o rótulo "Acórdãos <sigla>" da aba, do chat e do bloco de contexto do LLM).
+#               (o "Acórdão <sigla>" do bloco de contexto do LLM e os textos de apoio do chat; a
+#               aba e o seletor dizem só "Acórdãos").
 #               Opcionais: sem eles, "TARF" / "Tribunal Administrativo de Recursos Fiscais".
 
 [[entities]]

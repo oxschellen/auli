@@ -1,5 +1,4 @@
 import { JurisprudenciaList } from "./JurisprudenciaList";
-import { useSelectedEntity } from "../../contexto/EntityContext";
 
 /**
  * Acórdãos do tribunal administrativo da entidade — o segundo grau do contencioso tributário
@@ -9,14 +8,6 @@ import { useSelectedEntity } from "../../contexto/EntityContext";
  * TAT, o cabeçalho dela em caixa alta) e o `resumo` vem do próprio acórdão — a fundamentação do
  * cabeçalho no TARF, a ementa inteira no TAT —, não uma sinopse gerada.
  */
-export const TarfList = () => {
-  const { tribunal } = useSelectedEntity();
-  return (
-    <JurisprudenciaList
-      colecao="tarf"
-      titulo={`Acórdãos ${tribunal.sigla}`}
-      singular="acórdão"
-      plural="acórdãos"
-    />
-  );
-};
+export const TarfList = () => (
+  <JurisprudenciaList colecao="tarf" titulo="Acórdãos" singular="acórdão" plural="acórdãos" />
+);

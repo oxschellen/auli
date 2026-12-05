@@ -88,8 +88,9 @@ export interface Entity {
   state: string;
   /** Quais coleções esta entidade tem dados hoje. */
   collections: Collection[];
-  /** O tribunal administrativo cujos acórdãos estão na coleção \`tarf\` (D-TAT-4): dá o rótulo
-   *  "Acórdãos <sigla>" da aba e do chat. Default do registry: o TARF do RS. */
+  /** O tribunal administrativo cujos acórdãos estão na coleção \`tarf\` (D-TAT-4): dá
+   *  nome à descrição, ao placeholder e aos exemplos do tipo "3" do chat (a aba e o seletor dizem
+   *  só "Acórdãos"). Default do registry: o TARF do RS. */
   tribunal: { sigla: string; nome: string };
 }
 

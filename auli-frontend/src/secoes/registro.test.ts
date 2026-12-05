@@ -27,18 +27,6 @@ describe("registro das seções", () => {
     expect(desativadas).toEqual(["faqs", "pareceres", "tarf", "legislacao", "notas", "conteudos"]);
   });
 
-  it("a aba dos acórdãos leva a sigla do tribunal da entidade (D-TAT-4)", () => {
-    const rotulo = (e: Entity) => secoesDe(e).find((s) => s.id === "tarf")?.label;
-    expect(rotulo(so("tarf"))).toBe("Acórdãos TARF");
-    const sc = {
-      ...so("tarf"),
-      tribunal: { sigla: "TAT", nome: "Tribunal Administrativo Tributário" },
-    };
-    expect(rotulo(sc)).toBe("Acórdãos TAT");
-    // As outras seções não mudam de rótulo com o tribunal.
-    expect(secoesDe(sc).find((s) => s.id === "pareceres")?.label).toBe("Pareceres");
-  });
-
   it("as seções sem coleção valem para qualquer entidade, mesmo sem coleção nenhuma", () => {
     const sempre = secoesDe(so())
       .filter((s) => !s.disabled)

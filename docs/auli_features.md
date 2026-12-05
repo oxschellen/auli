@@ -86,7 +86,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   Nas consultas de Serviços + FAQs, a resposta traz a **lista das fontes consultadas** —
   recolhida, com os mesmos rótulos da citação no texto (`[Serviço 2]`) e o veredito da triagem.
 - **Navegação por abas** (sem recarga de página), em três grupos: **Acervo** (Serviços, FAQs,
-  Pareceres, Acórdãos TARF, Notas, Conteúdos, Sobre), **Integrações** (Conectar sua IA, Downloads) e
+  Pareceres, Acórdãos, Notas, Conteúdos, Sobre), **Integrações** (Conectar sua IA, Downloads) e
   o Chat — com o estado de cada aba preservado ao alternar. Aba de coleção que
   a entidade não tem some.
 - **Páginas de referência** por estado, com **busca no cliente**:
@@ -95,7 +95,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
     link e descrição, como nas FAQs. A busca olha classe, título e descrição; quando só a
     descrição casa, a linha mostra o trecho que casou, marcado.
   - **FAQs** — árvore navegável de perguntas e respostas.
-  - **Pareceres** e **Acórdãos TARF** — lista pesquisável por número, ementa e resumo, do mais
+  - **Pareceres** e **Acórdãos** — lista pesquisável por número, ementa e resumo, do mais
     recente ao mais antigo, com link para a fonte oficial.
   - **Notas** e **Conteúdos** — materiais de referência.
   - **Downloads** — o acervo de cada estado em `.md`, um arquivo por documento, para apontar a

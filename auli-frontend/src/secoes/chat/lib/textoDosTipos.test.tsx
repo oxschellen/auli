@@ -18,9 +18,9 @@ const naAba = (id: string) => {
 };
 
 describe("textos dos tipos de consulta — o tribunal do tipo 3 (D-TAT-4)", () => {
-  it("o padrão é o TARF, com o texto de sempre", () => {
+  it('o padrão é o TARF; o rótulo é só "Acórdãos"', () => {
     expect(TIPOS["3"]).toEqual({
-      rotulo: "Acórdãos TARF",
+      rotulo: "Acórdãos",
       descricao: "Decisões do Tribunal Administrativo de Recursos Fiscais",
       apresentacao: "procura nos acórdãos do Tribunal Administrativo de Recursos Fiscais.",
       placeholder: "Pergunte como o TARF tem decidido…",
@@ -34,7 +34,7 @@ describe("textos dos tipos de consulta — o tribunal do tipo 3 (D-TAT-4)", () =
 
   it("na aba de SC o tipo 3 é o TAT; os outros tipos não mudam", () => {
     const { result } = renderHook(() => useTipos(), { wrapper: naAba("sc") });
-    expect(result.current["3"].rotulo).toBe("Acórdãos TAT");
+    expect(result.current["3"].rotulo).toBe("Acórdãos");
     expect(result.current["3"].descricao).toBe("Decisões do Tribunal Administrativo Tributário");
     expect(result.current["3"].placeholder).toBe("Pergunte como o TAT tem decidido…");
     expect(result.current["2"]).toBe(TIPOS["2"]);

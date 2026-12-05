@@ -24,10 +24,11 @@ type Tribunal = Entity["tribunal"];
 const TARF: Tribunal = { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" };
 
 /** O tipo "3" é o único que muda de entidade para entidade: os acórdãos são do tribunal dela
- *  (TARF no RS, TAT em SC — D-TAT-4, docs/ESTUDO-SC-TAT.md). */
+ *  (TARF no RS, TAT em SC — D-TAT-4, docs/ESTUDO-SC-TAT.md). O rótulo é só "Acórdãos", como no
+ *  menu; o tribunal é nomeado na descrição, na apresentação, no placeholder e nos exemplos. */
 function textoDoTribunal({ sigla, nome }: Tribunal): TextoDoTipo {
   return {
-    rotulo: `Acórdãos ${sigla}`,
+    rotulo: "Acórdãos",
     descricao: `Decisões do ${nome}`,
     apresentacao: `procura nos acórdãos do ${nome}.`,
     placeholder: `Pergunte como o ${sigla} tem decidido…`,

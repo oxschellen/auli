@@ -11,7 +11,7 @@ registra as decisões. Descoberta feita em 05/12/2026.
 | **D-TAT-1** | **Fonte = as Publicações Eletrônicas do TAT** (PDFs), não a busca de julgados (§2) | medição |
 | **D-TAT-2** | **Recorte: 2020 em diante** (1.358 edições), o mesmo corte do TARF do RS (D-TARF-9) e dos pareceres de SP | user, 05/12 |
 | **D-TAT-3** | **Só acórdãos**: os documentos rotulados `Acórdão`, das câmaras. As `Decisão`, da Unidade de Julgamento Singular, ficam fora (§4) | user, 05/12 |
-| **D-TAT-4** | Reaproveitar a coleção `tarf` com **rótulo por entidade** ("Acórdãos TAT" em SC), sem `Kind` novo (§6) | user, 05/12 |
+| **D-TAT-4** | Reaproveitar a coleção `tarf`, sem `Kind` novo, com o **tribunal por entidade** (`tribunal` no registry): o bloco de contexto do LLM diz "Acórdão TAT" em SC, e os textos de apoio do chat nomeiam o tribunal. A UI (menu, título da lista, seletor e histórico do chat) diz só **"Acórdãos"** em todos os estados (user, 05/12) (§6) | user, 05/12 |
 | **D-TAT-5** | Identidade = número do acórdão (13 dígitos); `link` = o PDF da edição, com `#page=N` (§5) | user, 05/12 |
 | **D-TAT-6** | `## resumo` = a ementa inteira, sem passo de LLM; o `assunto` (a `ementa` do cabeçalho) é o trecho em caixa alta antes da 1ª tese numerada (§8) | user, 05/12 |
 
