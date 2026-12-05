@@ -87,8 +87,14 @@ struct Parecer {
 pub fn run(use_cache: bool) -> Result<()> {
     let agent = build_agent(UA, Some(Duration::from_secs(90)));
 
-    // 1) Índice: 1 único GET (ou cache) devolve todas as consultas.
-    let index_html = fetch(&agent, INDEX_URL, use_cache)?;
+    // 1) Índice: 1 único GET devolve todas as consultas. Ao vivo, nunca do cache: é ele que traz as
+    //    consultas novas, e servido do cache a rodada repetia para sempre o índice da 1ª coleta (o
+    //    de 16/07/2026 ainda respondia em 05/12). Só o `--usecache` (offline) o lê do cache.
+    let index_html = if use_cache {
+        fetch(&agent, INDEX_URL, true)?.0
+    } else {
+        baixar(&agent, INDEX_URL)?
+    };
     let rows = parse_index(&index_html);
     println!(
         "📇 Índice: {} consultas de {}+ (após dedup por GUID e filtro de ano).",
@@ -107,7 +113,7 @@ pub fn run(use_cache: bool) -> Result<()> {
     let mut items = Vec::with_capacity(total);
     for (i, row) in rows.iter().enumerate() {
         let url = format!("{DETAIL_BASE}{}", row.guid);
-        let html = fetch(&agent, &url, use_cache)?;
+        let (html, da_rede) = fetch(&agent, &url, use_cache)?;
         let corpo = parse_corpo(&html);
         items.push(Parecer {
             numero: row.numero.clone(),
@@ -118,7 +124,9 @@ pub fn run(use_cache: bool) -> Result<()> {
         if (i + 1) % 50 == 0 || i + 1 == total {
             println!("  … {} / {}", i + 1, total);
         }
-        if !use_cache {
+        // Cortesia só depois de ir à rede: o detalhe é imutável e quase tudo vem do cache, e a
+        // espera em cada hit custava ~29 min por rodada (1.743 × 1 s) sem tocar o portal.
+        if da_rede {
             sleep(COURTESY);
         }
     }
@@ -156,16 +164,23 @@ fn cache_path(url: &str) -> PathBuf {
 }
 
 /// GET com cache local. `use_cache` exige hit (sem rede); senão vai à rede e grava o cache.
-fn fetch(agent: &ureq::Agent, url: &str, use_cache: bool) -> Result<String> {
+/// Devolve também se a resposta veio da rede — é só aí que cabe a cortesia.
+fn fetch(agent: &ureq::Agent, url: &str, use_cache: bool) -> Result<(String, bool)> {
     let path = cache_path(url);
     if let Ok(s) = std::fs::read_to_string(&path)
         && !s.trim().is_empty()
     {
-        return Ok(s);
+        return Ok((s, false));
     }
     if use_cache {
         bail!("cache miss para {url} (modo --usecache, sem rede)");
     }
+    Ok((baixar(agent, url)?, true))
+}
+
+/// GET pela rede, gravando a resposta no cache.
+fn baixar(agent: &ureq::Agent, url: &str) -> Result<String> {
+    let path = cache_path(url);
     let opts = GetOpts {
         log_prefix: "SC-par",
         ..GetOpts::default()
