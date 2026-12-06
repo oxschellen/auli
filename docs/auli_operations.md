@@ -1017,6 +1017,7 @@ isso que o `dist/` pesa ~253 MB):
 
 ```text
 data/<id>/{raw,ref}/  →  auli-frontend/public/<id>/  →  auli-frontend/dist/  →  /var/www/html/
+ + packs/<id>.manifest.json (só o `atualizado_em` → <id>-atualizacoes.json)
       (fonte)          build-frontend-public.sh       npm run build         deploy-frontend.sh
                             + `auli bundle` ⇢ public/downloads/*.zip
 ```

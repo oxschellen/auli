@@ -9,6 +9,7 @@ import { AsyncContent } from "../../ui/AsyncContent";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { hasCollection, type Collection } from "../../contexto/entities";
 import { CollectionEmpty } from "../../ui/CollectionEmpty";
+import { AtualizadoEm } from "../../ui/AtualizadoEm";
 
 /**
  * O vocabulário de UMA coleção de jurisprudência. É tudo o que difere entre as listas — o resto
@@ -72,6 +73,7 @@ export const JurisprudenciaList = ({ colecao, titulo, singular, plural }: Jurisp
           <>
             {filtered.length} {filtered.length !== 1 ? plural : singular}
             {busca.buscando ? ` de ${documentos.length}` : ""}
+            <AtualizadoEm colecao={colecao} />
           </>
         )}
       </BarraDeBusca>

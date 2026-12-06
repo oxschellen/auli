@@ -313,6 +313,7 @@ mod tests {
                 hash: "0".into(),
             }],
             docs_hashes: None,
+            atualizado_em: None,
         };
         manifest::write_manifest(manifest::manifest_path(&packs, "ent"), &m).unwrap();
         (packs, "ent".to_string())

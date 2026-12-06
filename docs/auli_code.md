@@ -380,6 +380,33 @@ estão no ESTUDO); a mudança é neutra em saída — não toca key, vetor, band
 **sem** guarda de árvore, porque o código antigo lê `docs_hash` ausente como "nada a validar". Daí a
 ordem da migração ser regenerar os manifestos ANTES de subir o binário novo.
 
+### 3.6.3 `atualizado_em`: a data em que cada coleção mudou (D-ATU-1)
+
+O manifesto carrega também `atualizado_em: {coleção → "AAAA-MM-DD"}`, que a UI mostra ao lado da
+contagem de cada aba ("387 pareceres · atualizado em 05/12/2026"). É a data em que o **conteúdo**
+da coleção mudou pela última vez, não a da última coleta: uma coleta que não acha nada novo não
+mexe na data.
+
+**A regra (`update::carimbar_atualizacao`), por subdiretório do `docs_hashes`:**
+
+- hash igual ao do manifesto anterior → mantém a data anterior;
+- hash diferente ou coleção nova → data de hoje (fuso local);
+- hash igual, mas o manifesto anterior ainda não tinha datas (a 1ª rodada depois desta mudança) →
+  a data do `.md` mais recente da pasta.
+
+Ela pega carona no `docs_hashes` de propósito. O `mtime` sozinho não serve: o
+`auli-collections <id>` reescreve todos os `.md` de serviços e FAQs a cada derivação, mesmo sem
+mudança. Numa rodada parcial (`--kind`), o hash dos kinds que não rodaram viaja verbatim (D-DH-3),
+então a data deles também fica.
+
+**Limite conhecido:** a regra do `mtime` só vale na 1ª rodada. Uma pasta que o `auli-collections`
+reescreveu sem mudança antes dessa rodada sai com a data da reescrita, e não com a da última
+mudança real. A partir da 2ª rodada, a data é exata.
+
+O servidor não lê o campo; quem lê é o `scripts/build-frontend-public.sh`, que o copia para
+`public/<id>/<id>-atualizacoes.json` (componente `ui/AtualizadoEm.tsx`). Manifesto sem o campo ⇒
+sem arquivo ⇒ a contagem aparece sozinha, como antes.
+
 ### 3.7 Multi-tenancy (entidades)
 
 As entidades vêm de `config/registry.toml` (fonte única), lido por `auli-cli` e `auli-collections`; o

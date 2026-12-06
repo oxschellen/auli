@@ -79,7 +79,14 @@ for id in "${IDS[@]}"; do
     while IFS= read -r -d '' f; do copy_ref "$f" "$dst" "$id" && n=$((n+1)); done \
       < <(find "$src_ref" -maxdepth 1 -type f -print0)
   fi
-  echo "📦 public/$id/  <- data/$id/{raw/*.json, ref/*}  ($n arquivos)"
+  # O "atualizado em" de cada aba (D-ATU-1): o mapa coleção → data do manifesto dos packs, num
+  # arquivo à parte — os índices são listas puras, sem lugar para metadado. Manifesto sem o mapa
+  # (anterior a 06/12/2026) não gera o arquivo, e a UI mostra só a contagem.
+  man="$ROOT/data/$id/packs/$id.manifest.json"
+  if [ -f "$man" ] && jq -e '.atualizado_em' "$man" > /dev/null; then
+    jq '.atualizado_em' "$man" > "$dst/$id-atualizacoes.json" && n=$((n+1))
+  fi
+  echo "📦 public/$id/  <- data/$id/{raw/*.json, ref/*, packs/manifest}  ($n arquivos)"
 done
 
 # manuais/: os manuais de instalação do conector MCP são GLOBAIS (não escopados a entidade) e

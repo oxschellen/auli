@@ -18,6 +18,7 @@ import { AsyncContent } from "../../ui/AsyncContent";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { hasCollection } from "../../contexto/entities";
 import { CollectionEmpty } from "../../ui/CollectionEmpty";
+import { AtualizadoEm } from "../../ui/AtualizadoEm";
 
 export function ServicosList() {
   const entity = useSelectedEntity();
@@ -139,14 +140,18 @@ export function ServicosList() {
           </Flex>
         }
       >
-        {totalDistintos > 0 &&
-          (isSearching
-            ? // O denominador é a ABA, não a coleção: a busca só varre a aba aberta, e dizer
-              // "de 518" no SP contaria 145 serviços que ninguém pesquisou. O nome da aba
-              // explica por que o número encolheu em relação ao de repouso — e some quando a
-              // entidade tem público único, porque aí não há nada a explicar.
-              `${totalResults} de ${activeServicos.length}${tipoServicos.length > 1 ? ` em ${activeName}` : ""}`
-            : `${totalDistintos} ${totalDistintos !== 1 ? "serviços" : "serviço"}`)}
+        {totalDistintos > 0 && (
+          <>
+            {isSearching
+              ? // O denominador é a ABA, não a coleção: a busca só varre a aba aberta, e dizer
+                // "de 518" no SP contaria 145 serviços que ninguém pesquisou. O nome da aba
+                // explica por que o número encolheu em relação ao de repouso — e some quando a
+                // entidade tem público único, porque aí não há nada a explicar.
+                `${totalResults} de ${activeServicos.length}${tipoServicos.length > 1 ? ` em ${activeName}` : ""}`
+              : `${totalDistintos} ${totalDistintos !== 1 ? "serviços" : "serviço"}`}
+            <AtualizadoEm colecao="servicos" />
+          </>
+        )}
       </BarraDeBusca>
 
       {/* Scrollable content */}
