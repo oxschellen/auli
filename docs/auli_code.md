@@ -156,6 +156,10 @@ O server expõe apenas rotas **públicas** (não há mais auth/JWT, rotas proteg
 | GET    | `/v1/{kind}/list` | listagem de uma coleção (leitura); `{kind}` ∈ `servicos \| faqs \| pareceres \| notas` |
 | —      | `/mcp`            | servidor **MCP** (rmcp, streamable HTTP) aninhado por `nest_service` (§3.12)           |
 
+O nome antigo dos acórdãos, `tarf`, segue aceito no `{kind}` da listagem e no `kind` do
+`/v1/retrieve` até 31/03/2027 (D-ACO-2): a resposta é a do `acordaos`, mais um campo `"aviso"` com a
+troca e o prazo (`kind::aviso_apelido`, o mesmo texto do MCP) — campo ausente para quem usa o nome novo.
+
 A ingestão deixou de ser rota HTTP (antes `load_from_file`/`load_from_web`) — virou o `auli update`.
 CORS: origens **hardcoded** (auli.com.br, www, e portas locais 3000/5173/8080), métodos
 GET/POST/OPTIONS. O layer de CORS envolve `/mcp` também, e é inócuo ali: clientes MCP não são
@@ -482,7 +486,7 @@ brasileiro:
 | `buscar_legislacao`       | `uf`, `pergunta`                      | o bloco de contexto RAG da legislação, com a trilha da norma   |
 
 O `colecao` das duas de jurisprudência é `pareceres` (padrão) ou `acordaos` (D-A6; `tarf`, o nome
-antigo, segue aceito até 06/03/2027 — `Kind::parse_publico` —, e cada chamada com ele recebe o aviso
+antigo, segue aceito até 31/03/2027 — `Kind::parse_publico` —, e cada chamada com ele recebe o aviso
 da troca num 2º bloco do resultado ou ao fim do erro: `aviso_apelido`, D-ACO-2), e o `resolver_colecao` recusa
 qualquer outro nome — inclusive `servicos` e `legislacao`, que são
 coleções legítimas de outra natureza. As duas últimas **não** têm `top_k`: são o caminho do bloco

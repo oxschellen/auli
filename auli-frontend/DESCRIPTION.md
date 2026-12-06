@@ -386,7 +386,7 @@ opens in an in-page reader (`DocumentoMarkdown` over `public/manuais/*.md`,
 copied from the repository's `manuais/` by `build-frontend-public.sh`). The list
 is hardcoded on purpose and mirrors `manuais/README.md`. Always enabled. A note
 at the top announces the rename of the `colecao` value `tarf` to `acordaos`:
-the old name is accepted until `PRAZO_APELIDO_TARF` (06/03/2027, the same date
+the old name is accepted until `PRAZO_APELIDO_TARF` (31/03/2027, the same date
 the server's per-call warning gives).
 
 ### 11. Downloads (`src/secoes/downloads/`)

@@ -61,10 +61,10 @@ interface Ferramenta {
 
 /**
  * Até quando o servidor aceita `colecao: "tarf"`, o nome antigo de `acordaos` (D-ACO-2, decidido
- * em 06/12/2026). A MESMA data está em `PRAZO_APELIDO_TARF` de `auli-server/crates/auli-cli/src/mcp.rs`,
+ * em 06/12/2026). A MESMA data está em `PRAZO_APELIDO_TARF` de `auli-server/crates/auli-contract/src/kind.rs`,
  * que é quem a anuncia no aviso de cada chamada, e nos manuais; manter as três em sincronia.
  */
-export const PRAZO_APELIDO_TARF = "06/03/2027";
+export const PRAZO_APELIDO_TARF = "31/03/2027";
 
 /** Frase-exemplo entre aspas e em itálico. As aspas vão na string, iguais às do manual. */
 const frase = (texto: string) => (

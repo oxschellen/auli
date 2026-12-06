@@ -24,7 +24,7 @@ Tributário) em SC, com 3.599, todos de 2020 em diante. Para consultá-los, peç
 decisões de casos concretos, não interpretação normativa.
 
 > **Mudança de nome.** Até 05/12/2026 essa coleção se chamava `tarf`. O nome antigo segue aceito,
-> com o mesmo resultado, até **06/03/2027**, e cada chamada com ele recebe um aviso da troca; depois
+> com o mesmo resultado, até **31/03/2027**, e cada chamada com ele recebe um aviso da troca; depois
 > dessa data, será recusado. Se você escreveu `colecao: "tarf"` em instruções ou configuração,
 > troque por `"acordaos"`.
 

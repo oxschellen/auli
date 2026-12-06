@@ -77,6 +77,11 @@ pub struct RetrieveResponse {
     pub kind: String,
     pub hits: Vec<RetrieveHit>,
     pub pareceres: Vec<auli_retrieval::ParecerHit>,
+    /// O aviso de transição de quem pediu `kind: "tarf"`, o nome antigo dos acórdãos
+    /// ([`auli_contract::kind::aviso_apelido`], D-ACO-2). AUSENTE nas demais: ao contrário dos
+    /// vetores, aqui a ausência é a resposta de sempre, byte a byte, para quem usa o nome novo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aviso: Option<String>,
 }
 
 #[cfg(test)]
@@ -102,10 +107,28 @@ mod tests {
             kind: "pareceres".into(),
             hits: vec![],
             pareceres: vec![],
+            aviso: None,
         };
         let json = serde_json::to_value(&vazia).unwrap();
         assert_eq!(json["hits"], serde_json::json!([]));
         assert_eq!(json["pareceres"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn retrieve_response_so_leva_aviso_quando_ha_aviso() {
+        // D-ACO-2: quem pede `kind: "acordaos"` recebe o objeto de sempre, sem campo novo; quem
+        // pede `tarf` recebe o aviso da troca num campo próprio.
+        let resposta = |aviso| RetrieveResponse {
+            entity: "rs".into(),
+            kind: "acordaos".into(),
+            hits: vec![],
+            pareceres: vec![],
+            aviso,
+        };
+        let sem = serde_json::to_value(resposta(None)).unwrap();
+        assert!(sem.get("aviso").is_none(), "{sem}");
+        let com = serde_json::to_value(resposta(Some("AVISO: x".into()))).unwrap();
+        assert_eq!(com["aviso"], "AVISO: x");
     }
 
     #[test]
@@ -118,6 +141,7 @@ mod tests {
                 texto: "SERVICO".into(),
             }],
             pareceres: vec![],
+            aviso: None,
         };
         let json = serde_json::to_value(&r).unwrap();
         assert_eq!(json["hits"][0]["texto"], "SERVICO");
@@ -147,6 +171,7 @@ mod tests {
                 // 0.10000000149011612 no JSON (o score é f32 e widening para f64 expõe o ruído).
                 Some(0.25),
             )],
+            aviso: None,
         };
         let json = serde_json::to_value(&r).unwrap();
         assert_eq!(json["pareceres"][0]["numero"], "PARECER Nº 1");

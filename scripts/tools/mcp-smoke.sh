@@ -106,8 +106,8 @@ assert ps, "o acervo do TARF tem 4.713 acórdãos — resultado vazio é falha"
 assert len(c) == 1, "com o nome novo não há aviso de transição"'
 
 echo
-echo "== tools/call buscar_pareceres (colecao=tarf) — o nome antigo, com aviso até 06/03/2027 =="
-# D-ACO-2 (06/12/2026): `tarf` segue aceito por três meses, com o MESMO resultado de "acordaos" no
+echo "== tools/call buscar_pareceres (colecao=tarf) — o nome antigo, com aviso até 31/03/2027 =="
+# D-ACO-2 (06/12/2026): `tarf` segue aceito até 31/03/2027, com o MESMO resultado de "acordaos" no
 # 1º bloco e o aviso da troca e do prazo num 2º bloco, em toda chamada.
 rpc '{"jsonrpc":"2.0","id":9,"method":"tools/call",
       "params":{"name":"buscar_pareceres","arguments":{
@@ -118,7 +118,7 @@ ps = json.loads(c[0]["text"])
 print(len(ps), "acórdãos pelo nome antigo")
 assert ps, "o apelido tem de devolver os acórdãos"
 assert len(c) == 2 and c[1]["text"].startswith("AVISO:"), "falta o aviso de transição"
-assert "acordaos" in c[1]["text"] and "06/03/2027" in c[1]["text"], c[1]["text"]
+assert "acordaos" in c[1]["text"] and "31/03/2027" in c[1]["text"], c[1]["text"]
 print(c[1]["text"])'
 
 echo
