@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { renderWithProvider, screen, within, fireEvent } from "../../test/render";
-import { McpList } from "./McpList";
+import { McpList, PRAZO_APELIDO_TARF } from "./McpList";
 
 // O leitor busca o .md por axios; sem servidor no jsdom, fica pendente em vez de dar erro de rede.
 vi.mock("../../api/estaticos", async (orig) => ({
@@ -29,6 +29,14 @@ describe("McpList — O que dá para pedir", () => {
       "consultar_servicos_faqs",
       "buscar_legislacao",
     ]);
+  });
+
+  it("avisa da troca de tarf por acordaos, com o prazo do nome antigo", () => {
+    renderWithProvider(<McpList />);
+    const nota = screen.getByRole("note", { name: "Mudança de nome: tarf para acordaos" });
+    expect(nota).toHaveTextContent('colecao: "acordaos"');
+    expect(nota).toHaveTextContent(`até ${PRAZO_APELIDO_TARF}`);
+    expect(PRAZO_APELIDO_TARF).toBe("06/03/2027");
   });
 
   it("não toca a tabela de manuais e some no leitor", () => {

@@ -32,6 +32,7 @@ use rmcp::{
 
 use auli_anon::{Anonimizador, TEXTO_FALLBACK_ERRO};
 use auli_contract::Kind;
+use auli_contract::kind::APELIDO_ACORDAOS;
 use auli_core::corpus::{FAQS, LEGISLACAO, SERVICES};
 use auli_retrieval::Engine;
 
@@ -87,6 +88,40 @@ fn resolver_colecao(colecao: Option<&str>) -> Result<Kind, McpError> {
         .ok_or_else(|| McpError::invalid_params(erro_colecao_invalida(nome), None))
 }
 
+/// Até quando `colecao: "tarf"` segue aceito: três meses de convivência com `acordaos`, decididos
+/// em 06/12/2026 (D-ACO-2). A aba MCP da UI (`McpList.tsx`) e os manuais anunciam a MESMA data.
+const PRAZO_APELIDO_TARF: &str = "06/03/2027";
+
+/// O aviso de transição para quem ainda manda `colecao: "tarf"`, devolvido em TODA chamada que o
+/// usa — no resultado e no erro. `None` para qualquer outro valor, inclusive o ausente.
+fn aviso_apelido(colecao: Option<&str>) -> Option<String> {
+    let (antigo, novo) = (APELIDO_ACORDAOS, Kind::Acordaos.as_str());
+    (colecao.map(str::trim) == Some(antigo)).then(|| {
+        format!(
+            "AVISO: a coleção \"{antigo}\" agora se chama \"{novo}\". O nome antigo segue aceito, \
+             com o mesmo resultado, até {PRAZO_APELIDO_TARF}; depois dessa data, chamadas com \
+             colecao \"{antigo}\" serão recusadas. Troque para colecao \"{novo}\" nas instruções \
+             ou na configuração do seu assistente."
+        )
+    })
+}
+
+/// O resultado de uma ferramenta de jurisprudência: o texto e, se a chamada usou o apelido, o
+/// aviso num SEGUNDO bloco — o primeiro segue sendo só o JSON, para quem o lê como dado.
+fn com_aviso(texto: String, aviso: Option<String>) -> CallToolResult {
+    let mut blocos = vec![ContentBlock::text(texto)];
+    blocos.extend(aviso.map(ContentBlock::text));
+    CallToolResult::success(blocos)
+}
+
+/// Mensagem de erro com o aviso do apelido ao fim, quando a chamada o usou.
+fn erro_com_aviso(mensagem: String, aviso: &Option<String>) -> String {
+    match aviso {
+        Some(a) => format!("{mensagem}\n\n{a}"),
+        None => mensagem,
+    }
+}
+
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct BuscarPareceresArgs {
     /// Sigla da UF em minúsculas (ex.: "rs", "sc", "sp", "pr"). Use `listar_entidades` para ver
@@ -100,7 +135,7 @@ pub struct BuscarPareceresArgs {
     pub top_k: Option<usize>,
     /// Acervo a consultar: "pareceres" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
     /// estadual — TARF no RS, TAT em SC —, disponível só onde `listar_entidades` o reporta). O nome
-    /// antigo "tarf" ainda é aceito.
+    /// antigo "tarf" ainda é aceito até 06/03/2027, com um aviso na resposta.
     #[serde(default)]
     pub colecao: Option<String>,
 }
@@ -240,6 +275,7 @@ impl AuliMcp {
     ) -> Result<CallToolResult, McpError> {
         let uf = args.uf.trim().to_lowercase();
         let colecao = resolver_colecao(args.colecao.as_deref())?;
+        let aviso = aviso_apelido(args.colecao.as_deref());
 
         // Guarda ANTES do embed, e pelo teste CERTO: com o `load_all` do auli-cli, toda entidade
         // registrada tem store de cada kind (possivelmente VAZIO), então `store().is_some()` não
@@ -247,7 +283,7 @@ impl AuliMcp {
         // De quebra, este caminho de erro fica testável sem carregar o modelo.
         if !self.engine.entidades_com(colecao.as_str()).contains(&uf) {
             return Err(McpError::invalid_params(
-                erro_uf_sem_acervo(&uf, colecao),
+                erro_com_aviso(erro_uf_sem_acervo(&uf, colecao), &aviso),
                 None,
             ));
         }
@@ -294,7 +330,7 @@ impl AuliMcp {
                 ..Default::default()
             },
         );
-        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
+        Ok(com_aviso(json, aviso))
     }
 
     #[tool(
@@ -308,11 +344,12 @@ impl AuliMcp {
     ) -> Result<CallToolResult, McpError> {
         let uf = args.uf.trim().to_lowercase();
         let colecao = resolver_colecao(args.colecao.as_deref())?;
+        let aviso = aviso_apelido(args.colecao.as_deref());
 
         // Mesma guarda do `buscar_pareceres`, pelo mesmo motivo.
         if !self.engine.entidades_com(colecao.as_str()).contains(&uf) {
             return Err(McpError::invalid_params(
-                erro_uf_sem_acervo(&uf, colecao),
+                erro_com_aviso(erro_uf_sem_acervo(&uf, colecao), &aviso),
                 None,
             ));
         }
@@ -352,7 +389,7 @@ impl AuliMcp {
                 ..Default::default()
             },
         );
-        Ok(CallToolResult::success(vec![ContentBlock::text(devolvido)]))
+        Ok(com_aviso(devolvido, aviso))
     }
 
     #[tool(
@@ -746,6 +783,45 @@ mod tests {
                 "{invalido} deveria ser recusado"
             );
         }
+    }
+
+    #[test]
+    fn so_o_apelido_tarf_recebe_o_aviso_de_transicao() {
+        // D-ACO-2 (06/12/2026): toda chamada com `tarf` é avisada da troca e do prazo.
+        let aviso = aviso_apelido(Some("tarf")).expect("tarf leva aviso");
+        assert!(
+            aviso.contains("\"acordaos\""),
+            "ensina o nome novo: {aviso}"
+        );
+        assert!(aviso.contains(PRAZO_APELIDO_TARF), "dá o prazo: {aviso}");
+        // O `resolver_colecao` apara o valor; o aviso tem de valer para o MESMO valor aceito.
+        assert!(aviso_apelido(Some(" tarf ")).is_some());
+        // Quem já usa o nome novo, o padrão ou nada não é incomodado.
+        for sem_aviso in [None, Some("acordaos"), Some("pareceres"), Some("")] {
+            assert_eq!(aviso_apelido(sem_aviso), None, "{sem_aviso:?}");
+        }
+    }
+
+    #[test]
+    fn o_aviso_vai_num_segundo_bloco_e_o_json_fica_intacto() {
+        let texto = |r: &CallToolResult| -> Vec<String> {
+            r.content
+                .iter()
+                .map(|c| c.as_text().expect("bloco de texto").text.clone())
+                .collect()
+        };
+        let sem = com_aviso("[]".into(), None);
+        assert_eq!(texto(&sem), ["[]"]);
+        let com = com_aviso("[]".into(), aviso_apelido(Some("tarf")));
+        let blocos = texto(&com);
+        assert_eq!(blocos.len(), 2);
+        assert_eq!(blocos[0], "[]", "o primeiro bloco segue sendo só o dado");
+        assert!(blocos[1].starts_with("AVISO:"), "{}", blocos[1]);
+
+        // No erro, o aviso vem depois da mensagem de sempre.
+        let erro = erro_com_aviso("UF 'sp' sem acervo.".into(), &aviso_apelido(Some("tarf")));
+        assert!(erro.starts_with("UF 'sp' sem acervo.\n\nAVISO:"), "{erro}");
+        assert_eq!(erro_com_aviso("x".into(), &None), "x");
     }
 
     #[test]

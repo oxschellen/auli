@@ -59,6 +59,13 @@ interface Ferramenta {
   exemplo: ReactNode;
 }
 
+/**
+ * Até quando o servidor aceita `colecao: "tarf"`, o nome antigo de `acordaos` (D-ACO-2, decidido
+ * em 06/12/2026). A MESMA data está em `PRAZO_APELIDO_TARF` de `auli-server/crates/auli-cli/src/mcp.rs`,
+ * que é quem a anuncia no aviso de cada chamada, e nos manuais; manter as três em sincronia.
+ */
+export const PRAZO_APELIDO_TARF = "06/03/2027";
+
 /** Frase-exemplo entre aspas e em itálico. As aspas vão na string, iguais às do manual. */
 const frase = (texto: string) => (
   <Text as="em" fontStyle="italic">
@@ -91,7 +98,8 @@ const FERRAMENTAS: Ferramenta[] = [
         <Text as="strong">sem o corpo</Text>. Parâmetros: <Text as="code">uf</Text>,{" "}
         <Text as="code">pergunta</Text>, <Text as="code">top_k</Text> (1 a 20, padrão 5) e{" "}
         <Text as="code">colecao</Text>: <Text as="code">pareceres</Text> (padrão) ou{" "}
-        <Text as="code">acordaos</Text>.
+        <Text as="code">acordaos</Text> (o antigo <Text as="code">tarf</Text> vale até{" "}
+        {PRAZO_APELIDO_TARF}).
       </>
     ),
     exemplo: (
@@ -191,6 +199,35 @@ export function McpList() {
             outro é quem configura: em alguns o próprio usuário resolve em minutos; em outros, só a
             área de TI consegue.
           </Text>
+
+          <Box
+            role="note"
+            aria-label="Mudança de nome: tarf para acordaos"
+            border="1px solid var(--chakra-colors-border)"
+            borderLeft="4px solid var(--chakra-colors-accent)"
+            borderRadius="8px"
+            py="12px"
+            px="16px"
+          >
+            <Stack gap={1}>
+              <Text as="h2" fontSize="0.95rem" fontWeight="700" color="fg">
+                Mudança de nome: <Text as="code">tarf</Text> → <Text as="code">acordaos</Text>
+              </Text>
+              <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
+                A coleção dos acórdãos passou a se chamar <Text as="code">acordaos</Text>, porque
+                hoje guarda os do TARF (RS) e os do TAT (SC). Nas ferramentas{" "}
+                <Text as="code">buscar_pareceres</Text> e <Text as="code">obter_parecer</Text>, use{" "}
+                <Text as="code">{`colecao: "acordaos"`}</Text>. O nome antigo,{" "}
+                <Text as="code">{`colecao: "tarf"`}</Text>, segue funcionando com o mesmo resultado{" "}
+                <Text as="strong">até {PRAZO_APELIDO_TARF}</Text>, e cada chamada com ele recebe um
+                aviso da troca. Depois dessa data, ele será recusado. Se você o escreveu nas
+                instruções ou na configuração do seu assistente, troque por{" "}
+                <Text as="code">acordaos</Text>. Quem só pergunta em português não precisa mudar
+                nada: o assistente usa o nome que o servidor anuncia nas ferramentas. Se ele ainda
+                mandar o antigo, desconecte e reconecte o conector para atualizar a lista.
+              </Text>
+            </Stack>
+          </Box>
 
           <Stack gap={2}>
             <Text as="h2" fontSize="0.95rem" fontWeight="700" color="fg">

@@ -482,7 +482,8 @@ brasileiro:
 | `buscar_legislacao`       | `uf`, `pergunta`                      | o bloco de contexto RAG da legislação, com a trilha da norma   |
 
 O `colecao` das duas de jurisprudência é `pareceres` (padrão) ou `acordaos` (D-A6; `tarf`, o nome
-antigo, segue aceito durante a transição — `Kind::parse_publico`), e o `resolver_colecao` recusa
+antigo, segue aceito até 06/03/2027 — `Kind::parse_publico` —, e cada chamada com ele recebe o aviso
+da troca num 2º bloco do resultado ou ao fim do erro: `aviso_apelido`, D-ACO-2), e o `resolver_colecao` recusa
 qualquer outro nome — inclusive `servicos` e `legislacao`, que são
 coleções legítimas de outra natureza. As duas últimas **não** têm `top_k`: são o caminho do bloco
 pronto, e o número de documentos é a constante do chat, não um knob do cliente. Por que a
