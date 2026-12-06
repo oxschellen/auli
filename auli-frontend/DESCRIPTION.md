@@ -384,7 +384,10 @@ five tools: `listar_entidades`, `buscar_pareceres`, `obter_parecer`,
 installation manuals (ChatGPT, Claude, GitHub Copilot, Copilot Studio). A manual
 opens in an in-page reader (`DocumentoMarkdown` over `public/manuais/*.md`,
 copied from the repository's `manuais/` by `build-frontend-public.sh`). The list
-is hardcoded on purpose and mirrors `manuais/README.md`. Always enabled.
+is hardcoded on purpose and mirrors `manuais/README.md`. Always enabled. A note
+at the top announces the rename of the `colecao` value `tarf` to `acordaos`:
+the old name is accepted until `PRAZO_APELIDO_TARF` (06/03/2027, the same date
+the server's per-call warning gives).
 
 ### 11. Downloads (`src/secoes/downloads/`)
 

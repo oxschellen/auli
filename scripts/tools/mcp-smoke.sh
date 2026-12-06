@@ -96,12 +96,30 @@ rpc '{"jsonrpc":"2.0","id":7,"method":"tools/call",
       "params":{"name":"buscar_pareceres","arguments":{
         "uf":"rs","colecao":"acordaos","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
   | python3 -c 'import sys,json
-ps = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
 print(len(ps), "acórdãos:")
 for p in ps:
     print("  - [%.4f] %s" % (p["score"], p["numero"]))
     assert "corpo" not in p, "corpo NUNCA vai na busca"
-assert ps, "o acervo do TARF tem 22.476 acórdãos — resultado vazio é falha"'
+assert ps, "o acervo do TARF tem 4.713 acórdãos — resultado vazio é falha"
+assert len(c) == 1, "com o nome novo não há aviso de transição"'
+
+echo
+echo "== tools/call buscar_pareceres (colecao=tarf) — o nome antigo, com aviso até 06/03/2027 =="
+# D-ACO-2 (06/12/2026): `tarf` segue aceito por três meses, com o MESMO resultado de "acordaos" no
+# 1º bloco e o aviso da troca e do prazo num 2º bloco, em toda chamada.
+rpc '{"jsonrpc":"2.0","id":9,"method":"tools/call",
+      "params":{"name":"buscar_pareceres","arguments":{
+        "uf":"rs","colecao":"tarf","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
+  | python3 -c 'import sys,json
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
+print(len(ps), "acórdãos pelo nome antigo")
+assert ps, "o apelido tem de devolver os acórdãos"
+assert len(c) == 2 and c[1]["text"].startswith("AVISO:"), "falta o aviso de transição"
+assert "acordaos" in c[1]["text"] and "06/03/2027" in c[1]["text"], c[1]["text"]
+print(c[1]["text"])'
 
 echo
 echo "== tools/call consultar_servicos_faqs (rs) =="
