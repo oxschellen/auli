@@ -12,7 +12,7 @@ vi.mock("../../api/estaticos", async (orig) => ({
 const BLOCO = { name: "O que dá para pedir" };
 
 describe("McpList — O que dá para pedir", () => {
-  it("lista as cinco ferramentas, na ordem", () => {
+  it("lista as sete ferramentas, na ordem", () => {
     renderWithProvider(<McpList />);
     expect(screen.getByRole("heading", BLOCO)).toBeInTheDocument();
     // Escopo na tabela: três dos nomes também aparecem no texto do bloco, e um `getAllByText`
@@ -26,6 +26,8 @@ describe("McpList — O que dá para pedir", () => {
       "listar_entidades",
       "buscar_pareceres",
       "obter_parecer",
+      "buscar_acordaos",
+      "obter_acordao",
       "consultar_servicos_faqs",
       "buscar_legislacao",
     ]);

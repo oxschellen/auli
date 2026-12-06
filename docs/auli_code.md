@@ -474,7 +474,7 @@ Servidor **Model Context Protocol** sobre o mesmo motor, via **`rmcp` 2.2** (SDK
 axum — mesmo processo, mesma porta, mesmo `Arc<Engine>`. É a razão de não ser um binário separado:
 o BGE-M3 carrega **uma vez**.
 
-Cinco ferramentas em pt-BR (D-MCP-7, ampliada duas vezes) — o consumidor é a IA de um auditor
+Sete ferramentas em pt-BR (D-MCP-7, ampliada três vezes) — o consumidor é a IA de um auditor
 brasileiro:
 
 | Ferramenta                | Argumentos                            | Devolve                                                        |
@@ -482,8 +482,14 @@ brasileiro:
 | `listar_entidades`        | —                                     | UFs com acervo **não-vazio** e, por UF, os kinds e seus totais |
 | `buscar_pareceres`        | `uf`, `pergunta`, `top_k`, `colecao`  | metadados + sinopse + link + score; **sem** o corpo            |
 | `obter_parecer`           | `uf`, `numero`, `colecao`             | o parecer com o **corpo integral**, lido da árvore `docs/`     |
+| `buscar_acordaos`         | `uf`, `pergunta`, `top_k`             | atalho: `buscar_pareceres` com `colecao: "acordaos"`           |
+| `obter_acordao`           | `uf`, `numero`                        | atalho: `obter_parecer` com `colecao: "acordaos"`              |
 | `consultar_servicos_faqs` | `uf`, `pergunta`                      | o bloco de contexto RAG serviços+FAQs, byte a byte o do chat   |
 | `buscar_legislacao`       | `uf`, `pergunta`                      | o bloco de contexto RAG da legislação, com a trilha da norma   |
+
+Os dois atalhos dos acórdãos (06/12/2026) existem para a IA que procura "acórdãos" achar a ferramenta
+pelo nome: chamam o MESMO miolo (`AuliMcp::buscar`/`AuliMcp::obter`) com `Kind::Acordaos` fixo, sem
+o parâmetro `colecao` (e, portanto, sem o aviso do apelido); o nome que vai ao log é o do atalho.
 
 O `colecao` das duas de jurisprudência é `pareceres` (padrão) ou `acordaos` (D-A6; `tarf`, o nome
 antigo, segue aceito até 31/03/2027 — `Kind::parse_publico` —, e cada chamada com ele recebe o aviso

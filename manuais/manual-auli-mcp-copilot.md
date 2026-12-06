@@ -98,11 +98,13 @@ Este passo não é opcional: nos modos *Ask* e *Edit* o Copilot **não usa ferra
 simplesmente não vai ser consultado.
 
 **11.** Clique no botão de **ferramentas** (*Configure Tools*, ícone de chave inglesa) e confirme
-que as cinco ferramentas do Auli estão marcadas:
+que as sete ferramentas do Auli estão marcadas:
 
 - `listar_entidades` — quais estados têm acervo
 - `buscar_pareceres` — busca por assunto (parâmetro `colecao`: `pareceres`, o padrão, ou `acordaos`; o antigo `tarf` vale até 31/03/2027)
 - `obter_parecer` — texto integral de um documento (mesmo `colecao` usado na busca)
+- `buscar_acordaos` — atalho para os acórdãos (o mesmo que `buscar_pareceres` com `colecao: "acordaos"`)
+- `obter_acordao` — texto integral de um acórdão, pelo número que o `buscar_acordaos` devolveu
 - `consultar_servicos_faqs` — serviços de atendimento e perguntas frequentes
 - `buscar_legislacao` — o texto da lei em pares pergunta/resposta, com o dispositivo e o link
 

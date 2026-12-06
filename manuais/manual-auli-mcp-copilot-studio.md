@@ -24,13 +24,15 @@ Copilot que já usa no Edge.
 | Legislação | 509 pares pergunta/resposta do texto da lei, em sete normas — hoje só do RS (tabela abaixo) |
 | Origem dos dados | Documentos públicos das secretarias estaduais da fazenda, com link oficial em cada resultado |
 
-Cinco ferramentas são expostas:
+Sete ferramentas são expostas:
 
 | Ferramenta | O que faz |
 |---|---|
 | `listar_entidades` | Lista as UFs com acervo e, para cada uma, o que tem indexado (pareceres, acórdãos, legislação, serviços, FAQs) e os totais |
 | `buscar_pareceres` | Busca semântica numa UF. Devolve número, ementa, sinopse, link oficial e score — **não** devolve o corpo. Parâmetro `colecao`: `pareceres` (padrão) ou `acordaos` (o antigo `tarf` vale até 31/03/2027) |
 | `obter_parecer` | Devolve o corpo integral de um documento, dado a UF e o número exato. Passe o mesmo `colecao` da busca |
+| `buscar_acordaos` | Atalho para os acórdãos do tribunal administrativo (TARF no RS, TAT em SC): o mesmo que `buscar_pareceres` com `colecao: "acordaos"`, sem o parâmetro |
+| `obter_acordao` | Devolve o corpo integral de um acórdão, dado a UF e o número exato devolvido por `buscar_acordaos` |
 | `consultar_servicos_faqs` | Serviços de atendimento e perguntas frequentes de uma UF, num único bloco de texto. Para dúvidas de "como fazer" (guias, cadastros, certidões, parcelamentos) |
 | `buscar_legislacao` | O texto da LEI de uma UF em pares pergunta/resposta, com o dispositivo citado (ex.: "Art. 18-A, § 2º") e o link oficial. Para o que a norma DETERMINA — alíquota, prazo, isenção, obrigação, definição legal |
 
@@ -131,7 +133,7 @@ a365 develop-mcp register-external-mcp-server \
   --publisher "Auli" \
   --description "Pareceres tributários, legislação, serviços de atendimento e perguntas frequentes das secretarias estaduais da fazenda" \
   --auth-type "NoAuth" \
-  --tools "listar_entidades,buscar_pareceres,obter_parecer,consultar_servicos_faqs,buscar_legislacao"
+  --tools "listar_entidades,buscar_pareceres,obter_parecer,buscar_acordaos,obter_acordao,consultar_servicos_faqs,buscar_legislacao"
 ```
 
 Depois disso, um **AI admin** ou **Global admin** revisa em **Agents → Tools → Requests** no centro
@@ -224,7 +226,7 @@ depender de ninguém:
 ## Resumo para colar
 
 - URL: `https://api.auli.com.br/mcp` · Transporte: streamable HTTP · Autenticação: nenhuma
-- Ferramentas: `listar_entidades`, `buscar_pareceres`, `obter_parecer`, `consultar_servicos_faqs`, `buscar_legislacao`
+- Ferramentas: `listar_entidades`, `buscar_pareceres`, `obter_parecer`, `buscar_acordaos`, `obter_acordao`, `consultar_servicos_faqs`, `buscar_legislacao`
 - Onde: Copilot Studio → Tools → Add a tool → New tool → Model Context Protocol
 - Obrigatório: orquestração generativa ligada + conector liberado na DLP do Power Platform
 - Publicação: Publish → canais Teams e Microsoft 365 Copilot → Show to everyone in my org →

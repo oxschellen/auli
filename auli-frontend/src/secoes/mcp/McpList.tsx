@@ -74,9 +74,9 @@ const frase = (texto: string) => (
 );
 
 /**
- * As cinco ferramentas do `/mcp`. "O que faz" resume — não copia — as `description` das `#[tool]`
+ * As sete ferramentas do `/mcp`. "O que faz" resume — não copia — as `description` das `#[tool]`
  * em `auli-server/crates/auli-cli/src/mcp.rs`, que é a fonte. As frases-exemplo são as mesmas da
- * seção "As cinco ferramentas, e como pedi-las" de `manuais/manual-auli-mcp-claude.md`; manter as
+ * seção "As sete ferramentas, e como pedi-las" de `manuais/manual-auli-mcp-claude.md`; manter as
  * duas em sincronia ao editar. Sem totais: envelhecem, e o `listar_entidades` os dá na hora.
  */
 const FERRAMENTAS: Ferramenta[] = [
@@ -107,8 +107,9 @@ const FERRAMENTAS: Ferramenta[] = [
         {frase(
           "Em Santa Catarina, o que já foi respondido sobre crédito de ICMS na energia elétrica?",
         )}{" "}
-        — ou, para os acórdãos: {frase("O que o TARF do RS já decidiu sobre…")}. Quer mais
-        resultados? {frase("Traga os 15 mais próximos.")}
+        — ou, para os acórdãos (também pelo atalho abaixo):{" "}
+        {frase("O que o TARF do RS já decidiu sobre…")}. Quer mais resultados?{" "}
+        {frase("Traga os 15 mais próximos.")}
       </>
     ),
   },
@@ -128,6 +129,28 @@ const FERRAMENTAS: Ferramenta[] = [
         {frase("Abra a íntegra do segundo da lista.")}
       </>
     ),
+  },
+  {
+    nome: "buscar_acordaos",
+    oQueFaz: (
+      <>
+        Atalho para os <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no RS, TAT
+        em SC): o mesmo que <Text as="code">buscar_pareceres</Text> com{" "}
+        <Text as="code">{`colecao: "acordaos"`}</Text>, sem precisar do parâmetro. Parâmetros:{" "}
+        <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
+      </>
+    ),
+    exemplo: frase("O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"),
+  },
+  {
+    nome: "obter_acordao",
+    oQueFaz: (
+      <>
+        O texto integral de <Text as="strong">um</Text> acórdão, pelo número exato que o{" "}
+        <Text as="code">buscar_acordaos</Text> devolveu.
+      </>
+    ),
+    exemplo: frase("Abra a íntegra do primeiro acórdão."),
   },
   {
     nome: "consultar_servicos_faqs",
@@ -293,10 +316,10 @@ export function McpList() {
               </Text>
               <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
                 Depois de conectado, você não chama ferramenta nenhuma: pergunta em português e o
-                assistente escolhe qual usar. Mas ajuda saber o que existe por baixo — são cinco
+                assistente escolhe qual usar. Mas ajuda saber o que existe por baixo — são sete
                 ferramentas, e a frase certa leva à ferramenta certa. Diga sempre{" "}
-                <Text as="strong">o estado</Text>: quatro das cinco ferramentas exigem a UF, e sem
-                ela o assistente tem de escolher uma por conta ou perguntar qual.
+                <Text as="strong">o estado</Text>: seis das sete ferramentas exigem a UF, e sem ela
+                o assistente tem de escolher uma por conta ou perguntar qual.
               </Text>
               <Box
                 border="1px solid var(--chakra-colors-border)"
@@ -336,9 +359,10 @@ export function McpList() {
               </Box>
               <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
                 O encadeamento típico é <Text as="code">listar_entidades</Text> →{" "}
-                <Text as="code">buscar_pareceres</Text> → <Text as="code">obter_parecer</Text>: o
-                assistente descobre o que existe, busca, e só então abre a íntegra do que você
-                escolheu. Qual das três frentes responde decide-se pelo tipo de pergunta: a{" "}
+                <Text as="code">buscar_pareceres</Text> → <Text as="code">obter_parecer</Text> (ou{" "}
+                <Text as="code">buscar_acordaos</Text> → <Text as="code">obter_acordao</Text>, nos
+                acórdãos): o assistente descobre o que existe, busca, e só então abre a íntegra do
+                que você escolheu. Qual das três frentes responde decide-se pelo tipo de pergunta: a{" "}
                 <Text as="strong">legislação</Text> diz o que a norma determina; os{" "}
                 <Text as="strong">pareceres</Text> e acórdãos, como a Receita e o tribunal a
                 interpretam num caso; os <Text as="strong">serviços e FAQs</Text>, como fazer a

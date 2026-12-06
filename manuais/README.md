@@ -32,8 +32,9 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 SEFA-PR, SEF-SC e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
 prevalece sobre a cópia.
 
-Cinco ferramentas: `listar_entidades` (o que cada UF tem), `buscar_pareceres` (busca por assunto,
-exige a UF), `obter_parecer` (texto integral, pelo número), `consultar_servicos_faqs` (serviços de
+Sete ferramentas: `listar_entidades` (o que cada UF tem), `buscar_pareceres` (busca por assunto,
+exige a UF), `obter_parecer` (texto integral, pelo número), `buscar_acordaos` e `obter_acordao` (as
+mesmas duas para os acórdãos, sem o parâmetro `colecao`), `consultar_servicos_faqs` (serviços de
 atendimento e perguntas frequentes de uma UF, para dúvidas de "como fazer") e `buscar_legislacao`
 (o texto da LEI em pares pergunta/resposta, com o dispositivo citado e o link oficial).
 

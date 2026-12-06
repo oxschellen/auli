@@ -119,10 +119,11 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 - Além do chat, o acervo pode ser consultado **como serviço**: uma rota HTTP de **recuperação pura**
   (`/v1/retrieve`) devolve os documentos com a distância de proximidade, **sem** redigir resposta e
   **sem** chamar LLM externo.
-- A mesma busca é exposta por **MCP** (Model Context Protocol) em `/mcp`, com **quatro
+- A mesma busca é exposta por **MCP** (Model Context Protocol) em `/mcp`, com **sete
   ferramentas**: listar as UFs e seus acervos, buscar na jurisprudência por tema (com o parâmetro
-  `colecao`: pareceres ou acórdãos do TARF), ler um documento integral pelo número, e consultar
-  serviços+FAQs de uma UF — esta última devolvendo o MESMO bloco de contexto que o chat usa.
+  `colecao`: pareceres ou acórdãos), ler um documento integral pelo número, os mesmos dois para os
+  acórdãos com nome próprio (`buscar_acordaos`, `obter_acordao`), consultar a legislação e
+  consultar serviços+FAQs de uma UF — esta última devolvendo o MESMO bloco de contexto que o chat usa.
 - Como não há LLM nesses caminhos, a pergunta **não sai do processo** — e o registro guarda só
   metadados (UF, tipo, nº de resultados), nunca o texto perguntado.
 - **Limites conhecidos:** uma UF por chamada e sem autenticação — o conteúdo é público e
