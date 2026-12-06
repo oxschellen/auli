@@ -32,7 +32,7 @@ use rmcp::{
 
 use auli_anon::{Anonimizador, TEXTO_FALLBACK_ERRO};
 use auli_contract::Kind;
-use auli_contract::kind::APELIDO_ACORDAOS;
+use auli_contract::kind;
 use auli_core::corpus::{FAQS, LEGISLACAO, SERVICES};
 use auli_retrieval::Engine;
 
@@ -88,22 +88,10 @@ fn resolver_colecao(colecao: Option<&str>) -> Result<Kind, McpError> {
         .ok_or_else(|| McpError::invalid_params(erro_colecao_invalida(nome), None))
 }
 
-/// Até quando `colecao: "tarf"` segue aceito: três meses de convivência com `acordaos`, decididos
-/// em 06/12/2026 (D-ACO-2). A aba MCP da UI (`McpList.tsx`) e os manuais anunciam a MESMA data.
-const PRAZO_APELIDO_TARF: &str = "06/03/2027";
-
-/// O aviso de transição para quem ainda manda `colecao: "tarf"`, devolvido em TODA chamada que o
-/// usa — no resultado e no erro. `None` para qualquer outro valor, inclusive o ausente.
+/// O aviso de transição quando o `colecao` é o nome antigo — [`kind::aviso_apelido`], o MESMO texto
+/// das rotas HTTP. Aparado como no [`resolver_colecao`], para valer para o mesmo valor aceito.
 fn aviso_apelido(colecao: Option<&str>) -> Option<String> {
-    let (antigo, novo) = (APELIDO_ACORDAOS, Kind::Acordaos.as_str());
-    (colecao.map(str::trim) == Some(antigo)).then(|| {
-        format!(
-            "AVISO: a coleção \"{antigo}\" agora se chama \"{novo}\". O nome antigo segue aceito, \
-             com o mesmo resultado, até {PRAZO_APELIDO_TARF}; depois dessa data, chamadas com \
-             colecao \"{antigo}\" serão recusadas. Troque para colecao \"{novo}\" nas instruções \
-             ou na configuração do seu assistente."
-        )
-    })
+    colecao.map(str::trim).and_then(kind::aviso_apelido)
 }
 
 /// O resultado de uma ferramenta de jurisprudência: o texto e, se a chamada usou o apelido, o
@@ -135,7 +123,7 @@ pub struct BuscarPareceresArgs {
     pub top_k: Option<usize>,
     /// Acervo a consultar: "pareceres" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
     /// estadual — TARF no RS, TAT em SC —, disponível só onde `listar_entidades` o reporta). O nome
-    /// antigo "tarf" ainda é aceito até 06/03/2027, com um aviso na resposta.
+    /// antigo "tarf" ainda é aceito até 31/03/2027, com um aviso na resposta.
     #[serde(default)]
     pub colecao: Option<String>,
 }
@@ -793,7 +781,10 @@ mod tests {
             aviso.contains("\"acordaos\""),
             "ensina o nome novo: {aviso}"
         );
-        assert!(aviso.contains(PRAZO_APELIDO_TARF), "dá o prazo: {aviso}");
+        assert!(
+            aviso.contains(kind::PRAZO_APELIDO_TARF),
+            "dá o prazo: {aviso}"
+        );
         // O `resolver_colecao` apara o valor; o aviso tem de valer para o MESMO valor aceito.
         assert!(aviso_apelido(Some(" tarf ")).is_some());
         // Quem já usa o nome novo, o padrão ou nada não é incomodado.

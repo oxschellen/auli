@@ -36,7 +36,7 @@ describe("McpList — O que dá para pedir", () => {
     const nota = screen.getByRole("note", { name: "Mudança de nome: tarf para acordaos" });
     expect(nota).toHaveTextContent('colecao: "acordaos"');
     expect(nota).toHaveTextContent(`até ${PRAZO_APELIDO_TARF}`);
-    expect(PRAZO_APELIDO_TARF).toBe("06/03/2027");
+    expect(PRAZO_APELIDO_TARF).toBe("31/03/2027");
   });
 
   it("não toca a tabela de manuais e some no leitor", () => {

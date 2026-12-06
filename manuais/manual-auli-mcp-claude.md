@@ -25,7 +25,7 @@ Tributário) em SC, com 3.599, todos de 2020 em diante. Para consultá-los, peç
 decisões de casos concretos, não interpretação normativa.
 
 > **Mudança de nome.** Até 05/12/2026 essa coleção se chamava `tarf`. O nome antigo segue aceito,
-> com o mesmo resultado, até **06/03/2027**, e cada chamada com ele recebe um aviso da troca; depois
+> com o mesmo resultado, até **31/03/2027**, e cada chamada com ele recebe um aviso da troca; depois
 > dessa data, será recusado. Se você escreveu `colecao: "tarf"` em instruções ou configuração,
 > troque por `"acordaos"`.
 
@@ -106,7 +106,7 @@ ou perguntar qual.
 | Ferramenta | O que faz | Diga, por exemplo |
 |---|---|---|
 | `listar_entidades` | Quais estados têm acervo e o que cada um tem, com os totais. Sem parâmetros. | *"Quais estados têm acervo no Auli, e o que cada um tem?"* |
-| `buscar_pareceres` | Busca por sentido na jurisprudência de uma UF. Devolve número, assunto, sinopse e link — **sem o corpo**. Aceita `top_k` (1 a 20, padrão 5) e `colecao`: `pareceres` (padrão) ou `acordaos` (o antigo `tarf` vale até 06/03/2027). | *"Em Santa Catarina, o que já foi respondido sobre crédito de ICMS na energia elétrica?"* — ou *"O que o TARF do RS já decidiu sobre…"*. Quer mais? *"Traga os 15 mais próximos."* |
+| `buscar_pareceres` | Busca por sentido na jurisprudência de uma UF. Devolve número, assunto, sinopse e link — **sem o corpo**. Aceita `top_k` (1 a 20, padrão 5) e `colecao`: `pareceres` (padrão) ou `acordaos` (o antigo `tarf` vale até 31/03/2027). | *"Em Santa Catarina, o que já foi respondido sobre crédito de ICMS na energia elétrica?"* — ou *"O que o TARF do RS já decidiu sobre…"*. Quer mais? *"Traga os 15 mais próximos."* |
 | `obter_parecer` | O texto integral de **um** documento, pelo número exato que a busca devolveu, na mesma coleção. O Claude só a usa se você pedir o texto completo. | *"Me mostre o texto completo do mais relevante."* — ou *"Abra a íntegra do segundo da lista."* |
 | `consultar_servicos_faqs` | Para dúvidas de **como fazer**: até 5 serviços e 10 FAQs da UF mais próximos da pergunta, num bloco só. | *"No Rio Grande do Sul, como faço para emitir a segunda via da guia do IPVA?"* |
 | `buscar_legislacao` | Para o que a **lei** diz: pares pergunta/resposta com o dispositivo citado e o link oficial. Disponível só onde `listar_entidades` o reporta. | *"O que a lei do RS exige de uma locadora para pagar a alíquota menor de IPVA?"* |

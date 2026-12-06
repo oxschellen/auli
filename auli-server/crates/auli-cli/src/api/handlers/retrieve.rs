@@ -68,6 +68,11 @@ pub async fn retrieve_handler(
         Err((status, message)) => return erro(status, message),
     };
 
+    // D-ACO-2: quem pediu pelo nome antigo recebe o aviso da troca no campo `aviso`.
+    let aviso = req
+        .kind
+        .as_deref()
+        .and_then(auli_contract::kind::aviso_apelido);
     let engine = state.engine.clone();
     let collection = cfg.collection(kind);
     let question = req.question;
@@ -114,6 +119,7 @@ pub async fn retrieve_handler(
                 .into_iter()
                 .map(|h| auli_retrieval::decode_parecer(&h.payload, Some(h.score)))
                 .collect(),
+            aviso,
         }
     } else {
         // Pack v2: o payload deixou de ser o bloco pronto e virou JSON. O `texto` desta rota é
@@ -134,6 +140,7 @@ pub async fn retrieve_handler(
                 })
                 .collect(),
             pareceres: vec![],
+            aviso,
         }
     };
     (StatusCode::OK, Json(body)).into_response()

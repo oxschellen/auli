@@ -19,12 +19,18 @@ Este estudo mapeia o que muda, propõe o escopo e registra as decisões.
 > `converter-fmt-md` ficaram como estão: são de uso único, fora do pipeline.
 
 > **D-ACO-2 revista em 06/12/2026 (decisão do user):** o apelido `tarf` **não** sai na próxima revisão
-> do MCP — muitos usuários o mandam. Os dois nomes convivem por três meses, **até 06/03/2027**, e
-> toda chamada MCP com `colecao: "tarf"` recebe um aviso da troca e do prazo: num 2º bloco do
-> resultado (o 1º segue sendo só o JSON) ou ao fim da mensagem de erro. A aba MCP da UI e os quatro
-> manuais anunciam a mesma data (`PRAZO_APELIDO_TARF` em `mcp.rs` e em `McpList.tsx`). A rota
-> `/v1/tarf/list` e o `kind: "tarf"` do `/v1/retrieve` seguem aceitos, sem aviso. A remoção, em
-> todas as bordas, é o PR próprio de depois do prazo.
+> do MCP — muitos usuários o mandam. Os dois nomes convivem **até 31/03/2027** (prazo estendido de
+> 06/03 para 31/03 no mesmo dia), e toda chamada com o nome antigo recebe um aviso da troca e do
+> prazo, com o mesmo texto em toda borda (`kind::aviso_apelido`):
+> - MCP (`colecao: "tarf"`, #252): num 2º bloco do resultado (o 1º segue sendo só o JSON) ou ao fim
+>   da mensagem de erro;
+> - `/v1/tarf/list` e o `kind: "tarf"` do `/v1/retrieve`: num campo `"aviso"` do JSON, ausente para
+>   quem usa o nome novo — quem lê a resposta é, em geral, uma IA, e um campo ela lê (um cabeçalho
+>   `Sunset`, não).
+>
+> A aba MCP da UI e os quatro manuais anunciam a mesma data (`PRAZO_APELIDO_TARF` em
+> `auli-contract/src/kind.rs` e em `McpList.tsx`). A remoção, em todas as bordas, é o PR próprio
+> de depois do prazo.
 
 ## 1. Recomendação
 

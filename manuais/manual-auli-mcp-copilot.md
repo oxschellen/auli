@@ -101,7 +101,7 @@ simplesmente não vai ser consultado.
 que as cinco ferramentas do Auli estão marcadas:
 
 - `listar_entidades` — quais estados têm acervo
-- `buscar_pareceres` — busca por assunto (parâmetro `colecao`: `pareceres`, o padrão, ou `acordaos`; o antigo `tarf` vale até 06/03/2027)
+- `buscar_pareceres` — busca por assunto (parâmetro `colecao`: `pareceres`, o padrão, ou `acordaos`; o antigo `tarf` vale até 31/03/2027)
 - `obter_parecer` — texto integral de um documento (mesmo `colecao` usado na busca)
 - `consultar_servicos_faqs` — serviços de atendimento e perguntas frequentes
 - `buscar_legislacao` — o texto da lei em pares pergunta/resposta, com o dispositivo e o link

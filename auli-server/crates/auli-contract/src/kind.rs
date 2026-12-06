@@ -178,9 +178,29 @@ impl Kind {
 }
 
 /// O nome da coleção dos acórdãos até 05/12/2026. Aceito só na borda pública
-/// ([`Kind::parse_publico`]) durante a transição, e sai num PR próprio (D-ACO-2,
-/// docs/ESTUDO-renomear-tarf-acordaos.md).
+/// ([`Kind::parse_publico`]) até [`PRAZO_APELIDO_TARF`], e sai num PR próprio depois dele
+/// (D-ACO-2, docs/ESTUDO-renomear-tarf-acordaos.md).
 pub const APELIDO_ACORDAOS: &str = "tarf";
+
+/// Até quando [`APELIDO_ACORDAOS`] segue aceito, em convivência com `acordaos` (D-ACO-2, decidida
+/// em 06/12/2026). A aba MCP da UI (`McpList.tsx`) e os manuais anunciam a MESMA data.
+pub const PRAZO_APELIDO_TARF: &str = "31/03/2027";
+
+/// O aviso de transição para quem chamou a borda pública com o nome antigo — o `colecao` do MCP, o
+/// `{kind}` da rota `/v1/{kind}/list`, o `kind` do `/v1/retrieve`. `None` para qualquer outro nome.
+/// Quem lê a resposta é, em geral, uma IA: o texto diz o que trocar e até quando, para ela agir ou
+/// repassar ao usuário.
+pub fn aviso_apelido(nome: &str) -> Option<String> {
+    let (antigo, novo) = (APELIDO_ACORDAOS, Kind::Acordaos.as_str());
+    (nome == antigo).then(|| {
+        format!(
+            "AVISO: a coleção \"{antigo}\" agora se chama \"{novo}\". O nome antigo segue aceito, \
+             com o mesmo resultado, até {PRAZO_APELIDO_TARF}; depois dessa data, será recusado. \
+             Troque \"{antigo}\" por \"{novo}\" nas suas chamadas e, se for o caso, nas instruções \
+             ou na configuração do seu assistente."
+        )
+    })
+}
 
 impl std::fmt::Display for Kind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -237,6 +257,22 @@ mod tests {
         // O apelido é só ele: nada de caixa diferente nem espaço.
         assert_eq!(Kind::parse_publico("TARF"), None);
         assert_eq!(Kind::parse_publico("tat"), None);
+    }
+
+    #[test]
+    fn so_o_apelido_recebe_o_aviso_de_transicao() {
+        // D-ACO-2 (06/12/2026): quem usa `tarf` é avisado da troca e do prazo, em toda borda.
+        let aviso = aviso_apelido("tarf").expect("tarf leva aviso");
+        assert!(aviso.starts_with("AVISO:"), "{aviso}");
+        assert!(
+            aviso.contains("\"acordaos\""),
+            "ensina o nome novo: {aviso}"
+        );
+        assert!(aviso.contains(PRAZO_APELIDO_TARF), "dá o prazo: {aviso}");
+        // Quem já usa o nome novo, ou qualquer outro, não é incomodado.
+        for sem_aviso in ["acordaos", "pareceres", "TARF", ""] {
+            assert_eq!(aviso_apelido(sem_aviso), None, "{sem_aviso:?}");
+        }
     }
 
     #[test]
