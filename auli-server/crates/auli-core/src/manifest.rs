@@ -133,6 +133,9 @@ pub struct CollectionEntry {
 /// mesmo estado diferem no máximo pelo `built_at`.
 pub type DocsHashes = std::collections::BTreeMap<String, String>;
 
+/// Mapa `subdiretório de 1º nível de docs/` → data `AAAA-MM-DD` (ver [`Manifest::atualizado_em`]).
+pub type DatasPorColecao = std::collections::BTreeMap<String, String>;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
     pub entity: String,
@@ -163,6 +166,15 @@ pub struct Manifest {
     /// desligaria a guarda em silêncio nas 27 entidades.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub docs_hashes: Option<DocsHashes>,
+    /// Quando o conteúdo de cada subdiretório de `docs/` mudou pela última vez (`AAAA-MM-DD`, data
+    /// local), chaveado como o [`Manifest::docs_hashes`] — é o "atualizado em" de cada aba da UI
+    /// (D-ATU-1). O `auli update` o carimba comparando o `docs_hashes` novo com o anterior: hash
+    /// igual mantém a data, hash diferente (ou diretório novo) leva a de hoje. Uma coleta que não
+    /// acha nada novo não muda a data — é a data da MUDANÇA, não da coleta.
+    ///
+    /// Ausente ⇒ manifesto anterior a 06/12/2026. Ninguém valida por ele: é informação, não guarda.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub atualizado_em: Option<DatasPorColecao>,
 }
 
 impl Manifest {
@@ -427,6 +439,7 @@ mod tests {
             pack_format: PACK_FORMAT,
             collections: vec![],
             docs_hashes: None,
+            atualizado_em: None,
         };
         write_manifest(&path, &m).unwrap();
         assert!(validate_manifest(&path, &identity()).is_err());
@@ -582,6 +595,7 @@ mod tests {
             pack_format: 1, // formato antigo, identidade de embedding CERTA
             collections: vec![],
             docs_hashes: None,
+            atualizado_em: None,
         };
         write_manifest(&path, &m).unwrap();
         let e = validate_manifest(&path, &identity())
@@ -610,6 +624,7 @@ mod tests {
             pack_format: PACK_FORMAT,
             collections: vec![],
             docs_hashes: None,
+            atualizado_em: None,
         }
     }
 

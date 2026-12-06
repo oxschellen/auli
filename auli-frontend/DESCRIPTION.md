@@ -451,6 +451,11 @@ and fails when a rule breaks.
   `SemResultados`. Each list keeps its own filter and body.
 - [SearchInput.tsx](src/ui/SearchInput.tsx) — the search field inside
   `BarraDeBusca` (icon + input + accessible clear button).
+- [AtualizadoEm.tsx](src/ui/AtualizadoEm.tsx) — " · atualizado em 05/12/2026"
+  after the count in the search bar of Serviços, FAQs, Pareceres, Acórdãos and
+  Legislação. It reads `<id>-atualizacoes.json`, which holds the date each
+  collection's content last changed (the packs manifest's `atualizado_em`). If
+  the file is missing or has no date for that collection, it renders nothing.
 - [LinkExterno.tsx](src/ui/LinkExterno.tsx) — the "open in a new tab" link
   (`target="_blank"` + `rel="noopener noreferrer"`, mandatory `aria-label`), used by
   the Tributum lists and the "Abrir no portal" of Pareceres and Legislação; and
@@ -561,6 +566,7 @@ plain links:
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
 | `<id>/<id>-portal-notas.txt` | Notas | plain text |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |
+| `<id>/<id>-atualizacoes.json` | "· atualizado em" next to each tab's count | JSON `{collection: "YYYY-MM-DD"}` |
 | `tributum.json`, `tributum-criterios.md`, `tributum/*.pdf` | Tributum (all states) | catalog / markdown / hosted PDFs |
 | `manuais/*.md` | Conectar sua IA | markdown |
 | `downloads/downloads.json` | Downloads (all states) | JSON manifest |

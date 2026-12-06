@@ -17,6 +17,7 @@ import { AsyncContent } from "../../ui/AsyncContent";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { hasCollection } from "../../contexto/entities";
 import { CollectionEmpty } from "../../ui/CollectionEmpty";
+import { AtualizadoEm } from "../../ui/AtualizadoEm";
 import { Highlight } from "../../lib/highlight";
 import { compactMarkdownComRealce, markdownPlugins } from "../../lib/markdown";
 import { LinkExterno } from "../../ui/LinkExterno";
@@ -212,6 +213,7 @@ export const LegislacaoList = () => {
           <>
             {filtered.length} {filtered.length !== 1 ? "dispositivos" : "dispositivo"}
             {busca.buscando ? ` de ${itens.length}` : ""}
+            <AtualizadoEm colecao="legislacao" />
           </>
         )}
       </BarraDeBusca>

@@ -36,7 +36,7 @@ use std::path::{Path, PathBuf};
 
 use auli_contract::{Documento, Embeddable, Kind};
 use auli_core::embed::{EMBED_DIM, Embedder};
-use auli_core::manifest::{self, CollectionEntry, Manifest};
+use auli_core::manifest::{self, CollectionEntry, DatasPorColecao, DocsHashes, Manifest};
 use vector_store::{CollectionData, Record, Writer};
 
 use crate::error::Result;
@@ -168,7 +168,16 @@ pub fn run_update(
     // árvores que andaram fora do filtro. `None` = `docs/` não existe (entidade sem árvore).
     let disco = manifest::hash_docs_map(&docs_dir)?;
 
-    let manifest = match &filtro {
+    // D-ATU-1: o que o `carimbar_atualizacao` compara — copiado ANTES do `match`, porque o braço
+    // parcial consome o manifesto anterior.
+    let antes = anterior.as_ref().map(|a| {
+        (
+            a.docs_hashes.clone().unwrap_or_default(),
+            a.atualizado_em.clone(),
+        )
+    });
+
+    let mut manifest = match &filtro {
         None => Manifest {
             entity: entity.clone(),
             version: version.unwrap_or_else(|| "1".to_string()),
@@ -181,6 +190,7 @@ pub fn run_update(
             // Rodada COMPLETA sincronizou cada pack com sua árvore nesta passada, então recarimbar
             // o mapa inteiro do disco é exatamente a regra central aplicada a todos de uma vez.
             docs_hashes: disco,
+            atualizado_em: None,
         },
         Some(sel) => {
             let anterior =
@@ -193,11 +203,84 @@ pub fn run_update(
         }
     };
 
+    // Por cima do `docs_hashes` FINAL, nos dois braços: na rodada parcial os hashes preservados
+    // verbatim batem com os anteriores e mantêm a data, e só os kinds que rodaram podem mudá-la.
+    manifest.atualizado_em = manifest.docs_hashes.as_ref().map(|novos| {
+        carimbar_atualizacao(
+            antes.as_ref().map(|(h, d)| (h, d.as_ref())),
+            novos,
+            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+            |dir| data_do_md_mais_recente(&docs_dir.join(dir)),
+        )
+    });
+    if let Some(datas) = &manifest.atualizado_em {
+        let linha: Vec<String> = datas.iter().map(|(k, d)| format!("{k} {d}")).collect();
+        println!("📅 Atualizado em: {}", linha.join(", "));
+    }
+
     let mpath = manifest::manifest_path(&out, &entity);
     manifest::write_manifest(&mpath, &manifest)?;
     println!("📝 Manifesto escrito em {:?}", mpath);
 
     Ok(())
+}
+
+/// O `atualizado_em` do manifesto novo (D-ATU-1). Para cada subdiretório do `docs_hashes` novo:
+/// hash igual ao anterior mantém a data anterior; hash diferente, ou diretório novo, leva `hoje`.
+///
+/// A exceção é a PRIMEIRA rodada com este campo, quando o manifesto anterior ainda não tem datas:
+/// com o hash igual não há como saber quando o conteúdo mudou, e `hoje` diria que tudo mudou hoje.
+/// Ali vale `sem_data(dir)` — a data do `.md` mais recente da árvore, o limite superior da última
+/// mudança (serviços e FAQs são regravados inteiros a cada derivação, então nelas é a data da última
+/// derivação; pareceres e acórdãos só ganham arquivo novo, então nelas é a data do mais novo).
+///
+/// Pura — o relógio e o disco entram como argumento — de propósito: é ela que os testes exercitam.
+fn carimbar_atualizacao(
+    anterior: Option<(&DocsHashes, Option<&DatasPorColecao>)>,
+    novos: &DocsHashes,
+    hoje: &str,
+    sem_data: impl Fn(&str) -> Option<String>,
+) -> DatasPorColecao {
+    novos
+        .iter()
+        .map(|(dir, hash)| {
+            let mesmo = anterior.is_some_and(|(h, _)| h.get(dir) == Some(hash));
+            let data_anterior = anterior.and_then(|(_, d)| d).and_then(|d| d.get(dir));
+            let data = match (mesmo, data_anterior) {
+                (true, Some(d)) => d.clone(),
+                (true, None) => sem_data(dir).unwrap_or_else(|| hoje.to_string()),
+                (false, _) => hoje.to_string(),
+            };
+            (dir.clone(), data)
+        })
+        .collect()
+}
+
+/// A data local (`AAAA-MM-DD`) do `.md` mais recente de uma árvore, em qualquer profundidade (a
+/// legislação tem uma pasta por lei). `None` se não há `.md`.
+fn data_do_md_mais_recente(dir: &Path) -> Option<String> {
+    fn mais_recente(p: &Path) -> Option<std::time::SystemTime> {
+        std::fs::read_dir(p)
+            .ok()?
+            .flatten()
+            .filter_map(|e| {
+                let caminho = e.path();
+                if caminho.is_dir() {
+                    mais_recente(&caminho)
+                } else if caminho.extension().is_some_and(|x| x == "md") {
+                    e.metadata().ok()?.modified().ok()
+                } else {
+                    None
+                }
+            })
+            .max()
+    }
+    let quando = mais_recente(dir)?;
+    Some(
+        chrono::DateTime::<chrono::Local>::from(quando)
+            .format("%Y-%m-%d")
+            .to_string(),
+    )
 }
 
 /// `--kind` textual → `Kind`, com erro alto para nome desconhecido (D-DH-7) e dedup preservando a
@@ -274,6 +357,7 @@ fn mesclar_parcial(
         pack_format: manifest::PACK_FORMAT,
         collections,
         docs_hashes: Some(docs_hashes),
+        atualizado_em: None,
     }
 }
 
@@ -1284,6 +1368,107 @@ mod tests {
         assert_eq!(sel, vec![Kind::Acordaos, Kind::Faqs]);
     }
 
+    fn mapa(pares: &[(&str, &str)]) -> DocsHashes {
+        pares
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn atualizado_em_muda_so_onde_o_conteudo_mudou() {
+        // D-ATU-1: a data é a da MUDANÇA. faqs mudou, pareceres não, acordaos é novo.
+        let hashes_antes = mapa(&[("faqs", "h1"), ("pareceres", "h2")]);
+        let datas_antes = mapa(&[("faqs", "2026-11-07"), ("pareceres", "2026-12-05")]);
+        let novos = mapa(&[("faqs", "h1-novo"), ("pareceres", "h2"), ("acordaos", "h3")]);
+        let datas = carimbar_atualizacao(
+            Some((&hashes_antes, Some(&datas_antes))),
+            &novos,
+            "2026-12-06",
+            |_| panic!("com data anterior, o disco não é consultado"),
+        );
+        assert_eq!(
+            datas,
+            mapa(&[
+                ("faqs", "2026-12-06"),
+                ("pareceres", "2026-12-05"),
+                ("acordaos", "2026-12-06"),
+            ])
+        );
+    }
+
+    #[test]
+    fn na_primeira_rodada_o_conteudo_igual_leva_a_data_do_md_mais_recente() {
+        // O manifesto anterior ainda não tem datas: hash igual não diz QUANDO mudou, e `hoje`
+        // diria que tudo mudou hoje. Vale o disco; sem `.md`, `hoje`.
+        let hashes_antes = mapa(&[("legislacao", "h"), ("faqs", "h1"), ("vazia", "h0")]);
+        let novos = mapa(&[("legislacao", "h"), ("faqs", "h1-novo"), ("vazia", "h0")]);
+        let datas =
+            carimbar_atualizacao(Some((&hashes_antes, None)), &novos, "2026-12-06", |dir| {
+                (dir == "legislacao").then(|| "2026-08-20".to_string())
+            });
+        assert_eq!(
+            datas,
+            mapa(&[
+                ("legislacao", "2026-08-20"),
+                ("faqs", "2026-12-06"),
+                ("vazia", "2026-12-06"),
+            ])
+        );
+        // Sem manifesto anterior, tudo é novo.
+        let tudo_novo = carimbar_atualizacao(None, &novos, "2026-12-06", |_| None);
+        assert!(tudo_novo.values().all(|d| d == "2026-12-06"));
+    }
+
+    #[test]
+    fn na_rodada_parcial_o_que_nao_rodou_mantem_a_data() {
+        // `mesclar_parcial` preserva verbatim o hash do que não rodou — mesmo que o disco tenha
+        // mudado —, e a data acompanha o hash preservado: só o kind que rodou pode ganhar `hoje`.
+        let mut anterior = manifesto_anterior();
+        anterior.atualizado_em = Some(mapa(&[
+            ("faqs", "2026-11-01"),
+            ("acordaos", "2026-11-02"),
+            ("sem-pack", "2026-11-03"),
+        ]));
+        let antes = (
+            anterior.docs_hashes.clone().unwrap(),
+            anterior.atualizado_em.clone(),
+        );
+        let disco = mapa(&[
+            ("faqs", "arvore-nova-faqs"),
+            ("acordaos", "arvore-nova-acordaos"),
+        ]);
+        let m = mesclar_parcial(anterior, vec![], &[Kind::Faqs], &disco, None);
+        let datas = carimbar_atualizacao(
+            Some((&antes.0, antes.1.as_ref())),
+            m.docs_hashes.as_ref().unwrap(),
+            "2026-12-06",
+            |_| None,
+        );
+        assert_eq!(
+            datas,
+            mapa(&[
+                ("faqs", "2026-12-06"),
+                ("acordaos", "2026-11-02"),
+                ("sem-pack", "2026-11-03"),
+            ])
+        );
+    }
+
+    #[test]
+    fn data_do_md_mais_recente_desce_nas_pastas_e_ignora_o_que_nao_e_md() {
+        let raiz = std::env::temp_dir().join(format!("auli-atu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(raiz.join("lei-a")).unwrap();
+        assert_eq!(data_do_md_mais_recente(&raiz), None, "sem .md");
+        std::fs::write(raiz.join("lei-a").join("p1.md"), "x").unwrap();
+        std::fs::write(raiz.join("notas.txt"), "x").unwrap();
+        let hoje = chrono::Local::now().format("%Y-%m-%d").to_string();
+        assert_eq!(data_do_md_mais_recente(&raiz), Some(hoje));
+        assert_eq!(data_do_md_mais_recente(&raiz.join("nao-existe")), None);
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
     /// Manifesto anterior de brinquedo: duas coleções carimbadas e um diretório SEM pack, que é o
     /// caso que a cobertura por omissão protege — ele tem hash e nenhuma `CollectionEntry`.
     fn manifesto_anterior() -> Manifest {
@@ -1309,6 +1494,7 @@ mod tests {
             pack_format: manifest::PACK_FORMAT,
             collections: vec![entrada("faqs"), entrada("acordaos")],
             docs_hashes: Some(mapa),
+            atualizado_em: None,
         }
     }
 
