@@ -71,7 +71,7 @@ no RS, "Acórdão TAT" em SC) e não é identificador de coleção.
 | `data/{rs,sc}/packs/<id>.manifest.json` | `collections[].kind = "tarf"`, `file = "<id>-tarf.json"`, `docs_hashes["tarf"]` |
 | `data/{rs,sc}/raw/<id>-tarf-index.json` | o índice da aba |
 | `data/rs/raw/tarf-anomalias.txt`, `data/rs/raw/cache/tarf/` | anomalias e cache do scraper do RS |
-| `data/rs/arquivo/rs-tarf-2005-2019.tar.gz` | os 17.802 `.md` arquivados (D-TARF-9), com caminhos `docs/tarf/…` dentro |
+| `data/rs/arquivo/rs-tarf-2005-2019.tar.gz` | os 17.802 `.md` arquivados (D-TARF-9). **Apagado em 06/12/2026** a pedido do user (nota no §5, item 6) |
 | `data/rs/arquivo/packs-bge-m3-q-int8/rs-tarf.json` | backup do pack INT8 |
 
 ### 3.3 Superfícies públicas — o que um cliente de fora enxerga
@@ -131,6 +131,14 @@ qualquer mexida na árvore). **Não reiniciar o servidor no meio.**
    trocar o prefixo na extração (`tar --transform 's|docs/tarf/|docs/acordaos/|'`), o que vale
    anotar no próprio `docs/auli_operations.md`. O backup INT8 `packs-bge-m3-q-int8/rs-tarf.json` é
    de um modelo aposentado e não precisa migrar.
+
+   > **Nota (06/12/2026):** o `rs-tarf-2005-2019.tar.gz` foi **apagado** a pedido do user, depois
+   > da migração em produção. Não há mais cópia local dos 17.802 acórdãos de 2005–2019; recuperá-los
+   > é recoletar do portal do TARF, baixando o `ANO_MINIMO` do `auli-scraper-rs/src/tarf.rs` (sem
+   > passo de LLM: o `## resumo` nasce na coleta). Na conferência antes de apagar, os `.md` estavam na
+   > raiz do tar (`acordao-004-19.md`), sem o prefixo `docs/tarf/` que o parágrafo acima supunha. No
+   > mesmo dia foram apagados também os packs e índices pré-rename guardados em
+   > `data/<id>/arquivo/tarf-pre-rename-20261205/`.
 
 ## 6. Riscos
 
