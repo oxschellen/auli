@@ -122,6 +122,27 @@ assert "acordaos" in c[1]["text"] and "31/03/2027" in c[1]["text"], c[1]["text"]
 print(c[1]["text"])'
 
 echo
+echo "== tools/call buscar_acordaos + obter_acordao — os atalhos dos acórdãos, sem colecao =="
+# 06/12/2026: o MESMO resultado de buscar_pareceres/obter_parecer com colecao "acordaos", e sem aviso.
+NUM=$(rpc '{"jsonrpc":"2.0","id":10,"method":"tools/call",
+      "params":{"name":"buscar_acordaos","arguments":{
+        "uf":"rs","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
+  | python3 -c 'import sys,json
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
+assert ps and len(c) == 1, "acórdãos, sem aviso"
+assert all(p["numero"].startswith("ACÓRDÃO") for p in ps), [p["numero"] for p in ps]
+print(ps[0]["numero"])')
+echo "1º: $NUM"
+rpc "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",
+      \"params\":{\"name\":\"obter_acordao\",\"arguments\":{\"uf\":\"rs\",\"numero\":\"$NUM\"}}}" \
+  | python3 -c 'import sys,json
+p = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
+corpo = p.get("corpo") or ""
+assert corpo, "obter_acordao sem corpo"
+print("obter_acordao:", p["numero"], "—", len(corpo), "chars")'
+
+echo
 echo "== tools/call consultar_servicos_faqs (rs) =="
 # Entrou na #115 e ficou fora deste smoke até 09/08/2026: era a única das quatro ferramentas sem
 # cobertura de protocolo aqui.

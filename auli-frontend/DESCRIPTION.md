@@ -379,8 +379,9 @@ shared by every state** — so its six sections are always enabled.
 
 [McpList.tsx](src/secoes/mcp/McpList.tsx) — how to query the Auli collection from
 inside one's own AI assistant, through the MCP connector: what can be asked (the
-five tools: `listar_entidades`, `buscar_pareceres`, `obter_parecer`,
-`consultar_servicos_faqs`, `buscar_legislacao`) and a table of the four
+seven tools: `listar_entidades`, `buscar_pareceres`, `obter_parecer`,
+`buscar_acordaos`, `obter_acordao`, `consultar_servicos_faqs`,
+`buscar_legislacao`) and a table of the four
 installation manuals (ChatGPT, Claude, GitHub Copilot, Copilot Studio). A manual
 opens in an in-page reader (`DocumentoMarkdown` over `public/manuais/*.md`,
 copied from the repository's `manuais/` by `build-frontend-public.sh`). The list

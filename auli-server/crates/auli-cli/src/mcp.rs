@@ -1,10 +1,12 @@
 //! Face MCP do Auli — servidor Model Context Protocol sobre o MESMO motor do chat.
 //!
-//! Cinco ferramentas (D-MCP-7, ampliada duas vezes), pensadas para a IA de um
+//! Sete ferramentas (D-MCP-7, ampliada três vezes), pensadas para a IA de um
 //! auditor/analista fiscal e para o atendimento ao contribuinte:
 //!   - `listar_entidades`          — o que cada UF tem indexado (as cinco coleções)
 //!   - `buscar_pareceres`          — busca semântica; metadados + sinopse + link (sem corpo)
 //!   - `obter_parecer`             — corpo integral de UM parecer, pelo número exato
+//!   - `buscar_acordaos`           — atalho: `buscar_pareceres` com `colecao: "acordaos"`
+//!   - `obter_acordao`             — atalho: `obter_parecer` com `colecao: "acordaos"`
 //!   - `consultar_servicos_faqs`   — serviços + FAQs no MESMO bloco de contexto do chat
 //!   - `buscar_legislacao`         — pares pergunta/resposta de lei, no MESMO bloco do tipo 4
 //!
@@ -160,6 +162,30 @@ pub struct ObterParecerArgs {
     pub colecao: Option<String>,
 }
 
+/// Os argumentos do `buscar_acordaos`: os do `buscar_pareceres` sem o `colecao`, que o nome da
+/// ferramenta já fixa (06/12/2026: a IA que procura "acórdãos" acha a ferramenta pelo nome).
+#[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+pub struct BuscarAcordaosArgs {
+    /// Sigla da UF em minúsculas (ex.: "rs", "sc"). Use `listar_entidades` para ver quais têm
+    /// acórdãos.
+    pub uf: String,
+    /// Pergunta ou tema em linguagem natural (ex.: "glosa de créditos de ICMS por documento
+    /// inidôneo").
+    pub pergunta: String,
+    /// Quantos resultados devolver (1 a 20; padrão 5).
+    #[serde(default)]
+    pub top_k: Option<usize>,
+}
+
+/// Os argumentos do `obter_acordao`: os do `obter_parecer` sem o `colecao`.
+#[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+pub struct ObterAcordaoArgs {
+    /// Sigla da UF em minúsculas (ex.: "rs").
+    pub uf: String,
+    /// Número EXATO como devolvido por `buscar_acordaos` (ex.: "ACÓRDÃO 727/25").
+    pub numero: String,
+}
+
 #[derive(Clone)]
 pub struct AuliMcp {
     engine: Arc<Engine>,
@@ -235,12 +261,138 @@ impl AuliMcp {
         }
     }
 
+    /// O miolo das buscas de jurisprudência — `buscar_pareceres` e o atalho `buscar_acordaos`
+    /// chegam aqui com a coleção já resolvida. `ferramenta` é o nome que vai ao log e ao registro.
+    async fn buscar(
+        &self,
+        ferramenta: &str,
+        uf: &str,
+        pergunta: &str,
+        top_k: Option<usize>,
+        colecao: Kind,
+        aviso: Option<String>,
+    ) -> Result<CallToolResult, McpError> {
+        let uf = uf.trim().to_lowercase();
+
+        // Guarda ANTES do embed, e pelo teste CERTO: com o `load_all` do auli-cli, toda entidade
+        // registrada tem store de cada kind (possivelmente VAZIO), então `store().is_some()` não
+        // distingue nada. `entidades_com` exige store não-vazio = "tem acervo de verdade".
+        // De quebra, este caminho de erro fica testável sem carregar o modelo.
+        if !self.engine.entidades_com(colecao.as_str()).contains(&uf) {
+            return Err(McpError::invalid_params(
+                erro_com_aviso(erro_uf_sem_acervo(&uf, colecao), &aviso),
+                None,
+            ));
+        }
+
+        let top_k = top_k.unwrap_or(DEFAULT_TOP_K).clamp(1, MAX_TOP_K);
+        let engine = self.engine.clone();
+        let pergunta_busca = pergunta.to_string();
+        let uf2 = uf.clone();
+
+        // Embed + scan são CPU-bound: fora do runtime async (mesma disciplina das outras faces).
+        let t = Instant::now();
+        let hits = tokio::task::spawn_blocking(move || {
+            engine.search_jurisprudencia(&uf2, colecao, &pergunta_busca, top_k, 0, f32::INFINITY)
+        })
+        .await
+        .map_err(|e| McpError::internal_error(e.to_string(), None))?
+        // `ColecaoAusente` é inalcançável aqui (guarda acima); o que restar é interno de verdade.
+        .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        // D-MCP-5: só metadados no log — nunca o texto da pergunta.
+        let ms = t.elapsed().as_millis() as u64;
+        tracing::info!(uf = %uf, colecao = %colecao, top_k, hits = hits.len(), ms, "mcp {ferramenta}");
+
+        // JSON estruturado no content de texto: é o formato que assistentes consomem melhor.
+        let json = serde_json::to_string_pretty(&hits)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+        // `search_pareceres` funde embed + varredura, então o split não existe aqui: o tempo vai
+        // inteiro em `retrieve_ms` (rotulado "retrieve+montagem" na linha TEMPOS).
+        // O JSON devolvido já carrega o score de cada parecer; a seção é montada assim mesmo para
+        // que o registro tenha o MESMO formato nas ferramentas e no chat.
+        let aderencia = rag::montar_aderencia(&rag::aderencia(
+            &colecao.rotulo().to_lowercase(),
+            hits.iter().map(|h| h.score),
+        ));
+        self.registrar(
+            &uf,
+            ferramenta,
+            pergunta,
+            &aderencia,
+            &json,
+            TemposConsulta {
+                retrieve_ms: ms,
+                total_ms: ms,
+                ..Default::default()
+            },
+        );
+        Ok(com_aviso(json, aviso))
+    }
+
+    /// O miolo da leitura pelo número — `obter_parecer` e o atalho `obter_acordao`.
+    async fn obter(
+        &self,
+        ferramenta: &str,
+        uf: &str,
+        numero: &str,
+        colecao: Kind,
+        aviso: Option<String>,
+    ) -> Result<CallToolResult, McpError> {
+        let uf = uf.trim().to_lowercase();
+
+        // Mesma guarda da busca, pelo mesmo motivo.
+        if !self.engine.entidades_com(colecao.as_str()).contains(&uf) {
+            return Err(McpError::invalid_params(
+                erro_com_aviso(erro_uf_sem_acervo(&uf, colecao), &aviso),
+                None,
+            ));
+        }
+
+        let numero_busca = numero.to_string();
+        let engine = self.engine.clone();
+        let uf2 = uf.clone();
+
+        // I/O de disco + varredura da lista: também fora do runtime.
+        let t = Instant::now();
+        let achado = tokio::task::spawn_blocking(move || {
+            engine.documento_por_numero(&uf2, colecao, &numero_busca)
+        })
+        .await
+        .map_err(|e| McpError::internal_error(e.to_string(), None))?
+        .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        tracing::info!(uf = %uf, colecao = %colecao, achou = achado.is_some(),
+            ms = t.elapsed().as_millis() as u64, "mcp {ferramenta}");
+
+        let ms = t.elapsed().as_millis() as u64;
+        let devolvido = match &achado {
+            Some(p) => serde_json::to_string_pretty(p)
+                .map_err(|e| McpError::internal_error(e.to_string(), None))?,
+            None => erro_numero_nao_achado(numero, &uf, colecao),
+        };
+        // Aqui a "pergunta" é o número pedido — é o que o usuário digitou nesta chamada.
+        self.registrar(
+            &uf,
+            ferramenta,
+            numero,
+            "", // sem busca vetorial: o documento é achado pelo número exato
+            &devolvido,
+            TemposConsulta {
+                retrieve_ms: ms,
+                total_ms: ms,
+                ..Default::default()
+            },
+        );
+        Ok(com_aviso(devolvido, aviso))
+    }
+
     #[tool(
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
         Auli, informando o que cada uma tem e os totais: pareceres tributários e acórdãos do \
-        tribunal administrativo estadual — TARF no RS, TAT em SC (para \
-        `buscar_pareceres`/`obter_parecer`, via o parâmetro `colecao`), serviços de \
-        atendimento e FAQs (para `consultar_servicos_faqs`)."
+        tribunal administrativo estadual — TARF no RS, TAT em SC (os pareceres para \
+        `buscar_pareceres`/`obter_parecer`, os acórdãos para `buscar_acordaos`/`obter_acordao`), \
+        serviços de atendimento e FAQs (para `consultar_servicos_faqs`)."
     )]
     fn listar_entidades(&self) -> Result<CallToolResult, McpError> {
         let texto = formatar_entidades(&self.engine);
@@ -255,129 +407,85 @@ impl AuliMcp {
         em recursos de contribuintes, caso a caso, que não valem como norma geral. Devolve para \
         cada resultado: \
         número, assunto (ementa), sinopse, link oficial e score de proximidade (menor = mais \
-        próximo). NÃO devolve o corpo integral — use `obter_parecer` com o número para lê-lo."
+        próximo). NÃO devolve o corpo integral — use `obter_parecer` com o número para lê-lo. \
+        Para os acórdãos há também o atalho `buscar_acordaos`, com o mesmo resultado."
     )]
     async fn buscar_pareceres(
         &self,
         Parameters(args): Parameters<BuscarPareceresArgs>,
     ) -> Result<CallToolResult, McpError> {
-        let uf = args.uf.trim().to_lowercase();
         let colecao = resolver_colecao(args.colecao.as_deref())?;
         let aviso = aviso_apelido(args.colecao.as_deref());
-
-        // Guarda ANTES do embed, e pelo teste CERTO: com o `load_all` do auli-cli, toda entidade
-        // registrada tem store de cada kind (possivelmente VAZIO), então `store().is_some()` não
-        // distingue nada. `entidades_com` exige store não-vazio = "tem acervo de verdade".
-        // De quebra, este caminho de erro fica testável sem carregar o modelo.
-        if !self.engine.entidades_com(colecao.as_str()).contains(&uf) {
-            return Err(McpError::invalid_params(
-                erro_com_aviso(erro_uf_sem_acervo(&uf, colecao), &aviso),
-                None,
-            ));
-        }
-
-        let top_k = args.top_k.unwrap_or(DEFAULT_TOP_K).clamp(1, MAX_TOP_K);
-        let engine = self.engine.clone();
-        let pergunta = args.pergunta.clone();
-        let uf2 = uf.clone();
-
-        // Embed + scan são CPU-bound: fora do runtime async (mesma disciplina das outras faces).
-        let t = Instant::now();
-        let hits = tokio::task::spawn_blocking(move || {
-            engine.search_jurisprudencia(&uf2, colecao, &pergunta, top_k, 0, f32::INFINITY)
-        })
-        .await
-        .map_err(|e| McpError::internal_error(e.to_string(), None))?
-        // `ColecaoAusente` é inalcançável aqui (guarda acima); o que restar é interno de verdade.
-        .map_err(|e| McpError::internal_error(e.to_string(), None))?;
-
-        // D-MCP-5: só metadados no log — nunca o texto da pergunta.
-        let ms = t.elapsed().as_millis() as u64;
-        tracing::info!(uf = %uf, colecao = %colecao, top_k, hits = hits.len(), ms, "mcp buscar_pareceres");
-
-        // JSON estruturado no content de texto: é o formato que assistentes consomem melhor.
-        let json = serde_json::to_string_pretty(&hits)
-            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
-        // `search_pareceres` funde embed + varredura, então o split não existe aqui: o tempo vai
-        // inteiro em `retrieve_ms` (rotulado "retrieve+montagem" na linha TEMPOS).
-        // O JSON devolvido já carrega o score de cada parecer; a seção é montada assim mesmo para
-        // que o registro tenha o MESMO formato nas quatro ferramentas e no chat.
-        let aderencia = rag::montar_aderencia(&rag::aderencia(
-            &colecao.rotulo().to_lowercase(),
-            hits.iter().map(|h| h.score),
-        ));
-        self.registrar(
-            &uf,
+        self.buscar(
             "buscar_pareceres",
+            &args.uf,
             &args.pergunta,
-            &aderencia,
-            &json,
-            TemposConsulta {
-                retrieve_ms: ms,
-                total_ms: ms,
-                ..Default::default()
-            },
-        );
-        Ok(com_aviso(json, aviso))
+            args.top_k,
+            colecao,
+            aviso,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Busca semântica nos ACÓRDÃOS do tribunal administrativo estadual de uma \
+        UF — o TARF (Tribunal Administrativo de Recursos Fiscais) no RS, o TAT (Tribunal \
+        Administrativo Tributário) em SC —: decisões em recursos de contribuintes, caso a caso, \
+        que não valem como norma geral. Disponível só nas UFs em que `listar_entidades` reporta \
+        acórdãos. Devolve para cada resultado: número, assunto (ementa), resumo, link oficial e \
+        score de proximidade (menor = mais próximo). NÃO devolve o corpo integral — use \
+        `obter_acordao` com o número para lê-lo. É o mesmo que `buscar_pareceres` com \
+        `colecao: \"acordaos\"`."
+    )]
+    async fn buscar_acordaos(
+        &self,
+        Parameters(args): Parameters<BuscarAcordaosArgs>,
+    ) -> Result<CallToolResult, McpError> {
+        self.buscar(
+            "buscar_acordaos",
+            &args.uf,
+            &args.pergunta,
+            args.top_k,
+            Kind::Acordaos,
+            None,
+        )
+        .await
     }
 
     #[tool(
         description = "Devolve o corpo integral de um documento de jurisprudência de uma UF, dado \
         o número exato (como devolvido por `buscar_pareceres`). Passe o MESMO `colecao` usado na \
-        busca — sem ele, procura nos pareceres. Inclui assunto, sinopse e link oficial."
+        busca — sem ele, procura nos pareceres. Inclui assunto, sinopse e link oficial. Para os \
+        acórdãos há também o atalho `obter_acordao`."
     )]
     async fn obter_parecer(
         &self,
         Parameters(args): Parameters<ObterParecerArgs>,
     ) -> Result<CallToolResult, McpError> {
-        let uf = args.uf.trim().to_lowercase();
         let colecao = resolver_colecao(args.colecao.as_deref())?;
         let aviso = aviso_apelido(args.colecao.as_deref());
+        self.obter("obter_parecer", &args.uf, &args.numero, colecao, aviso)
+            .await
+    }
 
-        // Mesma guarda do `buscar_pareceres`, pelo mesmo motivo.
-        if !self.engine.entidades_com(colecao.as_str()).contains(&uf) {
-            return Err(McpError::invalid_params(
-                erro_com_aviso(erro_uf_sem_acervo(&uf, colecao), &aviso),
-                None,
-            ));
-        }
-
-        let numero = args.numero.clone();
-        let engine = self.engine.clone();
-        let uf2 = uf.clone();
-
-        // I/O de disco + varredura da lista: também fora do runtime.
-        let t = Instant::now();
-        let achado = tokio::task::spawn_blocking(move || {
-            engine.documento_por_numero(&uf2, colecao, &numero)
-        })
-        .await
-        .map_err(|e| McpError::internal_error(e.to_string(), None))?
-        .map_err(|e| McpError::internal_error(e.to_string(), None))?;
-
-        tracing::info!(uf = %uf, colecao = %colecao, achou = achado.is_some(),
-            ms = t.elapsed().as_millis() as u64, "mcp obter_parecer");
-
-        let ms = t.elapsed().as_millis() as u64;
-        let devolvido = match &achado {
-            Some(p) => serde_json::to_string_pretty(p)
-                .map_err(|e| McpError::internal_error(e.to_string(), None))?,
-            None => erro_numero_nao_achado(&args.numero, &uf, colecao),
-        };
-        // Aqui a "pergunta" é o número pedido — é o que o usuário digitou nesta chamada.
-        self.registrar(
-            &uf,
-            "obter_parecer",
+    #[tool(
+        description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
+        de uma UF (TARF no RS, TAT em SC), dado o número exato como devolvido por \
+        `buscar_acordaos`. Inclui assunto, resumo e link oficial. É o mesmo que `obter_parecer` \
+        com `colecao: \"acordaos\"`."
+    )]
+    async fn obter_acordao(
+        &self,
+        Parameters(args): Parameters<ObterAcordaoArgs>,
+    ) -> Result<CallToolResult, McpError> {
+        self.obter(
+            "obter_acordao",
+            &args.uf,
             &args.numero,
-            "", // sem busca vetorial: o parecer é achado pelo número exato
-            &devolvido,
-            TemposConsulta {
-                retrieve_ms: ms,
-                total_ms: ms,
-                ..Default::default()
-            },
-        );
-        Ok(com_aviso(devolvido, aviso))
+            Kind::Acordaos,
+            None,
+        )
+        .await
     }
 
     #[tool(
@@ -644,9 +752,14 @@ fn erro_uf_sem_legislacao(uf: &str) -> String {
 }
 
 fn erro_numero_nao_achado(numero: &str, uf: &str, colecao: Kind) -> String {
+    // Acórdão aponta para o atalho: quem chegou pelo `obter_acordao` não conhece o `colecao`.
+    let busca = match colecao {
+        Kind::Acordaos => "`buscar_acordaos`",
+        _ => "`buscar_pareceres` (com o mesmo valor de `colecao`)",
+    };
     format!(
         "Nenhum documento de {} com número '{numero}' na UF '{uf}'. Confira o número exato via \
-         `buscar_pareceres` (com o mesmo valor de `colecao`).",
+         {busca}.",
         colecao.plural()
     )
 }
@@ -671,7 +784,8 @@ impl ServerHandler for AuliMcp {
                  `listar_entidades` → `buscar_pareceres` (uma busca por UF) → `obter_parecer` \
                  para o corpo integral; scores são distância cosseno, menor = mais próximo. As \
                  duas aceitam `colecao`: 'pareceres' (padrão, interpretação da legislação) ou \
-                 'acordaos' (acórdãos do tribunal administrativo, decisões caso a caso). \
+                 'acordaos' (acórdãos do tribunal administrativo, decisões caso a caso); para os \
+                 acórdãos há também os atalhos `buscar_acordaos` → `obter_acordao`. \
                  (2) atendimento ao contribuinte ('como fazer') — `consultar_servicos_faqs`, \
                  que devolve os serviços e FAQs da UF num bloco de texto pronto para \
                  fundamentar a resposta."
@@ -837,6 +951,32 @@ mod tests {
             "msg: {msg}"
         );
         assert!(msg.contains("buscar_pareceres"), "msg: {msg}");
+        let msg = erro_numero_nao_achado("ACÓRDÃO 1/25", "rs", Kind::Acordaos);
+        assert!(msg.contains("`buscar_acordaos`."), "msg: {msg}");
+    }
+
+    #[test]
+    fn os_atalhos_dos_acordaos_existem_e_nao_pedem_colecao() {
+        // 06/12/2026: `buscar_acordaos`/`obter_acordao` fixam a coleção — sem parâmetro `colecao`,
+        // que é o que distingue o atalho; as ferramentas de pareceres seguem com ele.
+        let ferramentas = AuliMcp::tool_router().list_all();
+        let args = |nome: &str| -> Vec<String> {
+            let t = ferramentas
+                .iter()
+                .find(|t| t.name == nome)
+                .unwrap_or_else(|| panic!("falta a ferramenta {nome}"));
+            let mut a: Vec<String> = t.input_schema["properties"]
+                .as_object()
+                .map(|p| p.keys().cloned().collect())
+                .unwrap_or_default();
+            a.sort();
+            a
+        };
+        assert_eq!(args("buscar_acordaos"), ["pergunta", "top_k", "uf"]);
+        assert_eq!(args("obter_acordao"), ["numero", "uf"]);
+        assert!(args("buscar_pareceres").contains(&"colecao".to_string()));
+        assert!(args("obter_parecer").contains(&"colecao".to_string()));
+        assert_eq!(ferramentas.len(), 7, "as sete ferramentas");
     }
 
     #[test]
