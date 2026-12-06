@@ -179,6 +179,7 @@ procuradores, o relator e o representante da Fazenda. O RS já guarda as partes 
 
 - **`CONSULTAS_PESQ`**: as consultas tributárias do PR de **1989 a 2026, uma por documento**. Os
   pareceres do PR hoje vêm dos PDFs anuais, cujo link aponta para o PDF do ano inteiro. Esta infobase
-  daria um link por consulta. É candidata a um estudo próprio.
+  daria um link por consulta. Estudada em [ESTUDO-PR-Consultas-Folio.md](ESTUDO-PR-Consultas-Folio.md):
+  ela cobre as mesmas consultas e corrige ~3% do acervo de hoje.
 - **`LEIS_ORGANICAS` e `RICMS_5141`**: a legislação do PR no mesmo formato, base possível para uma
   coleção `legislacao` do PR (hoje só o RS tem).
