@@ -72,11 +72,13 @@ pub fn run(use_cache: bool) -> Result<()> {
         bail!("nenhum PDF anual no índice — a página mudou?");
     }
 
-    // 2) Por ano: baixa o PDF, extrai texto, divide em consultas.
+    // 2) Por ano: baixa o PDF, extrai texto, divide em consultas. Os anos mais recentes vêm sempre da
+    //    rede (ver `anos_ao_vivo`); os fechados, do cache.
+    let ao_vivo = anos_ao_vivo(&anos);
     let mut seen: HashSet<(i32, u32)> = HashSet::new();
     let mut items: Vec<Parecer> = Vec::new();
     for (ano, url) in &anos {
-        let text = fetch_year_text(url, *ano, use_cache)?;
+        let (text, da_rede) = fetch_year_text(url, *ano, use_cache, ao_vivo.contains(ano))?;
         let antes = items.len();
         for p in split_consultas(&text, *ano, url) {
             // dedup por (ano, número)
@@ -90,7 +92,8 @@ pub fn run(use_cache: bool) -> Result<()> {
             items.len() - antes,
             items.len()
         );
-        if !use_cache {
+        // Cortesia só depois de ir à rede: a espera em cada ano do cache não poupava o portal de nada.
+        if da_rede {
             sleep(COURTESY);
         }
     }
@@ -148,14 +151,33 @@ fn parse_index(html: &str) -> Vec<(i32, String)> {
     out
 }
 
+/// Quantos dos anos mais recentes do índice vêm sempre da rede.
+const ANOS_AO_VIVO: usize = 2;
+
+/// Os anos cujo PDF é baixado de novo em toda coleta: os [`ANOS_AO_VIVO`] mais recentes do índice.
+///
+/// O PDF anual é **atualizado no lugar**, com o mesmo nome: o de 2026 passou de 540 KB (no cache de
+/// 17/07/2026) a 697 KB (`Last-Modified` 03/09/2026), e o de 2025 ainda mudou em 20/01/2026, já no
+/// ano seguinte. Cache por ano, sem exceção, congelava as consultas novas do ano corrente. Os anos
+/// fechados seguem do cache. Pelo índice, e não pelo relógio: na virada do ano, o ano anterior
+/// continua entre os dois mais recentes até sair o PDF do novo.
+fn anos_ao_vivo(anos: &[(i32, String)]) -> HashSet<i32> {
+    let mut todos: Vec<i32> = anos.iter().map(|(a, _)| *a).collect();
+    todos.sort_unstable();
+    todos.into_iter().rev().take(ANOS_AO_VIVO).collect()
+}
+
 /// Baixa o PDF anual (curl) e extrai o texto (`pdftotext -layout`), com cache do TEXTO por ano.
-fn fetch_year_text(url: &str, ano: i32, use_cache: bool) -> Result<String> {
+/// Com `ao_vivo`, ignora o cache e baixa de novo (fora do `--usecache`). Devolve também se foi à
+/// rede — é só aí que cabe a cortesia.
+fn fetch_year_text(url: &str, ano: i32, use_cache: bool, ao_vivo: bool) -> Result<(String, bool)> {
     let txt_path = PathBuf::from(CACHE_DIR).join(format!("{ano}.txt"));
-    if let Ok(s) = std::fs::read_to_string(&txt_path)
+    if (use_cache || !ao_vivo)
+        && let Ok(s) = std::fs::read_to_string(&txt_path)
         && !s.trim().is_empty()
     {
         println!("Cache hit: {ano}");
-        return Ok(s);
+        return Ok((s, false));
     }
     if use_cache {
         bail!("cache miss para {ano} (modo --usecache, sem rede)");
@@ -196,7 +218,7 @@ fn fetch_year_text(url: &str, ano: i32, use_cache: bool) -> Result<String> {
     }
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     std::fs::write(&txt_path, &text).ok();
-    Ok(text)
+    Ok((text, true))
 }
 
 /// `true` se a linha é mobília de página repetida (cabeçalho SEFA, régua, número de página solto).
@@ -398,6 +420,19 @@ struct ParecerN {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn os_dois_anos_mais_recentes_do_indice_vem_da_rede() {
+        // A ordem do índice não importa: a escolha é pelo ano.
+        let anos: Vec<(i32, String)> = [2025, 2007, 2026, 2024]
+            .into_iter()
+            .map(|a| (a, format!("https://x/{a}.pdf")))
+            .collect();
+        let vivos = anos_ao_vivo(&anos);
+        assert_eq!(vivos, HashSet::from([2026, 2025]));
+        // Com um ano só no índice, só ele.
+        assert_eq!(anos_ao_vivo(&anos[..1]), HashSet::from([2025]));
+    }
 
     #[test]
     fn parse_index_extracts_year_and_https() {
