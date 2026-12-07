@@ -209,3 +209,51 @@ corpo por não acrescentar nada (D-TIT-8).
 - **Pauta de julgamentos** (`pauta/pages/ConsultaPauta.aspx`), por câmara.
 - A amostra deste estudo (linhas da grade de 7 meses e as contagens) está em
   `data/sp/arquivo/estudo-tit-2026-12-07/`, fora do git.
+
+## 10. Implementação (07/12, janela 09–12/2026)
+
+Rodada curta `auli-scraper-sp acordaos --desde 2026-09`, antes da coleta completa:
+
+- **Contagem:** 814 linhas, 666 entram (10 só com a ementa) e 148 ficam de fora:
+  - 130 conversões em diligência;
+  - 13 processos físicos sem ementa;
+  - 2 despachos de admissibilidade (ver abaixo);
+  - 2 de primeira instância;
+  - 1 aviso sem acórdão.
+- **Resultado:** 665 `.md` e 1 falha. Setembro bate linha a linha com a amostra do §4: 283 linhas, 236 entram, 43 diligências.
+- **Ritmo:** ~47 acórdãos por minuto com a cortesia de 1 s, o que dá ~5 h para os ~13.860.
+
+O que o estudo não tinha visto:
+
+1. **PDF composto.** O mesmo arquivo junta mais de um julgamento do recurso: o voto de vista e uma decisão, depois o voto do relator e outra decisão. Foram 7 dos 655 PDFs.
+   - Um deles (4063524-7) abre pelo voto de vista, e a tabela `DRT Número Ano AIIM Câmara` só aparece na linha 246.
+   - Por isso a guarda confere o AIIM e a câmara na linha de dados da 1ª tabela, onde quer que ela esteja.
+   - O corpo vai até a última linha `AUTUADO` e limpa cada página de decisão: as listas de juízes e a data que fecha a decisão.
+2. **Decisão citada no voto.** Votos de retificação e de recurso especial transcrevem a decisão anterior. Foram 6 citações em 5 PDFs.
+   - Na página de decisão do TIT, o título `DECISÃO DA CÂMARA` vem centrado. Na citação, vem rente à margem, ou com texto na mesma linha.
+   - Só o título centrado abre a limpeza. Tratar a citação como decisão comia o texto do voto que vinha depois da lista de juízes (10 linhas em 2 PDFs).
+   - Um voto também pode ter uma seção `AUTUADO` (4046667-0), por isso o corte é na última.
+   - Todos os 655 PDFs têm a página de decisão centrada.
+3. **Despacho de admissibilidade.** A grade traz `Intimação de Despacho. Defiro o processamento do Recurso Especial…` no lugar da ementa.
+   - Foram 2 casos em 11/2026, ambos físicos, e nenhum na amostra do §4.
+   - Não é acórdão, então fica de fora (D-TIT-3).
+4. **PDF de outro AIIM.** A linha do 4077086-2 (27/11/2026, arquivo `4077086.pdf`) serve o acórdão do 4077080-1, da Câmara Superior.
+   - É erro da fonte. A guarda recusa, e a linha conta como falha.
+   - O texto sai do cache, para que a próxima rodada baixe o arquivo de novo caso o TIT o corrija.
+
+**Qualidade dos 665 `.md`:**
+
+- Nenhum `¿`, nenhuma ementa ou resumo vazio e nenhuma folha do autuado.
+- `JUÍZES QUE ACOMPANHARAM` sobra em 5 corpos, sempre em decisão citada num voto, que é texto do voto.
+- 14 corpos terminam em `Converter o julgamento em diligência`. É o voto vencido de quem propôs a diligência; a decisão é de mérito.
+- CNPJs aparecem no relatório de 3 acórdãos, como publicados (§5).
+- O corpo tem mediana de 25 mil caracteres e máximo de 463 mil. O maior é o 4046667-0, que transcreve o processo; a amostra do §5 ia até 124 mil.
+
+**Laboratório:** `AULI_DATA_DIR` numa cópia de `data/sp`, com os binários da main e o registry do branch.
+
+- `auli update --kind acordaos` vetorizou os 665 em 2 min 36 s (~4,3 por segundo, ~54 min para 13.860).
+- O índice ficou com 790 KB, 1,2 KB por item, ~16,5 MB no recorte.
+- O boot validou o manifesto.
+- Com `uf = "SP"`, responderam `listar_entidades`, `buscar_acordaos`, `obter_acordao`, `buscar_pareceres` com `colecao = "acordaos"` e `/v1/acordaos/list?entity=sp`.
+
+**Falta:** a coleta completa (`--desde 2020-01`), os packs e os manuais.

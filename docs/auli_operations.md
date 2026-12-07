@@ -364,7 +364,7 @@ scripts/build-packs.sh <id>      → packs/<id>-pareceres.json     (embedding; l
                                  → raw/<id>-pareceres-index.json (índice leve da tab; idem)
 ```
 
-**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT) e **pr** (CCRF), na mesma coleção `acordaos`,
+**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF) e **sp** (TIT), na mesma coleção `acordaos`,
 com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
 há sinopse por LLM.
 
@@ -380,6 +380,11 @@ scripts/build-packs.sh sc acordaos   → packs/sc-acordaos.json + raw/sc-acordao
 auli-scraper-pr acordaos             → docs/acordaos/<slug>.md      (rede; Folio ACORDAOS_PESQ,
                                                                      2020+, um documento por acórdão)
 scripts/build-packs.sh pr acordaos   → packs/pr-acordaos.json + raw/pr-acordaos-index.json
+
+auli-scraper-sp acordaos             → docs/acordaos/<slug>.md      (rede; Consulta de Acórdãos do
+                                                                     TIT, últimos 3 meses; a 1ª vez
+                                                                     com --desde 2020-01, ~5 h)
+scripts/build-packs.sh sp acordaos   → packs/sp-acordaos.json + raw/sp-acordaos-index.json
 ```
 
 O argumento do scraper é o nome da **coleção**, como `faqs` e `pareceres`; `tarf` (RS) e `tat` (SC)
@@ -388,7 +393,8 @@ seguem aceitos como apelidos.
 O `## resumo` do acórdão do TARF é a **fundamentação que o próprio documento traz no cabeçalho**,
 extraída na coleta; sem fundamentação, o fallback é a ementa. No TAT é a **ementa** inteira, e o
 assunto é o cabeçalho dela em caixa alta (`docs/ESTUDO-SC-TAT.md`). No CCRF também é a ementa
-inteira, e o assunto é o 1º parágrafo dela (`docs/ESTUDO-PR-CCRF.md`). Por isso a coleção **não depende de passo LLM**
+inteira, e o assunto é o 1º parágrafo dela (`docs/ESTUDO-PR-CCRF.md`). No TIT é a ementa da grade da
+consulta ou, quando ela traz aviso, do PDF, e o assunto é ela até ~300 caracteres (`docs/ESTUDO-SP-TIT.md`). Por isso a coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/pareceres/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.

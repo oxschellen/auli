@@ -212,6 +212,16 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   `Assunto` MultiChoice → trilha `Home | A, B`; link = o do botão "copiar link" (`…perguntas-frequentes.aspx#ID=`).
   Sempre à rede (cache só com `--usecache`). 2.665 perguntas em 64 subsites (01/11/2026), 15 testes.
   Descoberta em `docs/REGISTRO-scrapers.md#sp-faqs`.
+- **Acórdãos do TIT** (`auli-scraper-sp acordaos [--desde AAAA-MM]`): a Consulta de Acórdãos do TIT
+  (`www.fazenda.sp.gov.br/VDTIT/ConsultarVotos.aspx?instancia=2`), ASP.NET WebForms sem CAPTCHA. Busca
+  por mês de publicação, grade de 6 linhas por postback `Page$N`, PDF do inteiro teor por postback do
+  `lnkArquivo` (não há URL por acórdão) → `kit::pdf`. A sessão (`ASP.NET_SessionId`) vai à mão no
+  `Cookie`; os `select` mandam `0`. Sem `--desde`, os últimos 3 meses; `--desde 2020-01` refaz o
+  recorte. Ficam de fora diligências, despachos de admissibilidade, avisos sem acórdão e primeira
+  instância; processo físico (PDF em imagem) entra só com a ementa. O PDF tem de trazer o AIIM da linha
+  na tabela `DRT Número Ano AIIM Câmara` (o TIT já serviu o PDF de outro AIIM): senão é falha da linha,
+  e o texto sai do cache para a próxima rodada baixar de novo. Link = a consulta filtrada pelo processo.
+  O cache guarda o texto do PDF, não o PDF. Estudo: `docs/ESTUDO-SP-TIT.md`.
 
 ### pr — SEFA-PR (Paraná)
 

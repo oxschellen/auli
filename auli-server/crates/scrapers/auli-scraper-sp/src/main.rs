@@ -4,6 +4,7 @@
 // vem em JSON (duas listas SharePoint — 'Serviços' e 'Homes 360'). Um serviço pertence a várias
 // facetas (Cidadão/Empresa/Servidor/Tributo) → múltiplas `Ocorrencia`s (schema v2 nativo).
 
+mod acordaos;
 mod faqs;
 mod pareceres;
 mod scrape;
@@ -14,6 +15,7 @@ const DATA_DIR: &str = "../data/sp/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // CLI: auli-scraper-sp [--usecache] servicos|faqs|all|pareceres   (omitido -> servicos)
+    //      auli-scraper-sp acordaos [--desde AAAA-MM]   (sem --desde: os últimos 3 meses)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -41,9 +43,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pareceres::run(use_cache)?;
             return Ok(());
         }
+        // Acórdãos do TIT (docs/ESTUDO-SP-TIT.md): grava a árvore `docs/acordaos/` e retorna, como os
+        // pareceres. A consulta é sempre lida ao vivo; o texto dos PDFs vem do cache dele.
+        "acordaos" => {
+            acordaos::run(&raw)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres | acordaos",
                 other
             )
             .into());

@@ -84,8 +84,8 @@ const FERRAMENTAS: Ferramenta[] = [
     nome: "listar_entidades",
     oQueFaz: (
       <>
-        Quais estados têm acervo e o que cada um tem (pareceres, acórdãos do TARF/RS, do TAT/SC e do
-        CCRF/PR, legislação, serviços, FAQs), com os totais. Sem parâmetros.
+        Quais estados têm acervo e o que cada um tem (pareceres, acórdãos do TARF/RS, do TAT/SC, do
+        CCRF/PR e do TIT/SP, legislação, serviços, FAQs), com os totais. Sem parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),
@@ -135,7 +135,7 @@ const FERRAMENTAS: Ferramenta[] = [
     oQueFaz: (
       <>
         Atalho para os <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no RS, TAT
-        em SC, CCRF no PR): o mesmo que <Text as="code">buscar_pareceres</Text> com{" "}
+        em SC, CCRF no PR, TIT em SP): o mesmo que <Text as="code">buscar_pareceres</Text> com{" "}
         <Text as="code">{`colecao: "acordaos"`}</Text>, sem precisar do parâmetro. Parâmetros:{" "}
         <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
       </>
@@ -238,8 +238,9 @@ export function McpList() {
               </Text>
               <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
                 A coleção dos acórdãos passou a se chamar <Text as="code">acordaos</Text>, porque
-                hoje guarda os do TARF (RS), os do TAT (SC) e os do CCRF (PR). Nas ferramentas{" "}
-                <Text as="code">buscar_pareceres</Text> e <Text as="code">obter_parecer</Text>, use{" "}
+                hoje guarda os do TARF (RS), os do TAT (SC), os do CCRF (PR) e os do TIT (SP). Nas
+                ferramentas <Text as="code">buscar_pareceres</Text> e{" "}
+                <Text as="code">obter_parecer</Text>, use{" "}
                 <Text as="code">{`colecao: "acordaos"`}</Text>. O nome antigo,{" "}
                 <Text as="code">{`colecao: "tarf"`}</Text>, segue funcionando com o mesmo resultado{" "}
                 <Text as="strong">até {PRAZO_APELIDO_TARF}</Text>, e cada chamada com ele recebe um
