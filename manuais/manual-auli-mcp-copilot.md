@@ -23,14 +23,14 @@ Depois de configurar, você pergunta em português normal no chat do Copilot —
 Santa Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo
 de pareceres tributários das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **19.780 pareceres** de quatro estados:
+Hoje o acervo tem **11.675 pareceres** de quatro estados:
 
 | Estado | Secretaria | Pareceres |
 |---|---|---|
-| São Paulo | SEFAZ-SP | 15.605 |
-| Paraná | SEFA-PR | 2.060 |
-| Santa Catarina | SEF-SC | 1.743 |
-| Rio Grande do Sul | SEFAZ-RS | 372 |
+| São Paulo | SEFAZ-SP | 7.455 |
+| Paraná | SEFA-PR | 2.072 |
+| Santa Catarina | SEF-SC | 1.761 |
+| Rio Grande do Sul | SEFAZ-RS | 387 |
 
 Há também a **legislação**: o texto da lei em pares pergunta/resposta, cada resposta com o
 dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. São **509 pares**

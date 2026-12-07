@@ -20,7 +20,7 @@ Copilot que já usa no Edge.
 | URL | `https://api.auli.com.br/mcp` |
 | Transporte | **Streamable HTTP** — é o único que o Copilot Studio aceita (SSE saiu de cena em 2025) |
 | Autenticação | **Nenhuma**. Não há chave, não há OAuth, não há usuário |
-| Acervo | 19.780 pareceres tributários de SEFAZ-SP (15.605), SEFA-PR (2.060), SEF-SC (1.743) e SEFAZ-RS (372) |
+| Acervo | 11.675 pareceres tributários de SEFAZ-SP (7.455), SEFA-PR (2.072), SEF-SC (1.761) e SEFAZ-RS (387) |
 | Legislação | 509 pares pergunta/resposta do texto da lei, em sete normas — hoje só do RS (tabela abaixo) |
 | Origem dos dados | Documentos públicos das secretarias estaduais da fazenda, com link oficial em cada resultado |
 
@@ -180,7 +180,7 @@ que o endpoint fala MCP por transporte streamable.
 > **Endereço:** `https://api.auli.com.br/mcp` — **Autenticação:** nenhuma — **Transporte:**
 > streamable HTTP.
 >
-> **O que é:** acervo de consulta a 19.780 pareceres e consultas tributárias publicados pelas
+> **O que é:** acervo de consulta a 11.675 pareceres e consultas tributárias publicados pelas
 > secretarias estaduais da fazenda de SP, PR, SC e RS, ao texto da legislação tributária do RS em
 > pares pergunta/resposta e aos serviços de atendimento dos portais. Todo o conteúdo é público e
 > cada resultado devolve o link do documento na fonte oficial.
