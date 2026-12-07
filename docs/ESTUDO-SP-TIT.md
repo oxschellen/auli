@@ -8,19 +8,19 @@ código.
 
 ## 1. Decisões
 
-Todas são **propostas**: nenhuma foi aprovada ainda.
+Todas **aprovadas pelo user em 07/12/2026**, como escritas.
 
 | ID | Proposta | Base |
 | --- | --- | --- |
 | **D-TIT-1** | **Fonte = a Consulta de Acórdãos do TIT** (`www.fazenda.sp.gov.br/VDTIT/ConsultarVotos.aspx?instancia=2`), o serviço "Jurisprudência – Inteiro Teor dos Acórdãos do TIT (a partir de 2005)" do catálogo de SP. Lista por data de publicação, sem CAPTCHA, com a ementa na grade e o inteiro teor em PDF (§2, §3). | medição |
-| **D-TIT-2** | **Recorte: publicados de 2020 em diante** (15.784 linhas), o mesmo corte do TARF (D-TARF-9), do TAT (D-TAT-2) e do CCRF (D-CCRF-2). | a aprovar |
-| **D-TIT-3** | **Ficam de fora** as linhas que não são acórdão de mérito (~1.920, 12%): conversão do julgamento em diligência, avisos de interrupção do contencioso por pagamento ou parcelamento, recurso indeferido na admissibilidade, e os tipos `DEFESA` e `PETIÇÃO`, que são despacho ou decisão de primeira instância (§4). | a aprovar |
-| **D-TIT-4** | **Processos físicos** (~3%, PDF escaneado, sem texto) **entram só com a ementa da grade**, com um aviso no corpo de que o inteiro teor está só no PDF da consulta. Sem ementa (~50), ficam de fora. A alternativa, OCR, está no §8. | a aprovar |
-| **D-TIT-5** | Coleção `acordaos`, sem `Kind` novo, com `tribunal = "TIT"` e `tribunal_nome = "Tribunal de Impostos e Taxas"` no registry, como D-TAT-4 e D-CCRF-4. | a aprovar |
-| **D-TIT-6** | **Identidade = (AIIM, recurso, data de publicação)**, todos da grade. O TIT não numera acórdãos. Título no molde `ACÓRDÃO AIIM 4103484-3 RECURSO ORDINÁRIO 04/11/2026`; arquivo = slug do título (§6). | a aprovar |
-| **D-TIT-7** | **Link = a consulta filtrada pelo processo**: `ConsultarVotos.aspx?instancia=2&processo=<processo>`. Abre por GET a grade com **todos os acórdãos daquele processo**; o PDF sai de lá com um clique (§3). Não existe URL por acórdão. | a aprovar |
-| **D-TIT-8** | `## resumo` = a ementa inteira, sem LLM (como D-CCRF-6). Vem da grade e, quando ela traz aviso, vazio ou `¿`, do bloco `Ementa:` do PDF. `## corpo` = o texto do PDF, do cabeçalho até o resultado da `DECISÃO DA CÂMARA`, sem a lista de juízes e sem a folha final do autuado, que traz IE e CNPJ (§5). | a aprovar |
-| **D-TIT-9** | **O cache guarda o texto extraído, não o PDF**: ~350 MB em vez de ~2–3 GB (§3). | a aprovar |
+| **D-TIT-2** | **Recorte: publicados de 2020 em diante** (15.784 linhas), o mesmo corte do TARF (D-TARF-9), do TAT (D-TAT-2) e do CCRF (D-CCRF-2). | user, 07/12 |
+| **D-TIT-3** | **Ficam de fora** as linhas que não são acórdão de mérito (~1.920, 12%): conversão do julgamento em diligência, avisos de interrupção do contencioso por pagamento ou parcelamento, recurso indeferido na admissibilidade, e os tipos `DEFESA` e `PETIÇÃO`, que são despacho ou decisão de primeira instância (§4). | user, 07/12 |
+| **D-TIT-4** | **Processos físicos** (~3%, PDF escaneado, sem texto) **entram só com a ementa da grade**, com um aviso no corpo de que o inteiro teor está só no PDF da consulta. Sem ementa (~50), ficam de fora. A alternativa, OCR, está no §8. | user, 07/12 |
+| **D-TIT-5** | Coleção `acordaos`, sem `Kind` novo, com `tribunal = "TIT"` e `tribunal_nome = "Tribunal de Impostos e Taxas"` no registry, como D-TAT-4 e D-CCRF-4. | user, 07/12 |
+| **D-TIT-6** | **Identidade = (AIIM, recurso, data de publicação)**, todos da grade. O TIT não numera acórdãos. Título no molde `ACÓRDÃO AIIM 4103484-3 RECURSO ORDINÁRIO 04/11/2026`; arquivo = slug do título (§6). | user, 07/12 |
+| **D-TIT-7** | **Link = a consulta filtrada pelo processo**: `ConsultarVotos.aspx?instancia=2&processo=<processo>`. Abre por GET a grade com **todos os acórdãos daquele processo**; o PDF sai de lá com um clique (§3). Não existe URL por acórdão. | user, 07/12 |
+| **D-TIT-8** | `## resumo` = a ementa inteira, sem LLM (como D-CCRF-6). Vem da grade e, quando ela traz aviso, vazio ou `¿`, do bloco `Ementa:` do PDF. `## corpo` = o texto do PDF, do cabeçalho até o resultado da `DECISÃO DA CÂMARA`, sem a lista de juízes e sem a folha final do autuado, que traz IE e CNPJ (§5). | user, 07/12 |
+| **D-TIT-9** | **O cache guarda o texto extraído, não o PDF**: ~350 MB em vez de ~2–3 GB (§3). | user, 07/12 |
 
 ## 2. Fontes avaliadas
 
