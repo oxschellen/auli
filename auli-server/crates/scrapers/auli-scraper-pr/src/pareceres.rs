@@ -1,273 +1,302 @@
 //! pareceres — **Consultas Tributárias** do Setor Consultivo da SEFA-PR.
 //!
-//! FONTE (diferente de SC/SP — é PDF, não HTML): a página `_l_DownloadLegislacao2.asp?eTpDoc=16`
-//! lista UM PDF por ano (2007→…), cada um uma **compilação anual** com TODAS as consultas daquele
-//! ano (ex.: 2007 = 613 páginas, 137 consultas). Os PDFs moram em
-//! `sefanet.pr.gov.br/dados/SEFADOCUMENTOS/<code>.pdf` (nome irregular — extraído da página, não
-//! construído).
+//! FONTE: a infobase `CONSULTAS_PESQ` do Folio da SEFA ([`crate::folio`]), uma consulta por documento.
+//! Até 12/2026 eram os PDFs anuais (`SEFADOCUMENTOS/<code>.pdf`), cortados em consultas por um marcador
+//! no texto. O corte errava em ~3% do acervo: anexos de consultas antigas citadas viravam consultas
+//! falsas ou tomavam o lugar das reais, e marcadores fora do padrão fundiam uma consulta na anterior.
+//! Estudo e decisões D-PRC-1..4: `docs/ESTUDO-PR-Consultas-Folio.md`.
 //!
-//! ESTRATÉGIA: baixa cada PDF anual → `pdftotext -layout` (subprocesso poppler) → tira a mobília de
-//! página que se repete (cabeçalho SEFA/SETOR CONSULTIVO, réguas `___`, números de página) → divide
-//! no marcador `CONSULTA Nº: NN, de <data>`. Por consulta: `assunto` = a SÚMULA (ementa, em CAIXA
-//! ALTA); `corpo` = o texto integral da consulta; `link` = o PDF anual (não há link por consulta —
-//! elas vêm agregadas). Dedup por (ano, número).
+//! A ÁRVORE: `SETOR CONSULTIVO / ANO: AAAA / CONSULTA Nº: NNN, de <data> / <filhos>`. O texto de uma
+//! consulta é o documento de cada filho, descendo nos expansíveis. Em geral há um filho só (a
+//! `SÚMULA`, com o corpo dentro), mas em 2009 o corpo virou outro filho. O documento do nó da consulta
+//! repete o do 1º filho (390 de 390 medidos), por isso só é lido quando ela não tem filhos.
 //!
-//! ESCOPO: grava só o intermediário `../data/pr/ref/pr-pareceres-temp.txt` (numero/assunto/corpo/link,
-//! sem `resumo`). Não toca contrato/snapshot/collections. ROBOTS: sem robots.txt (IIS 404); documentos
-//! públicos. UA AuliBot + cortesia 1 s entre PDFs. Cache local do TEXTO por ano (re-runs instantâneos).
+//! RECORTE: 2007 em diante (D-PRC-2). Rótulos `(excluída)`, `INUTILIZADA`, `sem efeito`,
+//! `cancelad…` ou sem número não são consultas: ficam fora e vão para o log.
+//!
+//! SAÍDA: `data/pr/docs/pareceres/consulta-no-<n>-<ano>.md`. "Existe ⇒ pula", com uma exceção: o `.md`
+//! que ainda aponta para o PDF anual é **migrado** (D-PRC-3/4). Se o corpo dele é o mesmo do Folio,
+//! troca só `link` e `## corpo`, e o `## resumo` (e com ele o vetor) fica. Se é outro, o `.md` é
+//! regravado do Folio sem resumo, e o `auli-collections pr sinopse` o refaz. O que sobra apontando
+//! para o PDF não existe no Folio e é listado no fim, para o `auli remover`.
 
-use std::collections::HashSet;
-use std::path::PathBuf;
-use std::process::Command;
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::sync::LazyLock;
-use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use regex::Regex;
 
-use auli_scraper_kit::{
-    build_agent, clean,
-    http::{GetOpts, get_string},
-};
+use auli_contract::arquivo::escrever_atomico;
+use auli_contract::mddoc;
+use auli_scraper_kit::{build_agent, clean};
 
-const INDEX_URL: &str = "https://www.arinternet.pr.gov.br/portalsefa/_l_DownloadLegislacao2.asp?eTpDoc=16&eTpPer=9&eDtPublicacaoIni=&eDtPublicacaoFim=&eNrDocumento=&eAnoDocumento=&eTpMod=1";
-/// Árvore de documentos (G5): um `.md` por consulta inédita. Fonte a partir da G5b.
+use crate::folio::{self, Folio, Fonte, No};
+
 const DOCS_DIR: &str = "../data/pr/docs/pareceres";
-const CACHE_DIR: &str = "../data/pr/raw/cache/pareceres";
 pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 pub(crate) const COURTESY: Duration = Duration::from_millis(1000);
-const MIN_PARECERES: usize = 1500; // guarda contra coleta truncada (20 anos × ~130)
+/// A raiz da infobase das consultas.
+const RAIZ: &str = "CONSULTAS_PESQ";
+/// D-PRC-2: o recorte de sempre.
+const ANO_MINIMO: i32 = 2007;
+/// Guarda contra sumário truncado: 2.072 em 06/12/2026.
+const MIN_CONSULTAS: usize = 2000;
+/// D-PRC-3: o corpo do PDF e o do Folio são "a mesma consulta" quando cada um contém ao menos esta
+/// fração das palavras do outro, na ordem. Linha de título e tabelas que o `pdftotext` embaralha
+/// ficam acima; truncada, fundida e trocada ficam abaixo (estudo §5).
+const SEMELHANCA_MINIMA: f64 = 0.9;
+/// O `link` dos `.md` que ainda vêm do PDF anual.
+const LINK_DO_PDF: &str = "SEFADOCUMENTOS";
 
-/// Link para um PDF anual: `.pdf` (grupo 1). Extraímos da página; não construímos.
-static RE_PDF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"href="([^"]+\.pdf)""#).unwrap());
-/// Marcador de consulta no texto do PDF: `CONSULTA Nº: NN, de <data>` (âncora de linha + `, de`).
-static RE_MARK: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?m)^\s*CONSULTA\s+N[ºo°]\s*:?\s*(\d+)\s*,\s*de\b").unwrap());
-static RE_WS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[ \t]+").unwrap());
+static RE_ANO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"ANO:\s*(\d{4})").unwrap());
+/// `CONSULTA Nº: 099`, `N°:`, `Nº.`, `Nº 099` e `CONSULTA: Nº 104` (estudo §2).
+static RE_NUMERO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)CONSULTA\s*:?\s+N\s*[º°o.]*\s*[º°]?\s*\.?\s*:?\s*0*(\d+)").unwrap()
+});
+static RE_NAO_E_CONSULTA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)exclu[íi]d|cancelad|inutilizad|sem efeito").unwrap());
 
-/// Uma consulta coletada (intermediário; sem `resumo`).
-struct Parecer {
-    numero: String,
-    assunto: String,
-    corpo: String,
-    link: String,
+/// Uma consulta do sumário.
+struct Consulta {
+    ano: i32,
+    numero: u32,
+    no: No,
+}
+
+/// O que a rodada fez.
+#[derive(Debug, Default)]
+struct Contagem {
+    novas: usize,
+    puladas: usize,
+    migradas: usize,
+    regravadas: Vec<String>,
+    fora_do_folio: Vec<String>,
 }
 
 pub fn run(use_cache: bool) -> Result<()> {
-    let agent = build_agent(UA, Some(Duration::from_secs(60)));
-
-    // 1) Índice: 1 GET da página ASP → (ano, url do PDF).
-    let index_html = {
-        let opts = GetOpts {
-            log_prefix: "PR-par",
-            ..GetOpts::default()
-        };
-        get_string(&agent, INDEX_URL, &opts)?
-    };
-    let anos = parse_index(&index_html);
-    println!("📇 {} PDFs anuais no índice.", anos.len());
-    if anos.is_empty() {
-        bail!("nenhum PDF anual no índice — a página mudou?");
-    }
-
-    // 2) Por ano: baixa o PDF, extrai texto, divide em consultas. Os anos mais recentes vêm sempre da
-    //    rede (ver `anos_ao_vivo`); os fechados, do cache.
-    let ao_vivo = anos_ao_vivo(&anos);
-    let mut seen: HashSet<(i32, u32)> = HashSet::new();
-    let mut items: Vec<Parecer> = Vec::new();
-    for (ano, url) in &anos {
-        let (text, da_rede) = fetch_year_text(url, *ano, use_cache, ao_vivo.contains(ano))?;
-        let antes = items.len();
-        for p in split_consultas(&text, *ano, url) {
-            // dedup por (ano, número)
-            let n: u32 = p.numero_n;
-            if seen.insert((*ano, n)) {
-                items.push(p.parecer);
-            }
-        }
-        println!(
-            "  {ano}: +{} consultas ({} no total)",
-            items.len() - antes,
-            items.len()
-        );
-        // Cortesia só depois de ir à rede: a espera em cada ano do cache não poupava o portal de nada.
-        if da_rede {
-            sleep(COURTESY);
-        }
-    }
-
-    if items.len() < MIN_PARECERES {
+    let folio = Folio::new(build_agent(UA, Some(Duration::from_secs(60))), use_cache);
+    let consultas = listar(&folio)?;
+    println!(
+        "📇 {} consultas de {ANO_MINIMO} em diante no Folio.",
+        consultas.len()
+    );
+    if consultas.len() < MIN_CONSULTAS {
         bail!(
-            "coleta devolveu {} consultas (< MIN {MIN_PARECERES}); abortando para não truncar.",
-            items.len()
+            "o sumário devolveu {} consultas (< MIN {MIN_CONSULTAS}); abortando para não truncar.",
+            consultas.len()
         );
     }
-    // G5: emite a árvore `.md` (um arquivo por consulta INÉDITA; existente é pulado — é o
-    // incremental, e protege sinopses já geradas). O `.txt` acima segue até a G5b aposentar o JSON.
-    let docs: Vec<auli_scraper_kit::docs::DocParaEmitir<'_>> = items
-        .iter()
-        .map(|p| auli_scraper_kit::docs::DocParaEmitir {
-            numero: &p.numero,
-            assunto: &p.assunto,
-            link: &p.link,
-            corpo: &p.corpo,
-        })
-        .collect();
-    let dir = std::path::Path::new(DOCS_DIR);
-    let (criados, pulados) = auli_scraper_kit::docs::emitir_pareceres(dir, &docs)?;
-    auli_scraper_kit::docs::relatar(dir, criados, pulados);
+    let dir = Path::new(DOCS_DIR);
+    let c = sincronizar(&folio, &consultas, dir)?;
+    println!(
+        "✅ árvore {}: {} nova(s), {} migrada(s) do PDF com o resumo, {} regravada(s) sem o resumo, \
+         {} já do Folio (puladas).",
+        dir.display(),
+        c.novas,
+        c.migradas,
+        c.regravadas.len(),
+        c.puladas
+    );
+    for nome in &c.regravadas {
+        println!("   ↻ regravada (o corpo do PDF era outro): {nome}");
+    }
+    if !c.fora_do_folio.is_empty() {
+        println!(
+            "⚠️  {} documento(s) ainda apontam para o PDF e não existem no Folio. Tire-os da árvore e \
+             rode o `auli remover` depois do `build-packs`:",
+            c.fora_do_folio.len()
+        );
+        for nome in &c.fora_do_folio {
+            println!("   ✗ {nome}");
+        }
+    }
+    println!("Rode `auli-collections pr sinopse` para preencher os pendentes.");
     Ok(())
 }
 
-/// Extrai (ano, url_https) dos links `.pdf` do índice. Ano vem do nome do arquivo (…AAAA????.pdf) ou
-/// do número `0NNNN/AAAA` na mesma linha; usamos os 4 dígitos de ano presentes no href.
-fn parse_index(html: &str) -> Vec<(i32, String)> {
-    let mut out = Vec::new();
-    let mut seen = HashSet::new();
-    for c in RE_PDF.captures_iter(html) {
-        let href = &c[1];
-        // ano = últimos 4 dígitos antes de ".pdf" (o nome termina em …AAAA.pdf).
-        let digits: String = href.chars().filter(|c| c.is_ascii_digit()).collect();
-        let ano = digits
-            .get(digits.len().saturating_sub(4)..)
-            .and_then(|s| s.parse::<i32>().ok())
-            .unwrap_or(0);
-        if !(1990..=2100).contains(&ano) {
+/// As consultas do recorte, na ordem do sumário. Os anos e as listas de cada ano vêm sempre da rede.
+fn listar(fonte: &impl Fonte) -> Result<Vec<Consulta>> {
+    let mut out: Vec<Consulta> = Vec::new();
+    let mut vistas: HashSet<(i32, u32)> = HashSet::new();
+    let mut anos_vistos: HashSet<String> = HashSet::new();
+    for no_ano in fonte.filhos(RAIZ, true)? {
+        let Some(ano) = RE_ANO
+            .captures(&no_ano.rotulo)
+            .and_then(|c| c[1].parse::<i32>().ok())
+        else {
             continue;
-        }
-        if !seen.insert(ano) {
-            continue;
-        }
-        let url = if href.starts_with("http://") {
-            href.replacen("http://", "https://", 1)
-        } else {
-            href.to_string()
         };
-        out.push((ano, url));
-    }
-    out.sort_by_key(|(a, _)| *a);
-    out
-}
-
-/// Quantos dos anos mais recentes do índice vêm sempre da rede.
-const ANOS_AO_VIVO: usize = 2;
-
-/// Os anos cujo PDF é baixado de novo em toda coleta: os [`ANOS_AO_VIVO`] mais recentes do índice.
-///
-/// O PDF anual é **atualizado no lugar**, com o mesmo nome: o de 2026 passou de 540 KB (no cache de
-/// 17/07/2026) a 697 KB (`Last-Modified` 03/09/2026), e o de 2025 ainda mudou em 20/01/2026, já no
-/// ano seguinte. Cache por ano, sem exceção, congelava as consultas novas do ano corrente. Os anos
-/// fechados seguem do cache. Pelo índice, e não pelo relógio: na virada do ano, o ano anterior
-/// continua entre os dois mais recentes até sair o PDF do novo.
-fn anos_ao_vivo(anos: &[(i32, String)]) -> HashSet<i32> {
-    let mut todos: Vec<i32> = anos.iter().map(|(a, _)| *a).collect();
-    todos.sort_unstable();
-    todos.into_iter().rev().take(ANOS_AO_VIVO).collect()
-}
-
-/// Baixa o PDF anual (curl) e extrai o texto (`pdftotext -layout`), com cache do TEXTO por ano.
-/// Com `ao_vivo`, ignora o cache e baixa de novo (fora do `--usecache`). Devolve também se foi à
-/// rede — é só aí que cabe a cortesia.
-fn fetch_year_text(url: &str, ano: i32, use_cache: bool, ao_vivo: bool) -> Result<(String, bool)> {
-    let txt_path = PathBuf::from(CACHE_DIR).join(format!("{ano}.txt"));
-    if (use_cache || !ao_vivo)
-        && let Ok(s) = std::fs::read_to_string(&txt_path)
-        && !s.trim().is_empty()
-    {
-        println!("Cache hit: {ano}");
-        return Ok((s, false));
-    }
-    if use_cache {
-        bail!("cache miss para {ano} (modo --usecache, sem rede)");
-    }
-    std::fs::create_dir_all(CACHE_DIR).ok();
-    let pdf_path = PathBuf::from(CACHE_DIR).join(format!("{ano}.pdf"));
-
-    // Download via curl (segue redirects; PDFs grandes).
-    println!("Baixando PDF {ano}: {url}");
-    let dl = Command::new("curl")
-        .args([
-            "-sSL",
-            "--fail",
-            "--max-time",
-            "180",
-            "-A",
-            UA,
-            "-o",
-            pdf_path.to_str().unwrap(),
-            url,
-        ])
-        .status()
-        .map_err(|e| anyhow!("curl falhou ({ano}): {e}"))?;
-    if !dl.success() {
-        bail!("curl não baixou o PDF de {ano} (status {dl})");
-    }
-
-    // pdftotext -layout <pdf> - (para stdout).
-    let out = Command::new("pdftotext")
-        .args(["-layout", "-enc", "UTF-8", pdf_path.to_str().unwrap(), "-"])
-        .output()
-        .map_err(|e| anyhow!("pdftotext falhou ({ano}) — poppler instalado? {e}"))?;
-    if !out.status.success() {
-        bail!(
-            "pdftotext erro ({ano}): {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-    }
-    let text = String::from_utf8_lossy(&out.stdout).into_owned();
-    std::fs::write(&txt_path, &text).ok();
-    Ok((text, true))
-}
-
-/// `true` se a linha é mobília de página repetida (cabeçalho SEFA, régua, número de página solto).
-fn is_furniture(line: &str) -> bool {
-    let t = line.trim();
-    t.is_empty()
-        || t.contains("SECRETARIA DE ESTADO DA FAZENDA")
-        || t.contains("SETOR CONSULTIVO")
-        || t.chars().all(|c| c == '_')
-        || t.chars().all(|c| c.is_ascii_digit()) // número de página solto
-}
-
-/// Divide o texto do PDF anual em consultas pelo marcador `CONSULTA Nº: NN, de …`.
-fn split_consultas(text: &str, ano: i32, link: &str) -> Vec<ParecerN> {
-    // Linhas úteis (sem mobília).
-    let lines: Vec<&str> = text.lines().filter(|l| !is_furniture(l)).collect();
-    let joined = lines.join("\n");
-
-    // Posições dos marcadores no texto sem mobília.
-    let marks: Vec<(usize, u32)> = RE_MARK
-        .captures_iter(&joined)
-        .filter_map(|c| {
-            let n: u32 = c[1].parse().ok()?;
-            Some((c.get(0).unwrap().start(), n))
-        })
-        .collect();
-
-    let mut out = Vec::new();
-    for i in 0..marks.len() {
-        let start = marks[i].0;
-        let end = marks.get(i + 1).map(|m| m.0).unwrap_or(joined.len());
-        let block = &joined[start..end];
-        let numero_n = marks[i].1;
-        let assunto = extract_sumula(block);
-        let corpo = normalize(block);
-        if corpo.is_empty() {
+        let Some(cp) = no_ano.cp.filter(|cp| anos_vistos.insert(cp.clone())) else {
+            continue;
+        };
+        if ano < ANO_MINIMO {
             continue;
         }
-        out.push(ParecerN {
-            numero_n,
-            parecer: Parecer {
-                numero: format!("CONSULTA Nº {numero_n}/{ano}"),
-                assunto,
-                corpo,
-                link: link.to_string(),
-            },
-        });
+        let antes = out.len();
+        for no in fonte.filhos(&cp, true)? {
+            match numero_da_consulta(&no.rotulo) {
+                Some(numero) if no.doc.is_some() => {
+                    // 100/2012 aparece duas vezes: a original e a rerratificação de 2014.
+                    if vistas.insert((ano, numero)) {
+                        out.push(Consulta { ano, numero, no });
+                    } else {
+                        println!(
+                            "   ⤫ {ano}: a consulta {numero} aparece de novo, fica a 1ª: {:?}",
+                            no.rotulo
+                        );
+                    }
+                }
+                _ => println!("   ⤫ {ano}: fora (não é consulta): {:?}", no.rotulo),
+            }
+        }
+        println!("  {ano}: {} consultas", out.len() - antes);
     }
-    out
+    Ok(out)
+}
+
+/// O número da consulta pelo rótulo, ou `None` quando o rótulo não é de uma consulta válida.
+fn numero_da_consulta(rotulo: &str) -> Option<u32> {
+    if RE_NAO_E_CONSULTA.is_match(rotulo) {
+        return None;
+    }
+    RE_NUMERO.captures(rotulo)?[1].parse().ok()
+}
+
+/// O texto da consulta: o documento de cada filho, descendo nos expansíveis e sem repetir documento;
+/// sem filhos, o do próprio nó. A 1ª linha é o rótulo (`CONSULTA Nº: 099, de 1º de dezembro de
+/// 2022`), como era no PDF, uma vez só: o documento de algumas folhas já abre com ele (139/2008).
+fn corpo_da_consulta(fonte: &impl Fonte, no: &No) -> Result<String> {
+    fn coletar(fonte: &impl Fonte, cp: &str, partes: &mut Vec<String>) -> Result<()> {
+        for filho in fonte.filhos(cp, false)? {
+            if let Some(doc) = &filho.doc {
+                let t = fonte.texto(doc)?;
+                if !t.is_empty() && !partes.contains(&t) {
+                    partes.push(t);
+                }
+            }
+            if let Some(c) = &filho.cp {
+                coletar(fonte, c, partes)?;
+            }
+        }
+        Ok(())
+    }
+    let mut partes = vec![no.rotulo.clone()];
+    match (&no.cp, &no.doc) {
+        (Some(cp), _) => coletar(fonte, cp, &mut partes)?,
+        (None, Some(doc)) => partes.push(fonte.texto(doc)?),
+        (None, None) => {}
+    }
+    let abre_com_o_rotulo = partes
+        .get(1)
+        .and_then(|t| t.lines().next())
+        .is_some_and(|l| l.split_whitespace().eq(no.rotulo.split_whitespace()));
+    if abre_com_o_rotulo {
+        partes.remove(0);
+    }
+    Ok(partes.join("\n"))
+}
+
+/// Grava as consultas inéditas e migra as que ainda vêm do PDF (ver o topo do módulo).
+fn sincronizar(fonte: &impl Fonte, consultas: &[Consulta], dir: &Path) -> Result<Contagem> {
+    std::fs::create_dir_all(dir)?;
+    let mut c = Contagem::default();
+    let mut no_folio: HashSet<String> = HashSet::new();
+    for (i, consulta) in consultas.iter().enumerate() {
+        let titulo = format!("CONSULTA Nº {}/{}", consulta.numero, consulta.ano);
+        let nome = format!("{}.md", mddoc::slug(&titulo));
+        no_folio.insert(nome.clone());
+        let destino = dir.join(&nome);
+        let existente = match std::fs::read_to_string(&destino) {
+            Ok(texto) => Some(mddoc::parse_doc(&texto).with_context(|| nome.clone())?),
+            Err(_) => None,
+        };
+        if existente
+            .as_ref()
+            .is_some_and(|(h, _, _)| !h.link.contains(LINK_DO_PDF))
+        {
+            c.puladas += 1;
+            continue;
+        }
+        let link = folio::url(consulta.no.doc.as_deref().unwrap_or_default());
+        let corpo = corpo_da_consulta(fonte, &consulta.no)?;
+        let texto = match existente {
+            Some((mut h, resumo, antigo)) if mesmo_conteudo(&antigo, &corpo) => {
+                h.link = link;
+                c.migradas += 1;
+                mddoc::render_doc(&h, resumo.as_deref(), &corpo)
+            }
+            existente => {
+                if existente.is_some() {
+                    c.regravadas.push(nome.clone());
+                } else {
+                    c.novas += 1;
+                }
+                let h = mddoc::cabecalho_jurisprudencia(&titulo, &extract_sumula(&corpo), &link);
+                mddoc::render_doc(&h, None, &corpo)
+            }
+        };
+        escrever_atomico(&destino, &texto).with_context(|| nome.clone())?;
+        if (i + 1) % 100 == 0 {
+            println!("  … {}/{}", i + 1, consultas.len());
+        }
+    }
+    // O que ainda aponta para o PDF e não veio do Folio.
+    let mut nomes: Vec<String> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".md") && !no_folio.contains(n))
+        .collect();
+    nomes.sort();
+    for nome in nomes {
+        let texto = std::fs::read_to_string(dir.join(&nome))?;
+        let (h, _, _) = mddoc::parse_doc(&texto).with_context(|| nome.clone())?;
+        if h.link.contains(LINK_DO_PDF) {
+            c.fora_do_folio.push(nome);
+        }
+    }
+    Ok(c)
+}
+
+/// D-PRC-3: os dois corpos são a mesma consulta (ver [`SEMELHANCA_MINIMA`]). A medida é a maior
+/// subsequência comum de palavras sobre o tamanho de cada lado. Palavras em minúsculas, e cada uma
+/// vira um número antes da comparação.
+fn mesmo_conteudo(antigo: &str, novo: &str) -> bool {
+    let mut ids: HashMap<String, u32> = HashMap::new();
+    let mut palavras = |s: &str| -> Vec<u32> {
+        s.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(|w| {
+                let n = ids.len() as u32;
+                *ids.entry(w.to_string()).or_insert(n)
+            })
+            .collect()
+    };
+    let (a, b) = (palavras(antigo), palavras(novo));
+    if a.is_empty() || b.is_empty() {
+        return a.is_empty() && b.is_empty();
+    }
+    let comum = subsequencia_comum(&a, &b) as f64;
+    comum / a.len() as f64 >= SEMELHANCA_MINIMA && comum / b.len() as f64 >= SEMELHANCA_MINIMA
+}
+
+/// O tamanho da maior subsequência comum, em duas linhas de memória.
+fn subsequencia_comum(a: &[u32], b: &[u32]) -> usize {
+    let mut anterior = vec![0usize; b.len() + 1];
+    let mut atual = vec![0usize; b.len() + 1];
+    for x in a {
+        for (j, y) in b.iter().enumerate() {
+            atual[j + 1] = if x == y {
+                anterior[j] + 1
+            } else {
+                atual[j].max(anterior[j + 1])
+            };
+        }
+        std::mem::swap(&mut anterior, &mut atual);
+    }
+    anterior[b.len()]
 }
 
 /// Rótulo da ementa em CAIXA ALTA no topo da consulta. Consultas recentes usam `SÚMULA:`; as antigas
@@ -389,107 +418,352 @@ fn maiuscula(l: &str) -> bool {
     (lower as f32) / (letters.len() as f32) < 0.15
 }
 
-/// Colapsa espaços por linha e limita linhas em branco; preserva parágrafos.
-fn normalize(block: &str) -> String {
-    let mut out: Vec<String> = Vec::new();
-    let mut blank = false;
-    for raw in block.lines() {
-        let line = RE_WS.replace_all(raw.trim(), " ").trim().to_string();
-        if line.is_empty() {
-            if !blank && !out.is_empty() {
-                out.push(String::new());
-            }
-            blank = true;
-        } else {
-            out.push(line);
-            blank = false;
-        }
-    }
-    while out.last().is_some_and(|l| l.is_empty()) {
-        out.pop();
-    }
-    out.join("\n")
-}
-
-/// `Parecer` + o número inteiro (para dedup por (ano, número)).
-struct ParecerN {
-    numero_n: u32,
-    parecer: Parecer,
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Um Folio em memória: sumário por `cp` e texto por caminho de documento. Anota os sumários
+    /// pedidos.
+    #[derive(Default)]
+    struct FolioFalso {
+        filhos: HashMap<String, Vec<No>>,
+        textos: HashMap<String, String>,
+        pedidos: std::cell::RefCell<Vec<String>>,
+    }
+
+    impl Fonte for FolioFalso {
+        fn filhos(&self, cp: &str, _vivo: bool) -> Result<Vec<No>> {
+            self.pedidos.borrow_mut().push(cp.to_string());
+            Ok(self.filhos.get(cp).cloned().unwrap_or_default())
+        }
+        fn texto(&self, doc: &str) -> Result<String> {
+            self.textos
+                .get(doc)
+                .cloned()
+                .ok_or_else(|| anyhow::anyhow!("documento ausente: {doc}"))
+        }
+    }
+
+    fn no(id: &str, expande: bool, rotulo: &str) -> No {
+        No {
+            cp: expande.then(|| id.to_string()),
+            doc: Some(format!("/d/{id}")),
+            rotulo: rotulo.to_string(),
+        }
+    }
+
+    fn dir_de_teste(nome: &str) -> std::path::PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("auli-pr-pareceres-{nome}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    const CORPO_99: &str = "SÚMULA: ICMS. TRANSFERÊNCIA INTERESTADUAL. SUBSTITUIÇÃO TRIBUTÁRIA.\n\
+        A consulente, optante pelo Simples Nacional, informa que comercializa materiais elétricos e \
+        pretende abrir uma filial em Santa Catarina para transferir mercadorias à matriz no Paraná.\n\
+        RESPOSTA\nA substituição tributária se aplica, porque a matriz é varejista.";
+
     #[test]
-    fn os_dois_anos_mais_recentes_do_indice_vem_da_rede() {
-        // A ordem do índice não importa: a escolha é pelo ano.
-        let anos: Vec<(i32, String)> = [2025, 2007, 2026, 2024]
+    fn o_numero_sai_de_todas_as_variantes_do_rotulo() {
+        for (rotulo, n) in [
+            ("CONSULTA Nº: 099, de 1º de dezembro de 2022", 99),
+            ("CONSULTA N°: 12, de 3 de março de 2008", 12),
+            ("CONSULTA Nº 054, de 28 de setembro de 2026.", 54),
+            ("CONSULTA Nº. 031, de 8 de abril de 2014.", 31),
+            ("CONSULTA: Nº 104, de 24 de julho de 2003", 104),
+            ("CONSULTA Nº: 044,19 de setembro de 2024", 44),
+            (
+                "CONSULTA Nº: 117/2007, de  14 de abril de 2008 (RERRATIFICAÇÃO)",
+                117,
+            ),
+            (
+                "CONSULTA Nº: 139, de 11 de novembro de 2008 (Revogada pela Consulta n. 80/2009)",
+                139,
+            ),
+        ] {
+            assert_eq!(numero_da_consulta(rotulo), Some(n), "{rotulo}");
+        }
+        for rotulo in [
+            "CONSULTA Nº: 74, de 14 de outubro de 2010 (excluída)",
+            "CONSULTA Nº: 107, de 14 de agosto de 2001.(Cancelada)",
+            "CONSULTA N°: 060/96 - INUTILIZADA",
+            "CONSULTA Nº: 246/95 - sem efeito.",
+            "CONSULTA Nº:",
+        ] {
+            assert_eq!(numero_da_consulta(rotulo), None, "{rotulo}");
+        }
+    }
+
+    #[test]
+    fn o_sumario_fica_com_o_recorte_e_tira_o_ano_repetido_e_o_que_nao_e_consulta() {
+        let mut f = FolioFalso::default();
+        f.filhos.insert(
+            RAIZ.into(),
+            vec![
+                no("a2006", true, "ANO: 2006"),
+                no("a2008", true, "ANO: 2008"),
+                no("a2008", true, "ANO: 2008"),
+            ],
+        );
+        f.filhos.insert(
+            "a2006".into(),
+            vec![no("c1", true, "CONSULTA Nº: 1, de 2 de janeiro de 2006")],
+        );
+        f.filhos.insert(
+            "a2008".into(),
+            vec![
+                no("c2", true, "CONSULTA Nº: 2, de 4 de março de 2008"),
+                no(
+                    "c3",
+                    false,
+                    "CONSULTA Nº: 3, de 5 de março de 2008 (excluída)",
+                ),
+                no(
+                    "c4",
+                    true,
+                    "CONSULTA Nº: 2, de 7 de outubro de 2014 (RERRATIFICAÇÃO)",
+                ),
+            ],
+        );
+        let v = listar(&f).unwrap();
+        let ids: Vec<(i32, u32)> = v.iter().map(|c| (c.ano, c.numero)).collect();
+        assert_eq!(ids, vec![(2008, 2)]);
+        assert_eq!(v[0].no.cp.as_deref(), Some("c2"), "a repetida fica a 1ª");
+        // O ano repetido é listado uma vez, e o que está fora do recorte nem é pedido.
+        assert_eq!(*f.pedidos.borrow(), vec![RAIZ.to_string(), "a2008".into()]);
+    }
+
+    #[test]
+    fn o_corpo_e_o_rotulo_mais_os_filhos_sem_repetir_e_a_folha_usa_o_proprio_documento() {
+        let mut f = FolioFalso::default();
+        // 2009: o corpo virou um filho, e o expansível repete o documento do 1º neto.
+        f.filhos.insert(
+            "c45".into(),
+            vec![
+                no("s", false, "SUMULA"),
+                no("e", true, "A consulente…"),
+                no("t", false, "-"),
+            ],
+        );
+        f.filhos.insert(
+            "e".into(),
+            vec![
+                no("e1", false, "A consulente…"),
+                no("e2", false, "RESPOSTA"),
+            ],
+        );
+        f.textos
+            .insert("/d/s".into(), "SUMULA: ICMS. IMPORTAÇÃO.".into());
+        f.textos
+            .insert("/d/e".into(), "A consulente importa máquinas.".into());
+        f.textos
+            .insert("/d/e1".into(), "A consulente importa máquinas.".into());
+        f.textos
+            .insert("/d/e2".into(), "RESPOSTA\nA importação é tributada.".into());
+        f.textos.insert("/d/t".into(), String::new());
+        let c45 = no("c45", true, "CONSULTA Nº: 45, de 9 de julho de 2009");
+        assert_eq!(
+            corpo_da_consulta(&f, &c45).unwrap(),
+            "CONSULTA Nº: 45, de 9 de julho de 2009\nSUMULA: ICMS. IMPORTAÇÃO.\n\
+             A consulente importa máquinas.\nRESPOSTA\nA importação é tributada."
+        );
+        // Folha: o documento do próprio nó. O sumário dela devolveria a lista do pai.
+        f.filhos
+            .insert("c74".into(), vec![no("pai", false, "CONSULTA Nº: 1")]);
+        f.textos.insert("/d/pai".into(), "LISTA DO ANO".into());
+        f.textos
+            .insert("/d/c74".into(), "PROTOCOLO: 10.596.517-6".into());
+        let c74 = no("c74", false, "CONSULTA Nº: 74, de 14 de outubro de 2010");
+        assert_eq!(
+            corpo_da_consulta(&f, &c74).unwrap(),
+            "CONSULTA Nº: 74, de 14 de outubro de 2010\nPROTOCOLO: 10.596.517-6"
+        );
+        // Folha cujo documento já abre com o rótulo (139/2008): o rótulo não se repete.
+        f.textos.insert(
+            "/d/c139".into(),
+            "CONSULTA Nº: 139, de 11 de novembro de 2008  (Revogada pela Consulta n. 80/2009)\n\
+             PROTOCOLO: 7.117.191-4"
+                .into(),
+        );
+        let c139 = no(
+            "c139",
+            false,
+            "CONSULTA Nº: 139, de 11 de novembro de 2008 (Revogada pela Consulta n. 80/2009)",
+        );
+        assert_eq!(
+            corpo_da_consulta(&f, &c139)
+                .unwrap()
+                .matches("CONSULTA Nº")
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn mesmo_conteudo_aceita_outra_quebra_de_linha_e_recusa_truncada_fundida_e_trocada() {
+        let pdf = "CONSULTA Nº: 099, de 1º de dezembro de 2022\nSÚMULA: ICMS. TRANSFERÊNCIA\n\
+            INTERESTADUAL. SUBSTITUIÇÃO TRIBUTÁRIA.\nA consulente, optante pelo Simples Nacional, informa\n\
+            que comercializa materiais elétricos e pretende abrir uma filial em Santa Catarina para\n\
+            transferir mercadorias à matriz no Paraná.\nRESPOSTA\nA substituição tributária se aplica, \
+            porque a matriz é varejista.";
+        let folio = format!("CONSULTA Nº: 099, de 1º de dezembro de 2022\n{CORPO_99}");
+        assert!(mesmo_conteudo(pdf, &folio));
+        // Truncada no PDF: falta a resposta.
+        let truncada = pdf.split("RESPOSTA").next().unwrap();
+        assert!(!mesmo_conteudo(truncada, &folio));
+        // Fundida: o PDF traz a consulta seguinte inteira no fim.
+        let fundida = format!("{pdf}\n{}", CORPO_99.replace("Santa Catarina", "Goiás"));
+        assert!(!mesmo_conteudo(&fundida, &folio));
+        // Trocada: a consulta antiga citada no lugar da real.
+        let trocada = "CONSULTA Nº: 91, de 17 de julho de 2003\nSÚMULA: ICMS. CONSTRUÇÃO CIVIL.\n\
+            As empresas de construção civil não são contribuintes do imposto nas obras que executam.";
+        assert!(!mesmo_conteudo(trocada, &folio));
+    }
+
+    #[test]
+    fn a_migracao_preserva_o_resumo_do_mesmo_conteudo_e_regrava_o_resto() {
+        let dir = dir_de_teste("migracao");
+        let link_pdf = "https://www.sefanet.pr.gov.br/dados/SEFADOCUMENTOS/116202202022.pdf";
+        let escreve = |nome: &str, titulo: &str, link: &str, resumo: Option<&str>, corpo: &str| {
+            let mut h = mddoc::cabecalho_jurisprudencia(titulo, "EMENTA DO PDF.", link);
+            if resumo.is_some() {
+                h.resumo_info = Some(auli_contract::ResumoInfo {
+                    modelo: "openai/gpt-oss-120b".into(),
+                    prompt_versao: 1,
+                    gerada_em: "2026-07-19T05:09:08Z".into(),
+                });
+            }
+            std::fs::write(dir.join(nome), mddoc::render_doc(&h, resumo, corpo)).unwrap();
+        };
+        let rotulo = "CONSULTA Nº: 099, de 1º de dezembro de 2022";
+        // Mesma consulta no PDF: o resumo fica.
+        escreve(
+            "consulta-no-99-2022.md",
+            "CONSULTA Nº 99/2022",
+            link_pdf,
+            Some("Resumo que custou LLM."),
+            &format!("{rotulo}\n{CORPO_99}"),
+        );
+        // Trocada no PDF: o `.md` guarda outra consulta.
+        escreve(
+            "consulta-no-91-2022.md",
+            "CONSULTA Nº 91/2022",
+            link_pdf,
+            Some("Resumo da consulta errada."),
+            "CONSULTA Nº: 91, de 17 de julho de 2003\nSÚMULA: ICMS. CONSTRUÇÃO CIVIL.\nOutro assunto.",
+        );
+        // Já migrada: não é tocada.
+        escreve(
+            "consulta-no-50-2022.md",
+            "CONSULTA Nº 50/2022",
+            &folio::url("/d/c50"),
+            Some("Resumo."),
+            "texto antigo",
+        );
+        // Falsa: não existe no Folio.
+        escreve(
+            "consulta-no-165-2022.md",
+            "CONSULTA Nº 165/2022",
+            link_pdf,
+            Some("Resumo de um fragmento."),
+            "CONSULTA Nº 165, de 26 de julho de 1995:",
+        );
+
+        let mut f = FolioFalso::default();
+        for (id, texto) in [
+            ("c99", CORPO_99),
+            (
+                "c91",
+                "SÚMULA: ICMS. SIMPLES NACIONAL.\nA consulente pergunta.",
+            ),
+            ("c50", "SÚMULA: ICMS. X.\nNada."),
+            (
+                "c56",
+                "SÚMULA: ICMS. CAFÉ CRU.\nA consulente beneficia café.",
+            ),
+        ] {
+            f.filhos
+                .insert(id.into(), vec![no(&format!("{id}s"), false, "SÚMULA")]);
+            f.textos.insert(format!("/d/{id}s"), texto.into());
+        }
+        let consultas: Vec<Consulta> = [(99, "c99"), (91, "c91"), (50, "c50"), (56, "c56")]
             .into_iter()
-            .map(|a| (a, format!("https://x/{a}.pdf")))
+            .map(|(n, id)| Consulta {
+                ano: 2022,
+                numero: n,
+                no: no(
+                    id,
+                    true,
+                    &format!("CONSULTA Nº: {n:03}, de 1º de dezembro de 2022"),
+                ),
+            })
             .collect();
-        let vivos = anos_ao_vivo(&anos);
-        assert_eq!(vivos, HashSet::from([2026, 2025]));
-        // Com um ano só no índice, só ele.
-        assert_eq!(anos_ao_vivo(&anos[..1]), HashSet::from([2025]));
+
+        let c = sincronizar(&f, &consultas, &dir).unwrap();
+        assert_eq!((c.novas, c.puladas, c.migradas), (1, 1, 1));
+        assert_eq!(c.regravadas, vec!["consulta-no-91-2022.md".to_string()]);
+        assert_eq!(c.fora_do_folio, vec!["consulta-no-165-2022.md".to_string()]);
+
+        let ler = |nome: &str| {
+            mddoc::parse_doc(&std::fs::read_to_string(dir.join(nome)).unwrap()).unwrap()
+        };
+        // Migrada: link e corpo do Folio; título, ementa e resumo (com a proveniência) ficam.
+        let (h, resumo, corpo) = ler("consulta-no-99-2022.md");
+        assert_eq!(h.link, folio::url("/d/c99"));
+        assert_eq!(h.ementa, "EMENTA DO PDF.");
+        assert!(h.resumo_info.is_some());
+        assert_eq!(resumo.as_deref(), Some("Resumo que custou LLM."));
+        assert_eq!(corpo.trim(), format!("{rotulo}\n{CORPO_99}"));
+        // Regravada: ementa do Folio e resumo pendente.
+        let (h, resumo, _) = ler("consulta-no-91-2022.md");
+        assert_eq!(h.link, folio::url("/d/c91"));
+        assert_eq!(h.ementa, "ICMS. SIMPLES NACIONAL.");
+        assert!(h.resumo_info.is_none());
+        assert_eq!(resumo, None);
+        // Pulada: intacta.
+        let (_, resumo, corpo) = ler("consulta-no-50-2022.md");
+        assert_eq!(
+            (resumo.as_deref(), corpo.trim()),
+            (Some("Resumo."), "texto antigo")
+        );
+        // Nova: pendente, com o link da consulta.
+        let (h, resumo, _) = ler("consulta-no-56-2022.md");
+        assert_eq!(
+            (h.titulo.as_str(), h.ementa.as_str()),
+            ("CONSULTA Nº 56/2022", "ICMS. CAFÉ CRU.")
+        );
+        assert_eq!(resumo, None);
+        // A falsa fica onde está: só é listada.
+        assert!(dir.join("consulta-no-165-2022.md").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn parse_index_extracts_year_and_https() {
-        let html = r#"<a href="http://www.sefanet.pr.gov.br/dados/SEFADOCUMENTOS/116200702007.pdf">x</a>
-                      <a href="http://x/16200802008.pdf">y</a>"#;
-        let a = parse_index(html);
-        assert_eq!(a.len(), 2);
-        assert_eq!(a[0].0, 2007);
-        assert!(a[0].1.starts_with("https://"));
-        assert_eq!(a[1].0, 2008);
-    }
-
-    #[test]
-    fn split_and_sumula_on_sample() {
-        let text = "\
-SECRETARIA DE ESTADO DA FAZENDA DO PARANÁ - SEFA
-SETOR CONSULTIVO
-_______________
-1
+    fn ementa_em_varias_linhas_sem_a_letra_solta_que_abre_o_corpo() {
+        let block = "\
 CONSULTA Nº: 01, de 25 de janeiro de 2007
 SÚMULA: ICMS. CRÉDITO. PRESTAÇÃO DE SERVIÇO DE
 TRANSPORTE. IMPOSSIBILIDADE DE CREDITAMENTO.
 A
-Consulente informa que tem atividade de comércio.
-Expõe que adquire materiais.
-CONSULTA Nº: 02, de 05 de fevereiro de 2007
-SÚMULA: ICMS. DIFERIMENTO. ENCERRAMENTO.
-O Consulente questiona o diferimento.";
-        let v = split_consultas(text, 2007, "https://x/2007.pdf");
-        assert_eq!(v.len(), 2);
-        assert_eq!(v[0].parecer.numero, "CONSULTA Nº 1/2007");
+Consulente informa que tem atividade de comércio.";
         assert_eq!(
-            v[0].parecer.assunto,
+            extract_sumula(block),
             "ICMS. CRÉDITO. PRESTAÇÃO DE SERVIÇO DE TRANSPORTE. IMPOSSIBILIDADE DE CREDITAMENTO."
         );
-        assert!(
-            v[0].parecer
-                .corpo
-                .contains("Consulente informa que tem atividade")
-        );
-        assert!(!v[0].parecer.corpo.contains("SECRETARIA DE ESTADO")); // mobília fora
-        assert_eq!(v[1].parecer.numero, "CONSULTA Nº 2/2007");
-        assert_eq!(v[1].parecer.assunto, "ICMS. DIFERIMENTO. ENCERRAMENTO.");
     }
 
     #[test]
     fn ementa_sob_rotulo_assunto() {
         // Consultas antigas (2007–2008) rotulam a ementa como ASSUNTO:, não SÚMULA:.
-        let text = "\
+        let block = "\
 CONSULTA Nº: 11, de 12 de fevereiro de 2007
 ASSUNTO: ICMS. PRAZO DE RECOLHIMENTO. CARVÃO
 VEGETAL.
 A consulente informa que importa carvão do Paraguai.";
-        let v = split_consultas(text, 2007, "https://x/2007.pdf");
-        assert_eq!(v.len(), 1);
         assert_eq!(
-            v[0].parecer.assunto,
+            extract_sumula(block),
             "ICMS. PRAZO DE RECOLHIMENTO. CARVÃO VEGETAL."
         );
     }
@@ -497,15 +771,13 @@ A consulente informa que importa carvão do Paraguai.";
     #[test]
     fn ementa_para_antes_de_metadados() {
         // Relator/consulente/protocolo em CAIXA ALTA seguem a ementa mas NÃO fazem parte dela.
-        let text = "\
+        let block = "\
 CONSULTA Nº: 130, de 20 de dezembro de 2007
 SÚMULA: ICMS. IMPORTAÇÃO. CÁLCULO DO CRÉDITO PRESUMIDO.
 RELATORA: MAYSA CRISTINA DO PRADO
 A consulente informa que importa mercadorias.";
-        let v = split_consultas(text, 2007, "https://x/2007.pdf");
-        assert_eq!(v.len(), 1);
         assert_eq!(
-            v[0].parecer.assunto,
+            extract_sumula(block),
             "ICMS. IMPORTAÇÃO. CÁLCULO DO CRÉDITO PRESUMIDO."
         );
     }
@@ -513,14 +785,12 @@ A consulente informa que importa mercadorias.";
     #[test]
     fn fallback_para_consulta_sem_rotulo() {
         // Consulta antiga republicada, sem SÚMULA/ASSUNTO: usa a 1ª frase da narrativa.
-        let text = "\
+        let block = "\
 CONSULTA Nº: 140, de 17 de outubro de 2006
 A consulente, estabelecimento que tem como atividade o comércio atacadista, importa mercadorias.
 Expõe que efetua o desembaraço no Porto de Paranaguá.";
-        let v = split_consultas(text, 2008, "https://x/2008.pdf");
-        assert_eq!(v.len(), 1);
         assert_eq!(
-            v[0].parecer.assunto,
+            extract_sumula(block),
             "A consulente, estabelecimento que tem como atividade o comércio atacadista, importa mercadorias."
         );
     }

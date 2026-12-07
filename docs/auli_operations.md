@@ -446,6 +446,12 @@ cd auli-server
 - Cache em `data/<id>/raw/cache/pareceres/` (namespace por tipo; ver o aviso de cache em §4.1).
 - O RS exige **`curl`** no PATH (paginação por postback ASP.NET atrás de WAF) e usa UA
   institucional com cortesia de 500 ms entre requisições.
+- O PR lê a infobase Folio `CONSULTAS_PESQ` da SEFA, uma consulta por documento (D-PRC-1, estudo
+  `docs/ESTUDO-PR-Consultas-Folio.md`). Os sumários dos anos vêm sempre da rede; o das consultas e
+  os documentos ficam em `data/pr/raw/cache/folio/`. Exceção ao "existe ⇒ pula": o `.md` que ainda
+  aponta para o PDF anual (`SEFADOCUMENTOS`) é **migrado**. Com o mesmo corpo, troca `link` e
+  `## corpo` e mantém o resumo. Com outro corpo, é regravado sem resumo. O que sobra apontando para
+  o PDF não existe no Folio e é listado no fim, para o `auli remover`.
 
 #### 4.5.2 Passo 2 — Sinopse (LLM)
 
