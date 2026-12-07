@@ -79,6 +79,12 @@ impl Folio {
         sleep(COURTESY);
         Ok(html)
     }
+
+    /// O HTML inteiro do documento em `doc` (caminho de [`No::doc`]), do cache ou da rede. Para quem
+    /// precisa da estrutura que o [`Fonte::texto`] apaga, como as linhas em branco.
+    pub fn html(&self, doc: &str) -> Result<String> {
+        self.baixar(&url(doc), false)
+    }
 }
 
 impl Fonte for Folio {
@@ -87,7 +93,7 @@ impl Fonte for Folio {
     }
 
     fn texto(&self, doc: &str) -> Result<String> {
-        ler_documento(&self.baixar(&url(doc), false)?)
+        ler_documento(&self.html(doc)?)
     }
 }
 

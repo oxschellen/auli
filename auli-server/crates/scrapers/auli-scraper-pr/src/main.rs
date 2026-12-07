@@ -5,6 +5,7 @@
 // "Serviços para você!" traz o catálogo curado em 7 abas (público) × grupos (classe); um mesmo link
 // aparece sob várias abas/classes — o schema v2 (`Ocorrencia`) comporta isso nativamente.
 
+mod acordaos;
 mod faqs;
 mod folio;
 mod pareceres;
@@ -15,7 +16,7 @@ pub const ENTITY: &str = "pr";
 const DATA_DIR: &str = "../data/pr/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-pr [--usecache] servicos|faqs|all|pareceres   (omitido -> servicos)
+    // CLI: auli-scraper-pr [--usecache] servicos|faqs|all|pareceres|acordaos   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -43,9 +44,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pareceres::run(use_cache)?;
             return Ok(());
         }
+        // Acórdãos do CCRF (Folio ACORDAOS_PESQ, docs/ESTUDO-PR-CCRF.md): grava a árvore
+        // `docs/acordaos/` e retorna. Como `pareceres`, é opt-in e não gera snapshot.
+        "acordaos" => {
+            acordaos::run(use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres | acordaos",
                 other
             )
             .into());

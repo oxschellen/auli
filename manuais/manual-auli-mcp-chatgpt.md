@@ -18,10 +18,12 @@ Hoje o acervo tem **19.780 pareceres** de quatro estados:
 | Rio Grande do Sul | SEFAZ-RS | 372 |
 
 Além dos pareceres, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
-(Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, e o TAT (Tribunal Administrativo
-Tributário) em SC, com 3.599, todos de 2020 em diante. Para consultá-los, peça em português mesmo
+(Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, o TAT (Tribunal Administrativo
+Tributário) em SC, com 3.599, e o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
+2.594, todos de 2020 em diante. Para consultá-los, peça em português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, a busca leva `colecao: "acordaos"`. São
-decisões de casos concretos, não interpretação normativa.
+decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
+publica, a ementa e a decisão, sem o voto do relator.
 
 > **Mudança de nome.** Até 05/12/2026 essa coleção se chamava `tarf`. O nome antigo segue aceito,
 > com o mesmo resultado, até **31/03/2027**, e cada chamada com ele recebe um aviso da troca; depois

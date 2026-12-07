@@ -228,6 +228,11 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   embutido como trust anchor (não o OV R36 do AC); HTML → texto com lista fechada de tags (o texto usa
   `<` como seta); link = página + `#heading<N>`. Sempre à rede (cache só com `--usecache`). 1.321
   perguntas (01/11/2026), 18 testes. Descoberta em `docs/REGISTRO-scrapers.md#pr-faqs`.
+- **Pareceres e acórdãos** (`auli-scraper-pr pareceres|acordaos`): o Folio LivePublish da SEFA
+  (`legislacaotributaria.pr.gov.br/sefacre`, módulo `folio.rs`), um documento por consulta
+  (`CONSULTAS_PESQ`, 2007+) ou por acórdão do CCRF (`ACORDAOS_PESQ`, 2020+). Windows-1252, sumário
+  paginado com `start` inclusivo, listagem sempre ao vivo e documento em cache. Estudos:
+  `docs/ESTUDO-PR-Consultas-Folio.md` e `docs/ESTUDO-PR-CCRF.md`.
 
 ### mg — SEF-MG (Minas Gerais)
 

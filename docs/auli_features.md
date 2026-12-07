@@ -49,7 +49,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 - **Quatro fontes, e o usuário escolhe qual consultar** no seletor da caixa de mensagem:
   **Serviços+FAQs** juntos (o atendimento — "como faço para…"), **Pareceres** (a interpretação da
   legislação pela Receita Estadual) e **Acórdãos** (as decisões do tribunal administrativo em
-  recursos de contribuintes: o TARF no RS, o TAT em SC). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
+  recursos de contribuintes: o TARF no RS, o TAT em SC, o CCRF no PR). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
   entidade tem.
 - Respostas com **links oficiais** para o serviço/página de origem.
 - Cada estado tem seu **prompt de sistema próprio**, que define o comportamento e o tom do
@@ -65,7 +65,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 - **Adicionar um novo estado** é uma operação de configuração + dados (cadastrar a entidade e
   ingerir seus conteúdos), sem reescrever a aplicação.
 - Estados ativos hoje: **27 secretarias**, todas com Serviços. Além disso: **Pareceres** em RS, SC,
-  SP e PR; **FAQs** e **Acórdãos TARF** no RS; **Acórdãos TAT** em SC. Todas respondem no chat com contexto do próprio
+  SP e PR; **FAQs** e **Acórdãos TARF** no RS; **Acórdãos TAT** em SC; **Acórdãos CCRF** no PR. Todas respondem no chat com contexto do próprio
   catálogo e citam os links oficiais.
 
 ### 3.3 Privacidade: embeddings locais
@@ -154,7 +154,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 | **Serviços** | Carta de serviços da secretaria, por público-alvo | Chat (fonte Serviços+FAQs) + aba + downloads |
 | **FAQs** | Perguntas frequentes oficiais | Chat (fonte Serviços+FAQs) + aba + downloads |
 | **Pareceres** | Interpretação da legislação pela Receita Estadual | Chat (fonte própria) + aba + MCP + downloads |
-| **Acórdãos TARF / TAT** | Decisões do tribunal administrativo em recursos (TARF no RS, TAT em SC) | Chat (fonte própria) + aba + MCP + downloads |
+| **Acórdãos TARF / TAT / CCRF** | Decisões do tribunal administrativo em recursos (TARF no RS, TAT em SC, CCRF no PR) | Chat (fonte própria) + aba + MCP + downloads |
 | **Notas** | Notas administrativas/tributárias | Aba Notas (referência) |
 | **Conteúdos** | Materiais de referência diversos | Aba Conteúdos (referência) |
 
