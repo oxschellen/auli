@@ -182,10 +182,10 @@ como navegação de referência: não têm fonte estruturada e por isso não sã
 
 - **Funcionando hoje:** chat com RAG nas **27 secretarias**, com quatro fontes selecionáveis;
   interface completa (chat + abas de acervo + seleção de estado com mapa + downloads do acervo em
-  `.md`); acervo como serviço por `/v1/retrieve` e por MCP; e embeddings locais. **29.732 documentos
-  indexados** — 4.205 serviços, 19.780 pareceres, 1.947 FAQs e 3.800 acórdãos. (O servidor é
-  público, sem auth nem banco — expõe `/v1/health`, `/v1/question`, `/v1/retrieve`,
-  `/v1/{kind}/list` e `/mcp`.)
+  `.md`); acervo como serviço por `/v1/retrieve` e por MCP; e embeddings locais. **44.603 documentos
+  indexados** em 07/12/2026 — 4.303 serviços, 11.675 pareceres, 17.210 FAQs, 10.906 acórdãos e 509
+  perguntas de legislação. (O servidor é público, sem auth nem banco — expõe `/v1/health`,
+  `/v1/question`, `/v1/retrieve`, `/v1/{kind}/list` e `/mcp`.)
 - **Em evolução:** fechar a coleta do TARF (3.800 de ~22.522); FAQs além do RS; e busca híbrida
   (densa + léxica), medida em [docs/ESTUDO-busca-hibrida.md](docs/ESTUDO-busca-hibrida.md) — hoje uma
   palavra rara solta não volta bem, e o estudo diz por quê.
