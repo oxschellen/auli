@@ -186,9 +186,9 @@ como navegação de referência: não têm fonte estruturada e por isso não sã
   indexados** em 07/12/2026 — 4.303 serviços, 11.675 pareceres, 17.210 FAQs, 10.906 acórdãos e 509
   perguntas de legislação. (O servidor é público, sem auth nem banco — expõe `/v1/health`,
   `/v1/question`, `/v1/retrieve`, `/v1/{kind}/list` e `/mcp`.)
-- **Em evolução:** fechar a coleta do TARF (3.800 de ~22.522); FAQs além do RS; e busca híbrida
-  (densa + léxica), medida em [docs/ESTUDO-busca-hibrida.md](docs/ESTUDO-busca-hibrida.md) — hoje uma
-  palavra rara solta não volta bem, e o estudo diz por quê.
+- **Em evolução:** busca híbrida (densa + léxica), medida em
+  [docs/ESTUDO-busca-hibrida.md](docs/ESTUDO-busca-hibrida.md) — hoje uma palavra rara solta não
+  volta bem, e o estudo diz por quê.
 
 Para o detalhamento técnico — rotas, o caminho RAG passo a passo, a arquitetura das coleções —
 consulte [docs/auli_code.md](docs/auli_code.md). Para operar (coletar, vetorizar, publicar),
