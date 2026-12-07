@@ -11,9 +11,9 @@ mede o acervo e registra as decisões. Descoberta feita em 06/12/2026.
 | **D-CCRF-1** | **Fonte = a infobase Folio `ACORDAOS_PESQ`** em `www.legislacaotributaria.pr.gov.br/sefacre`. É o link "Acórdão: Acesse aqui" da página do CCRF. A consulta pública do e-PAF fica de fora (§2). | medição |
 | **D-CCRF-2** | **Recorte: 2020 em diante** (2.592 acórdãos), o mesmo corte do TARF do RS (D-TARF-9) e do TAT de SC (D-TAT-2) | user, 06/12 |
 | **D-CCRF-3** | **Colegiados: 1ª Câmara, 2ª Câmara e Pleno**, nas duas séries (PAF e e-PAF). A 3ª e a 4ª Câmara acabaram em 2017 e 2015, então ficam fora do recorte. "Acórdãos outros" são 22 publicações do DOE de 1999 (§4). | medição |
-| **D-CCRF-4** | Coleção `acordaos`, sem `Kind` novo, com `tribunal = "CCRF"` e `tribunal_nome = "Conselho de Contribuintes e Recursos Fiscais"` no registry. Segue o D-TAT-4: o contexto do LLM diz "Acórdão CCRF" e a UI diz só "Acórdãos". | proposta |
-| **D-CCRF-5** | Identidade = (colegiado, série, número, ano), lida do **rótulo**, não da pasta. `link` = a URL do documento no Folio (§6). | proposta |
-| **D-CCRF-6** | `## resumo` = a ementa inteira, sem passo de LLM. O `ementa` do cabeçalho (o assunto) = o 1º parágrafo dela. `## corpo` = cabeçalho + ementa + dispositivo, sem o bloco de assinaturas (§5). | proposta |
+| **D-CCRF-4** | Coleção `acordaos`, sem `Kind` novo, com `tribunal = "CCRF"` e `tribunal_nome = "Conselho de Contribuintes e Recursos Fiscais"` no registry. Segue o D-TAT-4: o contexto do LLM diz "Acórdão CCRF" e a UI diz só "Acórdãos". | user, 06/12 |
+| **D-CCRF-5** | Identidade = (colegiado, série, número, ano), lida do **rótulo**, não da pasta. `link` = a URL do documento no Folio (§6). | user, 06/12 |
+| **D-CCRF-6** | `## resumo` = a ementa inteira, sem passo de LLM. O `ementa` do cabeçalho (o assunto) = o 1º parágrafo dela. `## corpo` = cabeçalho + ementa + dispositivo, sem o bloco de assinaturas (§5). | user, 06/12 |
 
 ## 2. Fontes avaliadas
 
@@ -125,20 +125,22 @@ procuradores, o relator e o representante da Fazenda. O RS já guarda as partes 
   registros.
 - **Scraper**: módulo `acordaos.rs` no `auli-scraper-pr`, com o subcomando `auli-scraper-pr acordaos`.
   Segue o molde do `tat.rs`: UA e cortesia vêm de `crate::pareceres`, a cortesia só conta depois de
-  ir à rede, o documento vai para o cache em `data/pr/raw/cache/acordaos/` e vale "existe ⇒ pula".
-  O sumário é sempre lido ao vivo. Tem uma guarda de mínimo contra coleta truncada (`MIN ≈ 2.400`).
+  ir à rede, e vale "existe ⇒ pula". O acesso ao Folio é o módulo `folio.rs`, o mesmo das consultas,
+  e o documento vai para o cache dele, `data/pr/raw/cache/folio/` (§10). O sumário é sempre lido ao
+  vivo. Tem uma guarda de mínimo contra coleta truncada (`MIN = 2.400`).
 - **Saída**: `data/pr/docs/acordaos/<slug>.md`, com o mesmo `DocHeader` do RS e de SC:
   - `titulo`: `ACÓRDÃO 6/2025 1ª CÂMARA` ou `ACÓRDÃO EPAF-0062/2025 1ª CÂMARA`;
-  - `trilha`: o colegiado;
+  - `trilha`: vazia, como em todo cabeçalho de jurisprudência (`mddoc::cabecalho_jurisprudencia`);
+    o colegiado já está no título;
   - `ementa`: o 1º parágrafo da ementa;
   - `link`: a URL do documento.
 
-  Proposta de slug: `acordao-1c-0006-2025` (PAF, com o colegiado, que faz parte do número) e
-  `acordao-epaf-0062-2025` (e-PAF, número global).
+  O nome do arquivo é o slug do título, como no RS e em SC: `acordao-6-2025-1a-camara` e
+  `acordao-epaf-0062-2025-1a-camara` (§10).
 - **Packs**: `scripts/build-packs.sh pr acordaos`. Os pareceres do PR não mudam.
-- **Link**: o `document-frame.htm` abre sozinho e mostra o acórdão, mas sem o sumário ao lado.
-  Falta verificar no navegador se vale apontar para o frameset (`fn=main-j.htm`) posicionado no
-  documento.
+- **Link**: o `document-frame.htm`, que abre sozinho e mostra o acórdão sem o sumário ao lado
+  (user, 06/12). O frameset (`fn=main-j.htm`) ficou de fora: quem chega pelo link quer aquele
+  acórdão, não navegar a árvore. Os pareceres do PR usam o mesmo formato.
 
 ## 7. Plano
 
@@ -183,3 +185,43 @@ procuradores, o relator e o representante da Fazenda. O RS já guarda as partes 
   ela cobre as mesmas consultas e corrige ~3% do acervo de hoje.
 - **`LEIS_ORGANICAS` e `RICMS_5141`**: a legislação do PR no mesmo formato, base possível para uma
   coleção `legislacao` do PR (hoje só o RS tem).
+
+## 10. Resultado (06/12/2026)
+
+Implementado em `auli-scraper-pr acordaos` (`acordaos.rs`, 11 testes; 36 mutantes, todos mortos).
+
+**2.594 acórdãos**: os 2.592 do sumário e 2 que não têm nó próprio (abaixo). O sumário de hoje bate
+com a árvore do estudo identidade a identidade (2.592 = 2.592), e nenhum link mudou ao longo do dia.
+
+| Colegiado | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1ª Câmara | 109 | 210 + 1 | 219 | 195 | 156 | 114 | 89 | 1.093 |
+| 2ª Câmara | 127 | 137 + 1 | 199 | 159 | 110 | 108 | 96 | 937 |
+| Pleno | 81 | 148 | 105 | 77 | 72 | 58 | 23 | 564 |
+
+O "+ 1" é o acórdão colado. O 14/2024 da 2ª Câmara, que aparece em dois nós, ficou uma vez só.
+
+**O que mudou em relação ao plano:**
+
+- **Nome do arquivo**: o slug do título (`acordao-6-2025-1a-camara`), e não `acordao-1c-0006-2025`.
+  É o que o `mddoc` faz para toda a frota, e o título já carrega colegiado e série.
+- **`trilha` vazia**: o cabeçalho de jurisprudência é o mesmo do RS e de SC.
+- **Cache**: o do `folio.rs` (`data/pr/raw/cache/folio/`), compartilhado com as consultas.
+
+**Achados da coleta:**
+
+- **Acórdão colado no documento de outro.** O documento do 133/2021 da 1ª Câmara traz, depois das
+  assinaturas, o 138/2021 inteiro, e o do 494/2021 da 2ª Câmara traz o 495/2021. Nenhum dos dois
+  colados tem nó no sumário. O rótulo de um acórdão numa linha depois do cabeçalho corta o
+  documento, e o colado vira um `.md` próprio, com o link do documento que o traz. Se o colado
+  tiver nó próprio, fica o do nó. O rótulo repetido dentro do cabeçalho (EPAF-0052/2024 e
+  EPAF-0057/2024 da 1ª Câmara) não corta.
+- **Assinaturas em vários arranjos.** O papel mais comum é `Presidente Relator` (~2.000
+  documentos). Quando o relator fica vencido, a linha é `Presidente Conselheiro(a) designado(a)`
+  (154). Há ainda uma `Relatora`, erros de digitação (`Presidente ' Relator`, `Presidente
+  Relato`), nomes e papéis numa linha só (104/2023 da 1ª Câmara) e um nome por linha com o papel
+  embaixo (47/2023). A regra é a mesma para todos: saem as últimas linhas feitas só de nomes em
+  caixa alta e de papéis, desde que haja um papel entre elas. Os papéis são os que aparecem no
+  acervo, em lista fechada.
+- **106 documentos sem `Num. D.O.E`.** São variantes legítimas do cabeçalho (§5), e o parser não
+  tem lista fixa de campos.

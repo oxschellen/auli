@@ -124,8 +124,8 @@ pub struct BuscarPareceresArgs {
     #[serde(default)]
     pub top_k: Option<usize>,
     /// Acervo a consultar: "pareceres" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
-    /// estadual — TARF no RS, TAT em SC —, disponível só onde `listar_entidades` o reporta). O nome
-    /// antigo "tarf" ainda é aceito até 31/03/2027, com um aviso na resposta.
+    /// estadual — TARF no RS, TAT em SC, CCRF no PR —, disponível só onde `listar_entidades` o
+    /// reporta). O nome antigo "tarf" ainda é aceito até 31/03/2027, com um aviso na resposta.
     #[serde(default)]
     pub colecao: Option<String>,
 }
@@ -390,7 +390,7 @@ impl AuliMcp {
     #[tool(
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
         Auli, informando o que cada uma tem e os totais: pareceres tributários e acórdãos do \
-        tribunal administrativo estadual — TARF no RS, TAT em SC (os pareceres para \
+        tribunal administrativo estadual — TARF no RS, TAT em SC, CCRF no PR (os pareceres para \
         `buscar_pareceres`/`obter_parecer`, os acórdãos para `buscar_acordaos`/`obter_acordao`), \
         serviços de atendimento e FAQs (para `consultar_servicos_faqs`)."
     )]
@@ -403,8 +403,9 @@ impl AuliMcp {
         description = "Busca semântica na jurisprudência tributária de uma UF. Por padrão consulta \
         os PARECERES (interpretação da legislação pela Receita Estadual); com `colecao: \"acordaos\"` \
         consulta os ACÓRDÃOS do tribunal administrativo estadual — o TARF (Tribunal Administrativo \
-        de Recursos Fiscais) no RS, o TAT (Tribunal Administrativo Tributário) em SC —, decisões \
-        em recursos de contribuintes, caso a caso, que não valem como norma geral. Devolve para \
+        de Recursos Fiscais) no RS, o TAT (Tribunal Administrativo Tributário) em SC, o CCRF \
+        (Conselho de Contribuintes e Recursos Fiscais) no PR —, decisões em recursos de \
+        contribuintes, caso a caso, que não valem como norma geral. Devolve para \
         cada resultado: \
         número, assunto (ementa), sinopse, link oficial e score de proximidade (menor = mais \
         próximo). NÃO devolve o corpo integral — use `obter_parecer` com o número para lê-lo. \
@@ -430,7 +431,8 @@ impl AuliMcp {
     #[tool(
         description = "Busca semântica nos ACÓRDÃOS do tribunal administrativo estadual de uma \
         UF — o TARF (Tribunal Administrativo de Recursos Fiscais) no RS, o TAT (Tribunal \
-        Administrativo Tributário) em SC —: decisões em recursos de contribuintes, caso a caso, \
+        Administrativo Tributário) em SC, o CCRF (Conselho de Contribuintes e Recursos Fiscais) \
+        no PR —: decisões em recursos de contribuintes, caso a caso, \
         que não valem como norma geral. Disponível só nas UFs em que `listar_entidades` reporta \
         acórdãos. Devolve para cada resultado: número, assunto (ementa), resumo, link oficial e \
         score de proximidade (menor = mais próximo). NÃO devolve o corpo integral — use \
@@ -470,7 +472,7 @@ impl AuliMcp {
 
     #[tool(
         description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
-        de uma UF (TARF no RS, TAT em SC), dado o número exato como devolvido por \
+        de uma UF (TARF no RS, TAT em SC, CCRF no PR), dado o número exato como devolvido por \
         `buscar_acordaos`. Inclui assunto, resumo e link oficial. É o mesmo que `obter_parecer` \
         com `colecao: \"acordaos\"`."
     )]

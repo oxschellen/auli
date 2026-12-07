@@ -93,7 +93,12 @@ uf = "PR"
 state = "Paraná"
 prompt = "prompts/pr.txt"
 prompt_pareceres = "prompts/pr-pareceres.txt"
-collections = ["servicos", "faqs", "pareceres"]
+# Os acórdãos do CCRF vivem na coleção `acordaos`, com o tribunal desta entidade (D-CCRF-4,
+# docs/ESTUDO-PR-CCRF.md). A árvore vem do `auli-scraper-pr acordaos`.
+tribunal = "CCRF"
+tribunal_nome = "Conselho de Contribuintes e Recursos Fiscais"
+prompt_acordaos = "prompts/pr-acordaos.txt"
+collections = ["servicos", "faqs", "pareceres", "acordaos"]
 
 [[entities]]
 id = "sp"

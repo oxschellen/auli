@@ -49,8 +49,8 @@ export const ENTITIES: Entity[] = [
     name: "SEFA-PR",
     uf: "PR",
     state: "Paraná",
-    collections: ["servicos", "faqs", "pareceres"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "pareceres", "acordaos"],
+    tribunal: { sigla: "CCRF", nome: "Conselho de Contribuintes e Recursos Fiscais" },
   },
   {
     id: "sp",
