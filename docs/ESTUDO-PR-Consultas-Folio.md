@@ -29,10 +29,10 @@ consulta, com o texto inteiro.
 
 | ID | Decisão | Quem |
 | --- | --- | --- |
-| **D-PRC-1** | A fonte dos pareceres do PR passa a ser a infobase **`CONSULTAS_PESQ`**. Os PDFs anuais saem do scraper. | proposta |
-| **D-PRC-2** | O recorte segue **2007 em diante**, como hoje. As 4.273 consultas de 1989–2006 ficam fora: cada uma custaria uma sinopse do LLM, e a frota corta para trás, não para frente (SP e TARF em 2020). | proposta |
-| **D-PRC-3** | A migração **preserva o `## resumo`** de quem tem o mesmo conteúdo. A identidade (ano, número) e o slug não mudam, e o `.md` troca só `link` e `## corpo`. O vetor é reaproveitado, porque a key de pareceres é título + ementa + resumo e não inclui link nem corpo. | proposta |
-| **D-PRC-4** | Os defeitos do §4 se corrigem na migração. As 7 falsas, a cancelada e a excluída saem por `auli remover`. As 17 trocadas, as 30 truncadas e as 6 hospedeiras de fusão são regravadas e vão de novo à sinopse. | proposta |
+| **D-PRC-1** | A fonte dos pareceres do PR passa a ser a infobase **`CONSULTAS_PESQ`**. Os PDFs anuais saem do scraper. | user, 06/12 |
+| **D-PRC-2** | O recorte segue **2007 em diante**, como hoje. As 4.273 consultas de 1989–2006 ficam fora: cada uma custaria uma sinopse do LLM, e a frota corta para trás, não para frente (SP e TARF em 2020). | user, 06/12 |
+| **D-PRC-3** | A migração **preserva o `## resumo`** de quem tem o mesmo conteúdo. A identidade (ano, número) e o slug não mudam, e o `.md` troca só `link` e `## corpo`. O vetor é reaproveitado, porque a key de pareceres é título + ementa + resumo e não inclui link nem corpo. | user, 06/12 |
+| **D-PRC-4** | Os defeitos do §4 se corrigem na migração. As 7 falsas, a cancelada e a excluída saem por `auli remover`. As 17 trocadas, as 30 truncadas e as 6 hospedeiras de fusão são regravadas e vão de novo à sinopse. | user, 06/12 |
 
 ## 2. Acesso e estrutura
 
@@ -212,3 +212,34 @@ fim em janela flutuante. Foi 1 caso nas 391 consultas recomparadas.
 - **Estrutura irregular:** a infobase foi montada à mão ao longo de 37 anos. O caso de 2009 (corpo
   num filho) só apareceu na comparação. O subcomando de migração deve rodar a mesma comparação e
   recusar trocar o corpo quando a semelhança ficar abaixo do limiar sem explicação conhecida.
+
+## 9. Resultado (06/12/2026)
+
+A migração rodou dentro do próprio `auli-scraper-pr pareceres`, sem subcomando à parte (§7, item 2):
+o `.md` que ainda aponta para o PDF anual é migrado na coleta normal, e quem já veio do Folio é
+pulado. Backup do acervo do PDF: `data/pr/arquivo/pr-pareceres-pdf-2026-12-06.tar.gz` (fora do git).
+
+| | Previsto (§7) | Medido |
+| --- | ---: | ---: |
+| `.md` na árvore | 2.072 | 2.072 |
+| `link` apontando para `SEFADOCUMENTOS` | 0 | 0 |
+| Migradas com o resumo | ~2.010 | 1.999 |
+| Regravadas sem o resumo | 53 | 64 |
+| Novas | 9 | 9 |
+| Fora do Folio, removidas por `auli remover` | 9 | 9 |
+| Chamadas de sinopse | ~62 | 73, sem falha |
+
+- **Regravadas (64):** 17 trocadas, 6 hospedeiras de fusão, 29 truncadas e 12 com diferença de
+  formatação ou de tabela abaixo do limiar de 0,9 (entre elas a 99/2011 e a 53/2019, que o §7
+  previa manter). Essas 12 ganham resumo novo, feito sobre o texto do Folio.
+- **Novas (9):** as 6 fundidas (117/2007, 82/2011, 31/2014, 28/2017, 48/2020, 44/2024) e as
+  54–56/2026.
+- **Removidas (9):** as 7 falsas, a 32/2007 (não existe no Folio) e a 74/2010 (excluída).
+- **Defeito achado na rodada:** em 2 folhas (139/2008 e 77/2009, só rótulo e protocolo), o
+  documento do nó já abre com o rótulo, que saía repetido no corpo. A duplicação também as mandava
+  para a regravação. Corrigido no scraper: o rótulo entra uma vez só. As duas foram restauradas do
+  backup e migradas de novo, com o resumo.
+- **Packs:** 1.999 vetores reaproveitados e 73 novos. O índice da aba tem 2.072 consultas, todas
+  com o link do Folio.
+- **Rede:** uma rodada caiu por falha de DNS no meio, e a seguinte retomou do ponto, porque a coleta
+  pula o que já veio do Folio e lê o resto do cache.

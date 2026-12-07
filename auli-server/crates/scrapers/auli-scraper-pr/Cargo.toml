@@ -3,7 +3,7 @@ name = "auli-scraper-pr"
 version = "0.1.0"
 edition = "2024"
 
-# Scraper da SEFA-PR (serviços, portal Drupal server-side; FAQs, SAC em PHP — HTML pronto nos dois).
+# Scraper da SEFA-PR (serviços, portal Drupal server-side; FAQs, SAC em PHP; consultas, Folio — HTML pronto).
 # SEM headless_chrome (o conteúdo vem no HTML). Depende de auli-contract + o kit — nunca de fastembed/ort.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
@@ -14,3 +14,4 @@ regex = "1.12.3"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 anyhow = "1"
+encoding_rs = "0.8"

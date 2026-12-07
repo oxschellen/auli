@@ -6,6 +6,7 @@
 // aparece sob várias abas/classes — o schema v2 (`Ocorrencia`) comporta isso nativamente.
 
 mod faqs;
+mod folio;
 mod pareceres;
 mod scrape;
 
@@ -36,8 +37,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
-        // Consultas Tributárias (PDFs anuais): grava o intermediário `ref/pr-pareceres-temp.txt` e
-        // retorna (sem snapshot — a ingestão dos pareceres é estágio posterior, como no SC/SP).
+        // Consultas Tributárias (Folio CONSULTAS_PESQ, uma por documento): grava a árvore
+        // `docs/pareceres/` e retorna (sem snapshot — a ingestão é estágio posterior, como no SC/SP).
         "pareceres" => {
             pareceres::run(use_cache)?;
             return Ok(());
