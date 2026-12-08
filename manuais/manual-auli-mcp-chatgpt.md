@@ -19,11 +19,14 @@ Hoje o acervo tem **11.675 pareceres** de quatro estados:
 
 Além dos pareceres, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
 (Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, o TAT (Tribunal Administrativo
-Tributário) em SC, com 3.599, e o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
-2.594, todos de 2020 em diante. Para consultá-los, peça em português mesmo
+Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
+2.594, e o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, todos de 2020 em diante. Para
+consultá-los, peça em português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, a busca leva `colecao: "acordaos"`. São
 decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
-publica, a ementa e a decisão, sem o voto do relator.
+publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
+pelo AIIM (o auto de infração), pelo tipo de recurso e pela data de publicação, e alguns trazem só a
+ementa (o inteiro teor fica no PDF da consulta do TIT).
 
 > **Mudança de nome.** Até 05/12/2026 essa coleção se chamava `tarf`. O nome antigo segue aceito,
 > com o mesmo resultado, até **31/03/2027**, e cada chamada com ele recebe um aviso da troca; depois

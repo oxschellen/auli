@@ -42,7 +42,7 @@ A divisão entre as três de conteúdo é a que o assistente precisa entender pa
 **legislação** diz o que a norma determina; os **pareceres** dizem como a Receita interpreta a norma
 num caso concreto; os **serviços/FAQs** dizem como fazer a coisa no portal.
 
-As duas ferramentas de jurisprudência aceitam um parâmetro `colecao`: sem ele, consultam os **pareceres** (interpretação da legislação pela Receita Estadual); com `"acordaos"`, os **acórdãos** dos tribunais administrativos — o TARF no RS, o TAT em SC e o CCRF no PR —, decisões em recursos de contribuintes, caso a caso, que não valem como norma geral. São 4.713 do RS, 3.599 de SC e 2.594 do PR, de 2020 em diante. A coleção se chamava `tarf` até 05/12/2026: o nome antigo segue aceito, com um aviso da troca em cada chamada, até **31/03/2027** (a mesma data do `PRAZO_APELIDO_TARF` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`).
+As duas ferramentas de jurisprudência aceitam um parâmetro `colecao`: sem ele, consultam os **pareceres** (interpretação da legislação pela Receita Estadual); com `"acordaos"`, os **acórdãos** dos tribunais administrativos — o TARF no RS, o TAT em SC, o CCRF no PR e o TIT em SP —, decisões em recursos de contribuintes, caso a caso, que não valem como norma geral. São 4.713 do RS, 3.599 de SC, 2.594 do PR e 13.760 de SP, de 2020 em diante. A coleção se chamava `tarf` até 05/12/2026: o nome antigo segue aceito, com um aviso da troca em cada chamada, até **31/03/2027** (a mesma data do `PRAZO_APELIDO_TARF` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`).
 
 A legislação são **509 pares pergunta/resposta**, em sete normas, hoje todas do Rio Grande do Sul:
 
