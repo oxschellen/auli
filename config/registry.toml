@@ -107,7 +107,12 @@ uf = "SP"
 state = "São Paulo"
 prompt = "prompts/sp.txt"
 prompt_pareceres = "prompts/sp-pareceres.txt"
-collections = ["servicos", "faqs", "pareceres"]
+# Os acórdãos do TIT vivem na coleção `acordaos`, com o tribunal desta entidade (D-TIT-5,
+# docs/ESTUDO-SP-TIT.md). A árvore vem do `auli-scraper-sp acordaos`.
+tribunal = "TIT"
+tribunal_nome = "Tribunal de Impostos e Taxas"
+prompt_acordaos = "prompts/sp-acordaos.txt"
+collections = ["servicos", "faqs", "pareceres", "acordaos"]
 
 [[entities]]
 id = "mg"

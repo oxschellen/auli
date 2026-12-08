@@ -57,8 +57,8 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-SP",
     uf: "SP",
     state: "São Paulo",
-    collections: ["servicos", "faqs", "pareceres"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "pareceres", "acordaos"],
+    tribunal: { sigla: "TIT", nome: "Tribunal de Impostos e Taxas" },
   },
   {
     id: "mg",

@@ -209,3 +209,107 @@ corpo por não acrescentar nada (D-TIT-8).
 - **Pauta de julgamentos** (`pauta/pages/ConsultaPauta.aspx`), por câmara.
 - A amostra deste estudo (linhas da grade de 7 meses e as contagens) está em
   `data/sp/arquivo/estudo-tit-2026-12-07/`, fora do git.
+
+## 10. Implementação (07/12, janela 09–12/2026)
+
+Rodada curta `auli-scraper-sp acordaos --desde 2026-09`, antes da coleta completa:
+
+- **Contagem:** 814 linhas, 666 entram (10 só com a ementa) e 148 ficam de fora:
+  - 130 conversões em diligência;
+  - 13 processos físicos sem ementa;
+  - 2 despachos de admissibilidade (ver abaixo);
+  - 2 de primeira instância;
+  - 1 aviso sem acórdão.
+- **Resultado:** 665 `.md` e 1 falha. Setembro bate linha a linha com a amostra do §4: 283 linhas, 236 entram, 43 diligências.
+- **Ritmo:** ~47 acórdãos por minuto com a cortesia de 1 s, o que dá ~5 h para os ~13.860.
+
+O que o estudo não tinha visto:
+
+1. **PDF composto.** O mesmo arquivo junta mais de um julgamento do recurso: o voto de vista e uma decisão, depois o voto do relator e outra decisão. Foram 7 dos 655 PDFs.
+   - Um deles (4063524-7) abre pelo voto de vista, e a tabela `DRT Número Ano AIIM Câmara` só aparece na linha 246.
+   - Por isso a guarda confere o AIIM e a câmara na linha de dados da 1ª tabela, onde quer que ela esteja.
+   - O corpo vai até a última linha `AUTUADO` e limpa cada página de decisão: as listas de juízes e a data que fecha a decisão.
+2. **Decisão citada no voto.** Votos de retificação e de recurso especial transcrevem a decisão anterior. Foram 6 citações em 5 PDFs.
+   - Na página de decisão do TIT, o título `DECISÃO DA CÂMARA` vem centrado. Na citação, vem rente à margem, ou com texto na mesma linha.
+   - Só o título centrado abre a limpeza. Tratar a citação como decisão comia o texto do voto que vinha depois da lista de juízes (10 linhas em 2 PDFs).
+   - Um voto também pode ter uma seção `AUTUADO` (4046667-0), por isso o corte é na última.
+   - Todos os 655 PDFs têm a página de decisão centrada.
+3. **Despacho de admissibilidade.** A grade traz `Intimação de Despacho. Defiro o processamento do Recurso Especial…` no lugar da ementa.
+   - Foram 2 casos em 11/2026, ambos físicos, e nenhum na amostra do §4.
+   - Não é acórdão, então fica de fora (D-TIT-3).
+4. **PDF de outro AIIM.** A linha do 4077086-2 (27/11/2026, arquivo `4077086.pdf`) serve o acórdão do 4077080-1, da Câmara Superior.
+   - É erro da fonte. A guarda recusa, e a linha conta como falha.
+   - O texto sai do cache, para que a próxima rodada baixe o arquivo de novo caso o TIT o corrija.
+
+**Qualidade dos 665 `.md`:**
+
+- Nenhum `¿`, nenhuma ementa ou resumo vazio e nenhuma folha do autuado.
+- `JUÍZES QUE ACOMPANHARAM` sobra em 5 corpos, sempre em decisão citada num voto, que é texto do voto.
+- 14 corpos terminam em `Converter o julgamento em diligência`. É o voto vencido de quem propôs a diligência; a decisão é de mérito.
+- CNPJs aparecem no relatório de 3 acórdãos, como publicados (§5).
+- O corpo tem mediana de 25 mil caracteres e máximo de 463 mil. O maior é o 4046667-0, que transcreve o processo; a amostra do §5 ia até 124 mil.
+
+**Laboratório:** `AULI_DATA_DIR` numa cópia de `data/sp`, com os binários da main e o registry do branch.
+
+- `auli update --kind acordaos` vetorizou os 665 em 2 min 36 s (~4,3 por segundo, ~54 min para 13.860).
+- O índice ficou com 790 KB, 1,2 KB por item, ~16,5 MB no recorte.
+- O boot validou o manifesto.
+- Com `uf = "SP"`, responderam `listar_entidades`, `buscar_acordaos`, `obter_acordao`, `buscar_pareceres` com `colecao = "acordaos"` e `/v1/acordaos/list?entity=sp`.
+
+A coleta completa está no §11.
+
+## 11. Coleta completa (08/12, `--desde 2020-01`)
+
+A 1ª passada levou 4 h 45 min. As três seguintes (~55 min cada, a paginação inteira e só as falhas
+baixadas de novo) foram para os achados abaixo, corrigidos entre uma e outra.
+
+- **Contagem:** 15.785 linhas (o §4 contou 15.784; 1 publicada em 08/12). Entram 13.820 e ficam de fora 1.965:
+  - 1.803 conversões em diligência;
+  - 89 processos físicos sem ementa;
+  - 45 de primeira instância;
+  - 19 avisos sem acórdão;
+  - 9 despachos de admissibilidade.
+- **Resultado:** 13.760 `.md` (99,6% dos que entram) e 60 falhas.
+  - Por ano: 2020 1.694, 2021 3.155, 2022 1.549, 2023 2.256, 2024 1.634, 2025 1.839, 2026 1.633.
+  - Só com a ementa: 199, sendo 158 processos físicos e 41 PDFs sem texto legível (achado 6).
+  - O §4 estimava 475 físicos com ementa; a amostra de 1 mês por ano superestimou.
+
+O que a coleta completa mostrou:
+
+5. **PDF sem `ToUnicode`.** Na 1ª passada, 210 PDFs falharam na guarda: 28 de 2020, 92 de 2021, 72 de 2022 e poucos depois.
+   - São do PDFCreator, com fontes TrueType sem a tabela `ToUnicode`, e o `pdftotext` devolve o número do glifo no lugar da letra: `'57 1~PHUR $QR $,,0 &kPDUD` é `DRT Número Ano AIIM Câmara`. O Ghostscript devolve o mesmo.
+   - As fontes (Arial, Times New Roman, Verdana) seguem a ordem padrão do Macintosh: do espaço ao til, letra = glifo + 29; acima, uma tabela das letras e sinais do português, conferida no `cmap` das dez variantes instaladas, que concordam.
+   - O texto decodificado sai limpo. Perdem-se o `(`, o `)` e o apóstrofo, que o `pdftotext` descarta (são os glifos 10–12, controles), e o `=` (glifo 32) vira espaço.
+   - A decodificação só roda quando o texto cru falha na guarda, e o texto decodificado tem de passar nela.
+   - Entraram 124 na 2ª passada e mais 17 na 3ª: estes pediam 7 glifos raros (Ü, è, ñ, ´, ‹, ¸, e o · do glifo 257) ou tinham invisíveis no meio da palavra (glifos 894 e 3.033), que saem do texto.
+6. **Corpo noutra fonte.** Em 58 desses PDFs, o voto está numa fonte de outra ordem de glifos (Calibri, pelo padrão: minúsculas acima de 256, maiúsculas dentro da faixa ASCII com outro sentido). Não se lê assim, e a fonte embutida não traz `cmap` nem `post`.
+   - Critério: mais de 1 glifo ilegível por mil letras. Os 17 legíveis do achado 5 têm no máximo 0,005%; os 58, de 0,3% a 700%.
+   - A grade desses 58 traz só o aviso "Ficam as partes intimadas…", não a ementa.
+   - 41 têm a seção "Ementa:" em Arial, que se lê inteira: entram só com ela e o aviso de que o inteiro teor está no PDF (como o físico, D-TIT-4).
+   - Nos outros 17, a ementa também está na fonte ilegível (`L/a{¤ C![Ç!` é `ICMS`), e ficam como falha.
+7. **PDF digitalizado de processo eletrônico.** 32, sem texto. Nenhum tem ementa na grade: 31 ficam como falha.
+   - O 32º trazia na grade `Intimação de Julgamento.`, um aviso sem acórdão, que passou a ficar de fora.
+8. **Câmara com nome longo.** `DÉCIMA SEGUNDA CÂMARA` quebra a linha antes de `JULGADORA` (4101261-6): a guarda aceita a linha de dados que termina em `CÂMARA`.
+
+**As 60 falhas**, que se repetem a cada `--desde 2020-01`, todas por causa conhecida:
+
+| Causa | Quantos |
+| --- | ---: |
+| PDF digitalizado, sem ementa na grade (achado 7) | 31 |
+| Corpo e ementa na fonte ilegível (achado 6) | 17 |
+| PDF de outro AIIM: 4007427-4 (serve o 4098304-3), 4146766-8 (4146765-6), 4140568-7 (4138576-7), 4124556-8 (4124555-6), 4077086-2 (4077080-1) | 5 |
+| Despacho ou decisão de primeira instância (DTJ) servido como acórdão: 4136385-1, 5010983-2, 5022887-0, 5059339-0 | 4 |
+| Texto sem conserto: codificação própria do subconjunto (4077127-1, 4139467-7) e OCR ruim (4000114-3) | 3 |
+
+O OCR do §8 recuperaria parte dos 48 primeiros.
+
+**Qualidade dos 13.760 `.md`:**
+
+- Nenhum título repetido, nenhuma ementa ou resumo vazio e nenhum glifo ilegível (`U+FFFD`) ou controle no texto.
+- Um `¿` (4129970-0) está no texto do próprio PDF, como publicado.
+- Uma linha `AUTUADO` aparece no meio de 11 corpos: é o título de seção de um voto (as alegações do autuado), não a folha final.
+- O corpo tem mediana de 19,9 mil caracteres. 15 passam de 300 KB, e o maior (4124680-9) tem 1,1 MB: o voto transcreve o processo. O vetor é título, ementa e resumo, sem o corpo.
+- 6 ementas dizem que o julgamento foi convertido em diligência com outras palavras ("JULGAMENTO CONVERTIDO EM DILIGÊNCIA.", "Diligência à Presidência…"). Passam pelo filtro, que só conhece a frase exata da grade, e ficam: são decisões do TIT com texto.
+- A árvore ocupa 421 MB.
+
+**Falta:** os packs (`scripts/build-packs.sh sp acordaos`, ~1 h para 13.760) depois do merge, e os manuais.
