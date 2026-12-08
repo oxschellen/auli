@@ -220,8 +220,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   recorte. Ficam de fora diligências, despachos de admissibilidade, avisos sem acórdão e primeira
   instância; processo físico (PDF em imagem) entra só com a ementa. O PDF tem de trazer o AIIM da linha
   na tabela `DRT Número Ano AIIM Câmara` (o TIT já serviu o PDF de outro AIIM): senão é falha da linha,
-  e o texto sai do cache para a próxima rodada baixar de novo. Link = a consulta filtrada pelo processo.
-  O cache guarda o texto do PDF, não o PDF. Estudo: `docs/ESTUDO-SP-TIT.md`.
+  e o texto sai do cache para a próxima rodada baixar de novo. PDF do PDFCreator (2020–2025) com fontes
+  sem `ToUnicode` sai do `pdftotext` com o número do glifo no lugar da letra: `desembaralhar` (ordem
+  padrão do Macintosh, glifo + 29 até o til, tabela acima) e a mesma guarda no texto decodificado. PDF
+  sem texto legível (digitalizado, ou com o corpo noutra fonte: mais de 1 glifo ilegível por mil
+  letras) entra, como o físico, só com a ementa, da grade ou do PDF se ela se lê inteira. Link = a
+  consulta filtrada pelo processo. O cache guarda o texto do PDF, não o PDF. Estudo:
+  `docs/ESTUDO-SP-TIT.md` §10–§11.
 
 ### pr — SEFA-PR (Paraná)
 

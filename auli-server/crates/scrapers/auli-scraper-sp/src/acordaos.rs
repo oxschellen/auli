@@ -20,6 +20,8 @@
 //! DOCUMENTO (D-TIT-8) — `## resumo` é a ementa inteira, sem LLM; o `ementa` do cabeçalho é ela até ~300
 //! caracteres. O `## corpo` é o texto do PDF até o resultado da `DECISÃO DA CÂMARA`, sem as listas de
 //! juízes e sem a folha final do autuado (IE e CNPJ). Ver [`corpo_do_pdf`].
+//! Os PDFs do PDFCreator (2020–2025) vêm com fontes sem `ToUnicode`, e o texto, embaralhado: ver
+//! [`desembaralhar`].
 //!
 //! CACHE (D-TIT-9) — o texto extraído do PDF, não o PDF, em `data/sp/raw/cache/acordaos/<slug>.txt`.
 //! "Existe ⇒ pula": o acórdão que já tem `.md` nem baixa o PDF.
@@ -76,9 +78,11 @@ static RE_DILIGENCIA: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^convers[ãa]o\s+d[oe]\s+julgamento\s+em\s+dilig[êe]ncia\W*$").unwrap()
 });
 /// Aviso de intimação no lugar da ementa: `Ficam as partes intimadas…`, `Fica o contribuinte
-/// notificado…`.
-static RE_AVISO: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^ficam?\s.{0,40}?(intimad|notificad)").unwrap());
+/// notificado…`, `Intimação de Julgamento.` (este, só, num PDF digitalizado de 2020).
+static RE_AVISO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^(?:ficam?\s.{0,40}?(intimad|notificad)|intima[çc][ãa]o\s+de\s+julgamento)")
+        .unwrap()
+});
 /// O despacho de admissibilidade de um recurso no lugar da ementa: `Intimação de Despacho. Defiro o
 /// processamento do Recurso Especial…`. Não é acórdão (D-TIT-3).
 static RE_DESPACHO: LazyLock<Regex> =
@@ -86,9 +90,10 @@ static RE_DESPACHO: LazyLock<Regex> =
 /// O aviso de uma anulação: o acórdão existe, e a ementa dele está no PDF.
 static RE_RETORNO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)retorno\s+dos\s+autos").unwrap());
-/// A câmara no cabeçalho do PDF: `SEGUNDA CÂMARA JULGADORA`, `CÂMARA SUPERIOR`.
+/// A câmara no cabeçalho do PDF: `SEGUNDA CÂMARA JULGADORA`, `CÂMARA SUPERIOR`, ou o nome longo que
+/// quebra a linha antes de `JULGADORA` (`DÉCIMA SEGUNDA CÂMARA`).
 static RE_CAMARA: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"C[ÂA]MARA (?:JULGADORA|SUPERIOR)").unwrap());
+    LazyLock::new(|| Regex::new(r"C[ÂA]MARA(?: JULGADORA| SUPERIOR|$)").unwrap());
 /// O cabeçalho institucional, que o PDF repete no início, na decisão e na folha final.
 static RE_INSTITUCIONAL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -274,7 +279,7 @@ fn varrer_mes(
                 continue;
             }
             match entra {
-                Entra::SoEmenta(ementa) => lote.push(documento_fisico(&l, &titulo, &ementa)),
+                Entra::SoEmenta(ementa) => lote.push(so_ementa(&l, &titulo, &ementa, AVISO_FISICO)),
                 Entra::Pdf(da_grade) => {
                     let texto = texto_do_pdf(s, &pagina, &filtros, &l, &slug)?;
                     match documento(&l, &titulo, da_grade.as_deref(), &texto) {
@@ -425,7 +430,10 @@ fn link(l: &Linha) -> String {
     format!("{URL}&processo={}", l.processo)
 }
 
-/// O `.md` de um acórdão eletrônico. O PDF tem de ser deste AIIM e de uma câmara do TIT.
+/// O `.md` de um acórdão eletrônico. O PDF tem de ser deste AIIM e de uma câmara do TIT, lido como
+/// veio ou, se as fontes não trazem `ToUnicode`, pelo [`desembaralhar`]. O PDF sem texto legível
+/// (digitalizado, ou noutra fonte) entra como o físico, só com a ementa: a da grade, ou a do PDF se
+/// ela se lê inteira.
 fn documento(
     l: &Linha,
     titulo: &str,
@@ -433,14 +441,38 @@ fn documento(
     texto: &str,
 ) -> Result<(DocHeader, Option<String>, String)> {
     if texto.trim().is_empty() {
-        bail!("o PDF não tem texto (imagem?)");
+        // PDF digitalizado de processo eletrônico: como o físico, só a ementa da grade (D-TIT-4).
+        let Some(ementa) = ementa_da_grade else {
+            bail!("o PDF não tem texto (imagem?) e a grade não traz a ementa");
+        };
+        return Ok(so_ementa(l, titulo, ementa, AVISO_ILEGIVEL));
     }
-    if !confere(texto, &l.aiim) {
-        bail!(
-            "o cabeçalho do PDF não traz o AIIM {} e uma câmara do TIT",
-            l.aiim
-        );
-    }
+    let decodificado;
+    let texto = if confere(texto, &l.aiim) {
+        texto
+    } else {
+        let d = desembaralhar(texto);
+        if !confere(&d, &l.aiim) {
+            bail!(
+                "o cabeçalho do PDF não traz o AIIM {} e uma câmara do TIT",
+                l.aiim
+            );
+        }
+        // Mais de um glifo ilegível por mil letras: o corpo está noutra fonte (estudo §11). Entra só
+        // a ementa, a da grade ou a do PDF, se esta se lê inteira.
+        if d.matches(ILEGIVEL).count() * 1000 > d.chars().filter(|c| c.is_alphabetic()).count() {
+            let ementa = match ementa_da_grade {
+                Some(e) => Some(e.to_string()),
+                None => ementa_do_pdf(&d).filter(|e| !e.contains(ILEGIVEL)),
+            };
+            let Some(ementa) = ementa else {
+                bail!("o texto do PDF é ilegível, a ementa também, e a grade não a traz");
+            };
+            return Ok(so_ementa(l, titulo, &ementa, AVISO_ILEGIVEL));
+        }
+        decodificado = d.replace(ILEGIVEL, "");
+        decodificado.as_str()
+    };
     let ementa = match ementa_da_grade {
         Some(e) => e.to_string(),
         None => ementa_do_pdf(texto).ok_or_else(|| anyhow!("sem ementa na grade e no PDF"))?,
@@ -453,8 +485,23 @@ fn documento(
     ))
 }
 
-/// O `.md` de um processo físico: os dados da grade e a ementa (D-TIT-4).
-fn documento_fisico(l: &Linha, titulo: &str, ementa: &str) -> (DocHeader, Option<String>, String) {
+/// O aviso do processo eletrônico cujo PDF não tem texto legível: digitalizado, ou numa fonte que o
+/// [`desembaralhar`] não lê.
+const AVISO_ILEGIVEL: &str =
+    "O PDF não tem texto legível: o inteiro teor está só no PDF da consulta do TIT.";
+
+/// O aviso do processo físico, cujo PDF é sempre digitalizado.
+const AVISO_FISICO: &str =
+    "Processo físico: o inteiro teor está só no PDF digitalizado da consulta do TIT.";
+
+/// O `.md` de um acórdão só com a ementa: os dados da grade, a ementa e o `aviso` de onde está o
+/// inteiro teor (D-TIT-4).
+fn so_ementa(
+    l: &Linha,
+    titulo: &str,
+    ementa: &str,
+    aviso: &str,
+) -> (DocHeader, Option<String>, String) {
     let corpo = [
         format!("Data da publicação: {}", l.data),
         format!("DRT: {}", l.drt),
@@ -464,7 +511,7 @@ fn documento_fisico(l: &Linha, titulo: &str, ementa: &str) -> (DocHeader, Option
         String::new(),
         format!("Ementa: {ementa}"),
         String::new(),
-        "Processo físico: o inteiro teor está só no PDF digitalizado da consulta do TIT.".into(),
+        aviso.into(),
     ]
     .join("\n");
     (
@@ -484,6 +531,85 @@ fn confere(texto: &str, aiim: &str) -> bool {
         .and_then(|_| linhas.next())
         .is_some_and(|dados| dados.contains(aiim) && RE_CAMARA.is_match(dados))
 }
+
+/// Acima do til, o glifo e a letra do português que ele desenha, na ordem padrão do Macintosh que a
+/// Arial, a Times New Roman e a Verdana seguem (as mesmas nas dez variantes, conferido no `cmap`).
+const GLIFOS: [(u32, char); 50] = [
+    (100, 'Ç'),
+    (101, 'É'),
+    (104, 'Ü'),
+    (105, 'á'),
+    (106, 'à'),
+    (107, 'â'),
+    (109, 'ã'),
+    (111, 'ç'),
+    (112, 'é'),
+    (113, 'è'),
+    (114, 'ê'),
+    (116, 'í'),
+    (120, 'ñ'),
+    (121, 'ó'),
+    (123, 'ô'),
+    (125, 'õ'),
+    (126, 'ú'),
+    (129, 'ü'),
+    (131, '°'),
+    (134, '§'),
+    (135, '•'),
+    (141, '´'),
+    (157, 'ª'),
+    (158, 'º'),
+    (169, '«'),
+    (170, '»'),
+    (171, '…'),
+    (172, 'À'),
+    (173, 'Ã'),
+    (174, 'Õ'),
+    (177, '–'),
+    (178, '—'),
+    (179, '“'),
+    (180, '”'),
+    (181, '‘'),
+    (182, '’'),
+    (189, '‹'),
+    (198, 'Â'),
+    (199, 'Ê'),
+    (200, 'Á'),
+    (203, 'Í'),
+    (207, 'Ó'),
+    (208, 'Ô'),
+    (210, 'Ú'),
+    (220, '¸'),
+    (238, '×'),
+    (239, '¹'),
+    (240, '²'),
+    (241, '³'),
+    (257, '·'),
+];
+
+/// O texto de um PDF cujas fontes não trazem a tabela `ToUnicode` (os gerados pelo PDFCreator,
+/// 2020–2025: estudo §11): o `pdftotext` devolve o número do glifo no lugar da letra
+/// (`'57 1~PHUR $QR $,,0 &kPDUD` é `DRT Número Ano AIIM Câmara`). Do espaço ao til, letra = glifo + 29;
+/// acima, a [`GLIFOS`]. Quebra de linha, espaço e `\f` são do próprio `pdftotext` e ficam; os
+/// parênteses e o apóstrofo (glifos 11, 12 e 10, controles) ele já descarta. O glifo fora da tabela
+/// vira [`ILEGIVEL`]: alguns invisíveis no meio da palavra, ou um trecho numa fonte de outra ordem
+/// (a Calibri, glifos acima de 256), que não se lê assim.
+fn desembaralhar(texto: &str) -> String {
+    texto
+        .chars()
+        .map(|c| match c as u32 {
+            _ if matches!(c, '\n' | ' ' | '\u{c}') => c,
+            g @ 3..=97 => char::from_u32(g + 29).unwrap_or(ILEGIVEL),
+            g => GLIFOS
+                .iter()
+                .find(|(n, _)| *n == g)
+                .map_or(ILEGIVEL, |&(_, letra)| letra),
+        })
+        .collect()
+}
+
+/// O glifo que o [`desembaralhar`] não lê.
+const ILEGIVEL: char = '\u{fffd}';
 
 /// A ementa do 1º voto do PDF: o que vem depois de `Ementa:` até `Relatório e Voto:`.
 fn ementa_do_pdf(texto: &str) -> Option<String> {
@@ -1045,6 +1171,8 @@ IE                             CNPJ                            LOCALIDADE       
         let interrupcao = "Ficam as partes intimadas de que foi proferida decisão pelo órgão de \
                            julgamento competente, com o seguinte teor: ICMS – Interrupção do contencioso.";
         assert!(ok(linha("ORDINARIO", "4103484", "4103484-3", interrupcao)).is_err());
+        let intimacao = "Intimação de Julgamento.";
+        assert!(ok(linha("OFICIO", "4103484", "4103484-3", intimacao)).is_err());
         let despacho = "Intimação de Despacho. Defiro o processamento do Recurso Especial da Fazenda \
                         Pública. Distribua-se para julgamento.";
         assert!(ok(linha("ESPECIAL", "9078812", "2006354-4", despacho)).is_err());
@@ -1275,6 +1403,102 @@ IE                             CNPJ
         assert!(c.ends_with("RECURSO ESPECIAL (CONTRIB): NÃO CONHECIDO."));
     }
 
+    /// Um PDF de 2020 sem `ToUnicode`, como o `pdftotext` o devolve: o glifo no lugar da letra. Gerado
+    /// pelo `cmap` da Arial a partir de um texto fictício (a tabela do código não entra na conta); o
+    /// `(`, o `)` e o `=` saem como espaço, como no `pdftotext`; o `·` é o glifo 257 (`middot`), o dos
+    /// PDFs, e não o do `cmap`.
+    const EMBARALHADO: &str = "                                     *29(512\u{3}'2\u{3}(67$'2\u{3}'(\u{3}6\u{ad}2\u{3}3$8/2
+                                         6(&5(7$5,$\u{3}'$\u{3})$=(1'$
+                                &225'(1$'25,$\u{3}'$\u{3}$'0,1,675$d\u{ad}2\u{3}75,%87È5,$
+                                     75,%81$/\u{3}'(\u{3},0326726\u{3}(\u{3}7$;$6
+
+'57          1~PHUR                  $QR          $,,0                      &kPDUD
+&\u{3},,         \u{17}\u{14}\u{13}\u{16}\u{17}\u{1b}\u{17}\u{10}\u{16}               \u{15}\u{13}\u{14}\u{1a}         \u{17}\u{14}\u{13}\u{16}\u{17}\u{1b}\u{17}\u{10}\u{16}                 7(5&(,5$\u{3}&Æ0$5$\u{3}-8/*$'25$
+
+5HFRUUHQWH\u{1d}                                    (035(6$\u{3}(;(03/2\u{3}/7'$
+5HODWRU\u{1d}                                       )8/$12\u{3}'(\u{3}7$/
+
+                                           9272\u{3},1,&,$/\u{3}'2\u{3}5(/$725\u{3}\u{10}\u{3}-XL]\u{1d}\u{3})8/$12\u{3}'(\u{3}7$/
+
+(PHQWD\u{1d}
+,&06\u{3}±\u{3}&5e',72\u{3},1'(9,'2\u{11}\u{3}23(5$d®(6\u{3}35Ï35,$6\u{3}(\u{3}68%67,78,d\u{ad}2\u{3}75,%87È5,$\u{11}\u{3}5(&8562\u{3}25',1È5,2\u{3}1\u{ad}2\u{3}3529,'2\u{11}
+
+5HODWyULR\u{3}H\u{3}9RWR\u{1d}
+                   7UDWD\u{10}VH\u{3}GH\u{3}5HFXUVR\u{3}2UGLQiULR\u{3} IOV\u{11}\u{3}\u{16}\u{19}\u{13} \u{3}HP\u{3}TXH\u{3}D\u{3}DXWXDGD\u{3}DOHJD\u{3}D\u{3}GHFDGrQFLD\u{f}\u{3}QRV\u{3}WHUPRV\u{3}GR\u{3}DUW\u{11}\u{3}\u{14}\u{18}\u{13}\u{f}\u{3}\u{86}\u{3}\u{17}\u{9e}\u{f}
+GR\u{3}&71\u{1e}\u{3}D\u{3}\u{14}\u{9d}\u{3}&kPDUD\u{3}Mi\u{3}GHFLGLX\u{1d}\u{3}³QmR\u{3}Ki\u{3}FUpGLWRV\u{3}j\u{3}YLVWD´\u{3}²\u{3}p\u{3}R\u{3}UHODWyULR\u{11}\u{3}ÐQXV\u{f}\u{3}ËQGLFH\u{f}\u{3}ÏUJmR\u{f}\u{3}Ç[LWR\u{f}\u{3}ÒPLGR\u{f}\u{3}¬\u{f}\u{3}®\u{f}\u{3}e\u{11}
+                   9RWR\u{1d}\u{3}QHJR\u{3}SURYLPHQWR\u{3}DR\u{3}UHFXUVR\u{f}\u{3}\u{15}\u{11}\u{13}\u{13}\u{13}\u{3}î\u{3}\u{14}\u{f}\u{18}\u{3} \u{3}\u{16}\u{11}\u{13}\u{13}\u{13}\u{1e}\u{3}\u{14}\u{13}\u{83}\u{3}a\u{3}\u{14}\u{15}\u{83}\u{3}H\u{3}VHTXrQFLD\u{3}µD¶\u{3}«\u{3}{\u{f}\u{3}\u{81}\u{f}\u{3}h\u{f}\u{3}q\u{f}\u{3}x\u{f}\u{3}\u{8d}\u{f}\u{3}½\u{f}\u{3}Ü\u{f}\u{3}ā\u{11}
+                                                      6mR\u{3}3DXOR\u{f}\u{3}\u{16}\u{13}\u{3}GH\u{3}MXQKR\u{3}GH\u{3}\u{15}\u{13}\u{15}\u{13}\u{11}
+
+\u{c}                                                      '(&,6\u{ad}2\u{3}'$\u{3}&Æ0$5$
+5(&8562\u{3}25',1È5,2\u{1d}\u{3}&21+(&,'2\u{11}\u{3}1\u{ad}2\u{3}3529,'2\u{11}
+-8Ë=(6\u{3}48(\u{3}$&203$1+$5$0\u{3}2\u{3}9272\u{3}'2\u{3}5(/$725\u{1d}
+&,&5$12\u{3}3(5(,5$
+                                                  6mR\u{3}3DXOR\u{f}\u{3}\u{16}\u{13}\u{3}GH\u{3}MXQKR\u{3}GH\u{3}\u{15}\u{13}\u{15}\u{13}
+
+ $878$'2
+(035(6$\u{3}(;(03/2\u{3}/7'$
+";
+
+    #[test]
+    fn o_pdf_sem_tounicode_e_desembaralhado() {
+        let l = linha("ORDINARIO", "4103484", "4103484-3", "");
+        let t = titulo(&l);
+        let (h, _, corpo) = documento(&l, &t, None, EMBARALHADO).unwrap();
+        assert_eq!(
+            h.ementa,
+            "ICMS – CRÉDITO INDEVIDO. OPERAÇÕES PRÓPRIAS E SUBSTITUIÇÃO TRIBUTÁRIA. RECURSO \
+             ORDINÁRIO NÃO PROVIDO."
+        );
+        assert!(corpo.contains("\nC II 4103484-3 2017 4103484-3 TERCEIRA CÂMARA JULGADORA\n"));
+        assert!(corpo.contains("Trata-se de Recurso Ordinário fls. 360 em que a autuada"));
+        assert!(corpo.contains(
+            "art. 150, § 4º,\ndo CTN; a 1ª Câmara já decidiu: “não há créditos à vista” — é o \
+             relatório. Ônus, Índice, Órgão, Êxito, Úmido, À, Õ, É.\n"
+        ));
+        assert!(corpo.contains(
+            "2.000 × 1,5 3.000; 10° ~ 12° e sequência ‘a’ … ô, ü, Ü, è, ñ, ´, ‹, ¸, ·.\n"
+        ));
+        assert!(corpo.ends_with("\nRECURSO ORDINÁRIO: CONHECIDO. NÃO PROVIDO."));
+        // Texto legível desembaralhado não passa na guarda.
+        let legivel = desembaralhar(PDF);
+        assert!(legivel.contains(ILEGIVEL) && !confere(&legivel, "4103484-3"));
+        // Embaralhado, mas de outro AIIM: erro.
+        let outro = linha("ORDINARIO", "4999999", "4999999-1", "");
+        assert!(documento(&outro, &t, None, EMBARALHADO).is_err());
+        // Num PDF de tamanho real (mais texto depois da folha do autuado), um glifo invisível fora da
+        // tabela sai do texto.
+        let longo = format!(
+            "{EMBARALHADO}\n{}",
+            "9RWR\u{3}QHJR\u{3}SURYLPHQWR\n".repeat(100)
+        );
+        let invisivel = longo.replacen("5HFRUUHQWH", "5HFRUUHQWH\u{37e}", 1);
+        let (_, _, corpo) = documento(&l, &t, None, &invisivel).unwrap();
+        assert!(corpo.contains("\nRecorrente: EMPRESA EXEMPLO LTDA\n"));
+        // O corpo noutra fonte (glifos acima de 256, mais de 1 por mil letras): só a ementa, a da
+        // grade, ou a do PDF se ela se lê inteira; senão, erro.
+        let calibri = longo.replacen(
+            "GHFDGrQFLD",
+            "\u{102}\u{11e}\u{17d}\u{190}\u{18c}\u{15d}",
+            1,
+        );
+        let (h, resumo, corpo) = documento(&l, &t, Some("ICMS. DA GRADE."), &calibri).unwrap();
+        assert_eq!(
+            (h.ementa.as_str(), resumo.as_deref()),
+            ("ICMS. DA GRADE.", Some("ICMS. DA GRADE."))
+        );
+        assert!(corpo.ends_with(&format!("\n\n{AVISO_ILEGIVEL}")));
+        let (h, _, corpo) = documento(&l, &t, None, &calibri).unwrap();
+        assert!(
+            h.ementa
+                .starts_with("ICMS – CRÉDITO INDEVIDO. OPERAÇÕES PRÓPRIAS")
+        );
+        assert!(
+            corpo.contains("\nEmenta: ICMS – CRÉDITO INDEVIDO.") && !corpo.contains("Trata-se")
+        );
+        let ementa_calibri = calibri.replacen("&5e',72", "&5\u{11e}',72", 1);
+        assert!(documento(&l, &t, None, &ementa_calibri).is_err());
+    }
+
     #[test]
     fn o_documento_confere_o_pdf_e_escolhe_a_ementa() {
         let l = linha("ORDINARIO", "4103484", "4103484-3", "");
@@ -1299,6 +1523,18 @@ IE                             CNPJ
         assert!(tabela_de_outro.contains("4103484-3"));
         assert!(documento(&l, &t, None, &tabela_de_outro).is_err());
         assert!(documento(&l, &t, None, " \n\u{c}\n").is_err());
+        // PDF digitalizado com a ementa da grade: só ela, com o aviso.
+        let (h, _, corpo) = documento(&l, &t, Some("ICMS. DA GRADE."), " \n\u{c}\n").unwrap();
+        assert_eq!(h.ementa, "ICMS. DA GRADE.");
+        assert!(corpo.ends_with(&format!("\n\n{AVISO_ILEGIVEL}")));
+        // O nome longo da câmara quebra a linha antes de `JULGADORA`; outra câmara não vale.
+        let quebrada = PDF.replace(
+            "SEGUNDA CÂMARA JULGADORA",
+            "DÉCIMA SEGUNDA CÂMARA\n                                     JULGADORA",
+        );
+        assert!(documento(&l, &t, None, &quebrada).is_ok());
+        let municipal = PDF.replace("SEGUNDA CÂMARA JULGADORA", "CÂMARA MUNICIPAL");
+        assert!(documento(&l, &t, None, &municipal).is_err());
         // Sem ementa em lugar nenhum: erro.
         let sem_ementa = PDF.replace("Ementa:", "Resumo:");
         assert!(documento(&l, &t, None, &sem_ementa).is_err());
@@ -1307,7 +1543,8 @@ IE                             CNPJ
     #[test]
     fn o_documento_fisico_traz_os_dados_da_grade() {
         let l = linha("ESPECIAL", "26251", "3107964-7", "ICMS – Crédito indevido.");
-        let (h, resumo, corpo) = documento_fisico(&l, &titulo(&l), "ICMS – Crédito indevido.");
+        let (h, resumo, corpo) =
+            so_ementa(&l, &titulo(&l), "ICMS – Crédito indevido.", AVISO_FISICO);
         assert_eq!(h.ementa, "ICMS – Crédito indevido.");
         assert_eq!(resumo.as_deref(), Some("ICMS – Crédito indevido."));
         assert!(corpo.contains("Processo: 26251/2017\nAIIM: 3107964-7\nRecurso: RECURSO ESPECIAL"));
