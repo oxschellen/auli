@@ -1715,9 +1715,11 @@ implementação futura. Nenhum dos dois está em produção.
   manuais MCP. Depois dele entraram os atalhos `buscar_acordaos`/`obter_acordao` (#254) e a coleção
   `tarf` virou `acordaos` (#250), e o texto do PR ainda fala em "TARF".
 - **#243** (`feat/rag-dense-fase0`): a Fase 0 da busca híbrida, só medição (nada de produção muda).
-  No acervo do RS de 14/11, buscando pelo título, o esparso põe o próprio parecer em 1º em 92% dos
-  casos, contra 18% do denso (acórdãos: 57% contra 5%). As Fases 1–4 do
-  `docs/ESTUDO-busca-hibrida.md` aguardam decisão. Em 11/12 está 33 commits atrás do `main` e o
+  Nos packs do RS de 13/11, buscando pelo título, que é o número ("PARECER Nº 25148"), o esparso
+  põe o próprio parecer em 1º em 92% dos casos, contra 18% do denso (acórdãos: 57% contra 5%). A
+  híbrida (RRF, profundidade 10) fica no meio no 1º lugar (47,5%), mas põe o parecer entre os 10
+  primeiros em 100% dos casos, contra 50,9% do denso. Para o termo raro, ela não resolve. As Fases 1–4 do
+  `docs/Estudo-rag-dense.md` aguardam decisão. Em 11/12 está 33 commits atrás do `main` e o
   merge ainda é limpo.
 
 **Ao retomar:** rebase sobre o `main` e CI de novo nos dois; no #242, resolver os 5 conflitos e
