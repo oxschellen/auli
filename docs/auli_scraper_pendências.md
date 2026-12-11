@@ -10,7 +10,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 1 | MT | FAQs fase 2 — PDFs e hub do site institucional (`www5`) | ✅ feita (07/11): D-MTFAQ-10 = A — as páginas de perguntas das áreas do `www5` (48) + o Portal MT (11); o MT vai de 135 a 194 |
 | 2 | MT | Outras bases de conhecimento não sondadas (`conecta`, CITSmart) | nenhuma sondagem feita |
 | 3 | GO | Biblioteca **Pareceres** (1.266 documentos) como coleção `pareceres` | estudo próprio — são arquivos |
-| 4 | RJ | FAQs | descoberta — a D-RJ-WAF estendida à sonda (11/12); aguarda a rodada do `sonda` e o estudo |
+| 4 | RJ | FAQs | estudo — sonda rodada em 11/12 (~109 perguntas em 3 páginas); decisões D-RJFAQ-1..6 no `ESTUDO-RJ-Faqs.md` |
 | 5 | AM | Descrição rica do detalhe (D-AM-V2) | especificada, não feita |
 | 6 | PA | `portal-digital` da SEFA (D-PA-PORTALDIGITAL) | reavaliar se voltar do ar |
 | 7 | RN | Catálogo só de cards (D-RN-ACERVO) | reavaliar se o RN publicar uma Carta |
@@ -144,9 +144,15 @@ frequentes no formulário do `/fale-conosco` (setor Legislação). Achado à par
 **Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
 `auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
 renderizado em `data/rj/raw/cache/sonda/`, sem parse nem snapshot. Sem URL, abre as cinco páginas acima
-(`rj::SONDA_URLS`). Uma navegação por URL, 1 s entre elas; avisa quando a aba termina em outra URL. Quem roda é
-o mantenedor (o modo automático do Claude Code barra a navegação pelo desafio); o estudo lê os arquivos
-gravados. A coleta das FAQs, se vier, pede decisão própria depois do estudo.
+(`rj::SONDA_URLS`). Uma navegação por URL, 1 s entre elas; avisa quando a aba termina em outra URL. O modo
+automático do Claude Code barra a navegação pelo desafio: o mantenedor liberou numa regra de permissão local só
+`./target/release/auli-scraper-rj sonda`, sem URL, e a mesma com a URL das consultas realizadas, como fez com o
+`atualizar-servicos.sh rj`. O estudo lê os arquivos gravados. A coleta das FAQs, se vier, pede decisão própria
+depois do estudo.
+
+**Rodada de 11/12/2026:** Pagamentos, DECLAN-IPM e Ouvidoria vieram (52, ~50 e 7 perguntas); a do SCDI dá 404;
+o Fale Conosco deu "IP bloqueado" até ao Chromium; as consultas realizadas vieram (1.085 consultas de 2016 a
+2026). Estudo e decisões D-RJFAQ-1..6 em [faqs/ESTUDO-RJ-Faqs.md](faqs/ESTUDO-RJ-Faqs.md).
 
 ## 5. AM — D-AM-V2: descrição rica do detalhe (pendência aberta, NÃO feita)
 
