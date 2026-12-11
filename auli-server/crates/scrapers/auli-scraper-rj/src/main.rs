@@ -13,6 +13,7 @@ const DATA_DIR: &str = "../data/rj/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // CLI: auli-scraper-rj [--usecache] servicos   (omitido -> servicos)
+    //      auli-scraper-rj sonda [URL...]          (sem URL -> rj::SONDA_URLS)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -28,8 +29,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cmd {
         "servicos" => run_servicos(use_cache)?,
+        "sonda" => {
+            // Descoberta, não coleta: grava só o HTML em cache/sonda/, sem snapshot.
+            let mut urls: Vec<&str> = raw
+                .iter()
+                .filter(|a| !a.starts_with("--"))
+                .skip(1)
+                .map(String::as_str)
+                .collect();
+            if urls.is_empty() {
+                urls = rj::SONDA_URLS.to_vec();
+            }
+            rj::sondar(DATA_DIR, &urls)?;
+            return Ok(());
+        }
         other => {
-            return Err(format!("coleção desconhecida: '{}'. Use: servicos", other).into());
+            return Err(format!(
+                "coleção desconhecida: '{}'. Use: servicos | sonda [URL...]",
+                other
+            )
+            .into());
         }
     }
 

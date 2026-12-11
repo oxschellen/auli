@@ -21,6 +21,9 @@
 //! frota à regra "sem navegador headless" —, uma navegação por rodada. Antes, um GET simples pelo
 //! `ureq`: se o portal voltar a servir a página, o Chromium nem abre (o critério para desfazer a
 //! exceção).
+//!
+//! Em 11/12/2026 o mantenedor estendeu a exceção à **sonda de descoberta das FAQs** ([`sondar`]):
+//! o mesmo Chromium abre páginas avulsas e grava o HTML para o estudo, sem coleta nem snapshot.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -167,8 +170,9 @@ fn buscar_catalogo() -> Result<String> {
     }
 }
 
-/// Uma navegação pelo Chromium headless: espera o menu de categorias e devolve o HTML renderizado.
-fn buscar_com_chromium() -> Result<String> {
+/// Abre o Chromium headless com o UA de navegador (D-RJ-WAF). O `Browser` fecha o processo no drop,
+/// inclusive no caminho de erro (D-RJ-WAF-7).
+fn abrir_chromium() -> Result<headless_chrome::Browser> {
     use headless_chrome::{Browser, LaunchOptions};
     use std::ffi::OsStr;
 
@@ -183,8 +187,12 @@ fn buscar_com_chromium() -> Result<String> {
         .args(vec![OsStr::new(&ua), OsStr::new("--lang=pt-BR")])
         .build()
         .map_err(|e| anyhow!("opções do Chromium: {e}"))?;
-    // O `Browser` fecha o processo no drop, inclusive no caminho de erro (D-RJ-WAF-7).
-    let browser = Browser::new(opcoes)?;
+    Browser::new(opcoes)
+}
+
+/// Uma navegação pelo Chromium headless: espera o menu de categorias e devolve o HTML renderizado.
+fn buscar_com_chromium() -> Result<String> {
+    let browser = abrir_chromium()?;
     let tab = browser.new_tab()?;
     tab.navigate_to(CATALOGO_URL)?;
     let menu = tab.wait_for_element_with_custom_timeout("a[href^='#']", ESPERA_DO_MENU);
@@ -241,6 +249,104 @@ fn escolher_chromium(nomes: &[String]) -> Option<&str> {
         })
         .max()
         .map(|(_, n)| n)
+}
+
+/// As páginas de FAQ achadas por busca na web em 11/12/2026, sem tocar o portal
+/// (docs/auli_scraper_pendências.md §4). O `sonda` sem URLs abre estas.
+pub const SONDA_URLS: &[&str] = &[
+    "https://portal.fazenda.rj.gov.br/ouvidoria/perguntas-frequentes-faq/",
+    "https://portal.fazenda.rj.gov.br/scdi/perguntas-frequentes/",
+    "https://portal.fazenda.rj.gov.br/pagamentos/duvidas-frequentes/",
+    "https://portal.fazenda.rj.gov.br/declan-ipm/duvidas-frequentes/",
+    "https://portal.fazenda.rj.gov.br/fale-conosco",
+];
+
+/// Sonda de descoberta das FAQs (D-RJ-WAF estendida pelo mantenedor em 11/12/2026): abre cada URL no
+/// mesmo Chromium, espera o desafio se resolver e grava o HTML renderizado em `cache/sonda/`, para o
+/// estudo ler sem rede. Não faz parse nem grava snapshot. Uma navegação por URL, 1 s entre elas.
+pub fn sondar(data_dir: &str, urls: &[&str]) -> Result<()> {
+    let browser = abrir_chromium()?;
+    let tab = browser.new_tab()?;
+    let mut falhas = 0;
+    for (i, url) in urls.iter().enumerate() {
+        if i > 0 {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        let pagina = tab
+            .navigate_to(url)
+            .and_then(|t| t.wait_until_navigated())
+            .and_then(|_| esperar_pagina(&tab));
+        match pagina {
+            Ok(html) => {
+                auli_scraper_kit::cache::write(data_dir, "sonda", url, &html);
+                println!(
+                    "RJ sonda: ✅ {url} — {} B, título \"{}\"",
+                    html.len(),
+                    titulo(&html)
+                );
+                // O arquivo leva a URL pedida; um redirecionamento é achado para o estudo.
+                let final_ = tab.get_url();
+                if final_ != *url {
+                    println!("           → a aba terminou em {final_}");
+                }
+            }
+            Err(e) => {
+                falhas += 1;
+                eprintln!("RJ sonda: ❌ {url} — {e}");
+            }
+        }
+    }
+    println!(
+        "RJ sonda: {} de {} páginas gravadas em {data_dir}/cache/sonda/",
+        urls.len() - falhas,
+        urls.len()
+    );
+    if falhas > 0 {
+        bail!("{falhas} página(s) da sonda não vieram");
+    }
+    Ok(())
+}
+
+/// Espera a aba chegar à página pedida: a sonda não conhece a página, então não há elemento a
+/// esperar como o menu do catálogo — relê o conteúdo até [`pagina_pronta`].
+fn esperar_pagina(tab: &headless_chrome::Tab) -> Result<String> {
+    let inicio = std::time::Instant::now();
+    loop {
+        let html = tab.get_content().unwrap_or_default();
+        if pagina_pronta(&html) {
+            return Ok(html);
+        }
+        let r = classificar(&html);
+        if r == Resposta::Bloqueio {
+            bail!(
+                "o portal barrou o Chromium pelo UA (a página de \"IP bloqueado\") — o UA_NAVEGADOR mudou?"
+            );
+        }
+        if inicio.elapsed() > ESPERA_DO_MENU {
+            bail!(
+                "a página não ficou pronta em {}s ({r:?}, {} B) — a proteção passou a detectar o Chromium headless?",
+                ESPERA_DO_MENU.as_secs(),
+                html.len()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+/// A página chegou quando não é bloqueio nem desafio e tem `<title>` com texto: a aba em branco e a
+/// recarga do desafio não têm, a página de "IP bloqueado" também não.
+fn pagina_pronta(html: &str) -> bool {
+    classificar(html) == Resposta::Pagina && !titulo(html).is_empty()
+}
+
+/// O texto do `<title>`, sem espaços nas pontas; vazio se não houver.
+fn titulo(html: &str) -> String {
+    let sel = Selector::parse("title").unwrap();
+    Html::parse_document(html)
+        .select(&sel)
+        .next()
+        .map(|t| t.text().collect::<String>().trim().to_string())
+        .unwrap_or_default()
 }
 
 /// Faz o parse da página inteira: menu → categorias na ordem; seção de cada categoria → itens;
@@ -679,6 +785,26 @@ mod tests {
         assert_eq!(classificar(DESAFIO), Resposta::Desafio);
         assert!(PAGINA_INICIO.contains("TSPD"));
         assert_eq!(classificar(PAGINA_INICIO), Resposta::Pagina);
+    }
+
+    #[test]
+    fn sonda_so_aceita_pagina_com_titulo_que_nao_seja_bloqueio_nem_desafio() {
+        // O título do catálogo renderizado em 02/11 vem em várias linhas.
+        let pagina = "<html><head><title>\n   Nossos Serviços - Secretaria de Estado de Fazenda do Rio de Janeiro   \n</title></head><body></body></html>";
+        assert!(pagina_pronta(pagina));
+        assert_eq!(
+            titulo(pagina),
+            "Nossos Serviços - Secretaria de Estado de Fazenda do Rio de Janeiro"
+        );
+        // A aba em branco: antes da navegação e na recarga do desafio.
+        assert!(!pagina_pronta("<html><head></head><body></body></html>"));
+        assert!(!pagina_pronta(""));
+        assert!(!pagina_pronta(BLOQUEIO));
+        assert!(!pagina_pronta(DESAFIO));
+        // O desafio não vira página só por ganhar um título.
+        let desafio_com_titulo = DESAFIO.replacen("<head>", "<head><title>Aguarde</title>", 1);
+        assert_eq!(titulo(&desafio_com_titulo), "Aguarde");
+        assert!(!pagina_pronta(&desafio_com_titulo));
     }
 
     #[test]

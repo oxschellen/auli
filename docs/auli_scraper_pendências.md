@@ -10,7 +10,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 1 | MT | FAQs fase 2 — PDFs e hub do site institucional (`www5`) | ✅ feita (07/11): D-MTFAQ-10 = A — as páginas de perguntas das áreas do `www5` (48) + o Portal MT (11); o MT vai de 135 a 194 |
 | 2 | MT | Outras bases de conhecimento não sondadas (`conecta`, CITSmart) | nenhuma sondagem feita |
 | 3 | GO | Biblioteca **Pareceres** (1.266 documentos) como coleção `pareceres` | estudo próprio — são arquivos |
-| 4 | RJ | FAQs | em espera — proteção anti-robô; a D-RJ-WAF cobre só o catálogo |
+| 4 | RJ | FAQs | descoberta — a D-RJ-WAF estendida à sonda (11/12); aguarda a rodada do `sonda` e o estudo |
 | 5 | AM | Descrição rica do detalhe (D-AM-V2) | especificada, não feita |
 | 6 | PA | `portal-digital` da SEFA (D-PA-PORTALDIGITAL) | reavaliar se voltar do ar |
 | 7 | RN | Catálogo só de cards (D-RN-ACERVO) | reavaliar se o RN publicar uma Carta |
@@ -116,7 +116,8 @@ parece espalhado pelo WordPress multisite (subsites conhecidos: `/icms/`, `/cons
 Sondagem do mantenedor com o Playwright: o Chromium completo, em modo headless novo e com UA de Chrome,
 executa o desafio e recebe o catálogo em ~3,5 s, idêntico ao modo com janela. Sem pedido à SEFAZ-RJ.
 
-- **Só o `auli-scraper-rj`, só a página do catálogo, uma navegação por rodada** — a única exceção da frota à
+- **Só o `auli-scraper-rj`, só a página do catálogo, uma navegação por rodada** (e, desde 11/12/2026, a sonda
+  das FAQs, abaixo) — a única exceção da frota à
   regra "sem navegador headless". O `check-scraper-boundary.sh` barra `headless_chrome` em qualquer outro crate.
 - **Critério para desfazer, automático:** cada rodada tenta antes um GET simples pelo `ureq`; se o portal voltar
   a servir a página, o Chromium nem abre (e o scraper avisa que a exceção pode cair).
@@ -132,7 +133,20 @@ executa o desafio e recebe o catálogo em ~3,5 s, idêntico ao modo com janela. 
   categorias, 91 serviços. Em relação a 25/07, só o link do "SCDI – Representante Legal" mudou
   (`scdi.fazenda.rj.gov.br/projetoCDI/` → `portal.fazenda.rj.gov.br/scdi/`). `--usecache` reproduz o snapshot.
 
-**Próximo passo (FAQs).** Depende de estender (ou não) a exceção da D-RJ-WAF além da página do catálogo.
+**FAQs — sondagem de 11/12/2026.** O AuliBot ainda recebe a página de "IP bloqueado" (1.605 B) no
+`portal2`, e também no `atendimentodigitalrj`: o bloqueio cobre a família `fazenda.rj.gov.br`, não só o portal.
+O catálogo em cache não tem link de FAQ. Por busca na web, sem tocar o portal, as FAQs são páginas de subsites
+do WordPress no `portal.`: `/ouvidoria/perguntas-frequentes-faq/`, `/scdi/perguntas-frequentes/`,
+`/pagamentos/duvidas-frequentes/`, `/declan-ipm/duvidas-frequentes/`, e uma pesquisa prévia de perguntas
+frequentes no formulário do `/fale-conosco` (setor Legislação). Achado à parte:
+`/consulta-tributaria/consultas-realizadas/` publica as consultas tributárias — candidato a `pareceres` do RJ.
+
+**Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
+`auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
+renderizado em `data/rj/raw/cache/sonda/`, sem parse nem snapshot. Sem URL, abre as cinco páginas acima
+(`rj::SONDA_URLS`). Uma navegação por URL, 1 s entre elas; avisa quando a aba termina em outra URL. Quem roda é
+o mantenedor (o modo automático do Claude Code barra a navegação pelo desafio); o estudo lê os arquivos
+gravados. A coleta das FAQs, se vier, pede decisão própria depois do estudo.
 
 ## 5. AM — D-AM-V2: descrição rica do detalhe (pendência aberta, NÃO feita)
 
