@@ -1703,6 +1703,28 @@ só a EC com data por extenso entrou (`ec:87/15`); o resto fica aqui.
 
 ---
 
+## 46. PRs #242 e #243: abertos, para implementação futura (aberta — 2026-12-11)
+
+Os dois PRs de 14/11 ficam **abertos e sem merge**, marcados pelo mantenedor em 11/12 para
+implementação futura. Nenhum dos dois está em produção.
+
+- **#242** (`feat/mcp-pareceres-relacionados`): o `buscar_pareceres` do MCP passa a trazer até 5
+  pareceres relacionados por co-citação no grafo, como o chat de Pareceres já faz (só o RS tem
+  `dispositivos-index.json`). O CI passou em 14/11. Em 11/12 está 34 commits atrás do `main` e
+  **conflita** em 5 arquivos: `auli-cli/src/mcp.rs`, `McpList.tsx`, `docs/auli_code.md` e os dois
+  manuais MCP. Depois dele entraram os atalhos `buscar_acordaos`/`obter_acordao` (#254) e a coleção
+  `tarf` virou `acordaos` (#250), e o texto do PR ainda fala em "TARF".
+- **#243** (`feat/rag-dense-fase0`): a Fase 0 da busca híbrida, só medição (nada de produção muda).
+  No acervo do RS de 14/11, buscando pelo título, o esparso põe o próprio parecer em 1º em 92% dos
+  casos, contra 18% do denso (acórdãos: 57% contra 5%). As Fases 1–4 do
+  `docs/ESTUDO-busca-hibrida.md` aguardam decisão. Em 11/12 está 33 commits atrás do `main` e o
+  merge ainda é limpo.
+
+**Ao retomar:** rebase sobre o `main` e CI de novo nos dois; no #242, resolver os 5 conflitos e
+atualizar o texto do PR para a coleção `acordaos`.
+
+---
+
 ## D-NAMING (pendência separada — MG, NÃO é do GO) — ✅ resolvida em 01/11/2026
 
 Política da frota: separador sigla–UF sempre `-`. O `orgao` do **MG** passou de `"SEF/MG"` para
