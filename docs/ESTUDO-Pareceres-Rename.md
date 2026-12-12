@@ -6,7 +6,8 @@ com ela os diretórios `data/<id>/docs/pareceres/` de cada estado.
 
 **Já decidido pelo user (12/12):** o nome novo é `consultas`; o escopo é o completo — a opção C do
 estudo do `tarf`: a coleção inteira muda de nome, e o antigo vale como **apelido na borda pública**
-por uma transição. As decisões que faltam estão no §9.
+por uma transição. No menu do frontend, o texto passa a ser **"Consultas Formais"** no lugar de
+"Pareceres" (D-CON-5). As decisões que faltam estão no §9.
 
 **Estado:** estudo. Nada mudou no código nem nos dados.
 
@@ -210,7 +211,7 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
 | D-CON-2 | As ferramentas do MCP: manter os nomes (a), par novo com as antigas até o prazo (b) ou nome neutro (c)? | **(b)** |
 | D-CON-3 | Até quando o nome antigo vale nas bordas — ferramentas antigas, `colecao: "pareceres"`, `/v1/pareceres/list`, `kind` do `/v1/retrieve`, `prompt_pareceres` no registry, o argumento `pareceres` dos scrapers? | um prazo só para todos, com o aviso em cada chamada (o texto do `kind::aviso_apelido`, generalizado para mais de um apelido). A data é do user; no `tarf`, foram ~4 meses (05/12 → 31/03/2027), e aqui as ferramentas pedem pelo menos isso |
 | D-CON-4 | Vetores: revetorizar (~61 min, sem ferramenta) ou reescrever os caminhos e reaproveitar (minutos, script de uma vez)? | **reaproveitar** (§7, item 3) |
-| D-CON-5 | O nome visível: aba, seletor do chat, rótulo no contexto do LLM | aba e seletor: **"Consultas tributárias"**, o que desfaz o "Tipo de consulta: Consultas"; no contexto do LLM, **"Consulta"** e **"Consulta relacionada"**, com os cinco prompts reescritos juntos (o do RS dizendo que ali as consultas são respondidas por pareceres e informações) |
+| D-CON-5 | O nome visível: menu, título da aba, seletor do chat, coluna dos Downloads, rótulo no contexto do LLM | **Menu: decidido (user, 12/12): "Consultas Formais".** O "Formais" também desfaz o "Tipo de consulta: Consultas". Pendente: os outros lugares visíveis — título da aba (`PareceresList.tsx`), seletor do chat (`textoDosTipos.ts`), coluna dos Downloads (`downloads.ts`) —, recomendado o mesmo "Consultas Formais"; no contexto do LLM, **"Consulta"** e **"Consulta relacionada"**, com os cinco prompts reescritos juntos (o do RS dizendo que ali as consultas são respondidas por pareceres e informações) |
 | D-CON-6 | Até onde vai o nome novo nos identificadores internos: módulos `pareceres.rs` dos scrapers, `emitir_pareceres` do kit, `derive_pareceres`, `PareceresList`/`PareceresAccordion`, a seção `id: "pareceres"`, o namespace de cache, os `ref/*.txt` do bootstrap, o campo `pareceres` do grafo do RS? | trocar tudo o que é identificador, com `serde(alias = "pareceres")` na leitura do grafo e `pareceres` como apelido do argumento dos scrapers até o prazo. O bootstrap `derive_pareceres` e os seus `ref/` só se renomeiam se continuarem existindo: vale perguntar se ainda servem |
 | D-CON-7 | Ordem com os PRs #242 e #243 | o rename entra primeiro; o #242, parado, se reescreve sobre ele quando voltar (os trechos dele no MCP mudam de nome de qualquer jeito) |
 
