@@ -140,7 +140,9 @@ O catálogo em cache não tem link de FAQ. Por busca na web, sem tocar o portal,
 do WordPress no `portal.`: `/ouvidoria/perguntas-frequentes-faq/`, `/scdi/perguntas-frequentes/`,
 `/pagamentos/duvidas-frequentes/`, `/declan-ipm/duvidas-frequentes/`, e uma pesquisa prévia de perguntas
 frequentes no formulário do `/fale-conosco` (setor Legislação). Achado à parte:
-`/consulta-tributaria/consultas-realizadas/` publica as consultas tributárias — candidato a `pareceres` do RJ.
+`/consulta-tributaria/consultas-realizadas/` publica as consultas tributárias — candidato a `pareceres` do RJ
+(estudo em [ESTUDO-RJ-Consultas.md](ESTUDO-RJ-Consultas.md), 11/12/2026: 571 de 2020+, corpo em PDF atrás da mesma
+proteção; D-RJPAR-1..7 aguardam o mantenedor).
 
 **Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
 `auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
