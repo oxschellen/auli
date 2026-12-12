@@ -6,10 +6,12 @@ com ela os diretórios `data/<id>/docs/pareceres/` de cada estado.
 
 **Já decidido pelo user (12/12):** o nome novo é `consultas`; o escopo é o completo — a opção C do
 estudo do `tarf`: a coleção inteira muda de nome, e o antigo vale como **apelido na borda pública**
-por uma transição. No menu do frontend, o texto passa a ser **"Consultas Formais"** no lugar de
-"Pareceres" (D-CON-5). As decisões que faltam estão no §9.
+por uma transição. No frontend, o texto visível passa a ser **"Consultas Formais"** no lugar de
+"Pareceres" (D-CON-5). As ferramentas do MCP ganham o par novo `buscar_consultas`/`obter_consulta`,
+e as antigas seguem até o prazo (D-CON-2 = b). As decisões que faltam estão no §9.
 
-**Estado:** estudo. Nada mudou no código nem nos dados.
+**Estado:** estudo. No código, só o rótulo visível mudou (PR #266, em produção 12/12); o id
+`pareceres`, as ferramentas do MCP e os dados seguem iguais.
 
 ## 1. Recomendação
 
@@ -145,7 +147,7 @@ abas guardam ids de entidade, não de coleção. Nenhum dado do navegador do usu
 | | O que muda | A favor | Contra |
 | --- | --- | --- | --- |
 | **(a) manter os nomes** | só o valor do `colecao` muda (`pareceres` vira apelido) | zero quebra para quem chama | o rename fica pela metade justamente no nome que o usuário mais vê; `buscar_pareceres` com `colecao: "consultas"` |
-| **(b) par novo + antigas com prazo** (recomendada) | entram `buscar_consultas`/`obter_consulta`, simétricas a `buscar_acordaos`/`obter_acordao` e `buscar_legislacao` (cada uma só da sua coleção); as antigas seguem, com o `colecao` de hoje, até o prazo, e cada chamada a elas traz o aviso da troca (o mecanismo do `tarf`: 2º bloco do resultado) | ninguém quebra até o prazo; depois, um conjunto regular de ferramentas, uma por coleção | até o prazo a lista tem duas ferramentas a mais, e o modelo pode escolher a antiga: as descrições das antigas precisam dizer "obsoleta, use `buscar_consultas`" |
+| **(b) par novo + antigas com prazo** (decidida, user 12/12) | entram `buscar_consultas`/`obter_consulta`, simétricas a `buscar_acordaos`/`obter_acordao` e `buscar_legislacao` (cada uma só da sua coleção); as antigas seguem, com o `colecao` de hoje, até o prazo, e cada chamada a elas traz o aviso da troca (o mecanismo do `tarf`: 2º bloco do resultado) | ninguém quebra até o prazo; depois, um conjunto regular de ferramentas, uma por coleção | até o prazo a lista tem duas ferramentas a mais, e o modelo pode escolher a antiga: as descrições das antigas precisam dizer "obsoleta, use `buscar_consultas`" |
 | **(c) nome neutro** | `buscar_jurisprudencia`/`obter_documento`, para todas as coleções | um nome que não precisa mudar se vier outra coleção | troca de nome sem pedido; o vocabulário das outras ferramentas (`buscar_acordaos`, `buscar_legislacao`) é por coleção |
 
 ## 7. Migração dos dados
@@ -208,10 +210,10 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
 | ID | Pergunta | Recomendação |
 | --- | --- | --- |
 | D-CON-1 | Nome e escopo | **Decidido (user, 12/12):** `consultas`, a coleção inteira, com apelido na borda (a opção C do `tarf`) |
-| D-CON-2 | As ferramentas do MCP: manter os nomes (a), par novo com as antigas até o prazo (b) ou nome neutro (c)? | **(b)** |
+| D-CON-2 | As ferramentas do MCP: manter os nomes (a), par novo com as antigas até o prazo (b) ou nome neutro (c)? | **Decidido (user, 12/12): (b)** — `buscar_consultas`/`obter_consulta`; `buscar_pareceres`/`obter_parecer` seguem listadas até o prazo do D-CON-3, com o aviso em cada chamada e a descrição dizendo que são obsoletas |
 | D-CON-3 | Até quando o nome antigo vale nas bordas — ferramentas antigas, `colecao: "pareceres"`, `/v1/pareceres/list`, `kind` do `/v1/retrieve`, `prompt_pareceres` no registry, o argumento `pareceres` dos scrapers? | um prazo só para todos, com o aviso em cada chamada (o texto do `kind::aviso_apelido`, generalizado para mais de um apelido). A data é do user; no `tarf`, foram ~4 meses (05/12 → 31/03/2027), e aqui as ferramentas pedem pelo menos isso |
 | D-CON-4 | Vetores: revetorizar (~61 min, sem ferramenta) ou reescrever os caminhos e reaproveitar (minutos, script de uma vez)? | **reaproveitar** (§7, item 3) |
-| D-CON-5 | O nome visível: menu, título da aba, seletor do chat, coluna dos Downloads, rótulo no contexto do LLM | **Menu: decidido (user, 12/12): "Consultas Formais".** O "Formais" também desfaz o "Tipo de consulta: Consultas". Pendente: os outros lugares visíveis — título da aba (`PareceresList.tsx`), seletor do chat (`textoDosTipos.ts`), coluna dos Downloads (`downloads.ts`) —, recomendado o mesmo "Consultas Formais"; no contexto do LLM, **"Consulta"** e **"Consulta relacionada"**, com os cinco prompts reescritos juntos (o do RS dizendo que ali as consultas são respondidas por pareceres e informações) |
+| D-CON-5 | O nome visível: menu, título da aba, seletor do chat, coluna dos Downloads, rótulo no contexto do LLM | **Decidido (user, 12/12): "Consultas Formais"** no menu, no título da aba (`PareceresList.tsx`), no seletor do chat (`textoDosTipos.ts`) e na coluna dos Downloads (`downloads.ts`) — PR #266, em produção 12/12. O "Formais" também desfaz o "Tipo de consulta: Consultas". Pendente: no contexto do LLM, **"Consulta"** e **"Consulta relacionada"**, com os cinco prompts reescritos juntos (o do RS dizendo que ali as consultas são respondidas por pareceres e informações) |
 | D-CON-6 | Até onde vai o nome novo nos identificadores internos: módulos `pareceres.rs` dos scrapers, `emitir_pareceres` do kit, `derive_pareceres`, `PareceresList`/`PareceresAccordion`, a seção `id: "pareceres"`, o namespace de cache, os `ref/*.txt` do bootstrap, o campo `pareceres` do grafo do RS? | trocar tudo o que é identificador, com `serde(alias = "pareceres")` na leitura do grafo e `pareceres` como apelido do argumento dos scrapers até o prazo. O bootstrap `derive_pareceres` e os seus `ref/` só se renomeiam se continuarem existindo: vale perguntar se ainda servem |
 | D-CON-7 | Ordem com os PRs #242 e #243 | o rename entra primeiro; o #242, parado, se reescreve sobre ele quando voltar (os trechos dele no MCP mudam de nome de qualquer jeito) |
 
