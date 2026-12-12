@@ -109,12 +109,16 @@ Seis consultas, uma de cada situação:
 
 **O comando:** `cd auli-server && ./target/release/auli-scraper-rj sonda-pdf`, sem URL, baixa as seis
 (`pdfs::AMOSTRA_PDFS`); com URLs, as que forem dadas. Grava os arquivos em `data/rj/raw/cache/sonda-pdf/`, sem parse
-nem snapshot. Para cada host, a aba abre antes a raiz (`https://portal.fazenda.rj.gov.br/`,
-`https://legislacao.fazenda.rj.gov.br/`), o que resolve o desafio daquele host. Depois, um `fetch()` de dentro da
+nem snapshot. Para cada host, a aba abre antes uma página dele, o que resolve o desafio daquele host: no `portal.`, o
+índice (`/consulta-tributaria/consultas-realizadas/`); no `legislacao.`, a raiz. A raiz do portal não serve:
+`https://portal.fazenda.rj.gov.br/` redireciona para `www.fazenda.rj.gov.br/portal-fazenda/`, outra origem, e de lá o
+`fetch()` é barrado pelo CORS (1ª rodada, 11/12: os 5 PDFs do portal deram "Failed to fetch"; o do `legislacao.`
+veio). Se a aba parar em outra origem que a do PDF, a sonda recusa com esse motivo. Depois, um `fetch()` de dentro da
 página, pela mesma origem e com os cookies do desafio, traz o arquivo, que volta em base64 pelo `tab.evaluate`. O link
 `http` do portal passa a `https`. Só grava o que tem a assinatura `%PDF-` e status 200; a página de bloqueio, que vem
 com 200, é nomeada no erro. 1 s entre os downloads. Testado contra um servidor local, com o Chromium de verdade: PDF
-idêntico ao servido, bloqueio disfarçado de PDF recusado, troca de host com nova navegação à raiz.
+idêntico ao servido, bloqueio disfarçado de PDF recusado, troca de host com nova navegação, raiz que redireciona
+para outra origem recusada com o motivo.
 
 Se o `fetch()` não passar no portal, as alternativas são o `register_response_handling` do crate e o
 `Browser.setDownloadBehavior` pelo `call_method`.
