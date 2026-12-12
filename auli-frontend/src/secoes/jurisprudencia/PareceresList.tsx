@@ -4,8 +4,8 @@ import { JurisprudenciaList } from "./JurisprudenciaList";
 export const PareceresList = () => (
   <JurisprudenciaList
     colecao="pareceres"
-    titulo="Pareceres"
-    singular="parecer"
-    plural="pareceres"
+    titulo="Consultas Formais"
+    singular="consulta formal"
+    plural="consultas formais"
   />
 );

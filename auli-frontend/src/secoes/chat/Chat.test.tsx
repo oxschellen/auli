@@ -53,7 +53,7 @@ describe("Chat", () => {
     expect(botao).toHaveAttribute("aria-expanded", "true");
     const grupo = screen.getByRole("radiogroup", { name: "Tipo de consulta" });
     expect(grupo).toHaveTextContent("Serviços + FAQs");
-    expect(grupo).toHaveTextContent("Pareceres");
+    expect(grupo).toHaveTextContent("Consultas Formais");
     fireEvent.keyDown(grupo, { key: "Escape" });
     expect(screen.queryByRole("radiogroup")).toBeNull();
   });
@@ -215,7 +215,7 @@ describe("minhas perguntas", () => {
     ).toBeInTheDocument();
     fireEvent.click(painel().getByText(pergunta));
     expect(
-      screen.getByRole("button", { name: /^Tipo de consulta: Pareceres/ }),
+      screen.getByRole("button", { name: /^Tipo de consulta: Consultas Formais/ }),
     ).toBeInTheDocument();
   });
 

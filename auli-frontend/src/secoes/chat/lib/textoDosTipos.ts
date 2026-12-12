@@ -54,11 +54,11 @@ export const TIPOS: Record<QuestionType, TextoDoTipo> = {
     ],
   },
   "2": {
-    rotulo: "Pareceres",
+    rotulo: "Consultas Formais",
     descricao: "Respostas oficiais a consultas tributárias",
     apresentacao:
-      "procura nos pareceres — as respostas oficiais a consultas sobre a legislação tributária.",
-    placeholder: "Pergunte sobre o entendimento dos pareceres…",
+      "procura nas consultas formais — as respostas oficiais a dúvidas sobre a legislação tributária.",
+    placeholder: "Pergunte sobre o entendimento das consultas formais…",
     exemplos: [
       "Incide ICMS na transferência de mercadoria entre estabelecimentos do mesmo titular?",
       "Como fica o crédito de ICMS na aquisição de energia elétrica?",
