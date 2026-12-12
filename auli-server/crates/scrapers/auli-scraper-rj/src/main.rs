@@ -8,6 +8,7 @@
 // artefatos é o `auli-collections rj`.
 
 mod faqs;
+mod pdfs;
 mod rj;
 
 /// A entidade que este scraper conhece (D-F2.1 — um crate binário por entidade).
@@ -17,6 +18,7 @@ const DATA_DIR: &str = "../data/rj/raw";
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // CLI: auli-scraper-rj [--usecache] servicos|faqs|all   (omitido -> servicos)
     //      auli-scraper-rj sonda [URL...]          (sem URL -> rj::SONDA_URLS)
+    //      auli-scraper-rj sonda-pdf [URL...]      (sem URL -> pdfs::AMOSTRA_PDFS)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -51,9 +53,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             rj::sondar(DATA_DIR, &urls)?;
             return Ok(());
         }
+        "sonda-pdf" => {
+            // A amostra dos PDFs das consultas (D-RJPAR-3): grava os arquivos em cache/sonda-pdf/, sem snapshot.
+            let mut urls: Vec<&str> = raw
+                .iter()
+                .filter(|a| !a.starts_with("--"))
+                .skip(1)
+                .map(String::as_str)
+                .collect();
+            if urls.is_empty() {
+                urls = pdfs::AMOSTRA_PDFS.to_vec();
+            }
+            pdfs::sondar(DATA_DIR, &urls)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | sonda [URL...]",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | sonda [URL...] | sonda-pdf [URL...]",
                 other
             )
             .into());

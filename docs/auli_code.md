@@ -896,7 +896,7 @@ ocorrências nativas** (resolveu o limite multi-classe do modelo antigo). FAQs s
 | [auli-scraper-mg](auli-server/crates/scrapers/auli-scraper-mg) | SEF-MG | serviços via **API JSON ServiceNow CSM** (page API, sem browser) | `[--usecache] servicos` |
 | [auli-scraper-pe](auli-server/crates/scrapers/auli-scraper-pe) | SEFAZ-PE | serviços via **HTML SharePoint 2013** (menu `#menu_servicos`, 1 GET) | `[--usecache] servicos` |
 | [auli-scraper-ba](auli-server/crates/scrapers/auli-scraper-ba) | SEFAZ-BA | serviços via **HTML ASP clássico** (listagem + fichas; **native-tls**/OpenSSL) | `[--usecache] servicos` |
-| [auli-scraper-rj](auli-server/crates/scrapers/auli-scraper-rj) | SEFAZ-RJ | serviços via **HTML WordPress** (1 página, 1 GET) + FAQs (3 páginas) | `[--usecache] servicos\|faqs\|all` · `sonda [URL...]` |
+| [auli-scraper-rj](auli-server/crates/scrapers/auli-scraper-rj) | SEFAZ-RJ | serviços via **HTML WordPress** (1 página, 1 GET) + FAQs (3 páginas) | `[--usecache] servicos\|faqs\|all` · `sonda [URL...]` · `sonda-pdf [URL...]` |
 | [auli-scraper-ce](auli-server/crates/scrapers/auli-scraper-ce) | SEFAZ-CE | serviços via **API JSON Sydle ONE** (`getChildren` POST, token anônimo) | `[--usecache] servicos` |
 
 - **RS** é o único com FAQs. **Nenhum scraper usa headless Chrome** — todos são ureq + HTML/JSON (o

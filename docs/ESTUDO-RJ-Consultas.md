@@ -1,6 +1,7 @@
 # ESTUDO — Pareceres do RJ pelas consultas tributárias da SUT (coleção `pareceres` da entidade `rj`)
 
-**Data:** 2026-12-11. **Estado:** estudo; as decisões D-RJPAR-1..7 aguardam o mantenedor.
+**Data:** 2026-12-11. **Estado:** estudo. A amostra (D-RJPAR-3) foi decidida em 11/12 e tem comando próprio; as
+outras decisões ficam para depois dela, que pode mudar a D-RJPAR-6 (o assunto original está no PDF?).
 **Órgão:** Superintendência de Tributação (SUT) da SEFAZ-RJ, Coordenadoria de Consultas Jurídico-Tributárias.
 **Hoje a `rj` tem** `servicos` (91) e `faqs` (110), e nenhum parecer.
 
@@ -28,7 +29,7 @@
 | --- | --- | --- |
 | **D-RJPAR-1** | **Recorte 2020 em diante**, como SP e o RS: 571 linhas do índice, 558 com PDF. As 514 de 2016–2019 ficam fora. | aguarda |
 | **D-RJPAR-2** | **O corpo vem do PDF, baixado pelo Chromium** (extensão da D-RJ-WAF). Por rodada: 1 navegação ao índice, sempre ao vivo, e 1 download por consulta inédita, com 1 s entre eles. A 1ª rodada baixa as 558; depois, 5 a 7 por mês (56 em 2025, 75 até 30/11/2026). O texto sai pelo `kit::pdf` (`pdftotext`). | aguarda |
-| **D-RJPAR-3** | **Antes do scraper, uma amostra de 6 PDFs** pelo Chromium (§5): medir camada de texto, estrutura (data, consulente, relato, resposta), tamanho e o próprio mecanismo de download. É uma rodada da sonda com URLs novas; o modo automático barrou uma rodada assim neste estudo (§2). | aguarda |
+| **D-RJPAR-3** | **Antes do scraper, uma amostra de 6 PDFs** pelo Chromium (§5): medir camada de texto, estrutura (data, consulente, relato, resposta), tamanho e o próprio mecanismo de download. É uma rodada da sonda com URLs novas; o modo automático barrou uma rodada assim neste estudo (§2). Comando: `auli-scraper-rj sonda-pdf` (§5). | user, 11/12 |
 | **D-RJPAR-4** | **Identidade = o número normalizado:** três dígitos, a barra e o ano em dois dígitos, mais o sufixo quando houver (`001/26`, `001/23A`, `014/22R`, `065/22-esclarec`). O índice escreve "01/26" e "0 2 3/24"; os espaços saem. | aguarda |
 | **D-RJPAR-5** | **Ficam fora na v1:** as 11 sem arquivo e as 2 em `.docx` (010/21 e 081/20). A 055/23 não tem link, mas tem ementa: fica fora por não ter corpo. | aguarda |
 | **D-RJPAR-6** | **As 12 com aviso de revisão (ADI 7.476) entram,** com o aviso como assunto. O índice trocou a ementa delas pelo aviso de que a resposta está sendo revista, e o aviso é o estado atual da consulta. O assunto original sai do PDF, no corpo. | aguarda |
@@ -93,7 +94,7 @@ escrito de dois jeitos ("nº" e "n°").
 - **Data:** o índice não traz data; o PDF traz (o legisweb data a 053/25 de 31/12/2025). O modelo de pareceres não
   tem campo de data; ela fica no corpo.
 
-## 5. A amostra proposta (D-RJPAR-3)
+## 5. A amostra (D-RJPAR-3)
 
 Seis consultas, uma de cada situação:
 
@@ -106,11 +107,17 @@ Seis consultas, uma de cada situação:
 | 052/25 | no outro host | `legislacao.fazenda.rj.gov.br/wp-content/uploads/052.pdf` |
 | 01/26 | a mais nova, link `http` | `…/2026/03/01_2026.pdf` |
 
-**Mecanismo a validar:** depois da navegação ao índice, que resolve o desafio, um `fetch()` de dentro da página,
-pela mesma origem e com os cookies do desafio. O conteúdo volta em base64 pelo `tab.evaluate` do `headless_chrome`
-(que aceita `await_promise`). Para o `legislacao.fazenda`, de outra origem, a aba navega antes para lá. Se o
-`fetch()` não passar, as alternativas são o `register_response_handling` do crate e o `Browser.setDownloadBehavior`
-pelo `call_method`.
+**O comando:** `cd auli-server && ./target/release/auli-scraper-rj sonda-pdf`, sem URL, baixa as seis
+(`pdfs::AMOSTRA_PDFS`); com URLs, as que forem dadas. Grava os arquivos em `data/rj/raw/cache/sonda-pdf/`, sem parse
+nem snapshot. Para cada host, a aba abre antes a raiz (`https://portal.fazenda.rj.gov.br/`,
+`https://legislacao.fazenda.rj.gov.br/`), o que resolve o desafio daquele host. Depois, um `fetch()` de dentro da
+página, pela mesma origem e com os cookies do desafio, traz o arquivo, que volta em base64 pelo `tab.evaluate`. O link
+`http` do portal passa a `https`. Só grava o que tem a assinatura `%PDF-` e status 200; a página de bloqueio, que vem
+com 200, é nomeada no erro. 1 s entre os downloads. Testado contra um servidor local, com o Chromium de verdade: PDF
+idêntico ao servido, bloqueio disfarçado de PDF recusado, troca de host com nova navegação à raiz.
+
+Se o `fetch()` não passar no portal, as alternativas são o `register_response_handling` do crate e o
+`Browser.setDownloadBehavior` pelo `call_method`.
 
 **O que medir:**
 

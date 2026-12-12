@@ -19,3 +19,5 @@ headless_chrome = "1.0.22"
 # As FAQs (`faqs.rs`): o número das seções e subperguntas por regex; a árvore do frontend em JSON.
 regex = "1"
 serde_json = "1.0"
+# A sonda dos PDFs (`pdfs.rs`): o arquivo volta do fetch() da página em base64.
+base64 = "0.22"
