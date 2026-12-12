@@ -1,6 +1,6 @@
-//! Sonda dos PDFs das consultas tributárias (D-RJPAR-3, docs/ESTUDO-RJ-Consultas.md §5): baixa uma amostra
-//! pelo Chromium e grava os arquivos em `cache/sonda-pdf/`, para o estudo medir texto, estrutura e tamanho sem
-//! rede. Não faz parse nem grava snapshot.
+//! Os PDFs das consultas tributárias: a [`Aba`] que os baixa pelo Chromium (D-RJPAR-2, usada pelos `pareceres`) e
+//! a sonda que gravou as amostras do estudo (D-RJPAR-3, docs/ESTUDO-RJ-Consultas.md §5) em `cache/sonda-pdf/`, sem
+//! parse nem snapshot.
 //!
 //! Os PDFs estão atrás da mesma proteção do portal: o AuliBot recebe a página de "IP bloqueado" também nos
 //! arquivos. O caminho: a aba abre uma página do host do PDF ([`pagina_de_entrada`]), o que resolve o desafio e
@@ -8,6 +8,8 @@
 //! base64 pelo `evaluate`. Uma navegação por host e um download por PDF, 1 s entre os downloads.
 
 use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use base64::Engine;
@@ -34,36 +36,93 @@ pub const AMOSTRA_PDFS: &[&str] = &[
 /// O índice das consultas: a página que linka os PDFs do portal. A raiz `https://portal.fazenda.rj.gov.br/`
 /// redireciona para `www.fazenda.rj.gov.br/portal-fazenda/`, outra origem, e de lá o `fetch()` é barrado pelo CORS
 /// ("Failed to fetch"); o índice fica no host.
-const INDICE: &str = "https://portal.fazenda.rj.gov.br/consulta-tributaria/consultas-realizadas/";
+pub(crate) const INDICE: &str =
+    "https://portal.fazenda.rj.gov.br/consulta-tributaria/consultas-realizadas/";
+
+/// O maior PDF que se aceita pelo GET simples. O maior da amostra tem 3,2 MB (a 01/26).
+const LIMITE_PDF: u64 = 32 << 20;
+
+/// A aba do Chromium que baixa os PDFs. Entra uma vez em cada host, pela página de entrada dele, e baixa pelo
+/// `fetch()` de dentro da página. O `Browser` fecha o processo no drop, inclusive no caminho de erro.
+pub(crate) struct Aba {
+    _browser: headless_chrome::Browser,
+    tab: Arc<headless_chrome::Tab>,
+    /// A origem da página aberta: os PDFs dela saem sem nova navegação.
+    origem: Option<String>,
+}
+
+impl Aba {
+    pub(crate) fn abrir() -> Result<Self> {
+        let browser = rj::abrir_chromium()?;
+        let tab = browser.new_tab()?;
+        // Um PDF grande demora mais que os 20 s padrão de uma chamada ao Chromium.
+        tab.set_default_timeout(Duration::from_secs(120));
+        Ok(Self {
+            _browser: browser,
+            tab,
+            origem: None,
+        })
+    }
+
+    /// Abre `pagina`, o que resolve o desafio do host dela, e devolve o HTML. Os PDFs da mesma origem saem dela.
+    pub(crate) fn entrar(&mut self, pagina: &str) -> Result<String> {
+        let html = rj::navegar(&self.tab, pagina).with_context(|| format!("abrir {pagina}"))?;
+        mesma_origem(pagina, &self.tab.get_url())?;
+        self.origem = Some(raiz(pagina)?);
+        Ok(html)
+    }
+
+    /// Um PDF. Se a aba está em outra origem, entra antes pela [`pagina_de_entrada`] do host dele.
+    pub(crate) fn pdf(&mut self, url: &str) -> Result<Vec<u8>> {
+        let url = https_no_portal(url);
+        if self.origem.as_deref() != Some(raiz(&url)?.as_str()) {
+            let pagina = pagina_de_entrada(&url)?;
+            self.entrar(&pagina)?;
+            println!("RJ: {pagina} aberta (desafio resolvido)");
+            std::thread::sleep(rj::CORTESIA);
+        }
+        baixar(&self.tab, &url)
+    }
+}
+
+/// Um PDF pelo GET simples: o caminho de quando o portal volta a servir sem o desafio (o critério de saída da
+/// D-RJ-WAF). Passa pela mesma [`conferir`] do Chromium.
+pub(crate) fn por_get(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>> {
+    let url = https_no_portal(url);
+    let mut r = agent
+        .get(&url)
+        .call()
+        .with_context(|| format!("GET {url}"))?;
+    let status = u64::from(r.status().as_u16());
+    let ct = r
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_string();
+    let bytes = r
+        .body_mut()
+        .with_config()
+        .limit(LIMITE_PDF)
+        .read_to_vec()
+        .with_context(|| format!("ler {url}"))?;
+    conferir(status, &ct, &bytes)?;
+    Ok(bytes)
+}
 
 /// Baixa cada PDF pelo Chromium e grava em `<data_dir>/cache/sonda-pdf/<arquivo>`.
 pub fn sondar(data_dir: &str, urls: &[&str]) -> Result<()> {
     let dir = Path::new(data_dir).join("cache/sonda-pdf");
     std::fs::create_dir_all(&dir).with_context(|| format!("criar {}", dir.display()))?;
-    let browser = rj::abrir_chromium()?;
-    let tab = browser.new_tab()?;
-    // Um PDF grande demora mais que os 20 s padrão de uma chamada ao Chromium.
-    tab.set_default_timeout(std::time::Duration::from_secs(120));
-
-    let mut origem_aberta: Option<String> = None;
+    let mut aba = Aba::abrir()?;
     let mut falhas = 0;
     for (i, url) in urls.iter().enumerate() {
         if i > 0 {
             std::thread::sleep(rj::CORTESIA);
         }
         let resultado = (|| -> Result<(String, usize)> {
-            let url = https_no_portal(url);
-            let origem = raiz(&url)?;
-            if origem_aberta.as_deref() != Some(origem.as_str()) {
-                let pagina = pagina_de_entrada(&url)?;
-                rj::navegar(&tab, &pagina).with_context(|| format!("abrir {pagina}"))?;
-                mesma_origem(&url, &tab.get_url())?;
-                println!("RJ sonda-pdf: {pagina} aberta (desafio resolvido)");
-                origem_aberta = Some(origem);
-                std::thread::sleep(rj::CORTESIA);
-            }
-            let bytes = baixar(&tab, &url)?;
-            let nome = nome_do_arquivo(&url)?;
+            let bytes = aba.pdf(url)?;
+            let nome = nome_do_arquivo(&https_no_portal(url))?;
             std::fs::write(dir.join(&nome), &bytes).with_context(|| format!("gravar {nome}"))?;
             Ok((nome, bytes.len()))
         })();
@@ -145,7 +204,7 @@ fn conferir(status: u64, ct: &str, bytes: &[u8]) -> Result<()> {
 
 /// Os links `http` do portal passam a `https`: a aba está na raiz `https`, e o `fetch()` de uma página `https`
 /// para `http` é barrado como conteúdo misto. Outro host fica como está.
-fn https_no_portal(url: &str) -> String {
+pub(crate) fn https_no_portal(url: &str) -> String {
     match url.strip_prefix("http://") {
         Some(resto) if host(resto).ends_with("fazenda.rj.gov.br") => format!("https://{resto}"),
         _ => url.to_string(),
@@ -174,7 +233,7 @@ fn mesma_origem(pdf: &str, aba: &str) -> Result<()> {
 }
 
 /// `esquema://host/` do link: a origem dele.
-fn raiz(url: &str) -> Result<String> {
+pub(crate) fn raiz(url: &str) -> Result<String> {
     let (esquema, resto) = url
         .split_once("://")
         .ok_or_else(|| anyhow!("link sem esquema: {url}"))?;
