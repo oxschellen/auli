@@ -1,7 +1,9 @@
 # ESTUDO — Pareceres do RJ pelas consultas tributárias da SUT (coleção `pareceres` da entidade `rj`)
 
-**Data:** 2026-12-11. **Estado:** estudo. A amostra (D-RJPAR-3) foi decidida em 11/12 e tem comando próprio; as
-outras decisões ficam para depois dela, que pode mudar a D-RJPAR-6 (o assunto original está no PDF?).
+**Data:** 2026-12-11. **Estado:** estudo. A amostra (D-RJPAR-3) rodou em 11/12: 6 de 6 PDFs (§5.1). Dois achados
+mudam o plano: a 01/26, a mais nova, **não tem camada de texto** (D-RJPAR-8, nova), e o PDF da 077/24 é **só o aviso
+de revisão**, sem a resposta (muda a D-RJPAR-6). Uma 2ª amostra, de 11 PDFs (§5.2), mede quantas são assim; as
+outras decisões ficam para depois dela.
 **Órgão:** Superintendência de Tributação (SUT) da SEFAZ-RJ, Coordenadoria de Consultas Jurídico-Tributárias.
 **Hoje a `rj` tem** `servicos` (91) e `faqs` (110), e nenhum parecer.
 
@@ -21,7 +23,8 @@ outras decisões ficam para depois dela, que pode mudar a D-RJPAR-6 (o assunto o
 > - **O bloqueio:** os PDFs, no próprio subsite e no `legislacao.fazenda.rj.gov.br`, dão ao AuliBot a mesma página de
 >   "IP bloqueado" do catálogo. Trazer o corpo é estender a D-RJ-WAF a baixar arquivos: ~558 na 1ª rodada, e depois
 >   só as consultas novas, 5 a 7 por mês.
-> - **Os PDFs têm texto:** o buscador cita trechos de dentro deles (§4). Falta uma amostra para medir a estrutura.
+> - **Os PDFs têm texto, menos alguns:** 5 dos 6 da amostra saem pelo `pdftotext` (Word → PDF). A 01/26 foi
+>   impressa pelo "Microsoft: Print To PDF" com o texto em curvas: só OCR lê (§5.1, D-RJPAR-8).
 
 ## 1. Decisões propostas
 
@@ -29,10 +32,11 @@ outras decisões ficam para depois dela, que pode mudar a D-RJPAR-6 (o assunto o
 | --- | --- | --- |
 | **D-RJPAR-1** | **Recorte 2020 em diante**, como SP e o RS: 571 linhas do índice, 558 com PDF. As 514 de 2016–2019 ficam fora. | aguarda |
 | **D-RJPAR-2** | **O corpo vem do PDF, baixado pelo Chromium** (extensão da D-RJ-WAF). Por rodada: 1 navegação ao índice, sempre ao vivo, e 1 download por consulta inédita, com 1 s entre eles. A 1ª rodada baixa as 558; depois, 5 a 7 por mês (56 em 2025, 75 até 30/11/2026). O texto sai pelo `kit::pdf` (`pdftotext`). | aguarda |
-| **D-RJPAR-3** | **Antes do scraper, uma amostra de 6 PDFs** pelo Chromium (§5): medir camada de texto, estrutura (data, consulente, relato, resposta), tamanho e o próprio mecanismo de download. É uma rodada da sonda com URLs novas; o modo automático barrou uma rodada assim neste estudo (§2). Comando: `auli-scraper-rj sonda-pdf` (§5). | user, 11/12 |
+| **D-RJPAR-3** | **Antes do scraper, uma amostra de 6 PDFs** pelo Chromium (§5): medir camada de texto, estrutura (data, consulente, relato, resposta), tamanho e o próprio mecanismo de download. É uma rodada da sonda com URLs novas; o modo automático barrou uma rodada assim neste estudo (§2). Comando: `auli-scraper-rj sonda-pdf` (§5). | user, 11/12; feita 11/12 (§5.1) |
 | **D-RJPAR-4** | **Identidade = o número normalizado:** três dígitos, a barra e o ano em dois dígitos, mais o sufixo quando houver (`001/26`, `001/23A`, `014/22R`, `065/22-esclarec`). O índice escreve "01/26" e "0 2 3/24"; os espaços saem. | aguarda |
 | **D-RJPAR-5** | **Ficam fora na v1:** as 11 sem arquivo e as 2 em `.docx` (010/21 e 081/20). A 055/23 não tem link, mas tem ementa: fica fora por não ter corpo. | aguarda |
-| **D-RJPAR-6** | **As 12 com aviso de revisão (ADI 7.476) entram,** com o aviso como assunto. O índice trocou a ementa delas pelo aviso de que a resposta está sendo revista, e o aviso é o estado atual da consulta. O assunto original sai do PDF, no corpo. | aguarda |
+| **D-RJPAR-6** | **As 12 com aviso de revisão (ADI 7.476) ficam fora enquanto o PDF for só o aviso.** O índice trocou a ementa delas pelo aviso de que a resposta está sendo revista. A amostra mostrou que o PDF da 077/24 também é só o aviso (1 página, 379 caracteres): a resposta original não está no portal, e um registro só com o aviso não tem o que resumir. Entram quando o PDF trouxer a resposta revista: a 031/22 tem um arquivo "respostas-revistas", e a 018/23 e a 005/23 foram subidas de novo em 2025 (a 2ª amostra, §5.2, diz o que trazem). O scraper reconhece o aviso pelo texto curto e lista sem falhar. *(Proposta anterior, antes da amostra: entrar com o aviso como assunto e o assunto original tirado do PDF.)* | aguarda |
+| **D-RJPAR-8** | **PDF sem camada de texto: na v1, fica fora e é listado; OCR só se a fatia for grande.** A 01/26 tem o texto em curvas (§5.1). Ler exige OCR (`pdftoppm` + `tesseract` com o idioma `por`), uma dependência nova do sistema que hoje não está instalada. A 2ª amostra (§5.2) diz se é um caso isolado ou o formato de 2026: o nome `NN_AAAA.pdf` da 01/26 existe desde 2023 (78 links de 2020+) e não basta para prever. | aguarda |
 | **D-RJPAR-7** | **Sem classificação por tema.** O índice "por assunto" são páginas de categoria do WordPress (`/category/assuntos-a/` … `-v/`), e o buscador as data de 10/2023: não cobrem 2024 em diante. | aguarda |
 
 ## 2. Acesso
@@ -83,7 +87,8 @@ escrito de dois jeitos ("nº" e "n°").
 
 ## 4. O que se sabe dos PDFs sem abri-los
 
-- **Têm camada de texto, pelo menos os mais novos.** A busca na web citou trechos de dentro da 054/25 (FECP e
+- **Têm camada de texto, pelo menos os mais novos.** *(A amostra desmentiu em parte: a 01/26, a mais nova, não
+  tem; §5.1.)* A busca na web citou trechos de dentro da 054/25 (FECP e
   Convênio ICMS 52/91) e da 056/25 (ST de autopeças), e os títulos de PDFs de 2024 (C085-24, c049-24). Um PDF
   escaneado não daria trecho.
 - **Cabeçalho:** "Superintendência de Tributação / Coordenadoria de Consultas Jurídico-Tributárias", segundo os
@@ -131,13 +136,98 @@ Se o `fetch()` não passar no portal, as alternativas são o `register_response_
 - se o `pdftotext -layout` do `kit::pdf` dá texto corrido;
 - se o assunto original das consultas em revisão está no PDF.
 
+### 5.1 O resultado (11/12)
+
+A 2ª rodada baixou as seis (a 1ª, as 5 do portal falharam pelo CORS; ver acima). A análise foi local, sobre os
+arquivos em `data/rj/raw/cache/sonda-pdf/`, com o poppler (`pdfinfo`, `pdffonts`, `pdftotext`) e o Ghostscript.
+
+| Consulta | Páginas | Tamanho | Gerado por | Caracteres extraídos |
+|---|---:|---:|---|---:|
+| 010/20 | 10 | 375.562 B | Word 2010 | 17.154 |
+| 030/22 | 4 | 97.047 B | Word (Microsoft 365) | 7.979 |
+| 050/24 | 4 | 228.108 B | Word (Microsoft 365) | 9.434 |
+| 077/24 | 1 | 179.827 B | Word 2016 | 379 (só o aviso) |
+| 052/25 | 3 | 290.904 B | Word (Microsoft 365) | 10.142 |
+| 01/26 | 6 | 3.217.499 B | Microsoft: Print To PDF | 0 |
+
+*Caracteres pelo `pdftotext` sem `-layout`; o "Gerado por" é o `Creator`/`Producer` do `pdfinfo`.*
+
+- **A 01/26 não tem texto.** O `pdftotext` devolve só as 6 quebras de página, e o `txtwrite` do Ghostscript, só
+  espaços. As 6 fontes estão embutidas inteiras (daí os 3,2 MB), mas o mapa de Unicode de cada uma tem uma entrada só
+  (glifo 3 → espaço). E o texto visível nem passa por elas: os fluxos de conteúdo desenham as letras como curvas
+  (operadores `m`/`l`/`c`, ~200 KB por fluxo). Inverter a tabela das fontes não recupera nada. A página 1 renderizada
+  é uma consulta comum e nítida, com Assunto, "CONSULTA – 001/26", "I - RELATÓRIO" e o rodapé do SEI: o OCR a leria.
+  É a D-RJPAR-8.
+- **A 077/24 é só o aviso:** "A resposta dada à esta consulta está sendo revisada em virtude da decisão do Supremo
+  Tribunal Federal que declarou: 'a inconstitucionalidade da expressão…' em AÇÃO DIRETA DE INCONSTITUCIONALIDADE 7.476
+  RIO DE JANEIRO". O assunto original não está no PDF. É a D-RJPAR-6.
+- **Estrutura das outras quatro:** cabeçalho do governo, "Assunto", o número ("CONSULTA N.º 010/2020", "Consulta n.º
+  030/2022", "Consulta Tributária nº 50/2024", "Consulta nº 052 /2025", "CONSULTA – 001/26"), e três seções:
+  relatório, análise e resposta. Os marcadores das seções variam ("I – RELATÓRIO", "RELATÓRIO.", "1. Relatório"; "3.
+  Resposta"), e a resposta às vezes repete as perguntas da consulente, numeradas, com o "Sim" ou "Não" logo depois. O
+  fecho é uma fórmula: "Fique a consulente ciente de que esta consulta perderá automaticamente a sua eficácia…" (010/20,
+  030/22) ou "Esta consulta não produzirá os efeitos que lhe são próprios caso…" (052/25). A 050/24 tem notas de rodapé
+  `[1]`, `[2]` no fim.
+- **O assunto do PDF não serve como campo:** sem `-layout`, os rótulos "Assunto" e "Legislação" saem separados do
+  texto; com `-layout`, o rótulo cai no meio do texto quebrado (050/24). O assunto fica o do índice, como o §6 propõe.
+- **Data:** só a 010/20 traz a data da resposta ("CCJT, em 11 de fevereiro de 2020"). Nas outras, as datas do texto
+  são de leis e decretos. O ano sai do número.
+- **Consulente:** o corpo diz "a consulente", "a consulente, acima qualificada", "a empresa supraqualificada". Mas a
+  050/24 transcreve as perguntas da petição, e uma delas começa com o nome da empresa. Como nos nomes de arquivo (§4),
+  a publicação é do próprio órgão.
+- **O `pdftotext -layout` do `kit::pdf` dá texto corrido:** uma coluna, parágrafo recuado, citações e listas no
+  lugar. Duas sujeiras ficam no texto: o cabeçalho ou o rodapé de cada página (o bloco "Serviço Público Estadual /
+  Processo E-04/… / Data … Fls___" e o cabeçalho do governo se repetem nas 10 páginas da 010/20; de 2025 em diante,
+  cada página termina em "Parecer sobre Pedido de Consulta Tributária <doc> SEI <processo> / pg. N"), e o justificado
+  vira espaços repetidos ("termos     do    voto"). As duas se limpam no parse.
+- **O host não muda o formato:** a 052/25, do `legislacao.`, é um Word como as do portal, com as mesmas três
+  seções.
+
+### 5.2 A 2ª amostra (proposta)
+
+Onze PDFs, para medir quantas consultas vêm sem texto (D-RJPAR-8) e o que trazem as resubidas em revisão
+(D-RJPAR-6):
+
+| Consulta | Por quê | Arquivo (em `…/uploads/sites/45/`) |
+|---|---|---|
+| 065/24 | `NN_AAAA` de 2024 | `2024/10/065_2024.pdf` |
+| 001/25 | `NN_AAAA`, início de 2025 | `2025/02/001_2025.pdf` |
+| 037/25 | `NN_AAAA`, fim de 2025 | `2025/09/037_2025.pdf` |
+| 02/26 | vizinha da 01/26 | `2026/03/02_2026.pdf` |
+| 16/26 | nome `16_26` | `2026/04/16_26.pdf` |
+| 33/26 | a última `NN_AAAA` de 2026 | `2026/05/33_2026.pdf` |
+| 37/26 | nome `Consulta-Tributaria-37-26` | `2026/06/Consulta-Tributaria-37-26.pdf` |
+| 44/26 | 2026 com o nome antigo (`C044-26_SEI-…`) | `2026/08/C044-26_SEI-040006-005438-2026.pdf` |
+| 018/23 | em revisão, subida de novo em 2025/05 | `2025/05/018_2023.pdf` |
+| 005/23 | em revisão, subida de novo em 2025/07 | `2025/07/c005-23-20SEI-040079-007354-22.pdf` |
+| 031/22 | em revisão, arquivo "respostas-revistas" | `2023/10/c031-SEI-040079.003975.2022_Consulta-n.o-031-2022_respostas-revistas.pdf` |
+
+É uma rodada da `sonda-pdf` com URLs novas: roda o mantenedor, ou uma regra de permissão local dele para o comando
+exato. ~11 downloads, 1 s entre eles; grava ao lado das seis em `data/rj/raw/cache/sonda-pdf/`:
+
+```bash
+cd auli-server && ./target/release/auli-scraper-rj sonda-pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2024/10/065_2024.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2025/02/001_2025.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2025/09/037_2025.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2026/03/02_2026.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2026/04/16_26.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2026/05/33_2026.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2026/06/Consulta-Tributaria-37-26.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2026/08/C044-26_SEI-040006-005438-2026.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2025/05/018_2023.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2025/07/c005-23-20SEI-040079-007354-22.pdf \
+  https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2023/10/c031-SEI-040079.003975.2022_Consulta-n.o-031-2022_respostas-revistas.pdf
+```
+
 ## 6. Modelo proposto (molde SC)
 
 - **Registro:** `numero` (D-RJPAR-4), `assunto` = o assunto do índice, `link` = o PDF em `https`, `corpo` = o
   texto do PDF, com o processo na 1ª linha.
 - **Incremental, como os outros pareceres:** o índice vai sempre à rede (o defeito do SC no PR #248 era o índice do
   cache). Só a consulta inédita baixa o PDF e vira `.md`; a que já existe é pulada.
-- **Guardas:** índice com menos de 500 linhas de 2020+; ano sem tabela; número que não normaliza; PDF sem texto.
+- **Guardas:** índice com menos de 500 linhas de 2020+; ano sem tabela; número que não normaliza. O PDF sem texto
+  (D-RJPAR-8) e o PDF que é só o aviso de revisão (D-RJPAR-6) não derrubam a rodada: são contados e listados.
 - **Pipeline:** `auli-scraper-rj pareceres` → `auli-collections rj sinopse` → `scripts/build-packs.sh rj pareceres`.
   No registry, a `rj` ganha `pareceres`.
 - **Custo:** a 1ª rodada são ~558 downloads (~15 min com 1 s de cortesia) e ~558 sinopses do LLM. Depois, por
