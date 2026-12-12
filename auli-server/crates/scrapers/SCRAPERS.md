@@ -1,7 +1,7 @@
 # Scrapers por entidade (`auli-scraper-<id>`)
 
 Referência das 9 implementações de scraper da frota Auli. Cada crate é um **binário por
-entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR e em SP, também FAQs e pareceres; em MG, no MS, no MT, no GO, no DF, no AM, no MA, em PE, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
+entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP e no RJ, também FAQs e pareceres; em MG, no MS, no MT, no GO, no DF, no AM, no MA, em PE, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
 e grava um **snapshot v3** que o `auli-collections` deriva em artefatos e o `auli update` vetoriza.
 
 Fonte da verdade das entidades: [`config/registry.toml`](../../../config/registry.toml). Este doc
@@ -24,7 +24,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR e SP também aceitam `faqs`, `all` e `pareceres`).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `pareceres`).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →
@@ -327,6 +327,12 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   Acordeão do tema (DECLAN-IPM): seção = o botão do colapso, pergunta = `<h3>` ou parágrafo todo em negrito
   "N.M – …?", link = a página; a seção-pergunta sem `<h3>` (a 19) vira pergunta, o aviso de prazo fica fora.
   110 perguntas (11/12/2026), 12 testes. `docs/REGISTRO-scrapers.md#rj-faqs`.
+- **Pareceres** (`auli-scraper-rj pareceres`, `pareceres.rs`, D-RJPAR-1..8): as consultas tributárias de 2020 em
+  diante do índice `/consulta-tributaria/consultas-realizadas/` (571 em 11/12/2026, 558 com PDF), o corpo pelo
+  `pdftotext` dos PDFs. Mesmo caminho: GET simples no índice e, se vier o bloqueio, um Chromium que entra pelo índice e
+  baixa os PDFs por `fetch()` de dentro da página (`pdfs::Aba`). Fora: sem arquivo, `.docx` e o PDF que é só o aviso de
+  revisão da ADI 7.476; o PDF sem camada de texto entra com o assunto do índice. Incremental pelo `.md`, com o texto
+  extraído em cache. 12 testes. `docs/REGISTRO-scrapers.md#rj-pareceres`.
 
 ### ce — SEFAZ-CE (Ceará)
 
