@@ -4,8 +4,8 @@
 mudam o plano: a 01/26, a mais nova, **não tem camada de texto** (D-RJPAR-8, nova), e o PDF da 077/24 é **só o aviso
 de revisão**, sem a resposta (muda a D-RJPAR-6). A 2ª amostra, também em 11/12 (11 de 11, §5.2), mediu os dois:
 a 01/26 é **caso isolado** (a única sem texto em 13 respostas, e as outras 4 de 2026 impressas do mesmo jeito têm
-texto), e os PDFs das consultas em revisão são **um arquivo só**, o aviso. As decisões D-RJPAR-1, 2 e 4–8 aguardam o
-mantenedor.
+texto), e os PDFs das consultas em revisão são **um arquivo só**, o aviso. O mantenedor aprovou as oito decisões em
+12/12, e o `auli-scraper-rj pareceres` as implementa (§8); a 1ª rodada no portal é dele.
 **Órgão:** Superintendência de Tributação (SUT) da SEFAZ-RJ, Coordenadoria de Consultas Jurídico-Tributárias.
 **Hoje a `rj` tem** `servicos` (91) e `faqs` (110), e nenhum parecer.
 
@@ -29,18 +29,18 @@ mantenedor.
 >   foi impressa pelo "Microsoft: Print To PDF" com o texto em curvas: só OCR lê (§5.1, D-RJPAR-8). As outras 4 de 2026
 >   impressas do mesmo jeito têm texto (§5.2).
 
-## 1. Decisões propostas
+## 1. Decisões
 
 | ID | Proposta | Quem |
 | --- | --- | --- |
-| **D-RJPAR-1** | **Recorte 2020 em diante**, como SP e o RS: 571 linhas do índice, 558 com PDF. As 514 de 2016–2019 ficam fora. | aguarda |
-| **D-RJPAR-2** | **O corpo vem do PDF, baixado pelo Chromium** (extensão da D-RJ-WAF). Por rodada: 1 navegação ao índice, sempre ao vivo, e 1 download por consulta inédita, com 1 s entre eles. A 1ª rodada baixa as 558; depois, 5 a 7 por mês (56 em 2025, 75 até 30/11/2026). O texto sai pelo `kit::pdf` (`pdftotext`). | aguarda |
+| **D-RJPAR-1** | **Recorte 2020 em diante**, como SP e o RS: 571 linhas do índice, 558 com PDF. As 514 de 2016–2019 ficam fora. | user, 12/12 |
+| **D-RJPAR-2** | **O corpo vem do PDF, baixado pelo Chromium** (extensão da D-RJ-WAF). Por rodada: 1 navegação ao índice, sempre ao vivo, e 1 download por consulta inédita, com 1 s entre eles. A 1ª rodada baixa as 558; depois, 5 a 7 por mês (56 em 2025, 75 até 30/11/2026). O texto sai pelo `kit::pdf` (`pdftotext`). | user, 12/12 |
 | **D-RJPAR-3** | **Antes do scraper, uma amostra de 6 PDFs** pelo Chromium (§5): medir camada de texto, estrutura (data, consulente, relato, resposta), tamanho e o próprio mecanismo de download. É uma rodada da sonda com URLs novas; o modo automático barrou uma rodada assim neste estudo (§2). Comando: `auli-scraper-rj sonda-pdf` (§5). | user, 11/12; feita 11/12 (§5.1), e uma 2ª de 11 no mesmo dia (§5.2) |
-| **D-RJPAR-4** | **Identidade = o número normalizado:** três dígitos, a barra e o ano em dois dígitos, mais o sufixo quando houver (`001/26`, `001/23A`, `014/22R`, `065/22-esclarec`). O índice escreve "01/26" e "0 2 3/24"; os espaços saem. | aguarda |
-| **D-RJPAR-5** | **Ficam fora na v1:** as 11 sem arquivo e as 2 em `.docx` (010/21 e 081/20). A 055/23 não tem link, mas tem ementa: fica fora por não ter corpo. | aguarda |
-| **D-RJPAR-6** | **As 12 com aviso de revisão (ADI 7.476) ficam fora enquanto o PDF for só o aviso.** O índice trocou a ementa delas pelo aviso de que a resposta está sendo revista. A amostra mostrou que o PDF da 077/24 também é só o aviso (1 página, 379 caracteres): a resposta original não está no portal, e um registro só com o aviso não tem o que resumir. A 2ª amostra fechou a questão: os PDFs da 077/24, 018/23, 005/23 e 031/22 são **o mesmo arquivo** (179.827 B, md5 `971e0ff7…`), o aviso. Nem o "respostas-revistas" da 031/22 nem as resubidas de 2025 trazem resposta revista. O scraper reconhece o aviso pelo texto (curto, com "está sendo revisada") e lista sem falhar; quando a SEFAZ publicar a resposta revista, o PDF muda e a consulta entra. *(Proposta anterior, antes da amostra: entrar com o aviso como assunto e o assunto original tirado do PDF.)* | aguarda |
-| **D-RJPAR-8** | **PDF sem camada de texto entra só com o assunto do índice, como os processos físicos do SP TIT** (D-TIT-4, user 07/12), com um aviso no corpo de que o inteiro teor está só no PDF. A 01/26 tem o texto em curvas (§5.1). Ler exige OCR (`pdftoppm` + `tesseract` com o idioma `por`), a mesma dependência nova que o SP TIT deixou de lado (`ESTUDO-SP-TIT.md` §8). O `desembaralhar` do SP TIT não serve: ele traduz número de glifo em letra, e aqui não há glifo, só curva. A 2ª amostra (§5.2) mostrou que é caso isolado: nenhuma das 11 veio sem texto, nem as 4 de 2026 impressas pelo mesmo "Print To PDF". É 1 em 13 respostas, então o OCR não compensa uma dependência nova. O scraper conta e lista as sem texto: se a fatia crescer, a decisão volta. | aguarda |
-| **D-RJPAR-7** | **Sem classificação por tema.** O índice "por assunto" são páginas de categoria do WordPress (`/category/assuntos-a/` … `-v/`), e o buscador as data de 10/2023: não cobrem 2024 em diante. | aguarda |
+| **D-RJPAR-4** | **Identidade = o número normalizado:** três dígitos, a barra e o ano em dois dígitos, mais o sufixo quando houver (`001/26`, `001/23A`, `014/22R`, `065/22-esclarec`). O índice escreve "01/26" e "0 2 3/24"; os espaços saem. | user, 12/12 |
+| **D-RJPAR-5** | **Ficam fora na v1:** as 11 sem arquivo e as 2 em `.docx` (010/21 e 081/20). A 055/23 não tem link, mas tem ementa: fica fora por não ter corpo. | user, 12/12 |
+| **D-RJPAR-6** | **As 12 com aviso de revisão (ADI 7.476) ficam fora enquanto o PDF for só o aviso.** O índice trocou a ementa delas pelo aviso de que a resposta está sendo revista. A amostra mostrou que o PDF da 077/24 também é só o aviso (1 página, 379 caracteres): a resposta original não está no portal, e um registro só com o aviso não tem o que resumir. A 2ª amostra fechou a questão: os PDFs da 077/24, 018/23, 005/23 e 031/22 são **o mesmo arquivo** (179.827 B, md5 `971e0ff7…`), o aviso. Nem o "respostas-revistas" da 031/22 nem as resubidas de 2025 trazem resposta revista. O scraper reconhece o aviso pelo texto (curto, com "está sendo revisada") e lista sem falhar; quando a SEFAZ publicar a resposta revista, o PDF muda e a consulta entra. *(Proposta anterior, antes da amostra: entrar com o aviso como assunto e o assunto original tirado do PDF.)* | user, 12/12 |
+| **D-RJPAR-8** | **PDF sem camada de texto entra só com o assunto do índice, como os processos físicos do SP TIT** (D-TIT-4, user 07/12), com um aviso no corpo de que o inteiro teor está só no PDF. A 01/26 tem o texto em curvas (§5.1). Ler exige OCR (`pdftoppm` + `tesseract` com o idioma `por`), a mesma dependência nova que o SP TIT deixou de lado (`ESTUDO-SP-TIT.md` §8). O `desembaralhar` do SP TIT não serve: ele traduz número de glifo em letra, e aqui não há glifo, só curva. A 2ª amostra (§5.2) mostrou que é caso isolado: nenhuma das 11 veio sem texto, nem as 4 de 2026 impressas pelo mesmo "Print To PDF". É 1 em 13 respostas, então o OCR não compensa uma dependência nova. O scraper conta e lista as sem texto: se a fatia crescer, a decisão volta. | user, 12/12 |
+| **D-RJPAR-7** | **Sem classificação por tema.** O índice "por assunto" são páginas de categoria do WordPress (`/category/assuntos-a/` … `-v/`), e o buscador as data de 10/2023: não cobrem 2024 em diante. | user, 12/12 |
 
 ## 2. Acesso
 
@@ -272,3 +272,38 @@ cd auli-server && ./target/release/auli-scraper-rj sonda-pdf \
 - **Sites de terceiros** (legisweb, normasbrasil): não são fonte oficial.
 - **Pedir à SEFAZ-RJ que libere o AuliBot:** resolveria o acesso da frota toda ao RJ. Está fora do alcance do
   projeto hoje, e a D-RJ-WAF foi decidida sem pedido.
+
+## 8. Implementação (12/12)
+
+`auli-scraper-rj pareceres` (`pareceres.rs`, PR `feat/rj-pareceres`), no modelo do §6. O que a implementação acrescentou
+ou mudou:
+
+- **Título:** `Consulta Tributária nº <número>` (D-RJPAR-4); o arquivo é o slug dele
+  (`consulta-tributaria-no-065-22-esclarec.md`).
+- **O número partido:** os "espaços" do §3 eram o número partido em dois links (`<a>03</a><a>5/25</a>`). O texto da
+  célula se junta sem separador; a palavra do fim ("esclarec") vira sufixo com hífen.
+- **Cache do texto extraído** em `data/rj/raw/cache/pareceres/texto/<slug>.txt`, como o SP TIT: a 1ª rodada (~558
+  downloads) que cair no meio retoma sem baixar de novo. O aviso de revisão também vai ao cache, mas a rodada ao vivo
+  o baixa de novo (D-RJPAR-6): são 12 downloads por rodada.
+- **Cabeçalho e rodapé:** saem as linhas na mesma posição da margem em metade das páginas ou mais. Uma regra só de
+  repetição apagava as perguntas da consulente que a resposta transcreve de novo (001/25, 37/26).
+- **5 falhas seguidas** param a rodada; o que veio é gravado, e o código de saída fica ≠ 0.
+- **065/22:** a linha "065/22" tem o assunto do esclarecimento e o link `c065-22-esclarec-…pdf`, a "065/22 esclarec"
+  o contrário: os rótulos parecem trocados no portal (§3, item 4). O scraper segue o índice; a 1ª rodada mostra o corpo
+  dos dois.
+- **Testado:** o índice inteiro de 11/12 (`cache/sonda/`) dá as contas do §3 (571; 558 PDF, 6 no `legislacao.`; 11
+  sem arquivo; 2 `.docx`; 12 avisos no assunto); a limpeza contra as 13 respostas das amostras; e2e com o Chromium
+  contra dois servidores locais que barram o GET (bloqueio → Chromium, GET liberado, incremental, `--usecache` sem rede,
+  falhas em sequência).
+
+**A 1ª rodada** baixa ~546 PDFs (558 menos os 12 avisos, que voltam todas as rodadas) com 1 s entre eles, ~15 min. É
+uma navegação pelo desafio da proteção: roda o mantenedor (o modo automático do Claude Code a barra), com o binário de
+release:
+
+```bash
+cd auli-server && ./target/release/auli-scraper-rj pareceres
+set -a; . ../.env; set +a; ./target/release/auli-collections rj sinopse
+cd .. && scripts/build-packs.sh rj pareceres
+```
+
+Depois dos packs, a `rj` ganha `pareceres` no `config/registry.toml` (e `node scripts/tools/gen-frontend-entities.mjs`).
