@@ -119,14 +119,14 @@ fn fetch_catalogo(data_dir: &str, use_cache: bool) -> Result<(String, bool)> {
 const UA_NAVEGADOR: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 /// Quanto o Chromium espera o menu aparecer — o desafio executa e recarrega a página (3,5 s medidos).
 const ESPERA_DO_MENU: Duration = Duration::from_secs(45);
-/// Cortesia entre duas páginas da mesma rodada (sonda e FAQs).
-const CORTESIA: Duration = Duration::from_secs(1);
+/// Cortesia entre duas páginas da mesma rodada (sonda, FAQs e a sonda dos PDFs).
+pub(crate) const CORTESIA: Duration = Duration::from_secs(1);
 
 /// O que o portal devolveu. Só nomeia o erro: quem decide se a página serve são o parser e os
 /// guards D-RJ5 (D-RJ-WAF-4) — `TSPD` não serve de critério, a proteção injeta o script dela também
 /// na página boa.
 #[derive(Debug, PartialEq)]
-enum Resposta {
+pub(crate) enum Resposta {
     /// A página de "IP bloqueado" que o portal dá a UA de robô (AuliBot, curl, `HeadlessChrome`).
     Bloqueio,
     /// O desafio JavaScript da proteção anti-robô, ainda não resolvido.
@@ -134,7 +134,7 @@ enum Resposta {
     Pagina,
 }
 
-fn classificar(html: &str) -> Resposta {
+pub(crate) fn classificar(html: &str) -> Resposta {
     if html.contains("bloqueia acessos provenientes") {
         Resposta::Bloqueio
     } else if html.contains("Please enable JavaScript") {
@@ -176,7 +176,7 @@ fn buscar_catalogo() -> Result<String> {
 
 /// Abre o Chromium headless com o UA de navegador (D-RJ-WAF). O `Browser` fecha o processo no drop,
 /// inclusive no caminho de erro (D-RJ-WAF-7).
-fn abrir_chromium() -> Result<headless_chrome::Browser> {
+pub(crate) fn abrir_chromium() -> Result<headless_chrome::Browser> {
     use headless_chrome::{Browser, LaunchOptions};
     use std::ffi::OsStr;
 
@@ -354,7 +354,7 @@ pub(crate) fn buscar_paginas(urls: &[&str]) -> Result<Vec<String>> {
 }
 
 /// Uma navegação da aba: vai à URL e espera a página ficar pronta ([`esperar_pagina`]).
-fn navegar(tab: &headless_chrome::Tab, url: &str) -> Result<String> {
+pub(crate) fn navegar(tab: &headless_chrome::Tab, url: &str) -> Result<String> {
     tab.navigate_to(url)?.wait_until_navigated()?;
     esperar_pagina(tab)
 }

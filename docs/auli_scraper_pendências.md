@@ -118,7 +118,7 @@ Sondagem do mantenedor com o Playwright: o Chromium completo, em modo headless n
 executa o desafio e recebe o catálogo em ~3,5 s, idêntico ao modo com janela. Sem pedido à SEFAZ-RJ.
 
 - **Só o `auli-scraper-rj`, só a página do catálogo, uma navegação por rodada** (e, desde 11/12/2026, a sonda
-  e as três páginas das FAQs, abaixo) — a única exceção da frota à
+  e as três páginas das FAQs, e a amostra dos PDFs das consultas, abaixo) — a única exceção da frota à
   regra "sem navegador headless". O `check-scraper-boundary.sh` barra `headless_chrome` em qualquer outro crate.
 - **Critério para desfazer, automático:** cada rodada tenta antes um GET simples pelo `ureq`; se o portal voltar
   a servir a página, o Chromium nem abre (e o scraper avisa que a exceção pode cair).
@@ -142,7 +142,10 @@ do WordPress no `portal.`: `/ouvidoria/perguntas-frequentes-faq/`, `/scdi/pergun
 frequentes no formulário do `/fale-conosco` (setor Legislação). Achado à parte:
 `/consulta-tributaria/consultas-realizadas/` publica as consultas tributárias — candidato a `pareceres` do RJ
 (estudo em [ESTUDO-RJ-Consultas.md](ESTUDO-RJ-Consultas.md), 11/12/2026: 571 de 2020+, corpo em PDF atrás da mesma
-proteção; D-RJPAR-1..7 aguardam o mantenedor).
+proteção; D-RJPAR-1..7 aguardam o mantenedor). A amostra de 6 PDFs (D-RJPAR-3) foi decidida em 11/12:
+`auli-scraper-rj sonda-pdf` abre a raiz de cada host e baixa os arquivos por um `fetch()` de dentro da página, para
+`data/rj/raw/cache/sonda-pdf/`. Como a sonda, o modo automático o barra: roda o mantenedor, ou uma regra de
+permissão local dele para o comando exato.
 
 **Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
 `auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
