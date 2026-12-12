@@ -36,7 +36,7 @@ outras decisões ficam para depois dela.
 | **D-RJPAR-4** | **Identidade = o número normalizado:** três dígitos, a barra e o ano em dois dígitos, mais o sufixo quando houver (`001/26`, `001/23A`, `014/22R`, `065/22-esclarec`). O índice escreve "01/26" e "0 2 3/24"; os espaços saem. | aguarda |
 | **D-RJPAR-5** | **Ficam fora na v1:** as 11 sem arquivo e as 2 em `.docx` (010/21 e 081/20). A 055/23 não tem link, mas tem ementa: fica fora por não ter corpo. | aguarda |
 | **D-RJPAR-6** | **As 12 com aviso de revisão (ADI 7.476) ficam fora enquanto o PDF for só o aviso.** O índice trocou a ementa delas pelo aviso de que a resposta está sendo revista. A amostra mostrou que o PDF da 077/24 também é só o aviso (1 página, 379 caracteres): a resposta original não está no portal, e um registro só com o aviso não tem o que resumir. Entram quando o PDF trouxer a resposta revista: a 031/22 tem um arquivo "respostas-revistas", e a 018/23 e a 005/23 foram subidas de novo em 2025 (a 2ª amostra, §5.2, diz o que trazem). O scraper reconhece o aviso pelo texto curto e lista sem falhar. *(Proposta anterior, antes da amostra: entrar com o aviso como assunto e o assunto original tirado do PDF.)* | aguarda |
-| **D-RJPAR-8** | **PDF sem camada de texto: na v1, fica fora e é listado; OCR só se a fatia for grande.** A 01/26 tem o texto em curvas (§5.1). Ler exige OCR (`pdftoppm` + `tesseract` com o idioma `por`), uma dependência nova do sistema que hoje não está instalada. A 2ª amostra (§5.2) diz se é um caso isolado ou o formato de 2026: o nome `NN_AAAA.pdf` da 01/26 existe desde 2023 (78 links de 2020+) e não basta para prever. | aguarda |
+| **D-RJPAR-8** | **PDF sem camada de texto entra só com o assunto do índice, como os processos físicos do SP TIT** (D-TIT-4, user 07/12), com um aviso no corpo de que o inteiro teor está só no PDF. A 01/26 tem o texto em curvas (§5.1). Ler exige OCR (`pdftoppm` + `tesseract` com o idioma `por`), a mesma dependência nova que o SP TIT deixou de lado (`ESTUDO-SP-TIT.md` §8). O `desembaralhar` do SP TIT não serve: ele traduz número de glifo em letra, e aqui não há glifo, só curva. A 2ª amostra (§5.2) diz se é um caso isolado ou o formato de 2026: o nome `NN_AAAA.pdf` da 01/26 existe desde 2023 (78 links de 2020+) e não basta para prever. Se a fatia for grande, o OCR volta à mesa: as mais novas são as que mais interessam. | aguarda |
 | **D-RJPAR-7** | **Sem classificação por tema.** O índice "por assunto" são páginas de categoria do WordPress (`/category/assuntos-a/` … `-v/`), e o buscador as data de 10/2023: não cobrem 2024 em diante. | aguarda |
 
 ## 2. Acesso
@@ -227,7 +227,8 @@ cd auli-server && ./target/release/auli-scraper-rj sonda-pdf \
 - **Incremental, como os outros pareceres:** o índice vai sempre à rede (o defeito do SC no PR #248 era o índice do
   cache). Só a consulta inédita baixa o PDF e vira `.md`; a que já existe é pulada.
 - **Guardas:** índice com menos de 500 linhas de 2020+; ano sem tabela; número que não normaliza. O PDF sem texto
-  (D-RJPAR-8) e o PDF que é só o aviso de revisão (D-RJPAR-6) não derrubam a rodada: são contados e listados.
+  entra só com o assunto (D-RJPAR-8), e o que é só o aviso de revisão fica fora (D-RJPAR-6). Nenhum dos dois derruba
+  a rodada; os dois são contados e listados.
 - **Pipeline:** `auli-scraper-rj pareceres` → `auli-collections rj sinopse` → `scripts/build-packs.sh rj pareceres`.
   No registry, a `rj` ganha `pareceres`.
 - **Custo:** a 1ª rodada são ~558 downloads (~15 min com 1 s de cortesia) e ~558 sinopses do LLM. Depois, por
