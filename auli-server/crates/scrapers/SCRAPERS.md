@@ -320,6 +320,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
 - **D-RJ3:** sem descrições (página não tem corpo). **D-RJ4:** público único "Serviços", classe =
   categoria. **D-RJ5:** guards (mín. 12 categorias / 60 ocorrências), cache pós-guards.
 - 91 serviços (14 categorias). **10 testes**.
+- **FAQs** (`auli-scraper-rj faqs`, `faqs.rs`, D-RJFAQ-1..6): três páginas de dúvidas frequentes de subsites do
+  WordPress multisite em `portal.fazenda.rj.gov.br` — Pagamentos, DECLAN-IPM e Ouvidoria —, pelo mesmo caminho do
+  catálogo (`rj::buscar_paginas`: GET simples na 1ª; se vier o bloqueio, um Chromium para as três, 1 s entre elas).
+  Easy Accordion (Pagamentos, Ouvidoria): tema = o `h2.wp-block-heading` anterior ao bloco, link `#ea-header-<N>`.
+  Acordeão do tema (DECLAN-IPM): seção = o botão do colapso, pergunta = `<h3>` ou parágrafo todo em negrito
+  "N.M – …?", link = a página; a seção-pergunta sem `<h3>` (a 19) vira pergunta, o aviso de prazo fica fora.
+  110 perguntas (11/12/2026), 12 testes. `docs/REGISTRO-scrapers.md#rj-faqs`.
 
 ### ce — SEFAZ-CE (Ceará)
 

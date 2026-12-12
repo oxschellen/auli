@@ -1,15 +1,16 @@
 # ESTUDO-RJ-Faqs — Perguntas frequentes da SEFAZ-RJ (coleção `faqs` da entidade `rj`)
 
-**Data:** 2026-12-11 (busca na web + sonda pelo Chromium, D-RJ-WAF estendida à descoberta). · **Estado:** **estudo —
-decisões D-RJFAQ-1..6 aguardam o mantenedor.** · **Órgão:** Secretaria de Estado de Fazenda do Rio de Janeiro
-(SEFAZ-RJ). · **Hoje a `rj` tem só `servicos`** (catálogo "Nossos Serviços", 91, pelo Chromium desde 02/11 —
+**Data:** 2026-12-11 (busca na web + sonda pelo Chromium, D-RJ-WAF estendida à descoberta). · **Estado:** **decidido e
+coletado em 11/12/2026** — o mantenedor decidiu as três páginas e a coleta pelo Chromium (D-RJFAQ-1, -2); a coleta deu
+**110 perguntas** (§7). · **Órgão:** Secretaria de Estado de Fazenda do Rio de Janeiro (SEFAZ-RJ). · **Antes, a `rj`
+tinha só `servicos`** (catálogo "Nossos Serviços", 91, pelo Chromium desde 02/11 —
 [auli_scraper_pendências.md](../auli_scraper_pendências.md) §4).
 
-> **TL;DR — três páginas de FAQ vivas, ~109 perguntas, todas atrás da proteção anti-robô.**
+> **TL;DR — três páginas de FAQ vivas, 110 perguntas, todas atrás da proteção anti-robô.**
 >
 > Não há página central. As FAQs são páginas de subsites do WordPress multisite em `portal.fazenda.rj.gov.br`:
 > **Pagamentos** (52 perguntas em 9 seções: IPVA, ITD, ICMS, ICMS Importação, Auto de Infração, Taxas, Restituição,
-> Outras Receitas, Outras Dúvidas; atualizada em 26/12/25), **DECLAN-IPM** (~50 em 22 seções; 19/03/26) e
+> Outras Receitas, Outras Dúvidas; atualizada em 26/12/25), **DECLAN-IPM** (51 em 22 seções; 19/03/26) e
 > **Ouvidoria** (7; 25/09/24). A do SCDI, que o buscador ainda indexa, dá "Página não encontrada". A pesquisa de
 > perguntas do Fale Conosco devolveu a página de "IP bloqueado" até ao Chromium.
 >
@@ -51,14 +52,15 @@ da seção ("1 – Obrigatoriedade de entrega") e o `div.accordion-body` traz as
 ("1.1 – Quem está obrigado…"), com a resposta nos irmãos até o próximo `<h3>`. Duas seções não têm `<h3>`:
 
 - a 19 tem a pergunta no próprio título ("19 – Como devo proceder para obter a segunda via do recibo…?") e a resposta
-  no corpo (996 caracteres);
+  no corpo; o corpo traz também uma subpergunta em parágrafo negrito, não em `<h3>` ("19.1 – Ao transmitir a
+  declaração … O que fazer?"), achada na implementação;
 - a 2, "Prazo de entrega", é um aviso, não uma pergunta: "DECLAN-IPM Normal até: 23/05/2025…" — prazo de 2025 numa
   página atualizada em 19/03/26.
 
 Os `<h3>` não têm `id`: o link por pergunta só chega à página (ou à seção, se `#collapse-parent-<N>` servir de
 âncora — não testado).
 
-**Números (11/12/2026):** Pagamentos 52, DECLAN-IPM 49 + 1 (a seção 19), Ouvidoria 7 — **~109**.
+**Números (11/12/2026):** Pagamentos 52, DECLAN-IPM 49 + 2 (a seção 19 e a 19.1), Ouvidoria 7 — **110**.
 
 ## 3. Modelagem proposta
 
@@ -84,13 +86,17 @@ fora a 2 do DECLAN; resposta vazia; pergunta repetida com o mesmo link.
 - **Outros subsites** (`ipva`, `itd`, `icms`, `cadastro`, `taxas`, `dec`, `gre`): podem ter FAQ própria; cada sonda é
   uma navegação a mais pelo Chromium.
 
-## 5. Decisões (aguardam o mantenedor)
+## 5. Decisões
 
-- **D-RJFAQ-1 — Escopo v1:** Pagamentos + DECLAN-IPM + Ouvidoria (~109). A Ouvidoria não é tributária (Fala.BR,
-  identidade do manifestante), mas é FAQ da SEFAZ; a alternativa é deixar só as duas tributárias (~101).
-- **D-RJFAQ-2 — Coleta pelo Chromium:** a D-RJ-WAF passa a cobrir a coleta das FAQs, três navegações por rodada,
-  1 s entre elas, com o mesmo critério de saída do catálogo (um GET simples antes; se o portal servir a página, o
-  navegador nem abre).
+O mantenedor decidiu em 11/12/2026 as duas primeiras ("all three pages, go ahead with the collection"). As outras
+quatro entraram na implementação como propostas aqui.
+
+- **D-RJFAQ-1 — Escopo v1 — DECIDIDA: as três páginas.** Pagamentos + DECLAN-IPM + Ouvidoria (110). A Ouvidoria
+  não é tributária (Fala.BR, identidade do manifestante), mas é FAQ da SEFAZ; a alternativa era deixar só as duas
+  tributárias (103).
+- **D-RJFAQ-2 — Coleta pelo Chromium — DECIDIDA.** A D-RJ-WAF passa a cobrir a coleta das FAQs, três navegações por
+  rodada, 1 s entre elas, com o mesmo critério de saída do catálogo (um GET simples antes; se o portal servir a
+  página, o navegador nem abre).
 - **D-RJFAQ-3 — DECLAN-IPM seção 2 fora:** é um aviso de prazo, não pergunta, e está desatualizado.
 - **D-RJFAQ-4 — Link:** `#ea-header-<N>` onde existe; a página no DECLAN-IPM.
 - **D-RJFAQ-5 — Fale Conosco e outros subsites fora da v1:** sondar depois, uma página por vez, se o mantenedor
@@ -112,3 +118,21 @@ da resposta.
 atrás da mesma proteção) e 6 no `legislacao.fazenda.rj.gov.br`. Com o corte de 2020 adotado em SP e no RS, seriam
 ~571 pareceres. O corpo está no PDF: coletar pede baixar os PDFs através da proteção, o que é outra extensão da
 D-RJ-WAF e outro estudo.
+
+## 7. Coleta de 11/12/2026
+
+`auli-scraper-rj faqs` (`faqs.rs`), rodado de `auli-server/`: o GET simples na página de Pagamentos recebeu o
+bloqueio; o Chromium abriu as três páginas. **110 perguntas**: Pagamentos 52 em 9 temas, DECLAN-IPM 51 em 21 seções
+(o aviso de prazo fora), Ouvidoria 7. Snapshot e árvore iguais aos da leitura das páginas da sonda das 20:19 —
+nenhuma das três mudou nas duas horas. `--usecache` reproduz (árvore idêntica byte a byte, snapshot a menos do
+`coletado_em`). 110 `.md` e 110 vetores (`build-packs.sh rj faqs`); a árvore `docs/servicos` e o pack de serviços saíram com o
+mesmo md5. Uma resposta (o auto de infração, 5.921 caracteres) passa do teto de 6.000 do vetor com a trilha e a
+pergunta.
+
+Smoke `/v1/retrieve` num servidor de laboratório só com os packs do RJ, cinco perguntas escritas de outro jeito: o
+alvo em 1º em quatro ("quem é obrigado a entregar a DECLAN-IPM" → 1.1; "segunda via do recibo" → 19; "restituição de
+ICMS pago a mais" → Restituição 3; "quando procurar a ouvidoria" → Ouvidoria 1); em "como pago o IPVA do meu carro",
+a 1) do IPVA veio em 3º, atrás de duas do mesmo tema (0,326 / 0,339 / 0,342).
+
+Texto: nenhuma tag, entidade ou caractere invisível nas respostas; links relativos absolutizados. Um `<` no texto
+("valor da taxa<") é do portal (`valor da taxa&lt;</a>`) e fica.
