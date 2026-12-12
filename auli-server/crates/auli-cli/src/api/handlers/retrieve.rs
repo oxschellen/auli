@@ -23,9 +23,8 @@ const MAX_TOP_K: usize = 20;
 const KIND_PADRAO: &str = Kind::Consultas.as_str();
 
 /// O kind é de jurisprudência? Decide a FORMA da resposta: estes kinds guardam o payload leve
-/// (`DocumentoPack`) no pack e são devolvidos decodificados, no vetor `pareceres` — o nome do
-/// CAMPO da resposta, que serve consultas e acórdãos e não mudou com o rename da coleção (é
-/// contrato com quem consome a rota).
+/// (`DocumentoPack`) no pack e são devolvidos decodificados, no vetor `jurisprudencia` da resposta,
+/// que serve consultas e acórdãos.
 ///
 /// Kind fora do [`Kind`] (hoje só `notas`) é `false` — resposta genérica, como sempre foi.
 fn jurisprudencia(kind: &str) -> bool {
@@ -117,9 +116,9 @@ pub async fn retrieve_handler(
             entity: cfg.id.clone(),
             kind: kind.into(),
             hits: vec![],
-            pareceres: hits
+            jurisprudencia: hits
                 .into_iter()
-                .map(|h| auli_retrieval::decode_parecer(&h.payload, Some(h.score)))
+                .map(|h| auli_retrieval::decode_jurisprudencia(&h.payload, Some(h.score)))
                 .collect(),
             aviso,
         }
@@ -141,7 +140,7 @@ pub async fn retrieve_handler(
                     ),
                 })
                 .collect(),
-            pareceres: vec![],
+            jurisprudencia: vec![],
             aviso,
         }
     };

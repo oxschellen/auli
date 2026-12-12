@@ -16,7 +16,7 @@
 //! elas traz, num segundo bloco, o aviso da troca — o mecanismo do apelido `tarf`.
 //!
 //! **Por que a legislação ganhou ferramenta própria e não um valor de `colecao`** (D-LEG-14,
-//! reaberta em 20/08/2026): as ferramentas de jurisprudência devolvem `ParecerHit`, que é
+//! reaberta em 20/08/2026): as ferramentas de jurisprudência devolvem `JurisprudenciaHit`, que é
 //! `{numero, assunto, resumo, link}`. Um par de legislação não tem número — a identidade dele é a
 //! pergunta — e não tem resumo (a coleção não promete `## resumo`, D-LEG-11). Três dos quatro
 //! campos sairiam vazios ou inventados, e o `obter_consulta`, que busca pelo número exato, não
