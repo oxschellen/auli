@@ -10,7 +10,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 1 | MT | FAQs fase 2 — PDFs e hub do site institucional (`www5`) | ✅ feita (07/11): D-MTFAQ-10 = A — as páginas de perguntas das áreas do `www5` (48) + o Portal MT (11); o MT vai de 135 a 194 |
 | 2 | MT | Outras bases de conhecimento não sondadas (`conecta`, CITSmart) | nenhuma sondagem feita |
 | 3 | GO | Biblioteca **Pareceres** (1.266 documentos) como coleção `pareceres` | estudo próprio — são arquivos |
-| 4 | RJ | FAQs | estudo — sonda rodada em 11/12 (~109 perguntas em 3 páginas); decisões D-RJFAQ-1..6 no `ESTUDO-RJ-Faqs.md` |
+| 4 | RJ | FAQs — Fale Conosco e outros subsites | v1 coletada em 11/12 (110 perguntas, 3 páginas); o Fale Conosco e os outros subsites ficaram fora (D-RJFAQ-5) |
 | 5 | AM | Descrição rica do detalhe (D-AM-V2) | especificada, não feita |
 | 6 | PA | `portal-digital` da SEFA (D-PA-PORTALDIGITAL) | reavaliar se voltar do ar |
 | 7 | RN | Catálogo só de cards (D-RN-ACERVO) | reavaliar se o RN publicar uma Carta |
@@ -100,7 +100,8 @@ kit — é o cache do [`rj.rs`](auli-server/crates/scrapers/auli-scraper-rj/src/
 1. **Serviços:** a coleta pelo `ureq` recebe o desafio e para com `Err` antes de gravar — confirmado em
    02/11/2026 com o cache tirado do caminho: "menu de categorias não encontrado (nenhuma âncora interna
    válida) — markup mudou?"; snapshot e cache de 25/07 intactos. Resolvido pela D-RJ-WAF (abaixo).
-2. **FAQs:** a sondagem não chegou a nenhuma página — em espera (a D-RJ-WAF cobre só o catálogo).
+2. **FAQs:** a sondagem não chegou a nenhuma página — em espera (a D-RJ-WAF cobria só o catálogo). Coletadas desde
+   11/12/2026 (abaixo).
 
 **O que se sabe das FAQs sem tocar o portal** (busca na web, 02/11/2026): não há página central; o conteúdo
 parece espalhado pelo WordPress multisite (subsites conhecidos: `/icms/`, `/consulta-tributaria/`,
@@ -117,7 +118,7 @@ Sondagem do mantenedor com o Playwright: o Chromium completo, em modo headless n
 executa o desafio e recebe o catálogo em ~3,5 s, idêntico ao modo com janela. Sem pedido à SEFAZ-RJ.
 
 - **Só o `auli-scraper-rj`, só a página do catálogo, uma navegação por rodada** (e, desde 11/12/2026, a sonda
-  das FAQs, abaixo) — a única exceção da frota à
+  e as três páginas das FAQs, abaixo) — a única exceção da frota à
   regra "sem navegador headless". O `check-scraper-boundary.sh` barra `headless_chrome` em qualquer outro crate.
 - **Critério para desfazer, automático:** cada rodada tenta antes um GET simples pelo `ureq`; se o portal voltar
   a servir a página, o Chromium nem abre (e o scraper avisa que a exceção pode cair).
@@ -153,6 +154,12 @@ depois do estudo.
 **Rodada de 11/12/2026:** Pagamentos, DECLAN-IPM e Ouvidoria vieram (52, ~50 e 7 perguntas); a do SCDI dá 404;
 o Fale Conosco deu "IP bloqueado" até ao Chromium; as consultas realizadas vieram (1.085 consultas de 2016 a
 2026). Estudo e decisões D-RJFAQ-1..6 em [faqs/ESTUDO-RJ-Faqs.md](faqs/ESTUDO-RJ-Faqs.md).
+
+**Decisão (mantenedor, 11/12/2026): coletar as três páginas pelo Chromium** (D-RJFAQ-1, -2). O
+`auli-scraper-rj faqs` (`faqs.rs`) faz o GET simples na 1ª página e, se vier o bloqueio, abre o Chromium para as
+três, 1 s entre elas; atualização pelo `scripts/tools/update-rj-faqs.sh`. Coleta de 11/12/2026: **110 perguntas**
+(Pagamentos 52, DECLAN-IPM 51, Ouvidoria 7). Ficam de fora o Fale Conosco, os outros subsites (D-RJFAQ-5) e o SCDI
+(404, D-RJFAQ-6).
 
 ## 5. AM — D-AM-V2: descrição rica do detalhe (pendência aberta, NÃO feita)
 

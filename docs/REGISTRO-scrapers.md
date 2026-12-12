@@ -54,6 +54,7 @@
 - [PI FAQs — as páginas de Documentos Eletrônicos e o PDF da FAQ da EFD (portal.sefaz.pi.gov.br)](#pi-faqs)
 - [AC FAQs — a aba de perguntas do post "Isenção de ICMS para PCD" (sefaz.ac.gov.br)](#ac-faqs)
 - [BA FAQs — o "Perguntas e Respostas" do Plantão Fiscal (portal.sefaz.ba.gov.br) e três páginas do site novo](#ba-faqs)
+- [RJ FAQs — as dúvidas frequentes de Pagamentos, DECLAN-IPM e Ouvidoria (portal.fazenda.rj.gov.br)](#rj-faqs)
 
 ---
 
@@ -3152,3 +3153,45 @@ Balcão.
   `pdftotext` e o `pdfinfo` (poppler-utils).
 - Atualização: `scripts/tools/update-ba-faqs.sh` (confere o poppler antes).
 
+---
+
+<a id="rj-faqs"></a>
+
+# RJ FAQs — as dúvidas frequentes de Pagamentos, DECLAN-IPM e Ouvidoria (portal.fazenda.rj.gov.br)
+
+**Discovery e implantação:** 11/12/2026. Estudo e decisões D-RJFAQ-1..6: [`docs/faqs/ESTUDO-RJ-Faqs.md`](faqs/ESTUDO-RJ-Faqs.md).
+Coleção `faqs` do `auli-scraper-rj` (`auli-scraper-rj faqs`, ou `all`). **110 perguntas** na rodada de 11/12.
+
+## Fonte
+
+A SEFAZ-RJ não tem página central de FAQ nem API acessível: as FAQs são páginas de subsites do WordPress multisite em
+`portal.fazenda.rj.gov.br`, achadas por busca na web e abertas pela sonda (`auli-scraper-rj sonda`). Entram três
+(D-RJFAQ-1): `/pagamentos/duvidas-frequentes/` (52, em 9 temas), `/declan-ipm/duvidas-frequentes/` (51, em 21 seções)
+e `/ouvidoria/perguntas-frequentes-faq/` (7). Fora: o SCDI (404), a pesquisa de perguntas do Fale Conosco (bloqueada
+até ao Chromium na sonda) e os outros subsites, não sondados (D-RJFAQ-5, -6).
+
+Trilha: `Pagamentos | <tema>`, `DECLAN-IPM | <seção>` ou `Ouvidoria`. Link: a página com `#ea-header-<N>` no Easy
+Accordion; a página no DECLAN-IPM, cujos `<h3>` não têm âncora (D-RJFAQ-4).
+
+## As armadilhas
+
+1. **A proteção anti-robô do catálogo cobre a família `fazenda.rj.gov.br`**: o AuliBot recebe "IP bloqueado". As
+   páginas vêm pelo `rj::buscar_paginas` (D-RJFAQ-2): GET simples na 1ª e, se vier o bloqueio, um Chromium para as
+   três, 1 s entre elas.
+2. **Dois moldes de acordeão.** Easy Accordion (Pagamentos, Ouvidoria): o tema não está no bloco — é o
+   `h2.wp-block-heading` anterior a ele (a Ouvidoria não tem). Acordeão do tema (DECLAN-IPM): o título da seção está
+   no botão (`aria-controls` = o id do colapso), fora do corpo.
+3. **DECLAN-IPM, seção 19:** sem `<h3>`; a pergunta é o título da seção, e o corpo traz a 19.1 num parágrafo todo em
+   negrito. O parágrafo negrito numerado "N.M – …?" conta como pergunta só inteiro em negrito.
+4. **DECLAN-IPM, seção 2 ("Prazo de entrega"):** aviso de prazo de 2025, não pergunta — fica fora pelo nome
+   (`SECOES_FORA`, D-RJFAQ-3); outra seção sem pergunta é erro.
+
+## Guardas e transporte
+
+- `Err` antes de gravar: página sem acordeão (com o `<title>` no recado — é assim que chegam o 404 e o bloqueio);
+  cartão sem cabeçalho com âncora ou sem corpo; bloco ou seção sem pergunta; texto antes da 1ª pergunta de uma
+  seção; resposta vazia; (link, pergunta) repetido; menos de 90.
+- **Sempre à rede**; o cache em `data/rj/raw/cache/faqs/` só é gravado depois das guardas e só é lido com
+  `--usecache`.
+- UA de navegador (o do Chromium e o do GET simples), como o catálogo: o AuliBot recebe o bloqueio (D-RJ-WAF).
+- Atualização: `scripts/tools/update-rj-faqs.sh`.
