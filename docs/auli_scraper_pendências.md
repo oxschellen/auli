@@ -158,10 +158,18 @@ um, só os que ainda não têm `.md`. A 1ª rodada são ~546 downloads (~15 min)
 avisos de revisão, que voltam toda rodada. Roda o mantenedor, como o catálogo e as FAQs. Estudo §8;
 `docs/REGISTRO-scrapers.md#rj-pareceres`.
 
-**1ª rodada (12/12/2026): 541 das 546** (estudo §9). **Pendente:** as 052 a 056/25, no
-`legislacao.fazenda.rj.gov.br`, que passou a dar "IP bloqueado" de dentro do Chromium depois de ~550 downloads. Não se
-contorna; uma rodada de outro dia pede só elas. A 065/22, de links trocados no índice, é corrigida pela exceção
-`TROCADAS`.
+**1ª rodada (12/12/2026): 541 das 546** (estudo §9), em produção desde 12/12 (PR #265). **Pendente:** as 052 a
+056/25, no `legislacao.fazenda.rj.gov.br`, que passou a dar "IP bloqueado" de dentro do Chromium depois de ~550
+downloads. Não se contorna. Num outro dia, a mesma sequência de sempre, que só pede as 5 (as outras 541 já têm `.md`):
+
+```bash
+cd auli-server && ./target/release/auli-scraper-rj pareceres
+set -a; . ../.env; set +a; ./target/release/auli-collections rj sinopse
+cd .. && scripts/build-packs.sh rj pareceres
+```
+
+Depois, reiniciar o servidor e publicar o site. Se o `legislacao.` ainda recusar, a rodada para depois de 5 falhas
+seguidas sem gravar nada de novo. A 065/22, de links trocados no índice, é corrigida pela exceção `TROCADAS`.
 
 **Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
 `auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
