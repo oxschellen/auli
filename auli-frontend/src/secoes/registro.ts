@@ -90,7 +90,7 @@ export const SECOES: Secao[] = [
   },
   {
     id: "pareceres",
-    label: "Pareceres",
+    label: "Consultas Formais",
     Component: PareceresList,
     collection: "pareceres",
     grupo: "acervo",

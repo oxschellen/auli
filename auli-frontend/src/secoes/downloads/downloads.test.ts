@@ -109,7 +109,7 @@ describe("resumoTipos", () => {
       ["servicos", 586],
       ["faqs", 1945],
     ]);
-    expect(resumoTipos(rs)).toBe("586 serviços · 1.945 faqs · 372 pareceres");
+    expect(resumoTipos(rs)).toBe("586 serviços · 1.945 faqs · 372 consultas formais");
   });
 });
 
@@ -156,7 +156,7 @@ describe("tipoLabel", () => {
   it("traduz os conhecidos e devolve o próprio nome nos demais", () => {
     expect(tipoLabel("servicos")).toBe("Serviços");
     expect(tipoLabel("faqs")).toBe("FAQs");
-    expect(tipoLabel("pareceres")).toBe("Pareceres");
+    expect(tipoLabel("pareceres")).toBe("Consultas Formais");
     expect(tipoLabel("notas")).toBe("Notas");
     expect(tipoLabel("conteudos")).toBe("Conteúdos");
     expect(tipoLabel("outra-coisa")).toBe("outra-coisa");

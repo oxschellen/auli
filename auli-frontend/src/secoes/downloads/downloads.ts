@@ -47,7 +47,7 @@ const ORDEM_TIPOS = ["servicos", "faqs", "pareceres"];
 const TIPO_LABELS: Record<string, string> = {
   servicos: "Serviços",
   faqs: "FAQs",
-  pareceres: "Pareceres",
+  pareceres: "Consultas Formais",
   notas: "Notas",
   conteudos: "Conteúdos",
 };
