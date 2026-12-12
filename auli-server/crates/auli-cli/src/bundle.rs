@@ -47,7 +47,7 @@ const FORMATO_DATA: &str = "%Y-%m-%d";
 /// Permissão gravada em toda entrada. Fixa para o zip não herdar o umask de quem gerou.
 const PERMISSAO: u32 = 0o644;
 
-/// Um tipo de documento dentro de um estado (`servicos`, `faqs`, `pareceres`, …). `dir` é a raiz a
+/// Um tipo de documento dentro de um estado (`servicos`, `faqs`, `consultas`, …). `dir` é a raiz a
 /// partir da qual o caminho dentro do zip é calculado — é ela que faz o nível `docs/` sumir.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TipoBundle {
@@ -346,7 +346,7 @@ fn schema_tipo(kind: &str) -> &'static str {
              (a página oficial da lei). A resposta é o corpo do arquivo, sob `## corpo`.\n\
              Esta é a única coleção cuja pasta tem um nível a mais: uma subpasta por lei."
         }
-        Kind::Pareceres | Kind::Acordaos => {
+        Kind::Consultas | Kind::Acordaos => {
             "Frontmatter YAML entre `---`, com os campos `titulo` (o número do documento),\n\
              `trilha` (vazia aqui), `ementa` (o assunto) e `link`. O corpo traz duas seções:\n\
              `## resumo`, uma síntese curta, e `## corpo`, o texto integral."
@@ -602,12 +602,12 @@ state = "Estado WW"
         // zz: os três tipos, com um deles gravado fora de ordem alfabética de propósito.
         escrever_md("zz", "servicos", &["b-dois", "a-um", "c-tres"]);
         escrever_md("zz", "faqs", &["p2", "p1"]);
-        escrever_md("zz", "pareceres", &["n1", "n2"]);
+        escrever_md("zz", "consultas", &["n1", "n2"]);
         // zz também tem um tipo com pasta criada e vazia — deve sumir do zip.
         fs::create_dir_all(raiz.join("zz").join("docs").join("notas")).unwrap();
 
-        // yy: só pareceres.
-        escrever_md("yy", "pareceres", &["y1", "y2"]);
+        // yy: só consultas.
+        escrever_md("yy", "consultas", &["y1", "y2"]);
 
         // ww: está no registry mas nunca foi coletado — só `packs/`, sem `docs/`. É o caso do `ap`.
         fs::create_dir_all(raiz.join("ww").join("packs")).unwrap();
@@ -659,7 +659,7 @@ state = "Estado WW"
         let zz = estados.iter().find(|e| e.id == "zz").unwrap();
         let tipos: Vec<&str> = zz.tipos.iter().map(|t| t.kind.as_str()).collect();
         // `notas` existe como pasta mas está vazia — não vira tipo.
-        assert_eq!(tipos, vec!["faqs", "pareceres", "servicos"]);
+        assert_eq!(tipos, vec!["consultas", "faqs", "servicos"]);
 
         let servicos = zz.tipos.iter().find(|t| t.kind == "servicos").unwrap();
         let nomes: Vec<String> = servicos
@@ -678,7 +678,7 @@ state = "Estado WW"
         let nomes = nomes_no_zip(&gerar_zip(zz, data_de_teste_zip()).unwrap());
 
         assert!(nomes.contains(&"README.md".to_string()));
-        for tipo in ["servicos", "faqs", "pareceres"] {
+        for tipo in ["servicos", "faqs", "consultas"] {
             assert!(nomes.contains(&format!("{tipo}/README.md")));
         }
         assert!(nomes.contains(&"servicos/a-um.md".to_string()));
@@ -699,9 +699,9 @@ state = "Estado WW"
             nomes,
             vec![
                 "README.md",
-                "pareceres/README.md",
-                "pareceres/y1.md",
-                "pareceres/y2.md",
+                "consultas/README.md",
+                "consultas/y1.md",
+                "consultas/y2.md",
             ]
         );
     }
@@ -782,7 +782,7 @@ state = "Estado WW"
             .collect();
         assert_eq!(contagens["servicos"], 3);
         assert_eq!(contagens["faqs"], 2);
-        assert_eq!(contagens["pareceres"], 2);
+        assert_eq!(contagens["consultas"], 2);
         assert!(!contagens.contains_key("notas"));
 
         // `ww` (sem docs/) e `xx` (fora do registry) não podem ter virado arquivo.
@@ -797,7 +797,7 @@ state = "Estado WW"
         let raiz = data_de_teste("hash-mtime");
         let antes = hash_fontes(&descobrir(&raiz).unwrap()[0]).unwrap();
 
-        let alvo = raiz.join("yy/docs/pareceres/y1.md");
+        let alvo = raiz.join("yy/docs/consultas/y1.md");
         let conteudo = fs::read(&alvo).unwrap();
         fs::write(&alvo, &conteudo).unwrap(); // reescreve idêntico: mtime novo, conteúdo igual
 
@@ -808,7 +808,7 @@ state = "Estado WW"
     fn hash_das_fontes_muda_com_o_conteudo() {
         let raiz = data_de_teste("hash-conteudo");
         let antes = hash_fontes(&descobrir(&raiz).unwrap()[0]).unwrap();
-        fs::write(raiz.join("yy/docs/pareceres/y1.md"), "outro texto\n").unwrap();
+        fs::write(raiz.join("yy/docs/consultas/y1.md"), "outro texto\n").unwrap();
         assert_ne!(antes, hash_fontes(&descobrir(&raiz).unwrap()[0]).unwrap());
     }
 
@@ -839,10 +839,10 @@ state = "Estado WW"
             assert_eq!(e["atualizado_em"], "2020-03-15");
         }
         let bytes = fs::read(out.join("yy.zip")).unwrap();
-        assert_eq!(data_da_entrada(&bytes, "pareceres/y1.md"), "2020-03-15");
+        assert_eq!(data_da_entrada(&bytes, "consultas/y1.md"), "2020-03-15");
 
         // Agora um documento muda: só o estado afetado ganha data nova.
-        fs::write(raiz.join("yy/docs/pareceres/y1.md"), "texto novo\n").unwrap();
+        fs::write(raiz.join("yy/docs/consultas/y1.md"), "texto novo\n").unwrap();
         run_bundle(raiz.clone(), out.clone()).unwrap();
         let final_ = ler(&out);
         let yy = final_.iter().find(|e| e["estado"] == "yy").unwrap();
@@ -863,7 +863,7 @@ state = "Estado WW"
         // A lista está vazia desde 08/08/2026 (ver `KINDS_SEGURADOS`). O teste existe para o dia em
         // que alguém puser algo lá: segurar uma coleção é decisão de publicação, não detalhe de
         // implementação, e some do zip sem deixar rastro se ninguém estiver olhando.
-        for k in ["servicos", "faqs", "pareceres", "acordaos"] {
+        for k in ["servicos", "faqs", "consultas", "acordaos"] {
             assert!(!kind_segurado(k), "{k} deixou de ser publicado sem aviso");
         }
     }
@@ -873,7 +873,7 @@ state = "Estado WW"
         // Guarda contra o defeito real de 08/08/2026: o `tarf` entrou nos zips sem caso em
         // `titulo_tipo`, e o README saiu com "tarf/ — 2600 documentos (tarf)". Kind novo tem que
         // ganhar rótulo e schema ANTES de ser publicado.
-        for k in ["servicos", "faqs", "pareceres", "acordaos"] {
+        for k in ["servicos", "faqs", "consultas", "acordaos"] {
             assert_ne!(titulo_tipo(k), k, "`{k}` caiu no rótulo cru");
             assert!(
                 schema_tipo(k).contains("titulo"),

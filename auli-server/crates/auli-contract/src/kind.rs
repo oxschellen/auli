@@ -27,7 +27,10 @@ pub enum Kind {
     Servicos,
     Faqs,
     Legislacao,
-    Pareceres,
+    /// As consultas tributárias respondidas — "Pareceres" no RS, "Respostas à Consulta Tributária"
+    /// em SP, COPAT em SC. Chamava-se `pareceres` até 12/2026 (docs/ESTUDO-Pareceres-Rename.md); o
+    /// nome antigo só vale como apelido na borda pública ([`Kind::parse_publico`]).
+    Consultas,
     /// Os acórdãos de tribunal administrativo — o TARF no RS, o TAT em SC. Chamava-se `tarf` até
     /// 05/12/2026 (docs/ESTUDO-renomear-tarf-acordaos.md); o nome antigo só vale como apelido na
     /// borda pública ([`Kind::parse_publico`]).
@@ -41,7 +44,7 @@ impl Kind {
         Kind::Servicos,
         Kind::Faqs,
         Kind::Legislacao,
-        Kind::Pareceres,
+        Kind::Consultas,
         Kind::Acordaos,
     ];
 
@@ -52,14 +55,14 @@ impl Kind {
     /// Essa unificação é doutrina antiga do projeto (ver `corpus::Collection::kind`).
     ///
     /// `const fn` para que consts de outros crates possam ser definidas a partir dela — é o que
-    /// permite o MCP declarar `const KIND: &str = Kind::Pareceres.as_str()` em vez de repetir o
+    /// permite o MCP declarar `const KIND: &str = Kind::Consultas.as_str()` em vez de repetir o
     /// literal.
     pub const fn as_str(self) -> &'static str {
         match self {
             Kind::Servicos => "servicos",
             Kind::Faqs => "faqs",
             Kind::Legislacao => "legislacao",
-            Kind::Pareceres => "pareceres",
+            Kind::Consultas => "consultas",
             Kind::Acordaos => "acordaos",
         }
     }
@@ -71,21 +74,23 @@ impl Kind {
             Kind::Servicos => "Serviço",
             Kind::Faqs => "FAQ",
             Kind::Legislacao => "Legislação",
-            Kind::Pareceres => "Parecer",
+            // O genérico: cada entidade declara o seu ("Parecer" no RS, "Consulta COPAT" em SC), e
+            // quem o põe é o `EntityConfig::rotulo` do servidor (D-CON-5).
+            Kind::Consultas => "Consulta",
             // Sem o tribunal: ele é da entidade ("Acórdão TARF" no RS, "Acórdão TAT" em SC), e quem o
             // põe é o `EntityConfig::rotulo` do servidor.
             Kind::Acordaos => "Acórdão",
         }
     }
 
-    /// Como os documentos são chamados no plural, para relatórios e contagens ("372 pareceres",
+    /// Como os documentos são chamados no plural, para relatórios e contagens ("372 consultas",
     /// "3800 acórdãos"). Não é derivável do [`Kind::rotulo`] em português.
     pub fn plural(self) -> &'static str {
         match self {
             Kind::Servicos => "serviços",
             Kind::Faqs => "perguntas frequentes",
             Kind::Legislacao => "perguntas de legislação",
-            Kind::Pareceres => "pareceres",
+            Kind::Consultas => "consultas",
             Kind::Acordaos => "acórdãos",
         }
     }
@@ -97,7 +102,9 @@ impl Kind {
             Kind::Servicos => "Serviços",
             Kind::Faqs => "Perguntas Frequentes",
             Kind::Legislacao => "Legislação",
-            Kind::Pareceres => "Pareceres",
+            // O nome que o usuário lê no menu e na aba (D-CON-5): "consulta", sozinho, já é a
+            // pergunta feita ao chat.
+            Kind::Consultas => "Consultas Formais",
             Kind::Acordaos => "Acórdãos",
         }
     }
@@ -110,7 +117,7 @@ impl Kind {
     /// deles — nas três o documento inteiro já é a resposta.
     pub fn exige_resumo(self) -> bool {
         match self {
-            Kind::Pareceres | Kind::Acordaos => true,
+            Kind::Consultas | Kind::Acordaos => true,
             Kind::Servicos | Kind::Faqs | Kind::Legislacao => false,
         }
     }
@@ -124,7 +131,7 @@ impl Kind {
     ///
     /// | família | árvore | remoção/pack |
     /// | --- | --- | --- |
-    /// | jurisprudência (`pareceres`, `tarf`) | append-only | **incremental** |
+    /// | jurisprudência (`consultas`, `acordaos`) | append-only | **incremental** |
     /// | mutáveis/curadas (`servicos`, `faqs`, `legislacao`) | delete + rebuild | **reset + total, sempre** |
     ///
     /// Serviços e faqs são rescrapeados e reconstruídos por inteiro a cada rodada: são poucos
@@ -139,7 +146,7 @@ impl Kind {
     /// além dela.
     pub fn pack_incremental(self) -> bool {
         match self {
-            Kind::Pareceres | Kind::Acordaos => true,
+            Kind::Consultas | Kind::Acordaos => true,
             Kind::Servicos | Kind::Faqs | Kind::Legislacao => false,
         }
     }
@@ -156,7 +163,7 @@ impl Kind {
     pub fn arvore_com_subpastas(self) -> bool {
         match self {
             Kind::Legislacao => true,
-            Kind::Servicos | Kind::Faqs | Kind::Pareceres | Kind::Acordaos => false,
+            Kind::Servicos | Kind::Faqs | Kind::Consultas | Kind::Acordaos => false,
         }
     }
 
@@ -166,40 +173,40 @@ impl Kind {
     }
 
     /// O [`Kind::parse`] da **borda pública** — o `colecao` do MCP e a rota `/v1/{kind}/list` —, que
-    /// aceita também o nome antigo dos acórdãos, [`APELIDO_ACORDAOS`], para não quebrar quem já o usa
-    /// (D-ACO-2). Por dentro, só vale o nome novo: a CLI, o registry e a árvore usam o `parse`.
+    /// aceita também os nomes antigos de [`APELIDOS`], para não quebrar quem já os usa (D-ACO-2,
+    /// D-CON-3). Por dentro, só vale o nome novo: a CLI, o registry e a árvore usam o `parse`.
     pub fn parse_publico(s: &str) -> Option<Self> {
-        if s == APELIDO_ACORDAOS {
-            Some(Kind::Acordaos)
-        } else {
-            Kind::parse(s)
+        match APELIDOS.iter().find(|(antigo, _)| *antigo == s) {
+            Some(&(_, kind)) => Some(kind),
+            None => Kind::parse(s),
         }
     }
 }
 
-/// O nome da coleção dos acórdãos até 05/12/2026. Aceito só na borda pública
-/// ([`Kind::parse_publico`]) até [`PRAZO_APELIDO_TARF`], e sai num PR próprio depois dele
-/// (D-ACO-2, docs/ESTUDO-renomear-tarf-acordaos.md).
-pub const APELIDO_ACORDAOS: &str = "tarf";
+/// Os nomes antigos de coleção, cada um com a coleção que ele nomeia hoje. Aceitos só na borda
+/// pública ([`Kind::parse_publico`]) até [`PRAZO_APELIDOS`], e saem num PR próprio depois dele:
+/// `tarf` → `acordaos` (05/12/2026, D-ACO-2, docs/ESTUDO-renomear-tarf-acordaos.md) e `pareceres` →
+/// `consultas` (12/2026, D-CON-3, docs/ESTUDO-Pareceres-Rename.md).
+pub const APELIDOS: [(&str, Kind); 2] = [("tarf", Kind::Acordaos), ("pareceres", Kind::Consultas)];
 
-/// Até quando [`APELIDO_ACORDAOS`] segue aceito, em convivência com `acordaos` (D-ACO-2, decidida
-/// em 06/12/2026). A aba MCP da UI (`McpList.tsx`) e os manuais anunciam a MESMA data.
-pub const PRAZO_APELIDO_TARF: &str = "31/03/2027";
+/// Até quando os [`APELIDOS`] seguem aceitos, em convivência com os nomes novos — um prazo só para
+/// os dois (D-ACO-2, decidida em 06/12/2026; D-CON-3, em 12/12/2026). A aba MCP da UI
+/// (`McpList.tsx`) e os manuais anunciam a MESMA data.
+pub const PRAZO_APELIDOS: &str = "31/03/2027";
 
-/// O aviso de transição para quem chamou a borda pública com o nome antigo — o `colecao` do MCP, o
+/// O aviso de transição para quem chamou a borda pública com um nome antigo — o `colecao` do MCP, o
 /// `{kind}` da rota `/v1/{kind}/list`, o `kind` do `/v1/retrieve`. `None` para qualquer outro nome.
 /// Quem lê a resposta é, em geral, uma IA: o texto diz o que trocar e até quando, para ela agir ou
 /// repassar ao usuário.
 pub fn aviso_apelido(nome: &str) -> Option<String> {
-    let (antigo, novo) = (APELIDO_ACORDAOS, Kind::Acordaos.as_str());
-    (nome == antigo).then(|| {
-        format!(
-            "AVISO: a coleção \"{antigo}\" agora se chama \"{novo}\". O nome antigo segue aceito, \
-             com o mesmo resultado, até {PRAZO_APELIDO_TARF}; depois dessa data, será recusado. \
-             Troque \"{antigo}\" por \"{novo}\" nas suas chamadas e, se for o caso, nas instruções \
-             ou na configuração do seu assistente."
-        )
-    })
+    let &(antigo, kind) = APELIDOS.iter().find(|(antigo, _)| *antigo == nome)?;
+    let novo = kind.as_str();
+    Some(format!(
+        "AVISO: a coleção \"{antigo}\" agora se chama \"{novo}\". O nome antigo segue aceito, \
+         com o mesmo resultado, até {PRAZO_APELIDOS}; depois dessa data, será recusado. \
+         Troque \"{antigo}\" por \"{novo}\" nas suas chamadas e, se for o caso, nas instruções \
+         ou na configuração do seu assistente."
+    ))
 }
 
 impl std::fmt::Display for Kind {
@@ -232,11 +239,12 @@ mod tests {
 
     #[test]
     fn nome_desconhecido_e_none() {
-        // O ponto do `parse`: nome errado não vira coleção nenhuma. `tarf` é o nome antigo dos
-        // acórdãos — por dentro ele não vale mais —, e `services` é a grafia inglesa que saiu do
-        // vocabulário.
+        // O ponto do `parse`: nome errado não vira coleção nenhuma. `tarf` e `pareceres` são os nomes
+        // antigos dos acórdãos e das consultas — por dentro eles não valem mais —, e `services` é a
+        // grafia inglesa que saiu do vocabulário.
         for nome in [
             "tarf",
+            "pareceres",
             "acordao",
             "services",
             "notas",
@@ -249,28 +257,34 @@ mod tests {
     }
 
     #[test]
-    fn a_borda_publica_aceita_o_nome_antigo_dos_acordaos() {
-        // D-ACO-2: o MCP e a rota seguem entendendo `tarf` durante a transição.
+    fn a_borda_publica_aceita_os_nomes_antigos() {
+        // D-ACO-2 e D-CON-3: o MCP e a rota seguem entendendo `tarf` e `pareceres` na transição.
         assert_eq!(Kind::parse_publico("tarf"), Some(Kind::Acordaos));
         assert_eq!(Kind::parse_publico("acordaos"), Some(Kind::Acordaos));
-        assert_eq!(Kind::parse_publico("pareceres"), Some(Kind::Pareceres));
+        assert_eq!(Kind::parse_publico("pareceres"), Some(Kind::Consultas));
+        assert_eq!(Kind::parse_publico("consultas"), Some(Kind::Consultas));
         // O apelido é só ele: nada de caixa diferente nem espaço.
         assert_eq!(Kind::parse_publico("TARF"), None);
+        assert_eq!(Kind::parse_publico("Pareceres"), None);
         assert_eq!(Kind::parse_publico("tat"), None);
+        assert_eq!(Kind::parse_publico("parecer"), None);
     }
 
     #[test]
-    fn so_o_apelido_recebe_o_aviso_de_transicao() {
-        // D-ACO-2 (06/12/2026): quem usa `tarf` é avisado da troca e do prazo, em toda borda.
-        let aviso = aviso_apelido("tarf").expect("tarf leva aviso");
-        assert!(aviso.starts_with("AVISO:"), "{aviso}");
-        assert!(
-            aviso.contains("\"acordaos\""),
-            "ensina o nome novo: {aviso}"
-        );
-        assert!(aviso.contains(PRAZO_APELIDO_TARF), "dá o prazo: {aviso}");
+    fn so_os_apelidos_recebem_o_aviso_de_transicao() {
+        // D-ACO-2 (06/12/2026) e D-CON-3 (12/12/2026): quem usa um nome antigo é avisado da troca
+        // e do prazo, em toda borda — cada um com o SEU nome novo.
+        for (antigo, novo) in [("tarf", "acordaos"), ("pareceres", "consultas")] {
+            let aviso = aviso_apelido(antigo).expect("o apelido leva aviso");
+            assert!(aviso.starts_with("AVISO:"), "{aviso}");
+            assert!(
+                aviso.contains(&format!("\"{antigo}\" agora se chama \"{novo}\"")),
+                "ensina o nome novo: {aviso}"
+            );
+            assert!(aviso.contains(PRAZO_APELIDOS), "dá o prazo: {aviso}");
+        }
         // Quem já usa o nome novo, ou qualquer outro, não é incomodado.
-        for sem_aviso in ["acordaos", "pareceres", "TARF", ""] {
+        for sem_aviso in ["acordaos", "consultas", "TARF", "Pareceres", ""] {
             assert_eq!(aviso_apelido(sem_aviso), None, "{sem_aviso:?}");
         }
     }
@@ -287,7 +301,7 @@ mod tests {
 
     #[test]
     fn so_a_jurisprudencia_exige_resumo() {
-        assert!(Kind::Pareceres.exige_resumo());
+        assert!(Kind::Consultas.exige_resumo());
         assert!(Kind::Acordaos.exige_resumo());
         assert!(!Kind::Servicos.exige_resumo());
         assert!(!Kind::Faqs.exige_resumo());
@@ -311,7 +325,7 @@ mod tests {
         // Legislação entra na família de servicos/faqs (D-LEG-5), não na da jurisprudência: pack
         // incremental sobre uma coleção autorada guardaria vetor de par P/R que já não existe.
         assert!(!Kind::Legislacao.pack_incremental());
-        assert!(Kind::Pareceres.pack_incremental());
+        assert!(Kind::Consultas.pack_incremental());
         assert!(Kind::Acordaos.pack_incremental());
     }
 
@@ -323,9 +337,9 @@ mod tests {
             assert_ne!(k.rotulo(), k.as_str(), "{k}");
             assert_ne!(k.titulo(), k.as_str(), "{k}");
         }
-        // O `plural` fica de fora do laço: em `pareceres` ele COINCIDE com o nome da coleção, e é
+        // O `plural` fica de fora do laço: em `consultas` ele COINCIDE com o nome da coleção, e é
         // assim mesmo — o nome já é o plural. Os outros três são conferidos um a um.
-        assert_eq!(Kind::Pareceres.plural(), Kind::Pareceres.as_str());
+        assert_eq!(Kind::Consultas.plural(), Kind::Consultas.as_str());
         assert_eq!(Kind::Acordaos.plural(), "acórdãos");
         assert_eq!(Kind::Servicos.plural(), "serviços");
         assert_eq!(Kind::Faqs.plural(), "perguntas frequentes");

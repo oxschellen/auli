@@ -13,7 +13,7 @@ describe("proximaHabilitada", () => {
   });
 
   it("salta uma corrida de abas inativas", () => {
-    // O caso real: entidade com só `servicos` desativa faqs/pareceres/notas/conteudos, então
+    // O caso real: entidade com só `servicos` desativa faqs/consultas/notas/conteudos, então
     // ArrowRight de "servicos" tem de pular quatro e cair em "about".
     const itens = barra("--xxxx-");
     expect(proximaHabilitada(itens, "t1", 1)?.id).toBe("t6");

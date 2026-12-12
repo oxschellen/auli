@@ -1,6 +1,6 @@
 //! Subcomando `extrair` — extração one-shot de metadados de grafo (TAREFA-EXTRACAO, E1–E4).
 //!
-//! Lê a MESMA árvore `data/<id>/docs/pareceres/*.md` do `sinopse` e, por documento, pede ao LLM
+//! Lê a MESMA árvore `data/<id>/docs/consultas/*.md` do `sinopse` e, por documento, pede ao LLM
 //! um objeto `{dispositivos, ncm, temas}`: citações legais LITERAIS (a canonização é passo futuro,
 //! determinístico), códigos NCM e temas centrais. Grava um JSONL consolidado em
 //! `data/<id>/extracao/extracao.jsonl` (sucessos) e `erros.jsonl` (falhas, só diagnóstico).
@@ -365,7 +365,7 @@ pub fn run(entity: &EntityConfig, opts: ExtracaoOpts) -> Result<()> {
             temperature: 0.1, // extração literal: fidelidade, não diversidade
             // 16384 = teto de saída folgado (5,5× o pior caso medido no RS: ~2,9k tokens). O
             // gpt-oss é modelo de RACIOCÍNIO: reasoning + JSON dividem este orçamento, e o reasoning
-            // sozinho chega a ~2,5k nos pareceres longos — 2048 clipava o reasoning antes do JSON,
+            // sozinho chega a ~2,5k nas consultas longas — 2048 clipava o reasoning antes do JSON,
             // devolvendo resposta vazia. O teto alto é quase grátis (cobra-se o gerado, não o teto).
             // Revisão do D7 pós-análise do RS.
             max_completion_tokens: 16384,
@@ -497,13 +497,13 @@ mod tests {
     use super::*;
 
     /// EntityConfig apontando para um dir temporário exclusivo do teste (limpo no início).
-    /// `data_dir` termina em `/raw` (como o real), então a árvore cai em `<base>/docs/pareceres`
+    /// `data_dir` termina em `/raw` (como o real), então a árvore cai em `<base>/docs/consultas`
     /// e a saída em `<base>/extracao` — mesma geometria da produção.
     fn temp_entity(tag: &str) -> EntityConfig {
         let base = std::env::temp_dir().join(format!("auli_extracao_{tag}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("raw")).unwrap();
-        std::fs::create_dir_all(base.join("docs").join("pareceres")).unwrap();
+        std::fs::create_dir_all(base.join("docs").join("consultas")).unwrap();
         EntityConfig {
             id: "xx".into(),
             name: "Teste".into(),

@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import { fireEvent, renderWithProvider, screen } from "../../test/render";
-import { PareceresAccordion } from "./PareceresAccordion";
-import type { Parecer } from "./pareceres";
+import { JurisprudenciaAccordion } from "./JurisprudenciaAccordion";
+import type { Documento } from "./jurisprudencia";
 
-const gerar = (n: number): Parecer[] =>
+const gerar = (n: number): Documento[] =>
   Array.from({ length: n }, (_, i) => ({
     numero: `PARECER Nº ${1000 + i}`,
     assunto: `Assunto ${i}`,
-    resumo: `Sinopse do parecer ${i}`,
+    resumo: `Sinopse do documento ${i}`,
     link: `http://legislacao/${i}`,
   }));
 
-/** Quantas linhas de parecer estão no DOM (uma por `aria-expanded`, o cabeçalho clicável). */
+/** Quantas linhas de documento estão no DOM (uma por `aria-expanded`, o cabeçalho clicável). */
 const linhasRenderizadas = () => document.querySelectorAll("[aria-expanded]").length;
 
 /** Instala um IntersectionObserver que nunca dispara — simula o navegador antes de qualquer scroll. */
@@ -29,38 +29,38 @@ afterEach(() => {
   delete (globalThis as unknown as { IntersectionObserver?: unknown }).IntersectionObserver;
 });
 
-describe("PareceresAccordion — render progressivo", () => {
+describe("JurisprudenciaAccordion — render progressivo", () => {
   it("renderiza só o primeiro lote quando a lista é grande", () => {
     // O acervo do SP são 15,6 mil linhas a ~9 elementos de DOM cada: montar tudo de uma vez trava a
     // thread principal por segundos e a barra de busca não aceita foco. Aqui entram 100 por vez.
     stubIntersectionObserver();
-    renderWithProvider(<PareceresAccordion pareceres={gerar(2500)} searchQuery="" />);
+    renderWithProvider(<JurisprudenciaAccordion documentos={gerar(2500)} searchQuery="" />);
     expect(linhasRenderizadas()).toBe(100);
   });
 
   it("lista menor que o lote entra inteira, sem sentinela", () => {
     stubIntersectionObserver();
-    renderWithProvider(<PareceresAccordion pareceres={gerar(30)} searchQuery="" />);
+    renderWithProvider(<JurisprudenciaAccordion documentos={gerar(30)} searchQuery="" />);
     expect(linhasRenderizadas()).toBe(30);
   });
 
   it("sem IntersectionObserver, degrada para renderizar tudo (nunca trunca o acervo)", () => {
-    // Melhor lento que inacessível: um parecer fora do DOM e fora do alcance do scroll seria um
+    // Melhor lento que inacessível: um documento fora do DOM e fora do alcance do scroll seria um
     // documento que o usuário não tem como abrir.
-    renderWithProvider(<PareceresAccordion pareceres={gerar(250)} searchQuery="" />);
+    renderWithProvider(<JurisprudenciaAccordion documentos={gerar(250)} searchQuery="" />);
     expect(linhasRenderizadas()).toBe(250);
   });
 
   it("o primeiro lote é o começo da lista, na ordem", () => {
     stubIntersectionObserver();
-    renderWithProvider(<PareceresAccordion pareceres={gerar(2500)} searchQuery="" />);
+    renderWithProvider(<JurisprudenciaAccordion documentos={gerar(2500)} searchQuery="" />);
     expect(document.body.textContent).toContain("PARECER Nº 1000");
     expect(document.body.textContent).toContain("PARECER Nº 1099");
     expect(document.body.textContent).not.toContain("PARECER Nº 1100");
   });
 
-  it("aberto, o parecer leva ao portal por um link com nome próprio", () => {
-    renderWithProvider(<PareceresAccordion pareceres={gerar(1)} searchQuery="" />);
+  it("aberto, o documento leva ao portal por um link com nome próprio", () => {
+    renderWithProvider(<JurisprudenciaAccordion documentos={gerar(1)} searchQuery="" />);
     fireEvent.click(screen.getByRole("button", { expanded: false }));
     const link = screen.getByRole("link", { name: "Abrir PARECER Nº 1000 no portal oficial" });
     expect(link).toHaveAttribute("href", "http://legislacao/0");

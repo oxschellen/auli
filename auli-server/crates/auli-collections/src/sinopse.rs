@@ -1,6 +1,6 @@
 //! Subcomando `sinopse` — passo `auli-sinopse`, agora **editor da árvore** (G4).
 //!
-//! Fonte e destino são os `.md` de `data/<id>/docs/pareceres/`: **pendente = arquivo sem a seção
+//! Fonte e destino são os `.md` de `data/<id>/docs/consultas/`: **pendente = arquivo sem a seção
 //! `## resumo`**. O passo lê cada arquivo, gera a sinopse do que falta (LLM real via `auli-llm`, ou
 //! `--fake` dev-only) e regrava o próprio `.md` — frontmatter `resumo_*` + seção — atomicamente.
 //! O JSON não é mais tocado aqui; ele é só a origem estrutural da materialização (`auli update`).
@@ -43,9 +43,6 @@ pub struct SinopseOpts {
     pub fake: bool,
 }
 
-/// Re-export: a fórmula mora no contrato (ponto único visível ao produtor E ao `auli update`).
-pub use auli_contract::compose_text_to_embed;
-
 /// Timestamp atual em ISO-8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`), só com `std` (sem chrono — F3 não
 /// acrescenta dependências). Algoritmo civil-from-days de Howard Hinnant.
 pub(crate) fn now_iso8601() -> String {
@@ -68,12 +65,15 @@ pub(crate) fn now_iso8601() -> String {
     format!("{y:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z")
 }
 
-/// Diretório da árvore de pareceres: `data/<id>/docs/pareceres` (irmão de `raw/`, que é o `data_dir`).
+/// Diretório da árvore de consultas: `data/<id>/docs/consultas` (irmão de `raw/`, que é o
+/// `data_dir`).
 pub(crate) fn docs_dir(entity: &EntityConfig) -> Result<PathBuf> {
     let base = Path::new(&entity.data_dir)
         .parent()
         .ok_or_else(|| format!("data_dir sem pai: {}", entity.data_dir))?;
-    Ok(base.join("docs").join("pareceres"))
+    Ok(base
+        .join("docs")
+        .join(auli_contract::Kind::Consultas.as_str()))
 }
 
 /// Um documento da árvore no índice leve: caminho + identidade + se falta sinopse. NÃO carrega o
@@ -443,13 +443,13 @@ mod tests {
 
     /// EntityConfig apontando para um dir temporário exclusivo do teste (limpo no início).
     /// `data_dir` termina em `/raw` (como o real `../data/<id>/raw`), então a árvore do teste cai em
-    /// `<base>/docs/pareceres` — irmã do `raw/`, igual à produção.
+    /// `<base>/docs/consultas` — irmã do `raw/`, igual à produção.
     fn temp_entity(tag: &str) -> EntityConfig {
         let base =
             std::env::temp_dir().join(format!("auli_sinopse_g4_{tag}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("raw")).unwrap();
-        std::fs::create_dir_all(base.join("docs").join("pareceres")).unwrap();
+        std::fs::create_dir_all(base.join("docs").join("consultas")).unwrap();
         EntityConfig {
             id: "xx".into(),
             name: "Teste".into(),
@@ -498,9 +498,12 @@ mod tests {
 
     #[test]
     fn compose_indexa_numero_assunto_resumo() {
-        assert_eq!(compose_text_to_embed("N", "A", "R"), "N\nA\nR");
+        assert_eq!(
+            auli_contract::compose_text_to_embed("N", "A", "R"),
+            "N\nA\nR"
+        );
         // Vazios são pulados (pendente indexa só numero+assunto).
-        assert_eq!(compose_text_to_embed("N", "A", ""), "N\nA");
+        assert_eq!(auli_contract::compose_text_to_embed("N", "A", ""), "N\nA");
     }
 
     #[test]

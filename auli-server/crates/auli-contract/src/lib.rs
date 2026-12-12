@@ -181,22 +181,21 @@ pub struct ResumoInfo {
 
 /// **Um documento do acervo**, no vocabulário unificado das árvores (D-B1).
 ///
-/// Hoje só a jurisprudência chega aqui — pareceres (o termo geral entre estados: "Pareceres" no RS,
-/// "Respostas de Consultas" em SP, COPAT em SC) e acórdãos do TARF. Serviços e FAQs ainda têm as
+/// Hoje só a jurisprudência chega aqui — consultas ("Pareceres" no RS, "Respostas de Consultas" em
+/// SP, COPAT em SC) e acórdãos. Serviços e FAQs ainda têm as
 /// próprias structs de borda ([`Servico`], [`Faq`]) e passarão a se projetar nesta.
 ///
-/// (Antes: `Parecer`, depois `Consulta`.) O **kind de domínio permanece `"pareceres"`** por
-/// compatibilidade — rota `/v1/{kind}/list`, sufixo da coleção vetorial, nomes de pack e labels não
-/// mudam; o nome da struct não aparece na serialização (serde grava só os campos).
+/// (Antes: `Parecer`, depois `Consulta`.) O nome da struct não aparece na serialização (serde grava
+/// só os campos); o da coleção é o [`Kind`] — `consultas` desde 12/2026, `pareceres` antes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Documento {
-    /// De QUAL coleção este documento veio — hoje [`Kind::Pareceres`] ou [`Kind::Acordaos`]. É o que
+    /// De QUAL coleção este documento veio — hoje [`Kind::Consultas`] ou [`Kind::Acordaos`]. É o que
     /// decide o `docs/<kind>/` do `doc_path` gravado no pack; sem ele, um acórdão apontaria para a
-    /// árvore dos pareceres e o corpo sairia indisponível na query.
+    /// árvore das consultas e o corpo sairia indisponível na query.
     ///
-    /// Ausente no JSON legado ⇒ `Pareceres`, que era a única coleção quando esses registros foram
+    /// Ausente no JSON legado ⇒ `Consultas`, que era a única coleção quando esses registros foram
     /// escritos (esta struct não é persistida hoje — a fonte é a árvore `.md` desde a G5b).
-    #[serde(default = "kind_pareceres")]
+    #[serde(default = "kind_consultas")]
     pub kind: Kind,
     /// **Trilha** — o caminho até o documento no portal de origem (`"Cidadãos | IPVA"` num serviço,
     /// `"Inicial | Tema | Subtema"` numa FAQ). **Vazia na jurisprudência**, que não tem navegação:
@@ -234,8 +233,8 @@ pub struct Documento {
 }
 
 /// O `kind` dos registros escritos antes de a jurisprudência ter mais de uma coleção.
-fn kind_pareceres() -> Kind {
-    Kind::Pareceres
+fn kind_consultas() -> Kind {
+    Kind::Consultas
 }
 
 impl Documento {
@@ -248,7 +247,7 @@ impl Documento {
     pub fn doc_path(&self) -> String {
         let nome = match self.kind {
             // Jurisprudência: o título É a identidade (o número do documento).
-            Kind::Pareceres | Kind::Acordaos => mddoc::slug(&self.titulo),
+            Kind::Consultas | Kind::Acordaos => mddoc::slug(&self.titulo),
             // Serviço: slug do título + hash do link, que é a identidade real.
             Kind::Servicos => mddoc::nome_servico_de(&self.titulo, &self.link),
             // FAQ: o hash cobre o par `(url, pergunta)` — a url sozinha não distingue perguntas da
@@ -703,7 +702,7 @@ mod tests {
     /// estes testes quebram, que é o que se quer.
     fn doc_de(trilha: &str, titulo: &str, ementa: &str, link: &str) -> Documento {
         Documento {
-            kind: Kind::Pareceres,
+            kind: Kind::Consultas,
             trilha: trilha.into(),
             titulo: titulo.into(),
             ementa: ementa.into(),
@@ -1185,8 +1184,8 @@ mod tests {
         let pack: DocumentoPack = serde_json::from_str(&p.stored_repr()).unwrap();
         assert_eq!(pack, p.pack());
         assert_eq!(pack.titulo, "PARECER Nº 25148");
-        assert_eq!(pack.kind, Kind::Pareceres);
-        assert_eq!(pack.doc_path, "docs/pareceres/parecer-no-25148.md");
+        assert_eq!(pack.kind, Kind::Consultas);
+        assert_eq!(pack.doc_path, "docs/consultas/parecer-no-25148.md");
 
         // Remontado com o corpo, dá o bloco de sempre.
         let b = bloco(&pack, &p.corpo);
@@ -1197,7 +1196,7 @@ mod tests {
         assert!(b.contains("Link: https://exemplo/parecer/25148"));
 
         // A forma serializada é contrato; faz round-trip por JSON.
-        let table = Table::new("rs", "pareceres", vec![p]);
+        let table = Table::new("rs", "consultas", vec![p]);
         let json = serde_json::to_string(&table).unwrap();
         let back: Table<Documento> = serde_json::from_str(&json).unwrap();
         assert_eq!(back.items[0].titulo, "PARECER Nº 25148");
@@ -1205,7 +1204,7 @@ mod tests {
 
     fn sample_documento() -> Documento {
         Documento {
-            kind: Kind::Pareceres,
+            kind: Kind::Consultas,
             trilha: String::new(),
             titulo: "PARECER Nº 25148".into(),
             ementa: "ICMS – crédito fiscal na cesta básica".into(),
@@ -1223,7 +1222,7 @@ mod tests {
     #[test]
     fn doc_path_segue_a_regra_de_nome_de_cada_colecao() {
         let mut d = sample_documento();
-        assert_eq!(d.doc_path(), "docs/pareceres/parecer-no-25148.md");
+        assert_eq!(d.doc_path(), "docs/consultas/parecer-no-25148.md");
 
         d.kind = Kind::Acordaos;
         d.titulo = "ACÓRDÃO 510/24".into();
@@ -1451,7 +1450,7 @@ mod tests {
         }"#;
         let c: Documento = serde_json::from_str(json).unwrap();
         assert_eq!(c.resumo_info, None);
-        assert_eq!(c.kind, Kind::Pareceres);
+        assert_eq!(c.kind, Kind::Consultas);
     }
 
     #[test]

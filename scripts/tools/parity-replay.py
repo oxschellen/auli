@@ -38,7 +38,8 @@ import time
 import urllib.request
 
 CAB = re.compile(r"^CONSULTA · .+ · entidade: (\w+) · tipo: (.+)$", re.M)
-TIPO_COD = {"servicos+faqs": 1, "pareceres": 2}
+# `pareceres` é o tipo nos logs de antes de 12/12/2026, quando a coleção virou `consultas`.
+TIPO_COD = {"servicos+faqs": 1, "consultas": 2, "pareceres": 2}
 SECAO_RAG = "CONTEXTO RAG (documentos recuperados)"
 
 

@@ -1,6 +1,6 @@
 /**
  * `textSearch` — utilitário compartilhado de busca client-side das listas (Serviços, FAQs,
- * Conteúdos, Pareceres): normalização de acentos + multi-termo com **E lógico**.
+ * Conteúdos, Consultas): normalização de acentos + multi-termo com **E lógico**.
  *
  * Agnóstico ao corpus por contrato: recebe `fields` (strings) + query e não sabe se são títulos,
  * ementas, sinopses ou corpos — cada lista decide o que entregar. Semântica:

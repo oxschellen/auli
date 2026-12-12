@@ -20,7 +20,7 @@ use crate::errors::Result;
 use crate::extracao::extracao_dir;
 
 // Filtros do núcleo do grafo (legibilidade). Ajustáveis; hoje espelham o one-shot do RS.
-const DISP_MIN: usize = 3; // dispositivo entra se citado em ≥ isto pareceres
+const DISP_MIN: usize = 3; // dispositivo entra se citado em ≥ isto consultas
 const DD_MIN: u32 = 2; // aresta de co-citação entra se peso ≥ isto
 const TEMA_TOP: usize = 16; // nº de temas mais frequentes exibidos
 const TD_MIN: u32 = 2; // aresta tema↔dispositivo entra se peso ≥ isto
@@ -29,10 +29,12 @@ const TD_MIN: u32 = 2; // aresta tema↔dispositivo entra se peso ≥ isto
 const TEMA_STOP: &[&str] = &["icms"];
 
 /// Uma entrada do `dispositivos-index.json` (só os campos usados; o resto é ignorado).
+/// `pareceres` é o nome do campo no índice gerado antes do rename para consultas.
 #[derive(Deserialize)]
 struct IdxEntry {
     display: String,
-    pareceres: Vec<String>,
+    #[serde(alias = "pareceres")]
+    consultas: Vec<String>,
 }
 
 /// Uma linha do `extracao.jsonl` — só `numero` + os temas.
@@ -70,7 +72,7 @@ struct Edge {
 
 #[derive(Serialize)]
 struct Meta {
-    pareceres: usize,
+    consultas: usize,
     dispositivos_total: usize,
     disp: usize,
     temas: usize,
@@ -124,28 +126,28 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
         .into());
     }
 
-    // 1. Índice: canon_key -> (display, pareceres). Ordenado (BTreeMap) = determinístico.
+    // 1. Índice: canon_key -> (display, consultas). Ordenado (BTreeMap) = determinístico.
     let idx: BTreeMap<String, IdxEntry> =
         serde_json::from_str(&std::fs::read_to_string(&idx_path)?)
             .map_err(|e| format!("{}: JSON inválido ({e})", idx_path.display()))?;
     let disp_total = idx.len();
 
-    // parecer -> dispositivos (invertendo o índice) + universo de pareceres.
-    let mut par2disp: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    // consulta -> dispositivos (invertendo o índice) + universo de consultas.
+    let mut con2disp: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for (k, e) in &idx {
-        for p in &e.pareceres {
-            par2disp.entry(p.as_str()).or_default().insert(k.as_str());
+        for p in &e.consultas {
+            con2disp.entry(p.as_str()).or_default().insert(k.as_str());
         }
     }
-    let total_pareceres = par2disp.len();
+    let total_consultas = con2disp.len();
     let val: HashMap<&str, usize> = idx
         .iter()
-        .map(|(k, e)| (k.as_str(), e.pareceres.len()))
+        .map(|(k, e)| (k.as_str(), e.consultas.len()))
         .collect();
 
-    // 2. parecer -> temas (normalizados, sem stoplist), + frequência por tema.
+    // 2. consulta -> temas (normalizados, sem stoplist), + frequência por tema.
     let stop: HashSet<&str> = TEMA_STOP.iter().copied().collect();
-    let mut par2tema: HashMap<String, Vec<String>> = HashMap::new();
+    let mut con2tema: HashMap<String, Vec<String>> = HashMap::new();
     let mut tfreq: BTreeMap<String, usize> = BTreeMap::new();
     for l in std::fs::read_to_string(&ex_path)?.lines() {
         let l = l.trim();
@@ -166,7 +168,7 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
         for t in &temas {
             *tfreq.entry(t.clone()).or_insert(0) += 1;
         }
-        par2tema.insert(row.numero, temas);
+        con2tema.insert(row.numero, temas);
     }
 
     // 3. Dispositivos-núcleo (≥ DISP_MIN) + arestas de co-citação (peso ≥ DD_MIN).
@@ -176,7 +178,7 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
         .map(|(&k, _)| k)
         .collect();
     let mut dd: BTreeMap<(&str, &str), u32> = BTreeMap::new();
-    for ds in par2disp.values() {
+    for ds in con2disp.values() {
         let cur: Vec<&str> = ds.iter().copied().filter(|d| disp_ok.contains(d)).collect();
         for i in 0..cur.len() {
             for j in i + 1..cur.len() {
@@ -203,10 +205,10 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
         .collect();
     let top_set: HashSet<&str> = top_t.iter().copied().collect();
 
-    // 5. Arestas tema↔dispositivo (co-ocorrência no mesmo parecer, peso ≥ TD_MIN).
+    // 5. Arestas tema↔dispositivo (co-ocorrência na mesma consulta, peso ≥ TD_MIN).
     let mut td: BTreeMap<(&str, &str), u32> = BTreeMap::new();
-    for (p, ds) in &par2disp {
-        if let Some(ts) = par2tema.get(*p) {
+    for (p, ds) in &con2disp {
+        if let Some(ts) = con2tema.get(*p) {
             for t in ts {
                 if !top_set.contains(t.as_str()) {
                     continue;
@@ -334,7 +336,7 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
 
     let grafo = Grafo {
         meta: Meta {
-            pareceres: total_pareceres,
+            consultas: total_consultas,
             dispositivos_total: disp_total,
             disp: disp_nodes.len(),
             temas: tema_nodes.len(),
@@ -353,8 +355,8 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
     )?;
 
     println!(
-        "🕸️  {}: {} nós ({} dispositivos + {} temas) | {} arestas | {} pareceres",
-        entity.id, n, grafo.meta.disp, grafo.meta.temas, grafo.meta.edges, total_pareceres
+        "🕸️  {}: {} nós ({} dispositivos + {} temas) | {} arestas | {} consultas",
+        entity.id, n, grafo.meta.disp, grafo.meta.temas, grafo.meta.edges, total_consultas
     );
     println!("📄 saída: {}", out.display());
     Ok(())
@@ -531,10 +533,11 @@ mod tests {
     #[test]
     fn monta_grafo_com_temas_e_e_idempotente() {
         let (e, exdir) = temp_entity("basico");
-        // 3 dispositivos co-citados em 3 pareceres + temas.
+        // 3 dispositivos co-citados em 3 consultas + temas. O 3º usa o nome antigo do
+        // campo (`pareceres`), do índice gerado antes do rename: tem de continuar valendo.
         let index = r#"{
-          "ricms-rs:lI:art1": {"display":"art. 1, Livro I do RICMS/RS","ocorrencias":3,"variantes":[],"pareceres":["P1","P2","P3"]},
-          "ricms-rs:lI:art2": {"display":"art. 2, Livro I do RICMS/RS","ocorrencias":3,"variantes":[],"pareceres":["P1","P2","P3"]},
+          "ricms-rs:lI:art1": {"display":"art. 1, Livro I do RICMS/RS","ocorrencias":3,"variantes":[],"consultas":["P1","P2","P3"]},
+          "ricms-rs:lI:art2": {"display":"art. 2, Livro I do RICMS/RS","ocorrencias":3,"variantes":[],"consultas":["P1","P2","P3"]},
           "cf:art155": {"display":"art. 155 do Constituição Federal","ocorrencias":3,"variantes":[],"pareceres":["P1","P2","P3"]}
         }"#;
         std::fs::write(exdir.join("dispositivos-index.json"), index).unwrap();
@@ -551,6 +554,7 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&g1).unwrap();
         // 3 dispositivos + 1 tema (icms caiu no stoplist).
         assert_eq!(v["meta"]["disp"], 3);
+        assert_eq!(v["meta"]["consultas"], 3);
         assert_eq!(
             v["meta"]["temas"], 1,
             "só substituição tributária; icms é stopword"

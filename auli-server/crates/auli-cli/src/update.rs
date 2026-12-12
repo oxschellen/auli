@@ -22,7 +22,7 @@
 //! árvore é pulada. `notas` has no struct source yet and is simply absent until modeled as a
 //! contract.
 //!
-//! **`pareceres` é a exceção (G5b): a fonte é a árvore `docs/pareceres/*.md`, não um JSON.** Os
+//! **`consultas` é a exceção (G5b): a fonte é a árvore `docs/consultas/*.md`, não um JSON.** Os
 //! produtores (scrapers) criam um `.md` por consulta inédita; o passo `auli-collections <id> sinopse`
 //! preenche o `## resumo`; aqui a árvore é lida em ordem de nome e vetorizada. A guarda recusa a
 //! vetorização se algum documento estiver sem resumo — embedar sem ela é índice cego —, mas a
@@ -135,7 +135,7 @@ pub fn run_update(
     // EXCETO quando foi pedida por `--kind`: pedido explícito de árvore inexistente é quase sempre
     // engano, e prosseguir escreveria um manifesto "parcial de nada" que só confundiria.
     //
-    // **Um pack POR coleção** (D-A2): `<id>-pareceres` e `<id>-acordaos` nunca se misturam. São acervos
+    // **Um pack POR coleção** (D-A2): `<id>-consultas` e `<id>-acordaos` nunca se misturam. São acervos
     // de natureza diferente (interpretação da lei × julgamento de recurso) e o usuário escolhe qual
     // consultar; fundi-los tiraria essa escolha dele e diluiria as duas buscas.
     for kind in Kind::TODOS {
@@ -232,7 +232,7 @@ pub fn run_update(
 /// com o hash igual não há como saber quando o conteúdo mudou, e `hoje` diria que tudo mudou hoje.
 /// Ali vale `sem_data(dir)` — a data do `.md` mais recente da árvore, o limite superior da última
 /// mudança (serviços e FAQs são regravados inteiros a cada derivação, então nelas é a data da última
-/// derivação; pareceres e acórdãos só ganham arquivo novo, então nelas é a data do mais novo).
+/// derivação; consultas e acórdãos só ganham arquivo novo, então nelas é a data do mais novo).
 ///
 /// Pura — o relógio e o disco entram como argumento — de propósito: é ela que os testes exercitam.
 fn carimbar_atualizacao(
@@ -616,7 +616,7 @@ pub(crate) fn documento_de(
             &header.ementa,
             &corpo,
         ),
-        Kind::Pareceres | Kind::Acordaos => {
+        Kind::Consultas | Kind::Acordaos => {
             auli_contract::compose_text_to_embed(&header.titulo, &header.ementa, &resumo)
         }
     };
@@ -656,10 +656,10 @@ fn recusar_jurisprudencia_sem_resumo(
         .join(", ");
     let reticencias = if pendentes.len() > 5 { ", ..." } else { "" };
     // O remédio difere por coleção, e mandar o errado é pior que não mandar nenhum: o passo
-    // `sinopse` varre só `docs/pareceres/`, então sugeri-lo para um acórdão pendente manda o
+    // `sinopse` varre só `docs/consultas/`, então sugeri-lo para um acórdão pendente manda o
     // operador para um beco que roda, não faz nada e não explica por quê.
     let remedio = match kind {
-        auli_contract::Kind::Pareceres => format!(
+        auli_contract::Kind::Consultas => format!(
             "Remédio: rode `auli-collections {entity} sinopse` (ele preenche os `.md`) e depois \
              `auli update` de novo."
         ),
@@ -688,7 +688,7 @@ fn recusar_jurisprudencia_sem_resumo(
 ///
 /// FNV-1a sobre a KEY, não sobre o arquivo: o `.md` carrega o `resumo_gerada_em`, que muda a cada
 /// regeneração de sinopse sem mudar uma vírgula do que é embedado. Hashear o arquivo invalidaria o
-/// cache inteiro dos pareceres a cada rodada de sinopse.
+/// cache inteiro das consultas a cada rodada de sinopse.
 fn key_hash(doc: &Documento) -> String {
     manifest::hash_hex(doc.text_to_embed().as_bytes())
 }
@@ -1034,14 +1034,14 @@ mod tests {
 
     /// Atalho para a coleção que a maioria dos testes exercita.
     fn arvore(tag: &str, docs: &[(&str, Option<&str>)]) -> PathBuf {
-        arvore_de(Kind::Pareceres, tag, docs)
+        arvore_de(Kind::Consultas, tag, docs)
     }
 
     #[test]
     fn le_a_arvore_como_fonte_sem_json_nenhum() {
         // O CORAÇÃO DA G5b: não existe JSON no cenário — tudo vem dos `.md`.
         let docs = arvore("fonte", &[("CONSULTA Nº 1/26", Some("SINOPSE UM"))]);
-        let consultas = preparar("xx", &docs, Kind::Pareceres).unwrap().unwrap();
+        let consultas = preparar("xx", &docs, Kind::Consultas).unwrap().unwrap();
         assert_eq!(consultas.len(), 1);
         let c = &consultas[0];
         assert_eq!(c.titulo, "CONSULTA Nº 1/26");
@@ -1057,11 +1057,11 @@ mod tests {
         );
     }
 
-    /// **O coração da A2**: o TARF entra pelo MESMO caminho dos pareceres e sai num pack SEPARADO,
+    /// **O coração da A2**: o TARF entra pelo MESMO caminho das consultas e sai num pack SEPARADO,
     /// com o `doc_path` apontando para a própria árvore.
     ///
     /// O defeito que este teste impede é silencioso: um acórdão cujo `doc_path` diga
-    /// `docs/pareceres/...` vetoriza normalmente, entra no índice, é recuperado — e só na hora de
+    /// `docs/consultas/...` vetoriza normalmente, entra no índice, é recuperado — e só na hora de
     /// montar o contexto RAG o corpo não é achado, degradando para o resumo sem nenhum erro visível.
     #[test]
     fn acordaos_le_a_propria_arvore_e_grava_o_doc_path_dela() {
@@ -1072,9 +1072,9 @@ mod tests {
             "acordaos",
             &[("ACÓRDÃO 510/24", Some("FUNDAMENTAÇÃO"))],
         );
-        // A árvore montada é a dos acórdãos: pedir `pareceres` no mesmo `docs_dir` não acha nada.
+        // A árvore montada é a dos acórdãos: pedir `consultas` no mesmo `docs_dir` não acha nada.
         assert!(
-            preparar("rs", &docs, Kind::Pareceres).unwrap().is_none(),
+            preparar("rs", &docs, Kind::Consultas).unwrap().is_none(),
             "cada coleção lê SÓ o próprio diretório"
         );
 
@@ -1085,7 +1085,7 @@ mod tests {
         assert_eq!(a.titulo, "ACÓRDÃO 510/24");
         assert_eq!(a.resumo, "FUNDAMENTAÇÃO");
 
-        // O payload que vai ao pack aponta para `docs/acordaos/`, não para `docs/pareceres/`.
+        // O payload que vai ao pack aponta para `docs/acordaos/`, não para `docs/consultas/`.
         let payload: DocumentoPack = serde_json::from_str(&a.stored_repr()).unwrap();
         assert_eq!(payload.doc_path, "docs/acordaos/acordao-510-24.md");
         // E o `text_to_embed` é o mesmo compose de sempre — nenhuma fórmula nova nesta coleção.
@@ -1098,7 +1098,7 @@ mod tests {
 
     #[test]
     fn acordao_sem_resumo_nao_manda_o_operador_para_o_passo_sinopse() {
-        // O passo `sinopse` varre só `docs/pareceres/`: sugeri-lo aqui manda o operador para um
+        // O passo `sinopse` varre só `docs/consultas/`: sugeri-lo aqui manda o operador para um
         // comando que roda, não faz nada e não explica por quê.
         let docs = arvore_de(Kind::Acordaos, "acordaos-pend", &[("ACÓRDÃO 1/24", None)]);
         let err = preparar("rs", &docs, Kind::Acordaos)
@@ -1118,7 +1118,7 @@ mod tests {
     #[test]
     fn documento_sem_sinopse_recusa_a_vetorizacao() {
         let docs = arvore("pend", &[("A 1", Some("tem")), ("B 2", None)]);
-        let err = preparar("xx", &docs, Kind::Pareceres)
+        let err = preparar("xx", &docs, Kind::Consultas)
             .unwrap_err()
             .to_string();
         assert!(err.contains("1 documento(s)"), "erro: {err}");
@@ -1140,7 +1140,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         assert!(
-            preparar("xx", &base.join("docs"), Kind::Pareceres)
+            preparar("xx", &base.join("docs"), Kind::Consultas)
                 .unwrap()
                 .is_none()
         );
@@ -1149,7 +1149,7 @@ mod tests {
     #[test]
     fn arvore_vazia_e_pulada_em_vez_de_gerar_pack_vazio() {
         let docs = arvore("semdocs", &[]);
-        assert!(preparar("xx", &docs, Kind::Pareceres).unwrap().is_none());
+        assert!(preparar("xx", &docs, Kind::Consultas).unwrap().is_none());
     }
 
     #[test]
@@ -1159,7 +1159,7 @@ mod tests {
             "ordem",
             &[("C 3", Some("s")), ("A 1", Some("s")), ("B 2", Some("s"))],
         );
-        let consultas = preparar("xx", &docs, Kind::Pareceres).unwrap().unwrap();
+        let consultas = preparar("xx", &docs, Kind::Consultas).unwrap().unwrap();
         let numeros: Vec<&str> = consultas.iter().map(|c| c.titulo.as_str()).collect();
         assert_eq!(
             numeros,
@@ -1340,8 +1340,8 @@ mod tests {
         // boot a protege de graça, como antes.
         let docs = arvore_servicos("hash", &["Um"]);
         assert!(
-            preparar("xx", &docs, Kind::Pareceres).unwrap().is_none(),
-            "sem pareceres"
+            preparar("xx", &docs, Kind::Consultas).unwrap().is_none(),
+            "sem consultas"
         );
         let mapa = manifest::hash_docs_map(&docs).unwrap().unwrap();
         assert!(mapa.contains_key("servicos"), "mas com entrada no mapa");
@@ -1377,10 +1377,10 @@ mod tests {
 
     #[test]
     fn atualizado_em_muda_so_onde_o_conteudo_mudou() {
-        // D-ATU-1: a data é a da MUDANÇA. faqs mudou, pareceres não, acordaos é novo.
-        let hashes_antes = mapa(&[("faqs", "h1"), ("pareceres", "h2")]);
-        let datas_antes = mapa(&[("faqs", "2026-11-07"), ("pareceres", "2026-12-05")]);
-        let novos = mapa(&[("faqs", "h1-novo"), ("pareceres", "h2"), ("acordaos", "h3")]);
+        // D-ATU-1: a data é a da MUDANÇA. faqs mudou, consultas não, acordaos é novo.
+        let hashes_antes = mapa(&[("faqs", "h1"), ("consultas", "h2")]);
+        let datas_antes = mapa(&[("faqs", "2026-11-07"), ("consultas", "2026-12-05")]);
+        let novos = mapa(&[("faqs", "h1-novo"), ("consultas", "h2"), ("acordaos", "h3")]);
         let datas = carimbar_atualizacao(
             Some((&hashes_antes, Some(&datas_antes))),
             &novos,
@@ -1391,7 +1391,7 @@ mod tests {
             datas,
             mapa(&[
                 ("faqs", "2026-12-06"),
-                ("pareceres", "2026-12-05"),
+                ("consultas", "2026-12-05"),
                 ("acordaos", "2026-12-06"),
             ])
         );
@@ -1587,7 +1587,7 @@ mod tests {
             "ids",
             &[("A 1", Some("s")), ("B 2", Some("s")), ("C 3", Some("s"))],
         );
-        let items = preparar("xx", &docs, Kind::Pareceres).unwrap().unwrap();
+        let items = preparar("xx", &docs, Kind::Consultas).unwrap().unwrap();
         let embeddings = vec![vec![1.0]; items.len()];
         let records = montar_records(&items, embeddings);
 
@@ -1595,16 +1595,16 @@ mod tests {
         assert_eq!(
             ids,
             vec![
-                "docs/pareceres/a-1.md",
-                "docs/pareceres/b-2.md",
-                "docs/pareceres/c-3.md"
+                "docs/consultas/a-1.md",
+                "docs/consultas/b-2.md",
+                "docs/consultas/c-3.md"
             ]
         );
         // E o nome no id existe MESMO na árvore — o pack é navegável contra ela.
         for r in &records {
             let nome = r.id.rsplit('/').next().unwrap();
             assert!(
-                docs.join("pareceres").join(nome).exists(),
+                docs.join("consultas").join(nome).exists(),
                 "id `{}` deveria nomear um arquivo da árvore",
                 r.id
             );
@@ -1616,9 +1616,9 @@ mod tests {
     fn o_key_hash_e_da_key_e_nao_do_arquivo() {
         // A distinção que decide se o cache da Fase 3 funciona: o `.md` guarda `resumo_gerada_em`,
         // que muda a cada regeneração de sinopse sem mudar o que é embedado. Hash do ARQUIVO
-        // invalidaria o acervo inteiro dos pareceres a cada rodada; hash da KEY, nenhum registro.
+        // invalidaria o acervo inteiro das consultas a cada rodada; hash da KEY, nenhum registro.
         let docs = arvore("hash", &[("A 1", Some("sinopse"))]);
-        let items = preparar("xx", &docs, Kind::Pareceres).unwrap().unwrap();
+        let items = preparar("xx", &docs, Kind::Consultas).unwrap().unwrap();
         let records = montar_records(&items, vec![vec![1.0]]);
 
         assert_eq!(
@@ -1632,7 +1632,7 @@ mod tests {
 
         // Sinopse diferente ⇒ key diferente ⇒ hash diferente (é o que força o re-embed).
         let outros = arvore("hash2", &[("A 1", Some("OUTRA sinopse"))]);
-        let mudados = preparar("xx", &outros, Kind::Pareceres).unwrap().unwrap();
+        let mudados = preparar("xx", &outros, Kind::Consultas).unwrap().unwrap();
         let mudados = montar_records(&mudados, vec![vec![1.0]]);
         assert_ne!(records[0].key_hash, mudados[0].key_hash);
         assert_eq!(records[0].id, mudados[0].id, "mas a identidade é a mesma");
@@ -1660,21 +1660,21 @@ mod tests {
     #[test]
     fn o_cache_so_reaproveita_quem_tem_a_mesma_key() {
         let docs = arvore("cache", &[("A 1", Some("s")), ("B 2", Some("s"))]);
-        let items = preparar("xx", &docs, Kind::Pareceres).unwrap().unwrap();
+        let items = preparar("xx", &docs, Kind::Consultas).unwrap().unwrap();
         let dir = std::env::temp_dir().join(format!("auli-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
 
         // O primeiro tem a key de hoje; o segundo tem a de uma rodada anterior.
         let w = pack_com(
             &dir,
-            "xx-pareceres",
+            "xx-consultas",
             &[
                 (&items[0], &key_hash(&items[0]), 1.0),
                 (&items[1], "hash-de-ontem", 2.0),
             ],
         );
 
-        let cache = vetores_reaproveitaveis(&w, "xx-pareceres", &items, true).unwrap();
+        let cache = vetores_reaproveitaveis(&w, "xx-consultas", &items, true).unwrap();
         assert_eq!(cache.len(), 1, "só o de key inalterada entra");
         assert_eq!(cache.get(&items[0].doc_path()), Some(&vec![1.0]));
         assert!(
@@ -1684,7 +1684,7 @@ mod tests {
 
         // Desligado (Fase 5, ou coleção de política total) ⇒ nada é reaproveitado, sem outro ramo.
         assert!(
-            vetores_reaproveitaveis(&w, "xx-pareceres", &items, false)
+            vetores_reaproveitaveis(&w, "xx-consultas", &items, false)
                 .unwrap()
                 .is_empty()
         );
@@ -1697,12 +1697,12 @@ mod tests {
         // Record sem `key_hash` é o do formato 1. Ele não pode casar por acidente: o vetor dele pode
         // ter vindo de outra estratégia, e reaproveitá-lo seria o defeito silencioso da Fase 5.
         let docs = arvore("fmt1", &[("A 1", Some("s"))]);
-        let items = preparar("xx", &docs, Kind::Pareceres).unwrap().unwrap();
+        let items = preparar("xx", &docs, Kind::Consultas).unwrap().unwrap();
         let dir = std::env::temp_dir().join(format!("auli-fmt1-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let w = Writer::new(&dir);
         vector_store::write_collection_file(
-            w.path_for("xx-pareceres"),
+            w.path_for("xx-consultas"),
             &CollectionData {
                 records: vec![Record {
                     id: items[0].doc_path(),
@@ -1715,7 +1715,7 @@ mod tests {
         .unwrap();
 
         assert!(
-            vetores_reaproveitaveis(&w, "xx-pareceres", &items, true)
+            vetores_reaproveitaveis(&w, "xx-consultas", &items, true)
                 .unwrap()
                 .is_empty()
         );
@@ -1726,7 +1726,7 @@ mod tests {
     #[test]
     fn a_politica_de_pack_e_por_familia_de_colecao() {
         // D-INC-8: serviços e faqs são reescritos por inteiro, sempre — quem decide é o `Kind`.
-        assert!(Kind::Pareceres.pack_incremental());
+        assert!(Kind::Consultas.pack_incremental());
         assert!(Kind::Acordaos.pack_incremental());
         assert!(!Kind::Servicos.pack_incremental());
         assert!(!Kind::Faqs.pack_incremental());
@@ -1779,14 +1779,14 @@ mod tests {
         }
     }
 
-    /// Uma rodada de ingestão de `pareceres`: lê a árvore `docs` e escreve o pack em `out`.
+    /// Uma rodada de ingestão de `consultas`: lê a árvore `docs` e escreve o pack em `out`.
     fn ingerir(out: &Path, docs: &Path, cache_valido: bool) {
-        let items = preparar("xx", docs, Kind::Pareceres).unwrap().unwrap();
+        let items = preparar("xx", docs, Kind::Consultas).unwrap().unwrap();
         ingest_items(
             &EmbedderFalso,
             &Writer::new(out),
             "xx",
-            Kind::Pareceres,
+            Kind::Consultas,
             &items,
             out,
             cache_valido,
@@ -1795,7 +1795,7 @@ mod tests {
     }
 
     fn bytes_do_pack(out: &Path) -> Vec<u8> {
-        std::fs::read(out.join("xx-pareceres.json")).unwrap()
+        std::fs::read(out.join("xx-consultas.json")).unwrap()
     }
 
     /// A divergência entre dois packs, se houver — em vez de um `assert_eq` que despejaria dezenas
@@ -1818,7 +1818,7 @@ mod tests {
 
     fn ids_do_pack(out: &Path) -> Vec<String> {
         let d: CollectionData<String> =
-            vector_store::read_collection_file(out.join("xx-pareceres.json")).unwrap();
+            vector_store::read_collection_file(out.join("xx-consultas.json")).unwrap();
         d.records.into_iter().map(|r| r.id).collect()
     }
 
@@ -1854,7 +1854,7 @@ mod tests {
             let (inc, zero) = (base.join("packs-inc"), base.join("packs-zero"));
 
             ingerir(&inc, &docs, false); // o pack de ontem
-            mudar_a_arvore(&docs.join("pareceres"));
+            mudar_a_arvore(&docs.join("consultas"));
             ingerir(&inc, &docs, true); // a rodada incremental de hoje
             ingerir(&zero, &docs, false); // o mesmo estado, reescrito do zero
 
@@ -1971,7 +1971,7 @@ mod tests {
         let (inc, zero) = (base.join("packs-inc"), base.join("packs-zero"));
 
         ingerir(&inc, &docs, false);
-        std::fs::remove_file(docs.join("pareceres/b-2.md")).unwrap(); // B sai da árvore
+        std::fs::remove_file(docs.join("consultas/b-2.md")).unwrap(); // B sai da árvore
         ingerir(&inc, &docs, true);
         ingerir(&zero, &docs, false);
 
@@ -1981,19 +1981,19 @@ mod tests {
         );
         assert_eq!(
             ids_do_pack(&inc),
-            vec!["docs/pareceres/a-1.md", "docs/pareceres/b-2.md"],
+            vec!["docs/consultas/a-1.md", "docs/consultas/b-2.md"],
             "o incremental PRESERVA o órfão: só um humano pode removê-lo"
         );
         assert_eq!(
             ids_do_pack(&zero),
-            vec!["docs/pareceres/a-1.md"],
+            vec!["docs/consultas/a-1.md"],
             "a reescrita total apaga o que não está na árvore — é rebuild, não diff"
         );
         // E a divergência não fica muda: o incremental deixa o órfão registrado para revisão.
-        let log = std::fs::read_to_string(caminho_log_remocoes(&inc, "xx-pareceres")).unwrap();
-        assert!(log.contains("docs/pareceres/b-2.md"), "log: {log}");
+        let log = std::fs::read_to_string(caminho_log_remocoes(&inc, "xx-consultas")).unwrap();
+        assert!(log.contains("docs/consultas/b-2.md"), "log: {log}");
         assert!(
-            !caminho_log_remocoes(&zero, "xx-pareceres").exists(),
+            !caminho_log_remocoes(&zero, "xx-consultas").exists(),
             "na reescrita total não há órfão a relatar"
         );
 
@@ -2142,19 +2142,19 @@ mod tests {
     #[test]
     fn arquivo_renomeado_a_mao_tambem_e_pego_nas_colecoes_planas() {
         let docs = arvore("renomeado", &[("CONSULTA Nº 1/26", Some("s"))]);
-        let dir = docs.join("pareceres");
+        let dir = docs.join("consultas");
         std::fs::rename(
             dir.join("consulta-no-1-26.md"),
             dir.join("consulta-outro-nome.md"),
         )
         .unwrap();
 
-        let err = preparar("xx", &docs, Kind::Pareceres)
+        let err = preparar("xx", &docs, Kind::Consultas)
             .unwrap_err()
             .to_string();
-        assert!(err.contains("docs/pareceres/consulta-no-1-26.md"), "{err}");
+        assert!(err.contains("docs/consultas/consulta-no-1-26.md"), "{err}");
         assert!(
-            err.contains("docs/pareceres/consulta-outro-nome.md"),
+            err.contains("docs/consultas/consulta-outro-nome.md"),
             "{err}"
         );
 
@@ -2164,8 +2164,8 @@ mod tests {
     #[test]
     fn documento_ilegivel_e_erro_alto() {
         let docs = arvore("ruim", &[("A 1", Some("s"))]);
-        std::fs::write(docs.join("pareceres/ruim.md"), "sem frontmatter").unwrap();
-        let err = preparar("xx", &docs, Kind::Pareceres)
+        std::fs::write(docs.join("consultas/ruim.md"), "sem frontmatter").unwrap();
+        let err = preparar("xx", &docs, Kind::Consultas)
             .unwrap_err()
             .to_string();
         assert!(err.contains("não parseia"), "erro: {err}");

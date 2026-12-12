@@ -38,7 +38,7 @@ use regex::Regex;
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::{build_agent, clean, pdf};
 
-use crate::pareceres::{COURTESY, UA, decode_html};
+use crate::consultas::{COURTESY, UA, decode_html};
 
 const URL: &str = "https://www.fazenda.sp.gov.br/VDTIT/ConsultarVotos.aspx?instancia=2";
 const DOCS_DIR: &str = "../data/sp/docs/acordaos";

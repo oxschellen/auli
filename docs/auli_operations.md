@@ -286,7 +286,7 @@ precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 > renomeia o documento. Não quebra nada (a árvore é delete + rebuild), mas o MG "troca" documentos a
 > cada coleta em que isso acontecer — e links salvos por usuários apodrecem rápido lá.
 
-> **Pareceres / Consultas — pipeline próprio.** Os pareceres (RS) e consultas tributárias (SC/SP/PR)
+> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ)
 > têm scraper dedicado **e** um passo de **sinopse por LLM** entre o derive e a vetorização. O fluxo é
 > mais longo que o de serviços e tem regras próprias de cota, cache e idempotência: **ver §4.5**.
 
@@ -301,10 +301,10 @@ precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 > serviços novos do portal só aparecem depois de limpar o cache.
 >
 > **Namespace por tipo.** O cache fica em `data/<id>/raw/cache/<kind>/`, um diretório por tipo de
-> conteúdo — `servicos/`, `faqs/`, `pareceres/`. Cada caller do kit declara o seu:
+> conteúdo — `servicos/`, `faqs/`, `consultas/`. Cada caller do kit declara o seu:
 > `auli_scraper_kit::cache::{read,write,read_or_bail}(data_dir, kind, url, …)`. Assim uma entidade que
 > raspa mais de um tipo (o RS raspa os três) não mistura nem colide. Para limpar só um tipo:
-> `rm -rf data/<id>/raw/cache/pareceres/`.
+> `rm -rf data/<id>/raw/cache/consultas/`.
 
 ### 4.2 Entidades (`config/registry.toml`)
 
@@ -348,20 +348,22 @@ para o server rodando em `auli-server/`. Variáveis:
 
 ### 4.5 Jurisprudência — pipeline completo (scrape → [sinopse] → vetorizar)
 
-Duas coleções, **pareceres** e **acordaos** (que se chamava `tarf` até 05/12/2026 —
+Duas coleções, **consultas** (que se chamava `pareceres` até 12/12/2026 —
+`docs/ESTUDO-Pareceres-Rename.md`) e **acordaos** (que se chamava `tarf` até 05/12/2026 —
 `docs/ESTUDO-renomear-tarf-acordaos.md`), com o mesmo formato de `.md` e o mesmo caminho de
 vetorização desde ago/2026.
 
-**Pareceres / consultas formais** — 4 entidades: **rs** (Pareceres), **sc** (Consultas COPAT),
-**sp** (Respostas a Consultas), **pr** (Consultas SEFA). São **3 passos**: o scraper emite a árvore,
-a sinopse a preenche, o build vetoriza.
+**Consultas formais** — 5 entidades: **rs** (Pareceres), **sc** (Consultas COPAT), **sp**
+(Respostas à Consulta Tributária), **pr** (Consultas SEFA), **rj** (Consultas Tributárias). Cada uma
+tem o seu rótulo no contexto do LLM (`rotulo_consulta` no registry). São **3 passos**: o scraper
+emite a árvore, a sinopse a preenche, o build vetoriza.
 
 ```text
-auli-scraper-<id> pareceres      → docs/pareceres/<slug>.md   (rede; um .md por consulta INÉDITA,
+auli-scraper-<id> consultas      → docs/consultas/<slug>.md   (rede; um .md por consulta INÉDITA,
                                                                nasce pendente = sem `## resumo`)
 auli-collections <id> sinopse    → edita os .md               (LLM; preenche os pendentes)
-scripts/build-packs.sh <id>      → packs/<id>-pareceres.json     (embedding; lê a árvore)
-                                 → raw/<id>-pareceres-index.json (índice leve da tab; idem)
+scripts/build-packs.sh <id>      → packs/<id>-consultas.json     (embedding; lê a árvore)
+                                 → raw/<id>-consultas-index.json (índice leve da tab; idem)
 ```
 
 **Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF) e **sp** (TIT), na mesma coleção `acordaos`,
@@ -387,8 +389,8 @@ auli-scraper-sp acordaos             → docs/acordaos/<slug>.md      (rede; Con
 scripts/build-packs.sh sp acordaos   → packs/sp-acordaos.json + raw/sp-acordaos-index.json
 ```
 
-O argumento do scraper é o nome da **coleção**, como `faqs` e `pareceres`; `tarf` (RS) e `tat` (SC)
-seguem aceitos como apelidos.
+O argumento do scraper é o nome da **coleção**, como `faqs` e `consultas`; `tarf` (RS) e `tat` (SC)
+seguem aceitos como apelidos, e `pareceres` (os cinco) até 31/03/2027.
 
 O `## resumo` do acórdão do TARF é a **fundamentação que o próprio documento traz no cabeçalho**,
 extraída na coleta; sem fundamentação, o fallback é a ementa. No TAT é a **ementa** inteira, e o
@@ -396,7 +398,7 @@ assunto é o cabeçalho dela em caixa alta (`docs/ESTUDO-SC-TAT.md`). No CCRF ta
 inteira, e o assunto é o 1º parágrafo dela (`docs/ESTUDO-PR-CCRF.md`). No TIT é a ementa da grade da
 consulta ou, quando ela traz aviso, do PDF, e o assunto é ela até ~300 caracteres (`docs/ESTUDO-SP-TIT.md`). Por isso a coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
-`docs/pareceres/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
+`docs/consultas/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.
 
 **Um acervo, dois consumidores.** O pack serve o RAG (vetores + conteúdo lido tarde); o índice serve
@@ -404,9 +406,9 @@ a tab do frontend (numero/assunto/resumo/link, **sem corpo**, copiado para `publ
 `build-frontend-public.sh`). O `build-packs.sh` deriva os dois da mesma leitura da árvore, de
 propósito: ele já é inevitável depois de qualquer mexida nela (o `docs_hash` muda e o boot recusa até
 ele rodar), então servidor e frontend não têm como divergir de estado. Ele deriva o índice de **toda**
-coleção de jurisprudência presente — `pareceres` e `acordaos`.
+coleção de jurisprudência presente — `consultas` e `acordaos`.
 
-`auli-collections <id> indice [pareceres|acordaos]` existe como subcomando avulso — derivação pura,
+`auli-collections <id> indice [consultas|acordaos]` existe como subcomando avulso — derivação pura,
 re-rodar nunca faz mal — mas no fluxo normal não precisa ser chamado à mão.
 
 > **Estado da coleta do TARF (18/10/2026): completa, 22.514 acórdãos na árvore.** Atualizar é
@@ -428,13 +430,9 @@ coletada, é preciso apagar o `.md` (decisão humana, porque isso descarta a sin
 > lixo mas não destrói acervo. Mas o `docs_hash` muda na hora — o boot passa a recusar até o próximo
 > `build-packs.sh`. Não reinicie o servidor entre o scrape e o build.
 
-**Bootstrap a partir de `.txt` legado:** `auli-collections <id> pareceres` reconstrói a árvore a
-partir de um `ref/<id>-portal-pareceres.txt` antigo (mesma regra: só o inédito). Serve para acervos
-coletados antes da G5; no fluxo normal não é usado.
-
 #### Por que existe o passo `sinopse`
 
-A **ementa oficial** do parecer é curta e em juridiquês denso — péssima chave de busca. O `sinopse`
+A **ementa oficial** da consulta é curta e em juridiquês denso — péssima chave de busca. O `sinopse`
 faz **uma** passada de LLM por documento (o corpo é imutável, então é one-shot) gerando uma
 **descrição em linguagem natural + palavras-chave**, que passam a ser o texto vetorizado. Resultado
 medido: perguntas em linguagem natural passam a recuperar as consultas certas (ver §4.5.4).
@@ -443,10 +441,10 @@ medido: perguntas em linguagem natural passam a recuperar as consultas certas (v
 
 ```bash
 cd auli-server
-./target/release/auli-scraper-<id> pareceres        # rede; sem --usecache = dados frescos
+./target/release/auli-scraper-<id> consultas        # rede; sem --usecache = dados frescos
 ```
 
-- Grava **um `.md` por consulta inédita** em `data/<id>/docs/pareceres/<slug>.md` (frontmatter
+- Grava **um `.md` por consulta inédita** em `data/<id>/docs/consultas/<slug>.md` (frontmatter
   `numero`/`assunto`/`link` + `## corpo`), **sem sinopse** — o documento nasce pendente.
 - **Existe ⇒ pula**, sem abrir o arquivo. É o incremental, e é o que protege sinopses já geradas.
 - Relatório ao fim: `N novo(s), M já existente(s) (pulados)`.
@@ -454,7 +452,7 @@ cd auli-server
   nomeando os dois. Sem isso o segundo sumiria em silêncio (o produtor o veria como "já existe").
 - Cada scraper tem uma **guarda de truncamento** (ex.: RS aborta com < 250 consultas) para não
   gravar a partir de uma coleta parcial.
-- Cache em `data/<id>/raw/cache/pareceres/` (namespace por tipo; ver o aviso de cache em §4.1).
+- Cache em `data/<id>/raw/cache/consultas/` (namespace por tipo; ver o aviso de cache em §4.1).
 - O RS exige **`curl`** no PATH (paginação por postback ASP.NET atrás de WAF) e usa UA
   institucional com cortesia de 500 ms entre requisições.
 - O PR lê a infobase Folio `CONSULTAS_PESQ` da SEFA, uma consulta por documento (D-PRC-1, estudo
@@ -546,9 +544,9 @@ infinito).
 scripts/build-packs.sh <id>
 ```
 
-- **A fonte é a árvore** (G5b): o `auli update` lê `docs/pareceres/*.md` em ordem de nome de arquivo
+- **A fonte é a árvore** (G5b): o `auli update` lê `docs/consultas/*.md` em ordem de nome de arquivo
   (estável, para os `id-N` do pack não dançarem entre rodadas) e monta o registro dali — frontmatter,
-  `## resumo` e `## corpo`. Não há JSON de pareceres no caminho.
+  `## resumo` e `## corpo`. Não há JSON de consultas no caminho.
 - **Guarda de ingestão:** **recusa** vetorizar se **qualquer** documento estiver sem `## resumo`,
   listando os números. A árvore em si segue válida — pendência é estado legal dela; só a vetorização
   é barrada.
@@ -573,7 +571,7 @@ scripts/build-packs.sh <id>
 
 ```bash
 EMBED_CACHE_DIR=$PWD/models \
-  cargo run --release -p auli-cli --example retrieval_test -- data/<id>/packs/<id>-pareceres.json
+  cargo run --release -p auli-cli --example retrieval_test -- data/<id>/packs/<id>-consultas.json
 ```
 
 Carrega o embedder + o pack e imprime o **top-5 por proximidade** de um conjunto de perguntas em
@@ -589,7 +587,7 @@ key nova está funcionando, sem gastar quota de LLM.
 | **pr**   | 2.060     | 2.060    | —                                                |
 | **sp**   | 15.605    | 15.605   | fechado em ~7 h de lote; use `--limit` (§4.5.2)   |
 
-Todas as 4 completas. As sinopses vivem em `data/<id>/docs/pareceres/*.md` — **é essa árvore que
+Todas as 4 completas. As sinopses vivem em `data/<id>/docs/consultas/*.md` — **é essa árvore que
 precisa de backup**, não o `.txt`.
 
 #### 4.5.6 Trabalhar com um lote em curso — e o que acontece se a máquina cair
@@ -744,15 +742,16 @@ curl -s -X POST localhost:3000/v1/question -H 'Content-Type: application/json' \
 
 # Retrieval PURO (sem LLM): devolve os documentos com score, sem redigir resposta.
 curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
-  -d '{"question":"crédito de ICMS na aquisição de energia elétrica","entity":"sc","kind":"pareceres","top_k":5}' \
+  -d '{"question":"crédito de ICMS na aquisição de energia elétrica","entity":"sc","kind":"consultas","top_k":5}' \
   | python3 -m json.tool
 # kind inválido -> 400; entidade inválida -> 404; entidade sem acervo -> 200 com arrays vazios.
-# kinds válidos: servicos | faqs | pareceres | acordaos | notas (e `tarf`, o nome antigo dos acórdãos,
-# aceito durante a transição).
+# kinds válidos: servicos | faqs | consultas | acordaos | notas (e `pareceres`/`tarf`, os nomes antigos,
+# aceitos com um campo "aviso" até 31/03/2027). O campo `pareceres` da RESPOSTA traz consultas e
+# acórdãos: é contrato público e não muda de nome.
 
 # As QUATRO coleções do rs, e a checagem que importa depois de mexer na árvore ou nos packs:
 # nenhum documento pode voltar degradado ("indisponível") — isso significaria doc_path que não resolve.
-for k in servicos faqs pareceres acordaos; do
+for k in servicos faqs consultas acordaos; do
   printf '%-10s ' "$k"
   curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
     -d "{\"entity\":\"rs\",\"kind\":\"$k\",\"question\":\"parcelamento de débito\",\"top_k\":3}" \
@@ -802,7 +801,7 @@ Há **três** destinos distintos:
 | Tipo                    | Onde                                                                   | Conteúdo                                                                                                                                                                                                                |
 | ----------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Q&A do RAG** ⚠️ PII    | `logs/<AAAA-MM-DD_HH-MM-SS>_<uuid>.txt` na raiz do repo (um arquivo por pergunta) | Cinco seções: `PERGUNTA (ORIGINAL)` — **texto cru, com PII** —, `PERGUNTA (ANONIMIZADA)`, `RESPOSTA` (**restaurada**, PII de volta), `ADERÊNCIA` (ver §7.2) e `CONTEXTO RAG`. Ver **§7.0**. Gravado por [rag.rs](auli-server/crates/auli-cli/src/rag.rs) em `$AULI_LOG_DIR` (default `./logs` do CWD). O `start_server.sh` exporta `AULI_LOG_DIR=<raiz>/logs` (absoluto), então caem na **raiz do repo**, não em `auli-server/`. |
-| **Chamadas MCP** ⚠️ PII  | o **mesmo** `logs/…` acima                                              | Mesmo formato, **sem a seção `RESPOSTA`** (não há LLM neste caminho) e com `tipo: mcp:<ferramenta>` no cabeçalho. Só as três ferramentas que recebem pergunta; `listar_entidades` não gera registro. O `obter_parecer` também não traz `ADERÊNCIA` — acha pelo número, não por vetor. Ver §7.0, §7.2 e §12. |
+| **Chamadas MCP** ⚠️ PII  | o **mesmo** `logs/…` acima                                              | Mesmo formato, **sem a seção `RESPOSTA`** (não há LLM neste caminho) e com `tipo: mcp:<ferramenta>` no cabeçalho. Só as três ferramentas que recebem pergunta; `listar_entidades` não gera registro. Os `obter_*` também não trazem `ADERÊNCIA` — acha pelo número, não por vetor. Ver §7.0, §7.2 e §12. |
 | **cloudflared**         | `/tmp/auli-cloudflared.log`                                            | saída do túnel Cloudflare (redirecionada pelo `start_server.sh`).                                                                                                                                                       |
 | **Console (`tracing`)** | **stdout/stderr** do terminal (não vai a arquivo)                      | boot, scores, `info/debug/warn`. Controlado por `RUST_LOG`.                                                                                                                                                             |
 
@@ -937,8 +936,8 @@ Duas ressalvas de leitura:
   se destacando é o sinal típico de "não há documento sobre isso" — e é exatamente esse caso que a
   seção torna visível no log.
 
-Pareceres trazidos pela **expansão por grafo** (co-citação de dispositivos) aparecem como
-`parecer relacionado N · por co-citação de dispositivos (sem busca vetorial)`: não vieram do vetor
+Consultas trazidas pela **expansão por grafo** (co-citação de dispositivos, hoje só no RS) aparecem
+como `consulta relacionada N · por co-citação de dispositivos (sem busca vetorial)`: não vieram do vetor
 e não têm distância — inventar um número ali seria mentir no registro.
 
 A seção vive **só no log**. O bloco que vai ao prompt do LLM não muda um byte: é a mesma string
@@ -1156,18 +1155,18 @@ ssh -p 22 root@<host> "rm -rf /var/www/html.novo && mv /var/www/html /var/www/ht
 ### 11.3 Smoke test
 
 Roda sozinho no fim; **se falhar, reverte**. Verifica `/`, os **três** índices JSON do RS (serviços,
-pareceres e TARF) e — o caso mais traiçoeiro — que o bundle `/assets/*.js` referenciado pelo
+consultas e TARF) e — o caso mais traiçoeiro — que o bundle `/assets/*.js` referenciado pelo
 `index.html` recém-publicado existe de fato. "O site responde 200" não pega dessincronia entre
 `index.html` e `assets/`.
 
 > O do TARF entrou em 09/08/2026 e é o que mais justifica a checagem: com 22.476 acórdãos ele tem
-> 35 MB, contra 0,6 MB do de pareceres — se um upload truncar, é o candidato número um, e sem essa
+> 35 MB, contra 0,6 MB do das consultas — se um upload truncar, é o candidato número um, e sem essa
 > linha o smoke passaria verde com a aba quebrada em produção.
 
 Manualmente, o teste que distingue arquivo servido de fallback do SPA é o **content-type**:
 
 ```bash
-curl -sk -o /dev/null -w '%{http_code} %{content_type}\n' https://<host>/rs/rs-pareceres-index.json
+curl -sk -o /dev/null -w '%{http_code} %{content_type}\n' https://<host>/rs/rs-consultas-index.json
 # 200 application/json  → ok
 # 200 text/html         → o arquivo NÃO existe; é o index.html do fallback
 ```
@@ -1180,8 +1179,10 @@ O servidor expõe, no **mesmo processo e na mesma porta** do `/v1/question`, um 
 (Model Context Protocol) em `/mcp` — streamable HTTP, via `rmcp`. Isso permite que a IA de um
 auditor consulte o acervo como **ferramenta**, sem passar pelo chat.
 
-Quatro ferramentas: `listar_entidades`, `buscar_pareceres`, `obter_parecer` e
-`consultar_servicos_faqs` (detalhes em [docs/auli_code.md](docs/auli_code.md) §3.12).
+Sete ferramentas — `listar_entidades`, `buscar_consultas`, `obter_consulta`, `buscar_acordaos`,
+`obter_acordao`, `consultar_servicos_faqs` e `buscar_legislacao` —, mais as obsoletas
+`buscar_pareceres`/`obter_parecer`, aceitas com aviso até 31/03/2027 (detalhes em
+[docs/auli_code.md](docs/auli_code.md) §3.12).
 
 > **Privacidade (D-MCP-5).** Este caminho **não chama LLM externo**: a pergunta é embedada
 > localmente e nunca sai do processo — nenhum texto do usuário atravessa a fronteira do serviço.
@@ -1189,7 +1190,7 @@ Quatro ferramentas: `listar_entidades`, `buscar_pareceres`, `obter_parecer` e
 > **Registro em disco (revisto em 2026-08-02).** Antes, o MCP só emitia metadados no `tracing`, e
 > nada em `logs/`. Isso não era doutrina — era lacuna: a D-MCP-5 fala da fronteira do LLM, nunca
 > decidiu que a chamada não deveria ser registrada. Hoje **as três ferramentas que recebem
-> pergunta** (`buscar_pareceres`, `obter_parecer`, `consultar_servicos_faqs`) gravam pelo MESMO
+> pergunta** (`buscar_consultas`, `obter_consulta`, `consultar_servicos_faqs` e as demais) gravam pelo MESMO
 > caminho do chat: mesmo diretório, mesmas permissões, mesmo formato — com `tipo: mcp:<ferramenta>`
 > no cabeçalho e **sem a seção `RESPOSTA`**, que não existe aqui (quem redige é o assistente do
 > usuário). `listar_entidades` não gera registro: não há pergunta. O anonimizador passou a rodar
@@ -1253,8 +1254,8 @@ precisa adicionar antes em Organization Settings).
 ### 12.4 Dogfooding no próprio repo
 
 O repo versiona um [`.mcp.json`](.mcp.json) apontando para produção, então toda sessão de Claude
-Code dentro do repo enxerga o próprio acervo como ferramenta (`mcp__auli__buscar_pareceres` etc.) —
-útil para consultar pareceres durante o desenvolvimento, e um teste de regressão permanente do
+Code dentro do repo enxerga o próprio acervo como ferramenta (`mcp__auli__buscar_consultas` etc.) —
+útil para consultar consultas e acórdãos durante o desenvolvimento, e um teste de regressão permanente do
 endpoint. Na primeira sessão o Claude Code **pede aprovação** do `.mcp.json` de projeto:
 comportamento esperado.
 

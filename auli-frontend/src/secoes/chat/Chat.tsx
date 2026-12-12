@@ -82,7 +82,7 @@ export const Chat = () => {
   };
 
   // Devolve a pergunta à caixa COM o tipo em que foi feita (D-HIST-6): sem isso, a pergunta de
-  // Pareceres iria para Serviços + FAQs se o seletor tivesse mudado. O `updateQuestionType` já
+  // Consultas Formais iria para Serviços + FAQs se o seletor tivesse mudado. O `updateQuestionType` já
   // ignora o tipo que a entidade não tem. Não envia — quem pergunta ainda pode ajustar.
   const usarDoHistorico = (item: ItemHistorico) => {
     updateQuestionType(item.tipo);

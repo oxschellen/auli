@@ -1,4 +1,4 @@
-//! Os PDFs das consultas tributárias: a [`Aba`] que os baixa pelo Chromium (D-RJPAR-2, usada pelos `pareceres`) e
+//! Os PDFs das consultas tributárias: a [`Aba`] que os baixa pelo Chromium (D-RJPAR-2, usada pelas `consultas`) e
 //! a sonda que gravou as amostras do estudo (D-RJPAR-3, docs/ESTUDO-RJ-Consultas.md §5) em `cache/sonda-pdf/`, sem
 //! parse nem snapshot.
 //!

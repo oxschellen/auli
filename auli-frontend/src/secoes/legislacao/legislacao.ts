@@ -46,7 +46,7 @@ export function caminhoNaLei(trilha: string): string {
 
 /**
  * Pré-normaliza os campos de busca — uma vez por acervo, não por tecla (mesma disciplina do
- * `buildPareceresIndex`). Aqui o acervo é pequeno, mas a regra vale igual quando entrarem CF e CTN.
+ * `buildJurisprudenciaIndex`). Aqui o acervo é pequeno, mas a regra vale igual quando entrarem CF e CTN.
  */
 export function buildLegislacaoIndex(itens: Dispositivo[]): string[][] {
   return itens.map((d) => buildHaystack([d.titulo, d.trilha, d.ementa, d.corpo]));
@@ -59,7 +59,7 @@ export function buildLegislacaoIndex(itens: Dispositivo[]): string[][] {
  * "infrações formais" está procurando o capítulo, não uma palavra da pergunta. E o `ementa` é o que
  * faz "art. 11" achar o dispositivo direto, que é como um analista busca.
  *
- * O `corpo` entra pela mesma razão que a sinopse entra no `buildPareceresIndex`: ele é exibido na
+ * O `corpo` entra pela mesma razão que a sinopse entra no `buildJurisprudenciaIndex`: ele é exibido na
  * tela, e texto visível que a busca não encontra é uma armadilha — o termo está ali, marcado em
  * amarelo quando a linha abre, mas a linha não aparece no filtro.
  */

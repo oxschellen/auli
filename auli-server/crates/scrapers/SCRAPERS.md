@@ -1,7 +1,7 @@
 # Scrapers por entidade (`auli-scraper-<id>`)
 
 Referência das 9 implementações de scraper da frota Auli. Cada crate é um **binário por
-entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP e no RJ, também FAQs e pareceres; em MG, no MS, no MT, no GO, no DF, no AM, no MA, em PE, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
+entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP e no RJ, também FAQs e consultas; em MG, no MS, no MT, no GO, no DF, no AM, no MA, em PE, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
 e grava um **snapshot v3** que o `auli-collections` deriva em artefatos e o `auli update` vetoriza.
 
 Fonte da verdade das entidades: [`config/registry.toml`](../../../config/registry.toml). Este doc
@@ -24,7 +24,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `pareceres`).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →
@@ -164,7 +164,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
 
 ### rs — SEFAZ-RS (Rio Grande do Sul)
 
-- **FAQs e pareceres** além de serviços (`auli-scraper-rs [--usecache] faqs|servicos|pareceres`).
+- **FAQs e pareceres** além de serviços (`auli-scraper-rs [--usecache] faqs|servicos|consultas`).
 - **Serviços:** API JSON do Tudo Fácil (`fazenda.rs.gov.br/_service/tudofacil/capaservicos`) — não
   precisa mais de headless Chrome (era o único que usava).
 - **FAQs:** `atendimento.receita.rs.gov.br/perguntas-frequentes-antigo`, via AJAX (raiz `categoriafaq`
@@ -175,13 +175,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   Convênio 201/17, Autorregularização — 173): entram pela lista `FaqSource::pdfs`, lidos por um leitor só
   (`faqs/pdf.rs`, `kit::pdf`: cabeçalho/rodapé repetidos e sumário fora, a numeração do corpo manda, link
   `<item>#page=N`; D-RSFAQ-7); o manual do ITCD e outros dois itens-PDF ficam fora.
-- **Pareceres** (Consultas Formais Respondidas): Portal de Legislação (`legislacao.sefaz.rs.gov.br`,
+- **Consultas** (os Pareceres — "Consultas Formais Respondidas"; módulo `consultas.rs`): Portal de Legislação (`legislacao.sefaz.rs.gov.br`,
   ASP.NET WebForms/IIS, windows-1252) via **curl subprocess** (ureq recebe resposta degradada; cookie
   de sessão obrigatório, senão o servidor pendura). O filtro "Consultas Formais Respondidas" é **estado
   de sessão**: a paginação (`LinkToPage`) precisa reenviar o **formulário inteiro** (`collect_form_fields`)
   — só o VIEWSTATE não basta, ou o servidor volta à busca padrão (26 pareceres em 367 docs mistos);
   full-form → **372** (pareceres+informações). Detalhe `DocumentView.aspx?inpKey=N` (público, `#DOCContent`).
-  Grava o intermediário `data/rs/ref/rs-pareceres-temp.txt` (sem `resumo` — estágio autorado posterior).
+  Grava um `.md` por consulta inédita em `data/rs/docs/consultas/` (sem `resumo` — a sinopse é posterior).
   Descoberta em `docs/REGISTRO-scrapers.md#rs-pareceres`.
 - 586 serviços, 5 públicos (Cidadãos/Empresas/Fornecedores/Agentes/Servidores). `ServicoRaw`
   direto. 5 testes (+ testes de parse/form/charset dos pareceres).
@@ -243,7 +243,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   embutido como trust anchor (não o OV R36 do AC); HTML → texto com lista fechada de tags (o texto usa
   `<` como seta); link = página + `#heading<N>`. Sempre à rede (cache só com `--usecache`). 1.321
   perguntas (01/11/2026), 18 testes. Descoberta em `docs/REGISTRO-scrapers.md#pr-faqs`.
-- **Pareceres e acórdãos** (`auli-scraper-pr pareceres|acordaos`): o Folio LivePublish da SEFA
+- **Consultas e acórdãos** (`auli-scraper-pr consultas|acordaos`): o Folio LivePublish da SEFA
   (`legislacaotributaria.pr.gov.br/sefacre`, módulo `folio.rs`), um documento por consulta
   (`CONSULTAS_PESQ`, 2007+) ou por acórdão do CCRF (`ACORDAOS_PESQ`, 2020+). Windows-1252, sumário
   paginado com `start` inclusivo, listagem sempre ao vivo e documento em cache. Estudos:
@@ -327,7 +327,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   Acordeão do tema (DECLAN-IPM): seção = o botão do colapso, pergunta = `<h3>` ou parágrafo todo em negrito
   "N.M – …?", link = a página; a seção-pergunta sem `<h3>` (a 19) vira pergunta, o aviso de prazo fica fora.
   110 perguntas (11/12/2026), 12 testes. `docs/REGISTRO-scrapers.md#rj-faqs`.
-- **Pareceres** (`auli-scraper-rj pareceres`, `pareceres.rs`, D-RJPAR-1..8): as consultas tributárias de 2020 em
+- **Consultas** (`auli-scraper-rj consultas`, `consultas.rs`, D-RJPAR-1..8): as consultas tributárias de 2020 em
   diante do índice `/consulta-tributaria/consultas-realizadas/` (571 em 11/12/2026, 558 com PDF), o corpo pelo
   `pdftotext` dos PDFs. Mesmo caminho: GET simples no índice e, se vier o bloqueio, um Chromium que entra pelo índice e
   baixa os PDFs por `fetch()` de dentro da página (`pdfs::Aba`). Fora: sem arquivo, `.docx` e o PDF que é só o aviso de

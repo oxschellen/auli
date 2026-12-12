@@ -30,7 +30,7 @@ const TITULO = "Legislação";
  * a resposta**, o `## corpo` do `.md` da árvore, que vem no índice (D-LEG-11a).
  *
  * O link do portal mudou de lugar quando a linha virou clicável: antes era um ícone `↗` na própria
- * linha, agora vive dentro do painel aberto, como no `ParecerItem`. Dois alvos de clique
+ * linha, agora vive dentro do painel aberto, como no `DocumentoItem`. Dois alvos de clique
  * concorrentes na mesma linha exigiriam `stopPropagation` e ainda deixariam o alvo do teclado
  * ambíguo — o portal continua a um clique, só que depois de abrir.
  */
@@ -112,7 +112,7 @@ function ItemDispositivo({ d, terms }: { d: Dispositivo; terms: string[] }) {
 /**
  * Um grupo: a lei, **fechada por padrão**, com os dispositivos dela na ordem do texto.
  *
- * Fechada como nas irmãs (`PareceresAccordion`, `FaqsAccordion`, `ServicosAccordion`): a tela abre
+ * Fechada como nas irmãs (`JurisprudenciaAccordion`, `FaqsAccordion`, `ServicosAccordion`): a tela abre
  * mostrando o acervo inteiro em uma altura, e não uma lei despejada por cima das outras.
  *
  * Durante a BUSCA o grupo é forçado aberto e o toggle é inerte — mesmo tratamento do `ServicosList`.

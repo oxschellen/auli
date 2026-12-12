@@ -27,7 +27,7 @@ use regex::Regex;
 
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 
-use crate::pareceres::COURTESY;
+use crate::consultas::COURTESY;
 
 pub const BASE: &str = "https://www.legislacaotributaria.pr.gov.br";
 const DATA_DIR: &str = "../data/pr/raw";

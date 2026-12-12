@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { renderWithProvider, screen, within, fireEvent } from "../../test/render";
-import { McpList, PRAZO_APELIDO_TARF } from "./McpList";
+import { McpList, PRAZO_APELIDOS } from "./McpList";
 
 // O leitor busca o .md por axios; sem servidor no jsdom, fica pendente em vez de dar erro de rede.
 vi.mock("../../api/estaticos", async (orig) => ({
@@ -24,8 +24,8 @@ describe("McpList — O que dá para pedir", () => {
       .map((linha) => within(linha).getAllByRole("cell")[0].textContent);
     expect(nomes).toEqual([
       "listar_entidades",
-      "buscar_pareceres",
-      "obter_parecer",
+      "buscar_consultas",
+      "obter_consulta",
       "buscar_acordaos",
       "obter_acordao",
       "consultar_servicos_faqs",
@@ -33,12 +33,16 @@ describe("McpList — O que dá para pedir", () => {
     ]);
   });
 
-  it("avisa da troca de tarf por acordaos, com o prazo do nome antigo", () => {
+  it("avisa das trocas de nome (pareceres e tarf), com o prazo dos nomes antigos", () => {
     renderWithProvider(<McpList />);
-    const nota = screen.getByRole("note", { name: "Mudança de nome: tarf para acordaos" });
-    expect(nota).toHaveTextContent('colecao: "acordaos"');
-    expect(nota).toHaveTextContent(`até ${PRAZO_APELIDO_TARF}`);
-    expect(PRAZO_APELIDO_TARF).toBe("31/03/2027");
+    const nota = screen.getByRole("note", {
+      name: "Mudanças de nome: pareceres para consultas, tarf para acordaos",
+    });
+    expect(nota).toHaveTextContent("buscar_consultas e obter_consulta");
+    expect(nota).toHaveTextContent('colecao: "pareceres"');
+    expect(nota).toHaveTextContent('colecao: "tarf"');
+    expect(nota).toHaveTextContent(`até ${PRAZO_APELIDOS}`);
+    expect(PRAZO_APELIDOS).toBe("31/03/2027");
   });
 
   it("não toca a tabela de manuais e some no leitor", () => {

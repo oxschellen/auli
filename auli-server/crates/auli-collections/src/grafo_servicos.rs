@@ -1,12 +1,12 @@
 //! Subcomando `grafo-servicos` — monta o grafo da carta de serviços.
 //!
-//! Terceiro passo, **determinístico, sem rede, sem LLM**, espelho do `grafo` dos pareceres. Consome
+//! Terceiro passo, **determinístico, sem rede, sem LLM**, espelho do `grafo` das consultas. Consome
 //! `sistemas-index.json` (do `canonizar-servicos`), `servicos-extracao.jsonl` (temas, do
 //! `extrair-servicos`) e a árvore `docs/servicos/*.md` (o overlay de público) e emite
 //! `data/<id>/extracao/grafo-servicos.json`: nós (sistemas canônicos + temas), arestas (co-menção
 //! sistema↔sistema e co-ocorrência tema↔sistema) e o layout force-directed já calculado.
 //!
-//! **Os limiares NÃO são os dos pareceres** (G-SERV-1). A malha de serviços é muito mais rala que a
+//! **Os limiares NÃO são os das consultas** (G-SERV-1). A malha de serviços é muito mais rala que a
 //! de jurisprudência: no RS são 415 menções para 133 sistemas, com só 14 pares co-mencionados ≥2×
 //! (contra 719 dispositivos densamente co-citados). Copiar `DISP_MIN=3, DD_MIN=2` deixaria ~10 nós.
 //! Os valores abaixo foram medidos contra o acervo — ver a tabela no `docs/`.

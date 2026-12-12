@@ -38,7 +38,7 @@ use auli_scraper_kit::{
     pdf,
 };
 
-use crate::pareceres::{COURTESY, UA};
+use crate::consultas::{COURTESY, UA};
 
 const LISTA_URL: &str = "https://www.tat.sc.gov.br/documento/lista/1";
 const DOCS_DIR: &str = "../data/sc/docs/acordaos";

@@ -1,6 +1,6 @@
 //! Subcomando `extrair-servicos` — extração de metadados de grafo da carta de serviços.
 //!
-//! Espelho do `extrair` (pareceres) sobre a OUTRA árvore: lê `data/<id>/docs/servicos/*.md` e, por
+//! Espelho do `extrair` (consultas) sobre a OUTRA árvore: lê `data/<id>/docs/servicos/*.md` e, por
 //! serviço, pede ao LLM um objeto `{sistemas, temas}` — os sistemas/portais que o contribuinte
 //! precisa atravessar (literais, a canonização é o passo seguinte, determinístico) e os temas
 //! centrais. Grava `data/<id>/extracao/servicos-extracao.jsonl` (sucessos) e `servicos-erros.jsonl`
@@ -71,7 +71,7 @@ struct LinhaErro<'a> {
     quando: String,
 }
 
-/// Árvore-fonte: `data/<id>/docs/servicos` (irmã da `docs/pareceres` que o `extrair` consome).
+/// Árvore-fonte: `data/<id>/docs/servicos` (irmã da `docs/consultas` que o `extrair` consome).
 fn docs_servicos_dir(entity: &EntityConfig) -> Result<PathBuf> {
     let base = Path::new(&entity.data_dir)
         .parent()

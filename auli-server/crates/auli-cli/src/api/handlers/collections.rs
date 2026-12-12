@@ -54,7 +54,8 @@ pub async fn list_handler(
 
     log_end(&format!("Listar coleção '{}'", kind), now_total);
     let mut corpo = json!({ "status": "Ok", "message": message });
-    // D-ACO-2: `/v1/tarf/list` responde como `/v1/acordaos/list`, mais o aviso da troca e do prazo.
+    // D-ACO-2 e D-CON-3: `/v1/tarf/list` e `/v1/pareceres/list` respondem como `/v1/acordaos/list` e
+    // `/v1/consultas/list`, mais o aviso da troca e do prazo.
     if let Some(aviso) = auli_contract::kind::aviso_apelido(&kind) {
         corpo["aviso"] = json!(aviso);
     }

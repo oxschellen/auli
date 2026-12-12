@@ -1,4 +1,4 @@
-//! pareceres — **Consultas Tributárias** do Setor Consultivo da SEFA-PR.
+//! consultas — **Consultas Tributárias** do Setor Consultivo da SEFA-PR.
 //!
 //! FONTE: a infobase `CONSULTAS_PESQ` do Folio da SEFA ([`crate::folio`]), uma consulta por documento.
 //! Até 12/2026 eram os PDFs anuais (`SEFADOCUMENTOS/<code>.pdf`), cortados em consultas por um marcador
@@ -14,7 +14,7 @@
 //! RECORTE: 2007 em diante (D-PRC-2). Rótulos `(excluída)`, `INUTILIZADA`, `sem efeito`,
 //! `cancelad…` ou sem número não são consultas: ficam fora e vão para o log.
 //!
-//! SAÍDA: `data/pr/docs/pareceres/consulta-no-<n>-<ano>.md`. "Existe ⇒ pula", com uma exceção: o `.md`
+//! SAÍDA: `data/pr/docs/consultas/consulta-no-<n>-<ano>.md`. "Existe ⇒ pula", com uma exceção: o `.md`
 //! que ainda aponta para o PDF anual é **migrado** (D-PRC-3/4). Se o corpo dele é o mesmo do Folio,
 //! troca só `link` e `## corpo`, e o `## resumo` (e com ele o vetor) fica. Se é outro, o `.md` é
 //! regravado do Folio sem resumo, e o `auli-collections pr sinopse` o refaz. O que sobra apontando
@@ -34,7 +34,7 @@ use auli_scraper_kit::{build_agent, clean};
 
 use crate::folio::{self, Folio, Fonte, No};
 
-const DOCS_DIR: &str = "../data/pr/docs/pareceres";
+const DOCS_DIR: &str = "../data/pr/docs/consultas";
 pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 pub(crate) const COURTESY: Duration = Duration::from_millis(1000);
@@ -454,7 +454,7 @@ mod tests {
 
     fn dir_de_teste(nome: &str) -> std::path::PathBuf {
         let d =
-            std::env::temp_dir().join(format!("auli-pr-pareceres-{nome}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("auli-pr-consultas-{nome}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

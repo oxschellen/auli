@@ -21,11 +21,11 @@ GitHub nem para o autocompletar que sugere código enquanto você digita. O que 
 
 Depois de configurar, você pergunta em português normal no chat do Copilot — *"o que a SEFAZ de
 Santa Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo
-de pareceres tributários das secretarias estaduais da fazenda, com o link oficial de cada documento.
+de consultas formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **11.675 pareceres** de quatro estados:
+Hoje o acervo tem **11.675 consultas formais** de quatro estados:
 
-| Estado | Secretaria | Pareceres |
+| Estado | Secretaria | Consultas |
 |---|---|---|
 | São Paulo | SEFAZ-SP | 7.455 |
 | Paraná | SEFA-PR | 2.072 |
@@ -45,7 +45,7 @@ de sete normas, hoje só do Rio Grande do Sul:
 | Lei 8.115/1985 e Decreto 32.144/1985 | IPVA e o regulamento dele |
 
 A distinção entre as três frentes é o que decide qual delas responde à sua pergunta: a
-**legislação** diz o que a norma determina; os **pareceres** dizem como a Receita interpreta a
+**legislação** diz o que a norma determina; as **consultas** dizem como a Receita interpreta a
 norma num caso concreto; os **serviços e perguntas frequentes** dizem como fazer a coisa no portal.
 
 ## Antes de começar
@@ -101,12 +101,16 @@ simplesmente não vai ser consultado.
 que as sete ferramentas do Auli estão marcadas:
 
 - `listar_entidades` — quais estados têm acervo
-- `buscar_pareceres` — busca por assunto (parâmetro `colecao`: `pareceres`, o padrão, ou `acordaos`; o antigo `tarf` vale até 31/03/2027)
-- `obter_parecer` — texto integral de um documento (mesmo `colecao` usado na busca)
-- `buscar_acordaos` — atalho para os acórdãos (o mesmo que `buscar_pareceres` com `colecao: "acordaos"`)
+- `buscar_consultas` — busca por assunto nas consultas formais
+- `obter_consulta` — texto integral de uma consulta, pelo número que o `buscar_consultas` devolveu
+- `buscar_acordaos` — busca por assunto nos acórdãos
 - `obter_acordao` — texto integral de um acórdão, pelo número que o `buscar_acordaos` devolveu
 - `consultar_servicos_faqs` — serviços de atendimento e perguntas frequentes
 - `buscar_legislacao` — o texto da lei em pares pergunta/resposta, com o dispositivo e o link
+
+Até **31/03/2027** a lista mostra também `buscar_pareceres` e `obter_parecer`: são os nomes antigos
+de `buscar_consultas` e `obter_consulta`, com o mesmo resultado e um aviso da troca em cada chamada.
+Podem ficar desmarcadas; depois dessa data, somem.
 
 Pronto.
 
@@ -136,7 +140,7 @@ Para valer só em um projeto (e ir junto no Git, para o time todo), o mesmo cont
 
 No chat, em modo **Agent**, escreva:
 
-> Quais estados têm pareceres disponíveis no Auli?
+> Quais estados têm consultas formais no Auli?
 
 A resposta deve listar os quatro estados com as quantidades da tabela acima. Se listou, está
 funcionando.
@@ -146,7 +150,7 @@ Na primeira vez o Copilot vai pedir sua autorização para rodar a ferramenta �
 
 ## Como perguntar bem
 
-São três frentes — a **legislação**, os **pareceres e consultas tributárias** e os **serviços de
+São três frentes — a **legislação**, as **consultas formais** (pareceres e consultas tributárias) e os **serviços de
 atendimento e perguntas frequentes** dos portais —, e a busca funciona melhor quando você diz **o
 estado** e **o tema**.
 
@@ -155,7 +159,7 @@ Bons exemplos:
 > Em Santa Catarina, o que já foi decidido sobre crédito de ICMS na energia elétrica usada na
 > industrialização?
 
-> Procure pareceres de São Paulo sobre substituição tributária em autopeças.
+> Procure consultas de São Paulo sobre substituição tributária em autopeças.
 
 > No Rio Grande do Sul, há parecer sobre isenção de ICMS no transporte de cargas? Me mostre o texto
 > completo do mais relevante.
@@ -176,7 +180,7 @@ Três dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Pareceres só dos quatro estados da tabela.** Se você pedir um parecer de Minas Gerais, não há.
+**Consultas só dos quatro estados da tabela.** Se você pedir uma consulta de Minas Gerais, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes e a legislação, hoje, só no Rio Grande do Sul. Pergunte
@@ -187,12 +191,12 @@ de você conferir numa lista que envelhece.
 usam MCP. Só o chat em modo Agente usa.
 
 **Não é consultoria.** São documentos públicos, com o link oficial. Confira sempre no link antes de
-usar em algo que importa — e lembre que parecer tem data: regra citada em 2014 pode ter mudado.
+usar em algo que importa — e lembre que consulta tem data: regra citada em 2014 pode ter mudado.
 
 ## Quando a resposta parecer estranha
 
-**Vieram pareceres de assunto totalmente diferente.** Isso normalmente significa que **não existe
-parecer sobre o que você perguntou**. A busca é por proximidade de sentido e devolve sempre os mais
+**Vieram consultas de assunto totalmente diferente.** Isso normalmente significa que **não existe
+consulta sobre o que você perguntou**. A busca é por proximidade de sentido e devolve sempre os mais
 próximos que encontrar — mesmo quando nenhum é bom. Se os resultados fogem do tema, desconfie que o
 acervo não cobre aquilo, em vez de insistir na mesma pergunta.
 

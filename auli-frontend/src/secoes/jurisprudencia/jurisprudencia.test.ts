@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { buildPareceresIndex, searchPareceres, type Parecer } from "./pareceres";
+import { buildJurisprudenciaIndex, searchJurisprudencia, type Documento } from "./jurisprudencia";
 
-/** Duas entradas no formato do `<id>-pareceres-index.json` (derivado da árvore `.md`). */
-const PS: Parecer[] = [
+/** Duas entradas no formato do `<id>-consultas-index.json` (derivado da árvore `.md`). */
+const PS: Documento[] = [
   {
     numero: "PARECER Nº 26164",
     assunto: "ICMS – recarga de energia em automóveis elétricos.",
@@ -19,54 +19,54 @@ const PS: Parecer[] = [
   },
 ];
 
-describe("searchPareceres", () => {
+describe("searchJurisprudencia", () => {
   it("busca por numero e assunto (insensível a caixa)", () => {
-    expect(searchPareceres(PS, "cesta")).toHaveLength(1);
-    expect(searchPareceres(PS, "26164")).toHaveLength(1);
-    expect(searchPareceres(PS, "ICMS")).toHaveLength(2);
-    expect(searchPareceres(PS, "")).toHaveLength(2);
+    expect(searchJurisprudencia(PS, "cesta")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "26164")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "ICMS")).toHaveLength(2);
+    expect(searchJurisprudencia(PS, "")).toHaveLength(2);
   });
 
   it("busca também no resumo — o ganho da migração para o índice leve", () => {
     // "eletroposto" só existe nas palavras-chave da sinopse: nem o número nem a ementa o trazem.
     // Antes da migração o campo não chegava ao navegador e esta query voltava vazia.
-    expect(searchPareceres(PS, "eletroposto")).toHaveLength(1);
-    expect(searchPareceres(PS, "creditamento")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "eletroposto")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "creditamento")).toHaveLength(1);
   });
 
   it("é insensível a acento nos dois sentidos", () => {
-    expect(searchPareceres(PS, "automoveis")).toHaveLength(1);
-    expect(searchPareceres(PS, "eletricos")).toHaveLength(1);
-    expect(searchPareceres(PS, "parecer nº 26164")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "automoveis")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "eletricos")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "parecer nº 26164")).toHaveLength(1);
   });
 
   it("multi-termo com E lógico, ordem irrelevante, cruzando os campos", () => {
     // "26164" está no numero; "recarga" no assunto; "eletroposto" no resumo — três campos.
-    expect(searchPareceres(PS, "26164 recarga")).toHaveLength(1);
-    expect(searchPareceres(PS, "recarga 26164")).toHaveLength(1);
-    expect(searchPareceres(PS, "25148 creditamento")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "26164 recarga")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "recarga 26164")).toHaveLength(1);
+    expect(searchJurisprudencia(PS, "25148 creditamento")).toHaveLength(1);
     // Termo ausente derruba.
-    expect(searchPareceres(PS, "26164 inexistente")).toHaveLength(0);
-    // Dois termos que existem, mas em pareceres DIFERENTES: nenhum item tem os dois.
-    expect(searchPareceres(PS, "eletroposto cesta")).toHaveLength(0);
+    expect(searchJurisprudencia(PS, "26164 inexistente")).toHaveLength(0);
+    // Dois termos que existem, mas em documentos DIFERENTES: nenhum item tem os dois.
+    expect(searchJurisprudencia(PS, "eletroposto cesta")).toHaveLength(0);
   });
 
   it("query vazia ou só espaços devolve a lista inteira (mesma referência)", () => {
-    expect(searchPareceres(PS, "   ")).toBe(PS);
+    expect(searchJurisprudencia(PS, "   ")).toBe(PS);
   });
 
   it("documento pendente (resumo vazio) continua buscável por numero e assunto", () => {
-    const pendente: Parecer[] = [{ ...PS[0], resumo: "" }];
-    expect(searchPareceres(pendente, "recarga")).toHaveLength(1);
-    expect(searchPareceres(pendente, "eletroposto")).toHaveLength(0);
+    const pendente: Documento[] = [{ ...PS[0], resumo: "" }];
+    expect(searchJurisprudencia(pendente, "recarga")).toHaveLength(1);
+    expect(searchJurisprudencia(pendente, "eletroposto")).toHaveLength(0);
   });
 
   it("o índice pré-computado não muda NENHUM resultado (invariante da otimização)", () => {
     // O índice existe só por custo: normalizar o resumo a cada tecla custava ~400 ms no acervo do
     // SP. Se ele mudasse algum resultado, seria bug — então as duas formas têm de coincidir sempre.
-    const index = buildPareceresIndex(PS);
+    const index = buildJurisprudenciaIndex(PS);
     for (const q of ["", "  ", "icms", "eletroposto", "credito basica", "26164 recarga", "xyz"]) {
-      expect(searchPareceres(PS, q, index)).toEqual(searchPareceres(PS, q));
+      expect(searchJurisprudencia(PS, q, index)).toEqual(searchJurisprudencia(PS, q));
     }
   });
 
@@ -74,6 +74,6 @@ describe("searchPareceres", () => {
     // "e"/"o" são substrings de quase tudo, então uma query só com termos curtos não discrimina.
     // É inerente ao desenho (E lógico + substring por termo), não um bug — documentado para que a
     // escolha seja consciente se um dia virar incômodo.
-    expect(searchPareceres(PS, "e o")).toHaveLength(2);
+    expect(searchJurisprudencia(PS, "e o")).toHaveLength(2);
   });
 });

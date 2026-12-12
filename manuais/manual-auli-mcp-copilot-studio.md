@@ -20,18 +20,21 @@ Copilot que já usa no Edge.
 | URL | `https://api.auli.com.br/mcp` |
 | Transporte | **Streamable HTTP** — é o único que o Copilot Studio aceita (SSE saiu de cena em 2025) |
 | Autenticação | **Nenhuma**. Não há chave, não há OAuth, não há usuário |
-| Acervo | 11.675 pareceres tributários de SEFAZ-SP (7.455), SEFA-PR (2.072), SEF-SC (1.761) e SEFAZ-RS (387) |
+| Acervo | 11.675 consultas formais (pareceres e consultas tributárias) de SEFAZ-SP (7.455), SEFA-PR (2.072), SEF-SC (1.761) e SEFAZ-RS (387) |
 | Legislação | 509 pares pergunta/resposta do texto da lei, em sete normas — hoje só do RS (tabela abaixo) |
 | Origem dos dados | Documentos públicos das secretarias estaduais da fazenda, com link oficial em cada resultado |
 
-Sete ferramentas são expostas:
+Sete ferramentas são expostas (até 31/03/2027, também as obsoletas `buscar_pareceres` e
+`obter_parecer`, os nomes antigos de `buscar_consultas` e `obter_consulta`, com o mesmo resultado e
+um aviso da troca em cada chamada; os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas
+valem até a mesma data):
 
 | Ferramenta | O que faz |
 |---|---|
-| `listar_entidades` | Lista as UFs com acervo e, para cada uma, o que tem indexado (pareceres, acórdãos, legislação, serviços, FAQs) e os totais |
-| `buscar_pareceres` | Busca semântica numa UF. Devolve número, ementa, sinopse, link oficial e score — **não** devolve o corpo. Parâmetro `colecao`: `pareceres` (padrão) ou `acordaos` (o antigo `tarf` vale até 31/03/2027) |
-| `obter_parecer` | Devolve o corpo integral de um documento, dado a UF e o número exato. Passe o mesmo `colecao` da busca |
-| `buscar_acordaos` | Atalho para os acórdãos do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP): o mesmo que `buscar_pareceres` com `colecao: "acordaos"`, sem o parâmetro |
+| `listar_entidades` | Lista as UFs com acervo e, para cada uma, o que tem indexado (consultas, acórdãos, legislação, serviços, FAQs) e os totais |
+| `buscar_consultas` | Busca semântica nas consultas formais de uma UF (a interpretação da legislação pela Receita, em resposta à dúvida de um contribuinte). Devolve número, ementa, sinopse, link oficial e score — **não** devolve o corpo |
+| `obter_consulta` | Devolve o corpo integral de uma consulta, dado a UF e o número exato devolvido por `buscar_consultas` |
+| `buscar_acordaos` | Busca semântica nos acórdãos do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP): decisões caso a caso, que não valem como norma geral. Mesmo retorno, sem o corpo |
 | `obter_acordao` | Devolve o corpo integral de um acórdão, dado a UF e o número exato devolvido por `buscar_acordaos` |
 | `consultar_servicos_faqs` | Serviços de atendimento e perguntas frequentes de uma UF, num único bloco de texto. Para dúvidas de "como fazer" (guias, cadastros, certidões, parcelamentos) |
 | `buscar_legislacao` | O texto da LEI de uma UF em pares pergunta/resposta, com o dispositivo citado (ex.: "Art. 18-A, § 2º") e o link oficial. Para o que a norma DETERMINA — alíquota, prazo, isenção, obrigação, definição legal |
@@ -88,7 +91,7 @@ O caminho normal, e o mais rápido.
 - **Server description:** este campo **não é decorativo** — é com ele que o orquestrador decide se
   chama o servidor. Sugestão:
 
-  > Acervo de pareceres e consultas tributárias das secretarias estaduais da fazenda do Brasil
+  > Acervo de consultas formais (pareceres e consultas tributárias) das secretarias estaduais da fazenda do Brasil
   > (SP, PR, SC e RS) e do texto da legislação tributária estadual em pares pergunta/resposta
   > (RS). Use para perguntas sobre o que a lei estadual determina e sobre o entendimento do fisco
   > estadual em ICMS, ITCMD, IPVA, Simples Nacional e processo tributário administrativo. Cada
@@ -100,7 +103,7 @@ O caminho normal, e o mais rápido.
 
 **6.** Confirme que a **orquestração generativa** está ligada nas configurações do agente.
 
-**7.** Teste no painel lateral: *"Quais estados têm pareceres disponíveis no Auli?"* — a resposta
+**7.** Teste no painel lateral: *"Quais estados têm consultas formais no Auli?"* — a resposta
 deve listar as quatro UFs com as quantidades da ficha técnica acima.
 
 ### Publicar para a organização
@@ -131,9 +134,9 @@ a365 develop-mcp register-external-mcp-server \
   --server-name "Auli" \
   --server-url "https://api.auli.com.br/mcp" \
   --publisher "Auli" \
-  --description "Pareceres tributários, legislação, serviços de atendimento e perguntas frequentes das secretarias estaduais da fazenda" \
+  --description "Consultas formais, acórdãos, legislação, serviços de atendimento e perguntas frequentes das secretarias estaduais da fazenda" \
   --auth-type "NoAuth" \
-  --tools "listar_entidades,buscar_pareceres,obter_parecer,buscar_acordaos,obter_acordao,consultar_servicos_faqs,buscar_legislacao"
+  --tools "listar_entidades,buscar_consultas,obter_consulta,buscar_acordaos,obter_acordao,consultar_servicos_faqs,buscar_legislacao"
 ```
 
 Depois disso, um **AI admin** ou **Global admin** revisa em **Agents → Tools → Requests** no centro
@@ -153,7 +156,7 @@ connector* → *Import OpenAPI file*):
 swagger: '2.0'
 info:
   title: Auli
-  description: Pareceres tributários, legislação, serviços de atendimento e perguntas frequentes das secretarias estaduais da fazenda
+  description: Consultas formais, acórdãos, legislação, serviços de atendimento e perguntas frequentes das secretarias estaduais da fazenda
   version: 1.0.0
 host: api.auli.com.br
 basePath: /
@@ -180,7 +183,7 @@ que o endpoint fala MCP por transporte streamable.
 > **Endereço:** `https://api.auli.com.br/mcp` — **Autenticação:** nenhuma — **Transporte:**
 > streamable HTTP.
 >
-> **O que é:** acervo de consulta a 11.675 pareceres e consultas tributárias publicados pelas
+> **O que é:** acervo de consulta a 11.675 consultas formais (pareceres e consultas tributárias) publicadas pelas
 > secretarias estaduais da fazenda de SP, PR, SC e RS, ao texto da legislação tributária do RS em
 > pares pergunta/resposta e aos serviços de atendimento dos portais. Todo o conteúdo é público e
 > cada resultado devolve o link do documento na fonte oficial.
@@ -210,8 +213,8 @@ manuais ao lado: se lá funciona, o servidor está de pé e o problema é de pol
 
 **Aprovado, mas não aparece no Copilot Studio.** Propagação leva até 30 minutos.
 
-**Vieram pareceres de assunto totalmente diferente.** Não é defeito de configuração: normalmente
-significa que não existe parecer sobre aquilo. A busca é por proximidade de sentido e sempre devolve
+**Vieram consultas de assunto totalmente diferente.** Não é defeito de configuração: normalmente
+significa que não existe consulta sobre aquilo. A busca é por proximidade de sentido e sempre devolve
 os mais próximos que encontrar, mesmo quando nenhum é bom.
 
 ## Enquanto isso não anda
@@ -226,7 +229,7 @@ depender de ninguém:
 ## Resumo para colar
 
 - URL: `https://api.auli.com.br/mcp` · Transporte: streamable HTTP · Autenticação: nenhuma
-- Ferramentas: `listar_entidades`, `buscar_pareceres`, `obter_parecer`, `buscar_acordaos`, `obter_acordao`, `consultar_servicos_faqs`, `buscar_legislacao`
+- Ferramentas: `listar_entidades`, `buscar_consultas`, `obter_consulta`, `buscar_acordaos`, `obter_acordao`, `consultar_servicos_faqs`, `buscar_legislacao`
 - Onde: Copilot Studio → Tools → Add a tool → New tool → Model Context Protocol
 - Obrigatório: orquestração generativa ligada + conector liberado na DLP do Power Platform
 - Publicação: Publish → canais Teams e Microsoft 365 Copilot → Show to everyone in my org →

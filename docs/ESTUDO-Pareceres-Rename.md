@@ -11,9 +11,13 @@ por uma transição. No frontend, o texto visível passa a ser **"Consultas Form
 e as antigas seguem até o prazo (D-CON-2 = b). O prazo dos nomes antigos é **31/03/2027**, o mesmo
 do apelido `tarf` (D-CON-3). As decisões que faltam estão no §9.
 
-**Estado:** estudo, **com as sete decisões tomadas (12/12)** — pronto para o PR de código (§10). No
-código, só o rótulo visível mudou (PR #266, em produção 12/12); o id `pareceres`, as ferramentas do
-MCP e os dados seguem iguais.
+**Estado:** as sete decisões tomadas (12/12); **PR de código aberto (12/12)**, branch
+`refactor/rename-pareceres-consultas` (§10, itens 2, 3 e 6), com o script de migração
+`scripts/tools/migrar-pareceres-consultas.py`, testado numa cópia do RS: 387 ids reescritos,
+embeddings idênticos byte a byte, `auli update` completo com `387 reaproveitados, 0 a vetorizar`
+(3 s). Falta: merge, migração (§7) e verificação (§10, item 5). Efeito conhecido da migração: o hash
+da árvore inclui o nome do diretório, então o `atualizado_em` das consultas passa a ser o dia da
+migração (D-ATU-1: hash diferente leva `hoje`), sem conteúdo novo.
 
 ## 1. Recomendação
 

@@ -11,7 +11,7 @@
 //!
 //! Saídas irmãs em `data/<id>/extracao/`: `dispositivos.jsonl` (1 linha por ocorrência) e
 //! `dispositivos-index.json` (semente do grafo: `canon_key → {display, ocorrencias, variantes,
-//! pareceres}`). Derivação pura e idempotente: re-rodar produz bytes idênticos (K8).
+//! consultas}`). Derivação pura e idempotente: re-rodar produz bytes idênticos (K8).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -53,15 +53,15 @@ struct IndiceEntrada {
     display: String,
     ocorrencias: usize,
     variantes: Vec<String>,
-    pareceres: Vec<String>,
+    consultas: Vec<String>,
 }
 
-/// Acumulador do índice (conjuntos garantem variantes/pareceres únicos e ordenados = determinismo).
+/// Acumulador do índice (conjuntos garantem variantes/consultas únicas e ordenados = determinismo).
 struct Acc {
     display: String,
     ocorrencias: usize,
     variantes: BTreeSet<String>,
-    pareceres: BTreeSet<String>,
+    consultas: BTreeSet<String>,
 }
 
 /// Uma citação canonizada: a chave (identidade no grafo) + uma forma humana única por chave.
@@ -363,11 +363,11 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
                     display: c.display.clone(),
                     ocorrencias: 0,
                     variantes: BTreeSet::new(),
-                    pareceres: BTreeSet::new(),
+                    consultas: BTreeSet::new(),
                 });
                 acc.ocorrencias += 1;
                 acc.variantes.insert(disp.texto.clone());
-                acc.pareceres.insert(entrada.numero.clone());
+                acc.consultas.insert(entrada.numero.clone());
             }
             saidas.push(SaidaLinha {
                 numero: entrada.numero.clone(),
@@ -400,7 +400,7 @@ pub fn run(entity: &EntityConfig) -> Result<()> {
                     display: a.display,
                     ocorrencias: a.ocorrencias,
                     variantes: a.variantes.into_iter().collect(),
-                    pareceres: a.pareceres.into_iter().collect(),
+                    consultas: a.consultas.into_iter().collect(),
                 },
             )
         })
@@ -608,7 +608,7 @@ mod tests {
         );
         assert!(
             idx.contains("P 1") && idx.contains("P 2"),
-            "os dois pareceres na chave"
+            "as duas consultas na chave"
         );
 
         // Idempotência (K8): re-rodar produz bytes idênticos.
