@@ -143,9 +143,13 @@ frequentes no formulário do `/fale-conosco` (setor Legislação). Achado à par
 `/consulta-tributaria/consultas-realizadas/` publica as consultas tributárias — candidato a `pareceres` do RJ
 (estudo em [ESTUDO-RJ-Consultas.md](ESTUDO-RJ-Consultas.md), 11/12/2026: 571 de 2020+, corpo em PDF atrás da mesma
 proteção; D-RJPAR-1..7 aguardam o mantenedor). A amostra de 6 PDFs (D-RJPAR-3) foi decidida em 11/12:
-`auli-scraper-rj sonda-pdf` abre a raiz de cada host e baixa os arquivos por um `fetch()` de dentro da página, para
+`auli-scraper-rj sonda-pdf` abre uma página de cada host (o índice das consultas no `portal.`, a raiz no `legislacao.`)
+e baixa os arquivos por um `fetch()` de dentro da página, para
 `data/rj/raw/cache/sonda-pdf/`. Como a sonda, o modo automático o barra: roda o mantenedor, ou uma regra de
-permissão local dele para o comando exato.
+permissão local dele para o comando exato. Rodou em 11/12, 6 de 6: a 01/26 não tem camada de texto (texto em curvas, só OCR lê; D-RJPAR-8,
+nova) e o PDF da 077/24 é só o aviso de revisão (muda a D-RJPAR-6). A 2ª amostra, de 11, rodou no mesmo dia
+(11 de 11, estudo §5.2): a 01/26 é caso isolado (1 sem texto em 13 respostas), e os PDFs das consultas em revisão são
+um arquivo só, o aviso.
 
 **Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
 `auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
