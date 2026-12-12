@@ -10,7 +10,8 @@
 //! Senão, um Chromium entra pelo índice, sempre ao vivo, e baixa os PDFs pela [`pdfs::Aba`], 1 s antes de cada um.
 //!
 //! RECORTE E IDENTIDADE — as tabelas de 2020 em diante (D-RJPAR-1). O título é o número normalizado (D-RJPAR-4,
-//! [`normalizar_numero`]): `Consulta Tributária nº 001/26`. O link é o PDF, em `https`.
+//! [`normalizar_numero`]): `Consulta Tributária nº 001/26`. O link é o PDF, em `https`; os dois links que o índice
+//! troca (065/22) voltam cada um à sua linha ([`TROCADAS`]).
 //!
 //! O QUE ENTRA — a linha sem arquivo e a de arquivo que não é PDF ficam fora (D-RJPAR-5). O PDF que é só o aviso
 //! de revisão da ADI 7.476 fica fora enquanto for só o aviso, e é baixado de novo a cada rodada (D-RJPAR-6). O PDF
@@ -59,6 +60,12 @@ const MARGEM_ALTO: usize = 8;
 const MARGEM_PE: usize = 3;
 const AVISO_SEM_TEXTO: &str =
     "O PDF desta consulta não tem camada de texto: o inteiro teor está só no arquivo do link.";
+/// Links trocados no índice (12/12/2026): a linha "065/22" aponta o PDF do recurso (`c065-22-esclarec-…`), e a
+/// "065/22 esclarec", o Parecer 173/2022 (`c065-22-SEI-…`), que é a resposta à consulta. O número e o assunto de cada
+/// linha estão certos; só os links estão trocados. [`destrocar`] devolve cada PDF à sua linha.
+const TROCADAS: (&str, &str) = ("065/22", "065/22-esclarec");
+/// O pedaço do nome do arquivo do recurso, que hoje está no link da 1ª linha de [`TROCADAS`].
+const MARCA_DO_RECURSO: &str = "-esclarec-";
 
 /// Uma linha do índice, de 2020 em diante.
 #[derive(Debug, Clone, PartialEq)]
@@ -280,9 +287,9 @@ static LINHA: LazyLock<Selector> = LazyLock::new(|| Selector::parse("tr").unwrap
 static CELULA: LazyLock<Selector> = LazyLock::new(|| Selector::parse("td, th").unwrap());
 static LINK: LazyLock<Selector> = LazyLock::new(|| Selector::parse("a[href]").unwrap());
 
-/// As linhas das tabelas de [`ANO_MINIMO`] em diante. Cada tabela é do ano do `<h3>` antes dela. Erro se um ano
-/// não tem tabela, se uma tabela não tem ano, se uma linha não tem três colunas, se um número não normaliza ou é de
-/// outro ano que o da tabela.
+/// As linhas das tabelas de [`ANO_MINIMO`] em diante, com os links de [`TROCADAS`] destrocados. Cada tabela é do ano
+/// do `<h3>` antes dela. Erro se um ano não tem tabela, se uma tabela não tem ano, se uma linha não tem três colunas,
+/// se um número não normaliza ou é de outro ano que o da tabela.
 fn parse_indice(html: &str) -> Result<Vec<Linha>> {
     let doc = Html::parse_document(html);
     let mut ano: Option<u32> = None;
@@ -344,7 +351,30 @@ fn parse_indice(html: &str) -> Result<Vec<Linha>> {
     if !erros.is_empty() {
         bail!("o índice mudou de forma:\n  {}", erros.join("\n  "));
     }
+    destrocar(&mut linhas)?;
     Ok(linhas)
+}
+
+/// Destroca os links de [`TROCADAS`]. Erro se uma das duas linhas sumiu ou se os links já não estão trocados (o
+/// portal corrigiu): a exceção não fica velha em silêncio — tire-a.
+fn destrocar(linhas: &mut [Linha]) -> Result<()> {
+    let (a, b) = TROCADAS;
+    let achar = |n: &str| linhas.iter().position(|l| l.numero == n);
+    let (Some(i), Some(j)) = (achar(a), achar(b)) else {
+        bail!(
+            "os links trocados: o índice não tem mais as linhas {a} e {b} — tire a exceção (TROCADAS)"
+        );
+    };
+    let do_recurso = |l: &Linha| l.link.as_deref().map(|u| u.contains(MARCA_DO_RECURSO));
+    if do_recurso(&linhas[i]) != Some(true) || do_recurso(&linhas[j]) != Some(false) {
+        bail!(
+            "os links da {a} e da {b} não estão mais trocados no índice (o portal corrigiu?) — tire a exceção \
+             (TROCADAS)"
+        );
+    }
+    let link = linhas[i].link.take();
+    linhas[i].link = std::mem::replace(&mut linhas[j].link, link);
+    Ok(())
 }
 
 /// Guardas do índice inteiro: o piso de linhas, todo ano de [`ANO_MINIMO`] até o mais novo, e nenhum título repetido
@@ -708,6 +738,51 @@ mod tests {
         );
         assert_eq!(por("002/23").processo, "");
         assert_eq!(por("002/23").assunto, "NÃO UTILIZADO");
+        // O índice troca os links da 065/22 (`TROCADAS`): cada linha fica com o PDF dela.
+        assert_eq!(
+            por("065/22").link.as_deref(),
+            Some(format!("{base}/2023/10/c065-22-SEI-040079-007596-2022.pdf").as_str())
+        );
+        assert_eq!(
+            por("065/22-esclarec").link.as_deref(),
+            Some(format!("{base}/2023/10/c065-22-esclarec-SEI-040079-007596-2022.pdf").as_str())
+        );
+    }
+
+    #[test]
+    fn a_troca_da_065_22_para_a_rodada_quando_o_portal_corrigir() {
+        let errado = "c065-22-esclarec-SEI-040079-007596-2022.pdf\" target=\"_blank\" rel=\"noreferrer noopener\">065/22<";
+        let certo = "c065-22-SEI-040079-007596-2022.pdf\" target=\"_blank\" rel=\"noreferrer noopener\">065/22<";
+        let errado_esc = "c065-22-SEI-040079-007596-2022.pdf\" target=\"_blank\" rel=\"noreferrer noopener\">065/22 esclarec<";
+        let certo_esc = "c065-22-esclarec-SEI-040079-007596-2022.pdf\" target=\"_blank\" rel=\"noreferrer noopener\">065/22 esclarec<";
+        assert_eq!(INDICE_HTML.matches(errado).count(), 1);
+        assert_eq!(INDICE_HTML.matches(errado_esc).count(), 1);
+        // O portal corrigiu os dois links.
+        let corrigido = INDICE_HTML
+            .replacen(errado, certo, 1)
+            .replacen(errado_esc, certo_esc, 1);
+        assert!(erro(parse_indice(&corrigido)).contains("não estão mais trocados"));
+        // Corrigiu só um, qualquer dos dois: as duas linhas apontam o mesmo PDF.
+        for meio in [
+            INDICE_HTML.replacen(errado, certo, 1),
+            INDICE_HTML.replacen(errado_esc, certo_esc, 1),
+        ] {
+            assert!(erro(parse_indice(&meio)).contains("não estão mais trocados"));
+        }
+        // A "065/22 esclarec" perdeu o link.
+        let sem_link = INDICE_HTML.replacen(
+            "<a href=\"https://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2023/10/\
+             c065-22-SEI-040079-007596-2022.pdf\" target=\"_blank\" rel=\"noreferrer noopener\">065/22 esclarec</a>",
+            "065/22 esclarec",
+            1,
+        );
+        assert_ne!(sem_link, INDICE_HTML);
+        assert!(erro(parse_indice(&sem_link)).contains("não estão mais trocados"));
+        // Uma das linhas sumiu.
+        let sem = INDICE_HTML.replacen(">065/22 esclarec<", ">066/22<", 1);
+        assert!(
+            erro(parse_indice(&sem)).contains("não tem mais as linhas 065/22 e 065/22-esclarec")
+        );
     }
 
     #[test]

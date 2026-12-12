@@ -5,7 +5,9 @@ mudam o plano: a 01/26, a mais nova, **não tem camada de texto** (D-RJPAR-8, no
 de revisão**, sem a resposta (muda a D-RJPAR-6). A 2ª amostra, também em 11/12 (11 de 11, §5.2), mediu os dois:
 a 01/26 é **caso isolado** (a única sem texto em 13 respostas, e as outras 4 de 2026 impressas do mesmo jeito têm
 texto), e os PDFs das consultas em revisão são **um arquivo só**, o aviso. O mantenedor aprovou as oito decisões em
-12/12, e o `auli-scraper-rj pareceres` as implementa (§8); a 1ª rodada no portal é dele.
+12/12, e o `auli-scraper-rj pareceres` as implementa (§8). A 1ª rodada, em 12/12, trouxe 541 das 546 (§9): as
+5 que faltam são do `legislacao.`, que passou a dar "IP bloqueado" ao próprio Chromium; e a 065/22 tem os links
+trocados no portal.
 **Órgão:** Superintendência de Tributação (SUT) da SEFAZ-RJ, Coordenadoria de Consultas Jurídico-Tributárias.
 **Hoje a `rj` tem** `servicos` (91) e `faqs` (110), e nenhum parecer.
 
@@ -81,8 +83,8 @@ escrito de dois jeitos ("nº" e "n°").
    aponta para o próprio PDF e para o da 028. Vale o primeiro.
 3. **Sufixos no número:** 001/23A, 014/22A, 014/22R (recurso da 014/22), 023A/21, 047A/20 e "065/22 esclarec". Sem
    o sufixo, cinco números se repetiriam no ano.
-4. **Links trocados?** A linha "065/22" aponta para `c065-22-esclarec-…pdf`, e a "065/22 esclarec" para
-   `c065-22-…pdf`. Parecem trocados no portal; a amostra não cobre isso, e o corpo decide.
+4. **Links trocados.** A linha "065/22" aponta para `c065-22-esclarec-…pdf`, e a "065/22 esclarec" para
+   `c065-22-…pdf`. A 1ª rodada confirmou pelo corpo (§9): os links estão trocados, não os rótulos.
 5. **Assunto curto:** mediana de 106 caracteres (mínimo 6, máximo 1.172). É bom para achar pelo tema, fraco
    para responder. O corpo é o que dá a sinopse.
 6. **Processo** em vários formatos (`E-04/079/1234/20`, `SEI-040006/009191/2025`, `SEI- 040079/…`). Vai no corpo,
@@ -288,9 +290,9 @@ ou mudou:
 - **Cabeçalho e rodapé:** saem as linhas na mesma posição da margem em metade das páginas ou mais. Uma regra só de
   repetição apagava as perguntas da consulente que a resposta transcreve de novo (001/25, 37/26).
 - **5 falhas seguidas** param a rodada; o que veio é gravado, e o código de saída fica ≠ 0.
-- **065/22:** a linha "065/22" tem o assunto do esclarecimento e o link `c065-22-esclarec-…pdf`, a "065/22 esclarec"
-  o contrário: os rótulos parecem trocados no portal (§3, item 4). O scraper segue o índice; a 1ª rodada mostra o corpo
-  dos dois.
+- **065/22:** o índice troca os links da "065/22" e da "065/22 esclarec" (§3, item 4; confirmado na 1ª rodada, §9).
+  A exceção `TROCADAS` devolve cada PDF à sua linha, e para a rodada com erro se uma das linhas sumir ou se os links
+  deixarem de estar trocados: a exceção não fica velha em silêncio.
 - **Testado:** o índice inteiro de 11/12 (`cache/sonda/`) dá as contas do §3 (571; 558 PDF, 6 no `legislacao.`; 11
   sem arquivo; 2 `.docx`; 12 avisos no assunto); a limpeza contra as 13 respostas das amostras; e2e com o Chromium
   contra dois servidores locais que barram o GET (bloqueio → Chromium, GET liberado, incremental, `--usecache` sem rede,
@@ -307,3 +309,24 @@ cd .. && scripts/build-packs.sh rj pareceres
 ```
 
 Depois dos packs, a `rj` ganha `pareceres` no `config/registry.toml` (e `node scripts/tools/gen-frontend-entities.mjs`).
+
+## 9. A 1ª rodada (12/12)
+
+Rodada pelo Claude Code com o "pode rodar" do mantenedor, com o binário de release de `8d84e02`. **541 das 546**
+em `data/rj/docs/pareceres/`; fora, como previsto: 11 sem arquivo, 2 `.docx` e 12 avisos de revisão (D-RJPAR-5 e 6).
+A 01/26 entrou só com o assunto (D-RJPAR-8). As respostas mais curtas (010/23, 042/22, 1,2 KB) são revisões de uma
+página, não falhas; nenhum aviso vazou para um `.md`.
+
+- **O `legislacao.` (as 6 de 2025 que estão lá).** Na 1ª passada, a raiz não terminou de carregar em 120 s e o
+  Chromium caiu: as 4 seguintes falharam na hora e a 6ª nem foi tentada (5 falhas em sequência). Na 2ª passada a raiz
+  abriu e a 047/25 veio; as 052 a 056/25 receberam a página de "IP bloqueado" (1.605 B) **de dentro do Chromium**,
+  o que nas amostras de 11/12 não acontecia (a 052/25 veio). O host passou a recusar o IP depois de ~550 downloads.
+  Não se insiste nem se contorna: as 5 entram numa rodada de outro dia, que só pede elas.
+- **065/22: os links, não os rótulos.** Cada linha tem o número e o assunto certos e o PDF da outra. A "065/22"
+  (assunto: "… – Esclarecimento sobre o correto procedimento") é o Parecer 173/2022, a resposta à consulta, cujo
+  ASSUNTO é esse mesmo esclarecimento, e está em `c065-22-SEI-…pdf`; a "065/22 esclarec" (assunto: "… Procedimentos
+  relativos ao destaque do ICMS nas NF-e") é o "Recurso à Consulta nº 065/22 – Esclarecimentos", em
+  `c065-22-esclarec-…pdf`. Corrigido pela exceção `TROCADAS` (§8). Para refazer os dois `.md` sem rede: trocar entre si
+  os dois textos em `cache/pareceres/texto/`, apagar os dois `.md` e rodar `auli-scraper-rj --usecache pareceres`. Num
+  diretório à parte, a reconstrução das 541 pelo cache deu os mesmos bytes da rodada em 539 e, nas duas da 065/22,
+  cada PDF na sua linha.
