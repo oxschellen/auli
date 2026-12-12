@@ -332,7 +332,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   `pdftotext` dos PDFs. Mesmo caminho: GET simples no índice e, se vier o bloqueio, um Chromium que entra pelo índice e
   baixa os PDFs por `fetch()` de dentro da página (`pdfs::Aba`). Fora: sem arquivo, `.docx` e o PDF que é só o aviso de
   revisão da ADI 7.476; o PDF sem camada de texto entra com o assunto do índice. Incremental pelo `.md`, com o texto
-  extraído em cache. 12 testes. `docs/REGISTRO-scrapers.md#rj-pareceres`.
+  extraído em cache. 13 testes. `docs/REGISTRO-scrapers.md#rj-pareceres`.
 
 ### ce — SEFAZ-CE (Ceará)
 

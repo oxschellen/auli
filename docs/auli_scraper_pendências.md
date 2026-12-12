@@ -158,6 +158,11 @@ um, só os que ainda não têm `.md`. A 1ª rodada são ~546 downloads (~15 min)
 avisos de revisão, que voltam toda rodada. Roda o mantenedor, como o catálogo e as FAQs. Estudo §8;
 `docs/REGISTRO-scrapers.md#rj-pareceres`.
 
+**1ª rodada (12/12/2026): 541 das 546** (estudo §9). **Pendente:** as 052 a 056/25, no
+`legislacao.fazenda.rj.gov.br`, que passou a dar "IP bloqueado" de dentro do Chromium depois de ~550 downloads. Não se
+contorna; uma rodada de outro dia pede só elas. A 065/22, de links trocados no índice, é corrigida pela exceção
+`TROCADAS`.
+
 **Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
 `auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
 renderizado em `data/rj/raw/cache/sonda/`, sem parse nem snapshot. Sem URL, abre as cinco páginas acima

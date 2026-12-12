@@ -3234,13 +3234,18 @@ Título: `Consulta Tributária nº <número>`, com o número normalizado (D-RJPA
    em metade das páginas ou mais, com o número do fim trocado: o bloco do processo que a 010/20 repete nas 10 páginas
    e o "Parecer sobre Pedido de Consulta Tributária … / pg. N". A posição e a metade guardam as perguntas da
    consulente transcritas duas vezes (001/25, 37/26), que uma regra só de repetição apagava.
-6. **065/22 e "065/22 esclarec"**: o assunto da linha "065/22" fala em esclarecimento e o link dela é o
-   `c065-22-esclarec-…pdf`. Os rótulos parecem trocados no portal; o scraper segue o índice.
+6. **065/22 e "065/22 esclarec": o índice troca os links** (confirmado pelo corpo em 12/12). A "065/22" aponta o
+   recurso (`c065-22-esclarec-…pdf`) e a "065/22 esclarec", o Parecer 173/2022 (`c065-22-SEI-…pdf`); o número e o
+   assunto de cada linha estão certos. A exceção `TROCADAS` destroca os dois links ao ler o índice.
+7. **O `legislacao.` recusa o IP depois de muitos downloads** (12/12, 1ª rodada): a raiz pendurou 120 s e derrubou o
+   Chromium numa passada; na seguinte, depois de 1 PDF, as 5 restantes receberam "IP bloqueado" de dentro do Chromium.
+   Não se contorna: a rodada de outro dia pede só elas.
 
 ## Guardas e transporte
 
 - `Err` antes de baixar: ano sem tabela, tabela sem ano, linha sem três colunas, número que não normaliza ou de outro
-  ano, menos de 500 consultas, ano faltando entre 2020 e o mais novo, dois números no mesmo arquivo.
+  ano, menos de 500 consultas, ano faltando entre 2020 e o mais novo, dois números no mesmo arquivo; as linhas da
+  065/22 sumidas ou com os links não mais trocados (o portal corrigiu: tirar a exceção `TROCADAS`).
 - Fora e listadas no fim: sem arquivo e arquivo que não é PDF (D-RJPAR-5), só o aviso (D-RJPAR-6); só com o assunto:
   sem camada de texto (D-RJPAR-8).
 - **Incremental:** a consulta com `.md` nem baixa o PDF. O texto extraído fica em
