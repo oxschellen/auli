@@ -172,10 +172,16 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
      `<id> consultas` (a parcial preserva a entrada antiga do manifesto, e o boot recusaria, como no
      `tarf`). No ritmo medido em SC em 05/12 (~3,3 docs/s), 12.216 documentos dão **~61 min**; SP
      sozinho, ~37 min.
-   - **(b) reescrever os caminhos e reaproveitar** (recomendada): um script de uma vez troca, em cada
-     record, `docs/pareceres/` → `docs/consultas/` no `id` e `"kind":"pareceres"` → `"consultas"` no
-     `document`, e renomeia o arquivo. O `auli update` casa por `(id, key_hash)` e reaproveita os
-     12.216 vetores; o `build-packs` completo só regrava manifestos e índices (minutos). No `tarf`,
+   - **(b) reescrever os caminhos e reaproveitar** (**decidida, user 12/12**): um script de uma vez
+     renomeia o pack `<id>-pareceres.json` → `<id>-consultas.json` e troca, em cada record,
+     `docs/pareceres/` → `docs/consultas/` no `id`. Só isso: o `key_hash` é o hash do
+     `text_to_embed` (`key_hash`, `auli-cli/src/update.rs`), e o payload é **sempre reconstruído da
+     árvore**, mesmo com o vetor vindo do cache — então o `"kind"` dentro do `document` não precisa
+     ser reescrito, o `auli update` regrava. O `auli update` casa por `(id, key_hash)` e reaproveita
+     os 12.216 vetores; o `build-packs` completo só regrava manifestos e índices (minutos).
+     **Conferência:** a linha `🔢 consultas: N registros — N reaproveitados, 0 a vetorizar` de cada
+     entidade; qualquer coisa a vetorizar quer dizer que o script deixou um `id` para trás. Primeiro
+     numa cópia do RS (387), num diretório à parte. No `tarf`,
      com 8.312 documentos, a escolha foi revetorizar; aqui são 47% a mais, e o SP sozinho custa quase
      o que o `tarf` custou inteiro.
 4. Apagar os órfãos: `<id>-pareceres.json` e `raw/<id>-pareceres-index.json`. O
@@ -213,7 +219,7 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
 | D-CON-1 | Nome e escopo | **Decidido (user, 12/12):** `consultas`, a coleção inteira, com apelido na borda (a opção C do `tarf`) |
 | D-CON-2 | As ferramentas do MCP: manter os nomes (a), par novo com as antigas até o prazo (b) ou nome neutro (c)? | **Decidido (user, 12/12): (b)** — `buscar_consultas`/`obter_consulta`; `buscar_pareceres`/`obter_parecer` seguem listadas até o prazo do D-CON-3, com o aviso em cada chamada e a descrição dizendo que são obsoletas |
 | D-CON-3 | Até quando o nome antigo vale nas bordas — ferramentas antigas, `colecao: "pareceres"`, `/v1/pareceres/list`, `kind` do `/v1/retrieve`, `prompt_pareceres` no registry, o argumento `pareceres` dos scrapers? | **Decidido (user, 12/12): 31/03/2027, a mesma data do apelido `tarf`** — um prazo só para todos os nomes antigos, com o aviso em cada chamada (o texto do `kind::aviso_apelido`, generalizado para mais de um apelido; com a data igual, o `PRAZO_APELIDO_TARF` pode virar o prazo único da tabela) |
-| D-CON-4 | Vetores: revetorizar (~61 min, sem ferramenta) ou reescrever os caminhos e reaproveitar (minutos, script de uma vez)? | **reaproveitar** (§7, item 3) |
+| D-CON-4 | Vetores: revetorizar (~61 min, sem ferramenta) ou reescrever os caminhos e reaproveitar (minutos, script de uma vez)? | **Decidido (user, 12/12): reaproveitar** — o script renomeia o pack e troca o `id` de cada record; conferência pelo "0 a vetorizar" (§7, item 3) |
 | D-CON-5 | O nome visível: menu, título da aba, seletor do chat, coluna dos Downloads, rótulo no contexto do LLM | **Decidido (user, 12/12): "Consultas Formais"** no menu, no título da aba (`PareceresList.tsx`), no seletor do chat (`textoDosTipos.ts`) e na coluna dos Downloads (`downloads.ts`) — PR #266, em produção 12/12. O "Formais" também desfaz o "Tipo de consulta: Consultas". Pendente: no contexto do LLM, **"Consulta"** e **"Consulta relacionada"**, com os cinco prompts reescritos juntos (o do RS dizendo que ali as consultas são respondidas por pareceres e informações) |
 | D-CON-6 | Até onde vai o nome novo nos identificadores internos: módulos `pareceres.rs` dos scrapers, `emitir_pareceres` do kit, `derive_pareceres`, `PareceresList`/`PareceresAccordion`, a seção `id: "pareceres"`, o namespace de cache, os `ref/*.txt` do bootstrap, o campo `pareceres` do grafo do RS? | trocar tudo o que é identificador, com `serde(alias = "pareceres")` na leitura do grafo e `pareceres` como apelido do argumento dos scrapers até o prazo. O bootstrap `derive_pareceres` e os seus `ref/` só se renomeiam se continuarem existindo: vale perguntar se ainda servem |
 | D-CON-7 | Ordem com os PRs #242 e #243 | o rename entra primeiro; o #242, parado, se reescreve sobre ele quando voltar (os trechos dele no MCP mudam de nome de qualquer jeito) |
@@ -230,7 +236,7 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
      `prompt_consultas`), prompts `<id>-consultas.txt`, frontend (`Collection`, seção, tipo `"2"`,
      componentes, textos, `gen-frontend-entities`) e scripts;
    - mutação de cada apelido: sem ele, o teste do nome antigo falha.
-3. **O script de migração dos packs** (se D-CON-4 = reaproveitar), testado num diretório à parte com
+3. **O script de migração dos packs** (D-CON-4 = reaproveitar), testado num diretório à parte com
    a cópia de um estado pequeno (RS, 387) antes dos outros.
 4. **Migração** (§7) logo depois do merge, sem reiniciar o servidor no meio.
 5. **Verificação:**
