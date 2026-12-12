@@ -228,6 +228,8 @@ serves an incomplete TLS chain that has to be pinned. Each crate documents its p
   has **FAQs** (the `/perguntas` knowledge base, from the same Next.js data JSON as its serviços), and
   so does PR (the SAC's server-side HTML, on its own host with an embedded TLS intermediate), and so does
   SP (one SharePoint list per service subsite, through the same anonymous `_api` as its serviços).
+- **RJ** — the portal sits behind an anti-bot JavaScript challenge, so its serviços, FAQs and **pareceres** (the
+  consultas tributárias, whose text comes from their PDFs) are fetched through a headless Chromium.
 - On-disk **cache** with an offline `--usecache` mode; **dedup** of services shared across audiences.
 
 The cache is **cache-first always** — `--usecache` only changes what a miss does (bail vs. network).
@@ -309,7 +311,7 @@ Required variables panic at startup if missing.
 | Type          | What it is                                     | Where it appears today                          | Coverage |
 | ------------- | ---------------------------------------------- | ----------------------------------------------- | -------- |
 | **TARF**      | Rulings of the state tax court (2nd instance)  | Chat (dedicated query type) + tab + **MCP**     | RS |
-| **Pareceres** | Legal/technical opinions                       | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS |
+| **Pareceres** | Legal/technical opinions                       | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS, RJ |
 | **Serviços**  | The secretariat's service catalog, by audience | Chat (RAG) + Serviços tab                       | all 27 states |
 | **FAQs**      | Official frequently-asked questions            | Chat (RAG) + FAQs tab                           | RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA, RJ |
 | **Notas**     | Administrative/tax notes                       | Notas tab (reference)                           | RS |
@@ -329,7 +331,7 @@ related. **Notas and Conteúdos** remain reference-only navigation.
 
 - **Working today:** RAG chat for the configured state, the full UI (chat, reference tabs,
   downloads, connector guides, state selection with map), local embeddings, an MCP server for
-  external assistants. **All 27 registered states have serviços collected**, pareceres for four,
+  external assistants. **All 27 registered states have serviços collected**, pareceres for five,
   FAQs for RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, and — for RS — the TARF acórdãos (collection closed 2026-08-09). The backend is open (no
   auth) and database-free — it serves from packs alone.
 - **In progress:** FAQs beyond RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, automated scraping of notas, and a controlled vocabulary for the

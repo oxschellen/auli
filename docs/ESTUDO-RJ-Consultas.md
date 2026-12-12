@@ -321,7 +321,10 @@ página, não falhas; nenhum aviso vazou para um `.md`.
   Chromium caiu: as 4 seguintes falharam na hora e a 6ª nem foi tentada (5 falhas em sequência). Na 2ª passada a raiz
   abriu e a 047/25 veio; as 052 a 056/25 receberam a página de "IP bloqueado" (1.605 B) **de dentro do Chromium**,
   o que nas amostras de 11/12 não acontecia (a 052/25 veio). O host passou a recusar o IP depois de ~550 downloads.
-  Não se insiste nem se contorna: as 5 entram numa rodada de outro dia, que só pede elas.
+  Não se insiste nem se contorna: as 5 entram numa rodada de outro dia, que só pede elas. O `portal.` não foi junto:
+  às 15h52, uma `sonda-pdf` da 030/22 entrou pelo índice e trouxe o PDF idêntico ao da amostra de 11/12 (mesmo md5).
+  O GET simples, esse, já recebia "IP bloqueado" antes da rodada, com o UA de navegador do kit (em 02/11 recebia o
+  desafio): o bloqueio por UA não diz nada do IP.
 - **065/22: os links, não os rótulos.** Cada linha tem o número e o assunto certos e o PDF da outra. A "065/22"
   (assunto: "… – Esclarecimento sobre o correto procedimento") é o Parecer 173/2022, a resposta à consulta, cujo
   ASSUNTO é esse mesmo esclarecimento, e está em `c065-22-SEI-…pdf`; a "065/22 esclarec" (assunto: "… Procedimentos
