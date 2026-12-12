@@ -146,7 +146,8 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// acervo real (SP 15.605 / SC 1.743 / PR 2.060 / RS 372: 100% parseáveis):
 ///
 /// - **`<seq>/<ano>`** — SP (`RESPOSTA À CONSULTA TRIBUTÁRIA 1000/2012`), PR (`CONSULTA Nº 1/2007`),
-///   SC (`CONSULTA COPAT nº 0001/11`). Ano de 4 ou 2 dígitos.
+///   SC (`CONSULTA COPAT nº 0001/11`), RJ (`Consulta Tributária nº 001/26`; o sufixo de letra vem
+///   depois do ano, `001/23A`, ou colado na sequência, `023A/21`). Ano de 4 ou 2 dígitos.
 /// - **`<AA><NNN>` colado** — RS (`PARECER Nº 99028` = 1999 nº 028; `PARECER Nº 00070` = 2000 nº
 ///   070). Exige os 5 dígitos zero-padded: com menos, não há como distinguir ano+sequência de uma
 ///   sequência solta, e chutar seria pior que mandar para o fim.
@@ -161,11 +162,15 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// A ordenação por esta chave é a razão de a lista NÃO ser mais lexicográfica: `slug(numero)` põe o
 /// número antes do ano, então os nº 1 de todos os anos vinham juntos.
 fn chave_cronologica(numero: &str) -> Option<(i32, u32)> {
-    // `<seq>/<ano>`: a barra é o separador em SP/PR/SC. `rsplit_once` para o caso de haver outra
-    // barra antes (nenhum acervo tem hoje, mas o ano é sempre o último campo).
+    // `<seq>/<ano>`: a barra é o separador em SP/PR/SC/RJ. `rsplit_once` para o caso de haver outra
+    // barra antes (nenhum acervo tem hoje, mas o ano é sempre o último campo). No RJ o sufixo de
+    // letra pode vir colado na sequência (`023A/21`): uma maiúscula no fim dela sai.
     if let Some((antes, depois)) = numero.rsplit_once('/') {
         let (ano_bruto, digitos) = digitos_iniciais(depois)?;
-        return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(antes)?.0));
+        let seq = antes
+            .strip_suffix(|c: char| c.is_ascii_uppercase())
+            .unwrap_or(antes);
+        return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(seq)?.0));
     }
     // TAT/SC: `AA70NNNNNNNNN`, 13 dígitos com o `70` fixo.
     let fim: String = numero
@@ -259,7 +264,7 @@ fn ler_arvore(dir: &Path) -> Result<Vec<Entrada>> {
 mod tests {
     use super::*;
 
-    /// Os formatos REAIS dos quatro acervos, um por linha, com a chave que devem produzir.
+    /// Os formatos REAIS dos acervos, um por linha, com a chave que devem produzir.
     #[test]
     fn chave_cobre_os_formatos_reais_dos_quatro_acervos() {
         let casos = [
@@ -271,6 +276,12 @@ mod tests {
             // SC: ano de 2 dígitos, sequência zero-padded.
             ("CONSULTA COPAT nº 0001/11", (2011, 1)),
             ("CONSULTA COPAT nº 0175/14", (2014, 175)),
+            // RJ: ano de 2 dígitos; o sufixo de letra vem depois do ano ou colado na sequência.
+            ("Consulta Tributária nº 001/26", (2026, 1)),
+            ("Consulta Tributária nº 001/23A", (2023, 1)),
+            ("Consulta Tributária nº 014/22R", (2022, 14)),
+            ("Consulta Tributária nº 023A/21", (2021, 23)),
+            ("Consulta Tributária nº 065/22-esclarec", (2022, 65)),
             // RS: AANNN colado, com as 7 grafias de prefixo do acervo.
             ("PARECER Nº 99028", (1999, 28)),
             ("PARECER Nº 00070", (2000, 70)),
