@@ -23,12 +23,14 @@
 //! exceção).
 //!
 //! Em 11/12/2026 o mantenedor estendeu a exceção à **sonda de descoberta das FAQs** ([`sondar`]):
-//! o mesmo Chromium abre páginas avulsas e grava o HTML para o estudo, sem coleta nem snapshot.
+//! o mesmo Chromium abre páginas avulsas e grava o HTML para o estudo, sem coleta nem snapshot. No
+//! mesmo dia, à **coleta das FAQs** (D-RJFAQ-2): [`buscar_paginas`] traz as três páginas pelo mesmo
+//! critério de saída do catálogo; o parse é do `faqs.rs`.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use auli_contract::{Ocorrencia, Publico, ServicoRaw};
 use auli_scraper_kit::clean;
 use auli_scraper_kit::http::GetOpts;
@@ -117,6 +119,8 @@ fn fetch_catalogo(data_dir: &str, use_cache: bool) -> Result<(String, bool)> {
 const UA_NAVEGADOR: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 /// Quanto o Chromium espera o menu aparecer — o desafio executa e recarrega a página (3,5 s medidos).
 const ESPERA_DO_MENU: Duration = Duration::from_secs(45);
+/// Cortesia entre duas páginas da mesma rodada (sonda e FAQs).
+const CORTESIA: Duration = Duration::from_secs(1);
 
 /// O que o portal devolveu. Só nomeia o erro: quem decide se a página serve são o parser e os
 /// guards D-RJ5 (D-RJ-WAF-4) — `TSPD` não serve de critério, a proteção injeta o script dela também
@@ -270,13 +274,9 @@ pub fn sondar(data_dir: &str, urls: &[&str]) -> Result<()> {
     let mut falhas = 0;
     for (i, url) in urls.iter().enumerate() {
         if i > 0 {
-            std::thread::sleep(Duration::from_secs(1));
+            std::thread::sleep(CORTESIA);
         }
-        let pagina = tab
-            .navigate_to(url)
-            .and_then(|t| t.wait_until_navigated())
-            .and_then(|_| esperar_pagina(&tab));
-        match pagina {
+        match navegar(&tab, url) {
             Ok(html) => {
                 auli_scraper_kit::cache::write(data_dir, "sonda", url, &html);
                 println!(
@@ -305,6 +305,58 @@ pub fn sondar(data_dir: &str, urls: &[&str]) -> Result<()> {
         bail!("{falhas} página(s) da sonda não vieram");
     }
     Ok(())
+}
+
+/// Páginas avulsas do portal — as FAQs (D-RJFAQ-2) — pelo critério de saída do catálogo: um GET
+/// simples na primeira; se o portal a servir sem o desafio, as outras vão pelo GET também e o
+/// Chromium nem abre. Senão, um Chromium para todas, uma navegação por página, 1 s entre elas.
+/// Devolve o HTML na ordem das URLs; quem decide se a página serve é o parser. Não grava cache.
+pub(crate) fn buscar_paginas(urls: &[&str]) -> Result<Vec<String>> {
+    let Some(primeira) = urls.first() else {
+        return Ok(Vec::new());
+    };
+    let agent =
+        auli_scraper_kit::build_agent(auli_scraper_kit::USER_AGENT, Some(Duration::from_secs(30)));
+    let get = |url: &str| {
+        auli_scraper_kit::http::get_string(
+            &agent,
+            url,
+            &GetOpts {
+                log_prefix: "RJ",
+                ..Default::default()
+            },
+        )
+    };
+    let html = get(primeira)?;
+    let r = classificar(&html);
+    if r == Resposta::Pagina {
+        eprintln!(
+            "⚠️  RJ: o portal serviu {primeira} sem o desafio JavaScript — a exceção D-RJ-WAF (Chromium) pode cair."
+        );
+        let mut paginas = vec![html];
+        for url in &urls[1..] {
+            std::thread::sleep(CORTESIA);
+            paginas.push(get(url)?);
+        }
+        return Ok(paginas);
+    }
+    println!("RJ: GET simples → {r:?}; buscando pelo Chromium (D-RJ-WAF)");
+    let browser = abrir_chromium()?;
+    let tab = browser.new_tab()?;
+    let mut paginas = Vec::new();
+    for (i, url) in urls.iter().enumerate() {
+        if i > 0 {
+            std::thread::sleep(CORTESIA);
+        }
+        paginas.push(navegar(&tab, url).with_context(|| format!("RJ: {url}"))?);
+    }
+    Ok(paginas)
+}
+
+/// Uma navegação da aba: vai à URL e espera a página ficar pronta ([`esperar_pagina`]).
+fn navegar(tab: &headless_chrome::Tab, url: &str) -> Result<String> {
+    tab.navigate_to(url)?.wait_until_navigated()?;
+    esperar_pagina(tab)
 }
 
 /// Espera a aba chegar à página pedida: a sonda não conhece a página, então não há elemento a
@@ -340,7 +392,7 @@ fn pagina_pronta(html: &str) -> bool {
 }
 
 /// O texto do `<title>`, sem espaços nas pontas; vazio se não houver.
-fn titulo(html: &str) -> String {
+pub(crate) fn titulo(html: &str) -> String {
     let sel = Selector::parse("title").unwrap();
     Html::parse_document(html)
         .select(&sel)

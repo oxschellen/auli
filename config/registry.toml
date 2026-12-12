@@ -144,7 +144,7 @@ name = "SEFAZ-RJ"
 uf = "RJ"
 state = "Rio de Janeiro"
 prompt = "prompts/rj.txt"
-collections = ["servicos"]
+collections = ["servicos", "faqs"]
 
 [[entities]]
 id = "ce"
