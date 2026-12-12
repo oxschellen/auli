@@ -3,9 +3,9 @@
 //! rede. Não faz parse nem grava snapshot.
 //!
 //! Os PDFs estão atrás da mesma proteção do portal: o AuliBot recebe a página de "IP bloqueado" também nos
-//! arquivos. O caminho: a aba abre a raiz do host do PDF, o que resolve o desafio e deixa os cookies dele; depois
-//! um `fetch()` de dentro da página, na mesma origem, traz o arquivo, que volta em base64 pelo `evaluate`. Uma
-//! navegação por host e um download por PDF, 1 s entre os downloads.
+//! arquivos. O caminho: a aba abre uma página do host do PDF ([`pagina_de_entrada`]), o que resolve o desafio e
+//! deixa os cookies dele; depois um `fetch()` de dentro da página, na mesma origem, traz o arquivo, que volta em
+//! base64 pelo `evaluate`. Uma navegação por host e um download por PDF, 1 s entre os downloads.
 
 use std::path::Path;
 
@@ -31,6 +31,11 @@ pub const AMOSTRA_PDFS: &[&str] = &[
     "http://portal.fazenda.rj.gov.br/consulta-tributaria/wp-content/uploads/sites/45/2026/03/01_2026.pdf",
 ];
 
+/// O índice das consultas: a página que linka os PDFs do portal. A raiz `https://portal.fazenda.rj.gov.br/`
+/// redireciona para `www.fazenda.rj.gov.br/portal-fazenda/`, outra origem, e de lá o `fetch()` é barrado pelo CORS
+/// ("Failed to fetch"); o índice fica no host.
+const INDICE: &str = "https://portal.fazenda.rj.gov.br/consulta-tributaria/consultas-realizadas/";
+
 /// Baixa cada PDF pelo Chromium e grava em `<data_dir>/cache/sonda-pdf/<arquivo>`.
 pub fn sondar(data_dir: &str, urls: &[&str]) -> Result<()> {
     let dir = Path::new(data_dir).join("cache/sonda-pdf");
@@ -48,11 +53,13 @@ pub fn sondar(data_dir: &str, urls: &[&str]) -> Result<()> {
         }
         let resultado = (|| -> Result<(String, usize)> {
             let url = https_no_portal(url);
-            let raiz = raiz(&url)?;
-            if origem_aberta.as_deref() != Some(raiz.as_str()) {
-                rj::navegar(&tab, &raiz).with_context(|| format!("abrir {raiz}"))?;
-                println!("RJ sonda-pdf: {raiz} aberta (desafio resolvido)");
-                origem_aberta = Some(raiz);
+            let origem = raiz(&url)?;
+            if origem_aberta.as_deref() != Some(origem.as_str()) {
+                let pagina = pagina_de_entrada(&url)?;
+                rj::navegar(&tab, &pagina).with_context(|| format!("abrir {pagina}"))?;
+                mesma_origem(&url, &tab.get_url())?;
+                println!("RJ sonda-pdf: {pagina} aberta (desafio resolvido)");
+                origem_aberta = Some(origem);
                 std::thread::sleep(rj::CORTESIA);
             }
             let bytes = baixar(&tab, &url)?;
@@ -145,7 +152,28 @@ fn https_no_portal(url: &str) -> String {
     }
 }
 
-/// `esquema://host/` do link: a página que a aba abre para resolver o desafio daquele host.
+/// A página que a aba abre para resolver o desafio do host do PDF: o [`INDICE`] no host dele, a raiz nos outros.
+fn pagina_de_entrada(url: &str) -> Result<String> {
+    let origem = raiz(url)?;
+    Ok(if origem == raiz(INDICE)? {
+        INDICE.to_string()
+    } else {
+        origem
+    })
+}
+
+/// A aba tem de ter ficado na origem do PDF: um redirecionamento para outro host faria o `fetch()` esbarrar no
+/// CORS, e o erro do Chromium ("Failed to fetch") não diz por quê.
+fn mesma_origem(pdf: &str, aba: &str) -> Result<()> {
+    if raiz(pdf)? != raiz(aba)? {
+        bail!(
+            "a aba foi parar em {aba}, outra origem que a do PDF: o fetch() seria barrado pelo CORS"
+        );
+    }
+    Ok(())
+}
+
+/// `esquema://host/` do link: a origem dele.
 fn raiz(url: &str) -> Result<String> {
     let (esquema, resto) = url
         .split_once("://")
@@ -222,6 +250,36 @@ mod tests {
         );
         assert!(erro(raiz("portal.fazenda.rj.gov.br/a.pdf")).contains("sem esquema"));
         assert!(erro(raiz("https:///a.pdf")).contains("sem host"));
+    }
+
+    #[test]
+    fn o_portal_entra_pelo_indice_e_os_outros_pela_raiz() {
+        assert_eq!(pagina_de_entrada(AMOSTRA_PDFS[0]).unwrap(), INDICE);
+        assert_eq!(
+            pagina_de_entrada(&https_no_portal(AMOSTRA_PDFS[5])).unwrap(),
+            INDICE
+        );
+        assert_eq!(
+            pagina_de_entrada(AMOSTRA_PDFS[4]).unwrap(),
+            "https://legislacao.fazenda.rj.gov.br/"
+        );
+        assert_eq!(
+            pagina_de_entrada("http://127.0.0.1:8765/a.pdf").unwrap(),
+            "http://127.0.0.1:8765/"
+        );
+    }
+
+    #[test]
+    fn a_aba_tem_de_ficar_na_origem_do_pdf() {
+        assert!(mesma_origem(AMOSTRA_PDFS[0], INDICE).is_ok());
+        // O que a raiz do portal fez em 11/12: redirecionou para o www.
+        let e = erro(mesma_origem(
+            AMOSTRA_PDFS[0],
+            "https://www.fazenda.rj.gov.br/portal-fazenda/",
+        ));
+        assert!(e.contains("outra origem"), "{e}");
+        // O esquema também conta: http e https são origens diferentes.
+        assert!(erro(mesma_origem(AMOSTRA_PDFS[5], INDICE)).contains("CORS"));
     }
 
     #[test]
