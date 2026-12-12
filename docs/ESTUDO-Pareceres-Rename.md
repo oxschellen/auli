@@ -14,7 +14,7 @@ do apelido `tarf` (D-CON-3). As decisões que faltam estão no §9.
 **Estado:** as nove decisões tomadas (12/12); **PR #267 MERGEADO `0016775` (12/12)** (§10, itens 2,
 3 e 6), com o script de migração `scripts/tools/migrar-pareceres-consultas.py`, testado numa cópia do
 RS: 387 ids reescritos, embeddings idênticos byte a byte, `auli update` completo com
-`387 reaproveitados, 0 a vetorizar` (3 s). PR de seguimento, branch
+`387 reaproveitados, 0 a vetorizar` (3 s). **PR #268** de seguimento, branch
 `refactor/retrieve-jurisprudencia-datas`: o vetor da resposta do `/v1/retrieve` vira `jurisprudencia`
 (D-CON-8) e o script passa a manter as datas de "atualizado em" (D-CON-9), testado numa cópia do SC:
 `1761 reaproveitados, 0 a vetorizar`, `📅 … consultas 2026-12-05` (a de antes) e o `sc.zip` em
