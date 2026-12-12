@@ -20,10 +20,12 @@ use crate::util::run_blocking;
 const MAX_TOP_K: usize = 20;
 
 /// Kind assumido quando o cliente não manda nenhum: o caso do auditor.
-const KIND_PADRAO: &str = Kind::Pareceres.as_str();
+const KIND_PADRAO: &str = Kind::Consultas.as_str();
 
 /// O kind é de jurisprudência? Decide a FORMA da resposta: estes kinds guardam o payload leve
-/// (`DocumentoPack`) no pack e são devolvidos decodificados, no vetor `pareceres`.
+/// (`DocumentoPack`) no pack e são devolvidos decodificados, no vetor `pareceres` — o nome do
+/// CAMPO da resposta, que serve consultas e acórdãos e não mudou com o rename da coleção (é
+/// contrato com quem consome a rota).
 ///
 /// Kind fora do [`Kind`] (hoje só `notas`) é `false` — resposta genérica, como sempre foi.
 fn jurisprudencia(kind: &str) -> bool {
@@ -68,7 +70,7 @@ pub async fn retrieve_handler(
         Err((status, message)) => return erro(status, message),
     };
 
-    // D-ACO-2: quem pediu pelo nome antigo recebe o aviso da troca no campo `aviso`.
+    // D-ACO-2 e D-CON-3: quem pediu por um nome antigo recebe o aviso da troca no campo `aviso`.
     let aviso = req
         .kind
         .as_deref()
@@ -108,7 +110,7 @@ pub async fn retrieve_handler(
     // Exatamente UM dos vetores é preenchido, conforme o kind; o outro vai vazio (e serializa
     // vazio de propósito — ver o doc de `RetrieveResponse`).
     //
-    // O critério é **jurisprudência**, não "é o kind padrão": pareceres e acórdãos do TARF são
+    // O critério é **jurisprudência**, não "é o kind padrão": consultas e acórdãos são
     // devolvidos DECODIFICADOS (número, ementa, sinopse, link), que é o que o auditor consome.
     let body = if jurisprudencia(kind) {
         RetrieveResponse {
@@ -193,37 +195,48 @@ mod tests {
         // vazio, então QUALQUER id cai aqui — o que este teste fixa é o status, não a distinção
         // entre "id inexistente" e "registry ausente".)
         let (status, msg) =
-            validar_retrieve(&req(Some("zz"), Some("pareceres"), None)).unwrap_err();
+            validar_retrieve(&req(Some("zz"), Some("consultas"), None)).unwrap_err();
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert!(msg.contains("Entidade desconhecida"), "msg: {msg}");
     }
 
     #[test]
-    fn kind_ausente_cai_em_pareceres() {
+    fn kind_ausente_cai_em_consultas() {
         let (kind, _top_k) = validar_kind_top_k(&req(None, None, None)).unwrap();
         assert_eq!(kind, KIND_PADRAO);
-        assert_eq!(kind, "pareceres");
+        assert_eq!(kind, "consultas");
+    }
+
+    #[test]
+    fn os_nomes_antigos_resolvem_para_a_colecao_nova() {
+        // D-CON-3 e D-ACO-2: `kind: "pareceres"` e `kind: "tarf"` seguem respondendo, com a coleção
+        // nova (e o `aviso`, que o handler acrescenta pelo `aviso_apelido`).
+        let (kind, _) = validar_kind_top_k(&req(None, Some("pareceres"), None)).unwrap();
+        assert_eq!(kind, "consultas");
+        let (kind, _) = validar_kind_top_k(&req(None, Some("tarf"), None)).unwrap();
+        assert_eq!(kind, "acordaos");
+        assert!(jurisprudencia(kind));
     }
 
     #[test]
     fn top_k_ausente_usa_o_n_results_do_kind() {
-        let (_, top_k) = validar_kind_top_k(&req(None, Some("pareceres"), None)).unwrap();
-        assert_eq!(top_k, corpus::PARECERES.n_results);
+        let (_, top_k) = validar_kind_top_k(&req(None, Some("consultas"), None)).unwrap();
+        assert_eq!(top_k, corpus::CONSULTAS.n_results);
     }
 
     #[test]
     fn top_k_e_limitado_ao_teto_e_ao_piso() {
         // Acima do teto: cai em MAX_TOP_K (protege o embedder e o payload).
-        let (_, alto) = validar_kind_top_k(&req(None, Some("pareceres"), Some(9999))).unwrap();
+        let (_, alto) = validar_kind_top_k(&req(None, Some("consultas"), Some(9999))).unwrap();
         assert_eq!(alto, MAX_TOP_K);
         // Zero não faz sentido numa busca: vira 1, em vez de devolver sempre vazio.
-        let (_, zero) = validar_kind_top_k(&req(None, Some("pareceres"), Some(0))).unwrap();
+        let (_, zero) = validar_kind_top_k(&req(None, Some("consultas"), Some(0))).unwrap();
         assert_eq!(zero, 1);
     }
 
     #[test]
     fn kind_valido_resolve_pelo_vocabulario_do_corpus() {
-        for k in ["servicos", "faqs", "pareceres", "notas"] {
+        for k in ["servicos", "faqs", "consultas", "acordaos", "notas"] {
             let (kind, _) = validar_kind_top_k(&req(None, Some(k), None)).unwrap();
             assert_eq!(kind, k);
         }

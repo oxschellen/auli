@@ -4,12 +4,12 @@
 //! `data/<id>/raw/<id>-<colecao>-index.json`, de onde o `build-frontend-public.sh` já copia todo
 //! `raw/*.json` para `auli-frontend/public/<id>/`.
 //!
-//! Serve as coleções de **jurisprudência** — as do contrato com `exige_resumo()`: `pareceres` (o
+//! Serve as coleções de **jurisprudência** — as do contrato com `exige_resumo()`: `consultas` (o
 //! default, para não quebrar quem já roda `auli-collections <id> indice`) e `acordaos`. O que muda entre
 //! elas é só o diretório, o nome do artefato e o relatório — a leitura, a ordenação e o shape da
 //! entrada são os mesmos, porque o formato do `.md` é o mesmo desde a unificação do vocabulário.
 //!
-//! **Leve = sem o `corpo`.** A tab de Pareceres passa a mostrar a sinopse e um link para o portal,
+//! **Leve = sem o `corpo`.** A tab de Consultas Formais passa a mostrar a sinopse e um link para o portal,
 //! e busca sobre `[numero, assunto, resumo]`. É a mesma escolha da G3 no servidor (pack leve +
 //! leitura tardia do corpo), agora do lado do navegador: SP cai de 147 MB para ~20 MB.
 //!
@@ -18,8 +18,8 @@
 //! anos vinham juntos. Ordenar aqui, e não no navegador, é o que torna isso grátis: o artefato chega
 //! pronto, e a aba do SP renderiza progressivamente 15,6 mil entradas.
 //!
-//! Derivação pura: rode de novo depois de qualquer passo que mexa na árvore (`pareceres`, `sinopse`,
-//! ou os scrapers) e o resultado é função só do que está no disco.
+//! Derivação pura: rode de novo depois de qualquer passo que mexa na árvore (`sinopse` ou os
+//! scrapers) e o resultado é função só do que está no disco.
 
 use std::cmp::Reverse;
 use std::path::Path;
@@ -40,7 +40,7 @@ use crate::errors::Result;
 struct Entrada {
     numero: String,
     assunto: String,
-    /// A síntese do documento: a sinopse LLM nos pareceres, a fundamentação do cabeçalho no TARF.
+    /// A síntese do documento: a sinopse LLM nas consultas, a fundamentação do cabeçalho no TARF.
     /// Vazia se o `.md` ainda está pendente.
     resumo: String,
     link: String,
@@ -91,11 +91,11 @@ pub fn run(entity: &EntityConfig, colecao: Kind) -> Result<()> {
         colecao.plural()
     );
     if pendentes > 0 {
-        // O remédio difere por coleção: a sinopse dos pareceres vem de um passo LLM; a do TARF é
+        // O remédio difere por coleção: a sinopse das consultas vem de um passo LLM; a do TARF é
         // extraída na coleta (a fundamentação do cabeçalho), então mandar rodar `sinopse` aqui seria
-        // um beco — aquele passo varre só `docs/pareceres/`.
+        // um beco — aquele passo varre só `docs/consultas/`.
         match colecao {
-            Kind::Pareceres => println!(
+            Kind::Consultas => println!(
                 "⚠️  rode `auli-collections {} sinopse` e derive de novo.",
                 entity.id
             ),
@@ -128,7 +128,7 @@ pub fn run(entity: &EntityConfig, colecao: Kind) -> Result<()> {
 
 /// Diretório da árvore da coleção: `data/<id>/docs/<colecao>` (irmão de `raw/`, que é o `data_dir`).
 ///
-/// Local, e não o `sinopse::docs_dir`, porque aquele é — corretamente — fixo em `pareceres`: o passo
+/// Local, e não o `sinopse::docs_dir`, porque aquele é — corretamente — fixo em `consultas`: o passo
 /// de sinopse só existe para a coleção que precisa de LLM.
 pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path::PathBuf> {
     let base = Path::new(&entity.data_dir)
@@ -142,7 +142,7 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 ///
 /// **Por que sair do `numero`:** não existe data de publicação em lugar nenhum do pipeline. O
 /// frontmatter do `.md` tem só `sinopse_gerada_em`, que é quando NÓS geramos a sinopse, não quando o
-/// parecer saiu. O ano vive dentro do próprio `numero`, em dois formatos — ambos conferidos contra o
+/// consulta saiu. O ano vive dentro do próprio `numero`, em dois formatos — ambos conferidos contra o
 /// acervo real (SP 15.605 / SC 1.743 / PR 2.060 / RS 372: 100% parseáveis):
 ///
 /// - **`<seq>/<ano>`** — SP (`RESPOSTA À CONSULTA TRIBUTÁRIA 1000/2012`), PR (`CONSULTA Nº 1/2007`),
@@ -312,9 +312,10 @@ mod tests {
         // de jurisprudência derivam índice leve. `servicos` é nome VÁLIDO de coleção — o que o
         // recusa aqui é o `exige_resumo`, não o parse.
         let aceita = |s: &str| Kind::parse(s).filter(|k| k.exige_resumo());
-        assert_eq!(aceita("pareceres"), Some(Kind::Pareceres));
+        assert_eq!(aceita("consultas"), Some(Kind::Consultas));
         assert_eq!(aceita("acordaos"), Some(Kind::Acordaos));
         assert_eq!(aceita("tarf"), None, "o nome antigo não vale na CLI");
+        assert_eq!(aceita("pareceres"), None, "o nome antigo não vale na CLI");
         assert_eq!(aceita("servicos"), None, "coleção sem `## resumo`");
         assert_eq!(aceita("acordao"), None, "nome errado erra alto");
     }
@@ -330,9 +331,9 @@ mod tests {
             data_dir: "/tmp/x/rs/raw".into(),
         };
         assert!(
-            docs_dir(&ent, Kind::Pareceres)
+            docs_dir(&ent, Kind::Consultas)
                 .unwrap()
-                .ends_with("docs/pareceres")
+                .ends_with("docs/consultas")
         );
         assert!(
             docs_dir(&ent, Kind::Acordaos)

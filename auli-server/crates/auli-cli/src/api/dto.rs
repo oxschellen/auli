@@ -10,7 +10,7 @@ pub struct Question {
     // Target entity (state) id. Missing/empty -> default entity ("rs").
     #[serde(default)]
     pub entity: Option<String>,
-    // Query type sent by the UI: 1 = Serviços+FAQs (default), 2 = Pareceres, 3 = Acórdãos TARF,
+    // Query type sent by the UI: 1 = Serviços+FAQs (default), 2 = Consultas, 3 = Acórdãos TARF,
     // 4 = Legislação. Missing/unknown -> default (see `QueryType::from_code`). `type` is a Rust
     // keyword, hence the rename.
     #[serde(default, rename = "type")]
@@ -52,7 +52,9 @@ pub struct RetrieveRequest {
     pub question: String,
     #[serde(default)]
     pub entity: Option<String>,
-    /// "servicos" | "faqs" | "pareceres" | "notas". Ausente ⇒ "pareceres" (o caso do auditor).
+    /// "servicos" | "faqs" | "legislacao" | "consultas" | "acordaos" | "notas". Ausente ⇒
+    /// "consultas" (o caso do auditor). Os nomes antigos "pareceres" e "tarf" seguem aceitos até
+    /// o prazo dos apelidos, com o `aviso` na resposta.
     #[serde(default)]
     pub kind: Option<String>,
     /// Teto de resultados. Ausente ⇒ o `n_results` do kind; sempre limitado a MAX_TOP_K.
@@ -70,15 +72,17 @@ pub struct RetrieveHit {
 /// Resposta. Os DOIS vetores SEMPRE serializam, mesmo vazios: array vazio no vetor do kind pedido
 /// significa "zero resultados" — distinguível de erro ou de kind trocado, o que um
 /// `skip_serializing_if` apagaria (o cliente receberia um objeto sem array nenhum).
-/// `pareceres` → vetor `pareceres` (estruturado, SEM corpo); demais kinds → vetor `hits`.
+/// Jurisprudência (`consultas`, `acordaos`) → vetor `pareceres` (estruturado, SEM corpo); demais
+/// kinds → vetor `hits`. O CAMPO se chama `pareceres` desde antes de os acórdãos e o rename da
+/// coleção existirem, e é contrato com quem consome a rota: não mudou com eles.
 #[derive(Debug, Serialize)]
 pub struct RetrieveResponse {
     pub entity: String,
     pub kind: String,
     pub hits: Vec<RetrieveHit>,
     pub pareceres: Vec<auli_retrieval::ParecerHit>,
-    /// O aviso de transição de quem pediu `kind: "tarf"`, o nome antigo dos acórdãos
-    /// ([`auli_contract::kind::aviso_apelido`], D-ACO-2). AUSENTE nas demais: ao contrário dos
+    /// O aviso de transição de quem pediu `kind: "tarf"` ou `kind: "pareceres"`, os nomes antigos
+    /// ([`auli_contract::kind::aviso_apelido`], D-ACO-2, D-CON-3). AUSENTE nas demais: ao contrário dos
     /// vetores, aqui a ausência é a resposta de sempre, byte a byte, para quem usa o nome novo.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub aviso: Option<String>,
@@ -104,7 +108,7 @@ mod tests {
         // conseguir distinguir "busquei e não achei" de "kind trocado" / "erro".
         let vazia = RetrieveResponse {
             entity: "sc".into(),
-            kind: "pareceres".into(),
+            kind: "consultas".into(),
             hits: vec![],
             pareceres: vec![],
             aviso: None,
@@ -152,19 +156,19 @@ mod tests {
     #[test]
     fn parecer_hit_omite_corpo_e_score_ausentes() {
         // Contrato do /v1/retrieve: a busca devolve metadados, NUNCA o corpo (que é o que
-        // `obter_parecer`/MCP servem sob demanda).
+        // `obter_consulta`/MCP servem sob demanda).
         let r = RetrieveResponse {
             entity: "sc".into(),
-            kind: "pareceres".into(),
+            kind: "consultas".into(),
             hits: vec![],
             pareceres: vec![auli_retrieval::decode_parecer(
                 // Payload do pack v2. Os nomes de campo aqui são os do PACK (`titulo`/`ementa`);
                 // os do JSON de saída, conferidos abaixo, são os do FIO (`numero`/`assunto`) — e é
                 // essa tradução, num lugar só, que este teste guarda.
                 &serde_json::json!({
-                    "kind": "pareceres", "trilha": "", "titulo": "PARECER Nº 1",
+                    "kind": "consultas", "trilha": "", "titulo": "PARECER Nº 1",
                     "ementa": "ICMS", "resumo": "R.",
-                    "link": "http://x/1", "doc_path": "docs/pareceres/p1.md"
+                    "link": "http://x/1", "doc_path": "docs/consultas/p1.md"
                 })
                 .to_string(),
                 // 0.25 é exatamente representável em binário; um 0.1 sairia como

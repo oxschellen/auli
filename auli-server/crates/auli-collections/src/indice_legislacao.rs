@@ -10,7 +10,7 @@
 //! `resumo`: legislação não tem `## resumo` — a resposta É o `corpo`.
 //!
 //! **O `corpo` entra no índice** (D-LEG-11a), ao contrário do que acontece nas coleções de
-//! jurisprudência. Lá ele fica de fora porque é a íntegra de um acórdão ou parecer: os 176 MB que já
+//! jurisprudência. Lá ele fica de fora porque é a íntegra de um acórdão ou consulta: os 176 MB que já
 //! foram servidos em `public/` uma vez. Aqui o corpo é a RESPOSTA de um par P/R — medidos, 187 corpos
 //! somam 73 KB, média de 398 caracteres. Deixá-lo fora obrigaria a aba a mandar o usuário ao portal
 //! para ler duas linhas que já estão prontas.

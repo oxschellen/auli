@@ -51,7 +51,7 @@ export function ServicosList() {
 
   // TODAS as abas de uma vez, não só a ativa: o contador em repouso é o tamanho da coleção
   // inteira, e sem as outras abas não há como saber quem se repete entre públicos. O custo é
-  // pequeno — 413 KB no SP, 580 KB no RS, contra os 33 MB do índice de pareceres da aba vizinha —,
+  // pequeno — 413 KB no SP, 580 KB no RS, contra os 33 MB do índice de consultas da aba vizinha —,
   // e trocar de aba passa a ser instantâneo, porque o dado já está aqui.
   const {
     data: abas,
@@ -94,7 +94,7 @@ export function ServicosList() {
     return Array.from(map.entries());
   }, [activeServicos]);
 
-  // Índice preguiçoso, como na Legislação e nos Pareceres: quem só folheia não paga a normalização
+  // Índice preguiçoso, como na Legislação e nas Consultas Formais: quem só folheia não paga a normalização
   // das descrições.
   const searchIndex = useMemo(
     () => (busca.buscando ? buildServicosIndex(activeServicos) : undefined),

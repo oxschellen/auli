@@ -55,7 +55,7 @@ coletado, gitignored), com `data/<id>/{raw, ref, docs, packs}` por estado:
 
 - `raw/` — saída da derivação: contratos, índices e o cache do scraper.
 - `ref/` — conteúdo autorado (notas, conteúdos).
-- `docs/` — **as árvores `.md`, uma por coleção** (`servicos`, `faqs`, `pareceres`, `acordaos`). É a
+- `docs/` — **as árvores `.md`, uma por coleção** (`servicos`, `faqs`, `consultas`, `acordaos`, `legislacao`). É a
   FONTE do `auli update` e é lida na query; o manifesto carimba um `docs_hash` sobre ela e o boot
   recusa se divergir.
 - `packs/` — pacotes vetoriais gerados pelo `auli update`.
@@ -153,7 +153,7 @@ O server expõe apenas rotas **públicas** (não há mais auth/JWT, rotas proteg
 | GET    | `/v1/health`      | health check                                                                           |
 | POST   | `/v1/question`    | caminho RAG ativo (o único que chama LLM externo)                                      |
 | POST   | `/v1/retrieve`    | recuperação **pura** (§3.11): embeda local, devolve documentos + score, sem LLM        |
-| GET    | `/v1/{kind}/list` | listagem de uma coleção (leitura); `{kind}` ∈ `servicos \| faqs \| pareceres \| notas` |
+| GET    | `/v1/{kind}/list` | listagem de uma coleção (leitura); `{kind}` ∈ `servicos \| faqs \| consultas \| notas` (`pareceres` e `tarf`, os nomes antigos, valem até 31/03/2027) |
 | —      | `/mcp`            | servidor **MCP** (rmcp, streamable HTTP) aninhado por `nest_service` (§3.12)           |
 
 O nome antigo dos acórdãos, `tarf`, segue aceito no `{kind}` da listagem e no `kind` do
@@ -190,10 +190,10 @@ Acionado por `POST /v1/question`. Assinatura:
    - **`ServicosFaqs`** (código 1, o default): consulta **duas** coleções de forma **concorrente**
      (`tokio::try_join!`), `<id>-servicos` (`n_results = 5`) e `<id>-faqs` (`n_results = 10`) —
      eram 10 + 20 até 04/10/2026; ver §3.4.1.
-   - **`Jurisprudencia(Kind)`** (código 2 = `pareceres`, 3 = `acordaos`): uma coleção só,
-     `n_results = 10`. Nos **pareceres** há ainda a expansão por grafo — pareceres que citam os
-     mesmos dispositivos —, exclusiva deles (o `dispositivos-index.json` é derivado da árvore de
-     pareceres).
+   - **`Jurisprudencia(Kind)`** (código 2 = `consultas`, 3 = `acordaos`): uma coleção só,
+     `n_results = 10`. Nas **consultas** há ainda a expansão por grafo — consultas que citam os
+     mesmos dispositivos —, hoje só no RS (o `dispositivos-index.json` é derivado da árvore de
+     consultas dele).
 
    Cada `query_scored` roda em thread bloqueante e retorna `(payload, distância cosseno)` ordenado
    do mais próximo ao mais distante.
@@ -204,8 +204,10 @@ Acionado por `POST /v1/question`. Assinatura:
 6. **Monta o bloco de cada documento** (`rag::blocos`): o payload do pack é leve, então o conteúdo é
    lido da árvore `docs/` na hora, só para os k escolhidos. Conteúdo ilegível degrada (o `resumo`, na
    jurisprudência; um aviso, em serviços e FAQs) e **nunca** derruba a query.
-7. Envolve cada bloco em `## documento {i}: {rótulo}` e concatena; o system prompt = prompt da
-   entidade **para aquele tipo** (`system_prompt`, `pareceres_prompt` ou `acordaos_prompt`) + contexto +
+7. Envolve cada bloco em `## documento {i}: {rótulo}` e concatena — o rótulo é o da entidade
+   (`EntityConfig::rotulo`: o `rotulo_consulta` do registry nas consultas, "Parecer" no RS e "Consulta
+   COPAT" em SC, por exemplo; "Acórdão <tribunal>" nos acórdãos); o system prompt = prompt da
+   entidade **para aquele tipo** (`system_prompt`, `consultas_prompt` ou `acordaos_prompt`) + contexto +
    delimitador `'''` — ou, com o marcador `{{CONTEXTO}}` no prompt, com o contexto no lugar dele
    (§3.4.1, D-SF-8).
 8. Chama o LLM externo — com a pergunta **anonimizada** se o flag estiver ligado (default), e
@@ -214,7 +216,7 @@ Acionado por `POST /v1/question`. Assinatura:
    `./logs` do CWD; o `start_server.sh` aponta para `<raiz>/logs`).
 
 **As CINCO coleções alimentam respostas.** `servicos` e `faqs` juntas (o chat de atendimento),
-`pareceres`, `acordaos` e `legislacao` separadamente — uma coleção por consulta, cada uma com o próprio
+`consultas`, `acordaos` e `legislacao` separadamente — uma coleção por consulta, cada uma com o próprio
 prompt de sistema. Só `notas` fica de fora: tem rota de listagem, mas não tem fonte struct nem
 pack — ver §3.13.
 
@@ -383,7 +385,7 @@ ordem da migração ser regenerar os manifestos ANTES de subir o binário novo.
 ### 3.6.3 `atualizado_em`: a data em que cada coleção mudou (D-ATU-1)
 
 O manifesto carrega também `atualizado_em: {coleção → "AAAA-MM-DD"}`, que a UI mostra ao lado da
-contagem de cada aba ("387 pareceres · atualizado em 05/12/2026"). É a data em que o **conteúdo**
+contagem de cada aba ("387 consultas formais · atualizado em 05/12/2026"). É a data em que o **conteúdo**
 da coleção mudou pela última vez, não a da última coleta: uma coleta que não acha nada novo não
 mexe na data.
 
@@ -502,27 +504,31 @@ axum — mesmo processo, mesma porta, mesmo `Arc<Engine>`. É a razão de não s
 o BGE-M3 carrega **uma vez**.
 
 Sete ferramentas em pt-BR (D-MCP-7, ampliada três vezes) — o consumidor é a IA de um auditor
-brasileiro:
+brasileiro —, mais as duas obsoletas `buscar_pareceres`/`obter_parecer`, que seguem até 31/03/2027
+(D-CON-2/3, abaixo):
 
 | Ferramenta                | Argumentos                            | Devolve                                                        |
 | ------------------------- | ------------------------------------- | -------------------------------------------------------------- |
 | `listar_entidades`        | —                                     | UFs com acervo **não-vazio** e, por UF, os kinds e seus totais |
-| `buscar_pareceres`        | `uf`, `pergunta`, `top_k`, `colecao`  | metadados + sinopse + link + score; **sem** o corpo            |
-| `obter_parecer`           | `uf`, `numero`, `colecao`             | o parecer com o **corpo integral**, lido da árvore `docs/`     |
-| `buscar_acordaos`         | `uf`, `pergunta`, `top_k`             | atalho: `buscar_pareceres` com `colecao: "acordaos"`           |
-| `obter_acordao`           | `uf`, `numero`                        | atalho: `obter_parecer` com `colecao: "acordaos"`              |
+| `buscar_consultas`        | `uf`, `pergunta`, `top_k`             | metadados + sinopse + link + score; **sem** o corpo            |
+| `obter_consulta`          | `uf`, `numero`                        | a consulta com o **corpo integral**, lida da árvore `docs/`    |
+| `buscar_acordaos`         | `uf`, `pergunta`, `top_k`             | o mesmo, nos acórdãos                                          |
+| `obter_acordao`           | `uf`, `numero`                        | o mesmo, nos acórdãos                                          |
 | `consultar_servicos_faqs` | `uf`, `pergunta`                      | o bloco de contexto RAG serviços+FAQs, byte a byte o do chat   |
 | `buscar_legislacao`       | `uf`, `pergunta`                      | o bloco de contexto RAG da legislação, com a trilha da norma   |
 
-Os dois atalhos dos acórdãos (06/12/2026) existem para a IA que procura "acórdãos" achar a ferramenta
-pelo nome: chamam o MESMO miolo (`AuliMcp::buscar`/`AuliMcp::obter`) com `Kind::Acordaos` fixo, sem
-o parâmetro `colecao` (e, portanto, sem o aviso do apelido); o nome que vai ao log é o do atalho.
+As quatro de jurisprudência são uma por coleção, sem parâmetro `colecao` — a IA acha a ferramenta
+pelo nome do que procura —, e chamam o MESMO miolo (`AuliMcp::buscar`/`AuliMcp::obter`) com o
+`Kind` fixo; o nome que vai ao log é o da ferramenta chamada.
 
-O `colecao` das duas de jurisprudência é `pareceres` (padrão) ou `acordaos` (D-A6; `tarf`, o nome
-antigo, segue aceito até 31/03/2027 — `Kind::parse_publico` —, e cada chamada com ele recebe o aviso
-da troca num 2º bloco do resultado ou ao fim do erro: `aviso_apelido`, D-ACO-2), e o `resolver_colecao` recusa
-qualquer outro nome — inclusive `servicos` e `legislacao`, que são
-coleções legítimas de outra natureza. As duas últimas **não** têm `top_k`: são o caminho do bloco
+**As obsoletas (D-CON-2/3, 12/12/2026):** `buscar_pareceres`/`obter_parecer` eram as duas de
+jurisprudência, com `colecao` = `consultas` (padrão) ou `acordaos`. Seguem aceitas, com o MESMO
+resultado, até 31/03/2027 (`kind::PRAZO_APELIDOS`), e **toda** chamada a elas recebe o aviso da
+troca, apontando a substituta da coleção pedida (`buscar_consultas` ou `buscar_acordaos`), num 2º
+bloco do resultado ou ao fim do erro. Os nomes antigos de coleção — `pareceres` (de `consultas`) e
+`tarf` (de `acordaos`, D-ACO-2) — valem até a mesma data (`Kind::parse_publico`, tabela `APELIDOS`)
+e somam o seu aviso (`aviso_apelido`) ao da ferramenta. O `resolver_colecao` recusa qualquer outro
+nome — inclusive `servicos` e `legislacao`, que são coleções legítimas de outra natureza. As duas últimas **não** têm `top_k`: são o caminho do bloco
 pronto, e o número de documentos é a constante do chat, não um knob do cliente. Por que a
 legislação virou ferramenta própria em vez de mais um valor de `colecao` — a estrutura do
 `ParecerHit` recusa — está na **D-LEG-14a** (§3.13.1).
@@ -576,10 +582,10 @@ tools/list → tools/call). Conexão de clientes: [docs/auli_operations.md](docs
 
 ### 3.13 As cinco coleções: UMA struct, UM enum (ago/2026)
 
-Serviços, FAQs, legislação, pareceres e acórdãos do TARF passam por **um caminho de código só**.
+Serviços, FAQs, legislação, consultas e acórdãos passam por **um caminho de código só**.
 Duas peças, as duas em `auli-contract`:
 
-- **`Kind { Servicos, Faqs, Legislacao, Pareceres, Tarf }`** ([kind.rs](auli-server/crates/auli-contract/src/kind.rs))
+- **`Kind { Servicos, Faqs, Legislacao, Consultas, Acordaos }`** ([kind.rs](auli-server/crates/auli-contract/src/kind.rs))
   — o nome da coleção. É o MESMO texto em todos os papéis, de propósito: subdiretório da árvore
   (`docs/<kind>/`), sufixo da coleção vetorial (`<id>-<kind>`), nome do pack, parâmetro da rota
   `/v1/{kind}/list`, rótulo do `registry.toml` e argumento da CLI. Antes disso o nome era um literal
@@ -800,7 +806,7 @@ adiciona esse prefixo ao buscar (o consumidor passa o nome "cru"). Nomes crus po
 | --------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Serviços  | `servicos-index.json` (manifesto de abas) + `<filename>.json` por público | [secoes/servicos/ServicosList.tsx](auli-frontend/src/secoes/servicos/ServicosList.tsx)                                                |
 | FAQs      | `faqs-tree.json` (árvore recursiva)                                       | [secoes/faqs/FaqsList.tsx](auli-frontend/src/secoes/faqs/FaqsList.tsx), [faqs.ts](auli-frontend/src/secoes/faqs/faqs.ts) |
-| Pareceres | `portal-pareceres.txt` (texto)                                            | [secoes/jurisprudencia/PareceresList.tsx](auli-frontend/src/secoes/jurisprudencia/PareceresList.tsx)                                            |
+| Consultas Formais | `consultas-index.json`                                            | [secoes/jurisprudencia/ConsultasList.tsx](auli-frontend/src/secoes/jurisprudencia/ConsultasList.tsx)                                            |
 | Notas     | `portal-notas.txt` (texto)                                                | [secoes/notas/NotasList.tsx](auli-frontend/src/secoes/notas/NotasList.tsx)                                                            |
 | Conteúdos | `conteudo_site_tree.json`                                                 | [secoes/conteudos/ConteudosList.tsx](auli-frontend/src/secoes/conteudos/ConteudosList.tsx)                                            |
 

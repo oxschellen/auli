@@ -1,7 +1,7 @@
 //! tarf — Acórdãos do **TARF** (Tribunal Administrativo de Recursos Fiscais) do RS, no portal
-//! `tarf.sefaz.rs.gov.br` (Angular SPA "Legislacao 3.0"). Coleção irmã de `pareceres` dentro da
+//! `tarf.sefaz.rs.gov.br` (Angular SPA "Legislacao 3.0"). Coleção irmã de `consultas` dentro da
 //! entidade rs; materializa a árvore `data/rs/docs/acordaos/*.md` (a coleção `acordaos`, que chamava
-//! `tarf` até 05/12/2026) no formato dos pareceres.
+//! `tarf` até 05/12/2026) no formato das consultas.
 //!
 //! ⚠️ ROBOTS/ACESSO: em 08/08/2026 o `https://tarf.sefaz.rs.gov.br/robots.txt` responde
 //! (HTTP 200) exatamente:
@@ -15,7 +15,7 @@
 //! ```
 //!
 //! É o mesmo `Disallow: /` do portal de legislação da SEFAZ-RS, cuja coleta (ver
-//! [`crate::pareceres`]) foi autorizada pelo mantenedor — a própria SEFAZ-RS, de quem o TARF é
+//! [`crate::consultas`]) foi autorizada pelo mantenedor — a própria SEFAZ-RS, de quem o TARF é
 //! órgão julgador e a quem este scraper serve. Os acórdãos são **documentos públicos** publicados
 //! no portal, e a coleta atende demanda de quem atende consultas. UA institucional AuliBot +
 //! cortesia de 1 s entre requisições + cache agressivo (uma re-coleta não repete rede).
@@ -94,7 +94,7 @@ const ANO_MINIMO: u32 = 2020;
 static RE_ANO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[/-]\s*(\d{2,4})\b").unwrap());
 /// Árvore de documentos (G5): um `.md` por acórdão inédito.
 const DOCS_DIR: &str = "../data/rs/docs/acordaos";
-/// Namespace de cache da frota: `<CACHE_BASE>/cache/<CACHE_KIND>`, irmão de `cache/pareceres`.
+/// Namespace de cache da frota: `<CACHE_BASE>/cache/<CACHE_KIND>`, irmão de `cache/consultas`.
 const CACHE_BASE: &str = "../data/rs/raw";
 const CACHE_KIND: &str = "acordaos";
 /// Onde os documentos não emitidos são registrados para decisão humana (D-TARF-6).
@@ -291,7 +291,7 @@ pub fn run(use_cache: bool) -> Result<()> {
                 orgao: None,
                 // `resumo_info` registra proveniência LLM, que aqui não existe: o resumo é do
                 // próprio acórdão. E `docs/acordaos/` está fora do alcance do passo
-                // `auli-collections <id> sinopse` (que varre só `docs/pareceres/`), então o
+                // `auli-collections <id> sinopse` (que varre só `docs/consultas/`), então o
                 // documento nunca é confundido com um pendente.
                 resumo_info: None,
             },

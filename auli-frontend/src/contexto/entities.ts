@@ -8,7 +8,7 @@
  */
 
 /** As abas de coleção que uma entidade pode ter. `chat` está sempre disponível. */
-export type Collection = "acordaos" | "conteudos" | "faqs" | "legislacao" | "notas" | "pareceres" | "servicos";
+export type Collection = "acordaos" | "consultas" | "conteudos" | "faqs" | "legislacao" | "notas" | "servicos";
 
 export interface Entity {
   /** Id estável; também a pasta `public/<id>/` e a chave de tenant no backend. */
@@ -33,7 +33,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-RS",
     uf: "RS",
     state: "Rio Grande do Sul",
-    collections: ["servicos", "faqs", "pareceres", "notas", "conteudos", "acordaos", "legislacao"],
+    collections: ["servicos", "faqs", "consultas", "notas", "conteudos", "acordaos", "legislacao"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {
@@ -41,7 +41,7 @@ export const ENTITIES: Entity[] = [
     name: "SEF-SC",
     uf: "SC",
     state: "Santa Catarina",
-    collections: ["servicos", "faqs", "pareceres", "acordaos"],
+    collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TAT", nome: "Tribunal Administrativo Tributário" },
   },
   {
@@ -49,7 +49,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFA-PR",
     uf: "PR",
     state: "Paraná",
-    collections: ["servicos", "faqs", "pareceres", "acordaos"],
+    collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "CCRF", nome: "Conselho de Contribuintes e Recursos Fiscais" },
   },
   {
@@ -57,7 +57,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-SP",
     uf: "SP",
     state: "São Paulo",
-    collections: ["servicos", "faqs", "pareceres", "acordaos"],
+    collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TIT", nome: "Tribunal de Impostos e Taxas" },
   },
   {
@@ -89,7 +89,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-RJ",
     uf: "RJ",
     state: "Rio de Janeiro",
-    collections: ["servicos", "faqs", "pareceres"],
+    collections: ["servicos", "faqs", "consultas"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {

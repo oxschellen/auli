@@ -61,15 +61,15 @@ main() {
   echo
 
   # Vetoriza os packs das quatro coleções do RS a partir das árvores recém-derivadas.
-  # Serviços e faqs são reescritos por inteiro; pareceres e TARF reaproveitam o vetor de quem não mudou.
+  # Serviços e faqs são reescritos por inteiro; consultas e acórdãos reaproveitam o vetor de quem não mudou.
   echo "Etapa 8/13 — 📦 vetorizando os packs do RS (a demorada; confira a linha de reaproveitados)"
   ./target/release/auli update --entity rs --out /home/ubu/Desktop/auli/data/rs/packs --version 1
   echo
 
-  # Índice leve da aba de pareceres do frontend, derivado da mesma árvore que acabou de ser vetorizada.
+  # Índice leve da aba das consultas do frontend, derivado da mesma árvore que acabou de ser vetorizada.
   # Sem ele os packs ficam novos e a aba segue lendo o índice velho, sem que nada no boot perceba.
-  echo "Etapa 9/13 — 🗂️  derivando o índice da aba de pareceres"
-  ./target/release/auli-collections rs indice pareceres
+  echo "Etapa 9/13 — 🗂️  derivando o índice da aba das consultas"
+  ./target/release/auli-collections rs indice consultas
   echo
 
   # O mesmo índice, agora para a aba do TARF.

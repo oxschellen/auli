@@ -1,4 +1,4 @@
-//! pareceres — **Respostas de Consultas (RC)** da SEFAZ-SP, no Portal da Legislação
+//! consultas — **Respostas de Consultas (RC)** da SEFAZ-SP, no Portal da Legislação
 //! (`legislacao.fazenda.sp.gov.br`, SharePoint).
 //!
 //! FONTE (doutrina "API JSON > HTML" — como o catálogo de serviços do SP):
@@ -20,8 +20,8 @@
 //! ESCOPO: RCs de **2020+** (decisão do mantenedor, 07/11/2026). O portal tem desde 2012; as 8.505 de 2012–2019
 //! saíram do acervo (`auli remover`) e os `.md` delas, com os resumos, estão arquivados em
 //! `data/sp/arquivo/sp-pareceres-2012-2019.tar.gz`. `Ementa` = assunto (vetorizado); corpo =
-//! `PublishingPageContent` (armazenado com todos os detalhes). Grava só o intermediário
-//! `../data/sp/ref/sp-pareceres-temp.txt` (numero/assunto/corpo/link, **sem `resumo`**). Não toca
+//! `PublishingPageContent` (armazenado com todos os detalhes). Grava um `.md` por consulta inédita em
+//! `../data/sp/docs/consultas/` (numero/assunto/corpo/link, **sem `resumo`**). Não toca
 //! contrato/snapshot/collections.
 //!
 //! ACESSO: sem robots.txt (SharePoint 404), páginas `/Paginas/` públicas; coleta pública. UA
@@ -45,8 +45,8 @@ use auli_scraper_kit::{
 const HOST: &str = "https://legislacao.fazenda.sp.gov.br";
 const LIST_ID: &str = "F286D0D1-5624-47DA-A856-A8571296EB7F";
 /// Árvore de documentos (G5): um `.md` por consulta inédita. Fonte a partir da G5b.
-const DOCS_DIR: &str = "../data/sp/docs/pareceres";
-const CACHE_DIR: &str = "../data/sp/raw/cache/pareceres";
+const DOCS_DIR: &str = "../data/sp/docs/consultas";
+const CACHE_DIR: &str = "../data/sp/raw/cache/consultas";
 pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 pub(crate) const COURTESY: Duration = Duration::from_millis(1000);
@@ -195,7 +195,7 @@ pub fn run(use_cache: bool) -> Result<()> {
         })
         .collect();
     let dir = std::path::Path::new(DOCS_DIR);
-    let (criados, pulados) = auli_scraper_kit::docs::emitir_pareceres(dir, &docs)?;
+    let (criados, pulados) = auli_scraper_kit::docs::emitir_consultas(dir, &docs)?;
     auli_scraper_kit::docs::relatar(dir, criados, pulados);
     Ok(())
 }

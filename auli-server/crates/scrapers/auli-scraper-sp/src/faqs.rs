@@ -26,7 +26,7 @@ use auli_scraper_kit::clean;
 use auli_scraper_kit::faqtree::{FaqItem, FaqNode, PageType};
 use auli_scraper_kit::http::GetOpts;
 
-use crate::pareceres::{COURTESY, UA};
+use crate::consultas::{COURTESY, UA};
 use crate::scrape::{Facet, Resp};
 
 const BASE: &str = "https://portal.fazenda.sp.gov.br";

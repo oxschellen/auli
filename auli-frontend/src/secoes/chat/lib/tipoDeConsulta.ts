@@ -2,11 +2,12 @@ import type { Collection, Entity } from "../../../contexto/entities";
 import { hasCollection } from "../../../contexto/entities";
 
 /**
- * O tipo de consulta enviado com a pergunta do chat: "1" = Serviços+FAQs (padrão), "2" = Pareceres,
+ * O tipo de consulta enviado com a pergunta do chat: "1" = Serviços+FAQs (padrão), "2" = Consultas Formais,
  * "3" = Acórdãos (TARF no RS, TAT em SC), "4" = Legislação.
  *
  * Os valores são **contrato com o backend** (`QueryType::from_code` no `rag.rs`) e não podem ser
- * reordenados: "2" é pareceres desde a primeira versão da tab do auditor.
+ * reordenados: "2" é a coleção das consultas (que se chamava `pareceres` até 12/12/2026) desde a
+ * primeira versão da tab do auditor.
  */
 export type QuestionType = "1" | "2" | "3" | "4";
 
@@ -22,7 +23,7 @@ export const DEFAULT_TYPE: QuestionType = "1";
  */
 const COLECAO_DO_TIPO: Record<QuestionType, Collection | null> = {
   "1": null,
-  "2": "pareceres",
+  "2": "consultas",
   "3": "acordaos",
   "4": "legislacao",
 };

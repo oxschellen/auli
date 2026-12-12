@@ -46,7 +46,7 @@ fi
 ANTES=0
 [ -f "$SNAPSHOT.anterior" ] && ANTES="$(jq '.coleta.items | length' "$SNAPSHOT.anterior")"
 
-# 1. Cache fresco — apaga só o cache de faqs (serviços/pareceres ficam intactos).
+# 1. Cache fresco — apaga só o cache de faqs (serviços/consultas ficam intactos).
 if [ "$FRESH" -eq 1 ]; then
   if [ -d "$FAQS_CACHE" ]; then
     n="$(find "$FAQS_CACHE" -type f | wc -l | tr -d ' ')"
@@ -107,7 +107,7 @@ echo "🌳 derivando artefatos do snapshot (árvore docs/faqs)…"
 #
 # O custo NÃO é mais o da entidade inteira. Até o PR #140 era: atualizar as FAQs re-embeddava os
 # 22.476 acórdãos do TARF que não tinham mudado, ~72 min e pico de ~42 GB de RAM. Com o update
-# incremental, `pareceres` e `acordaos` reaproveitam o vetor de quem tem a mesma key, e sobram as
+# incremental, `consultas` e `acordaos` reaproveitam o vetor de quem tem a mesma key, e sobram as
 # reescritas totais por doutrina (D-INC-8): `faqs` + `servicos`. O log imprime quantos vetores
 # reaproveitou — é a linha a conferir se a rodada parecer cara demais.
 echo "📦 re-vetorizando os packs do RS…"

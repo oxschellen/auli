@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Box, Flex } from "@chakra-ui/react";
 import useSWR from "swr";
-import { PareceresAccordion } from "./PareceresAccordion";
-import { buildPareceresIndex, searchPareceres, type Parecer } from "./pareceres";
+import { JurisprudenciaAccordion } from "./JurisprudenciaAccordion";
+import { buildJurisprudenciaIndex, searchJurisprudencia, type Documento } from "./jurisprudencia";
 import { jsonFetcher, SWR_OPTS, entityPath } from "../../api/estaticos";
 import { BarraDeBusca, SemResultados, useBusca } from "../../ui/busca";
 import { AsyncContent } from "../../ui/AsyncContent";
@@ -21,16 +21,16 @@ export interface Jurisprudencia {
   colecao: Collection;
   /** Rótulo humano, para o estado vazio e as mensagens de carga/erro. */
   titulo: string;
-  /** Como um documento é chamado ("parecer", "acórdão"). */
+  /** Como um documento é chamado ("consulta formal", "acórdão"). */
   singular: string;
-  /** O plural ("pareceres", "acórdãos") — não derivável do singular em português. */
+  /** O plural ("consultas formais", "acórdãos") — não derivável do singular em português. */
   plural: string;
 }
 
 /**
  * Lista de uma coleção de jurisprudência: busca no topo, acordeão embaixo.
  *
- * Genérica porque as duas coleções (pareceres e acórdãos do TARF) consomem o MESMO artefato — o
+ * Genérica porque as duas coleções (consultas e acórdãos) consomem o MESMO artefato — o
  * `<id>-<colecao>-index.json` derivado por `auli-collections <id> indice <colecao>` — com o mesmo
  * shape. Duplicar a componente significaria manter duas cópias da lógica de busca e da renderização
  * progressiva, que é onde moram os cuidados de desempenho.
@@ -42,7 +42,7 @@ export const JurisprudenciaList = ({ colecao, titulo, singular, plural }: Jurisp
     data: documentos = [],
     error,
     isLoading,
-  } = useSWR<Parecer[]>(
+  } = useSWR<Documento[]>(
     available ? entityPath(entity.id, `${colecao}-index.json`) : null,
     jsonFetcher,
     SWR_OPTS,
@@ -55,12 +55,12 @@ export const JurisprudenciaList = ({ colecao, titulo, singular, plural }: Jurisp
   // busca paga uma vez em vez de a cada letra. Vale ainda mais no TARF, que é o maior acervo
   // (22,5 mil acórdãos) e cujo `resumo` é a fundamentação inteira, não uma sinopse curta.
   const searchIndex = useMemo(
-    () => (busca.buscando ? buildPareceresIndex(documentos) : undefined),
+    () => (busca.buscando ? buildJurisprudenciaIndex(documentos) : undefined),
     [documentos, busca.buscando],
   );
 
   const filtered = useMemo(
-    () => searchPareceres(documentos, busca.adiado, searchIndex),
+    () => searchJurisprudencia(documentos, busca.adiado, searchIndex),
     [documentos, busca.adiado, searchIndex],
   );
 
@@ -90,7 +90,7 @@ export const JurisprudenciaList = ({ colecao, titulo, singular, plural }: Jurisp
           {busca.buscando && filtered.length === 0 ? (
             <SemResultados consulta={busca.adiado} />
           ) : (
-            <PareceresAccordion pareceres={filtered} searchQuery={busca.adiado} />
+            <JurisprudenciaAccordion documentos={filtered} searchQuery={busca.adiado} />
           )}
         </AsyncContent>
       </Box>

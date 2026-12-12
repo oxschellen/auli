@@ -36,8 +36,8 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::build_agent;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 
+use crate::consultas::UA;
 use crate::folio::{self, Folio, Fonte, No};
-use crate::pareceres::UA;
 
 const DOCS_DIR: &str = "../data/pr/docs/acordaos";
 /// A raiz da infobase dos acórdãos.

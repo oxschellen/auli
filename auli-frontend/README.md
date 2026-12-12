@@ -2,7 +2,7 @@
 
 **Auli** é um projeto piloto, aberto e cooperativo, de um assistente virtual inteligente projetado para **auxiliar o servidor público no atendimento ao cidadão** sobre impostos estaduais no Brasil (com foco no Rio Grande do Sul).
 
-O frontend permite que o usuário faça perguntas em **linguagem natural** e receba respostas geradas por IA, além de navegar pelo acervo de cada estado (Serviços, FAQs, Pareceres, Acórdãos TARF, Legislação, Notas e Conteúdos), pela curadoria do **Tributum** e pelas integrações (Conectar sua IA e Downloads).
+O frontend permite que o usuário faça perguntas em **linguagem natural** e receba respostas geradas por IA, além de navegar pelo acervo de cada estado (Serviços, FAQs, Consultas Formais, Acórdãos, Legislação, Notas e Conteúdos), pela curadoria do **Tributum** e pelas integrações (Conectar sua IA e Downloads).
 
 O aplicativo é **multi-tenant por estado**: o usuário escolhe a Secretaria da Fazenda estadual (*entidade*) num mapa do Brasil, e cada estado aberto vira uma **aba de estado**, com a sua conversa, a sua seção e a sua rolagem. Hoje são **27 entidades**, uma por unidade da federação, geradas de `config/registry.toml`.
 

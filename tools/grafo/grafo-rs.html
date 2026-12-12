@@ -278,7 +278,7 @@
   const maxTema = Math.max(...N.filter(isTema).map(n=>n.val));
 
   const set=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
-  set('s-par', DATA.meta.pareceres); set('s-disp', DATA.meta.dispositivos_total); set('s-cit','1.477');
+  set('s-par', DATA.meta.consultas ?? DATA.meta.pareceres); // `pareceres`: o grafo.json de antes de 12/12/2026 set('s-disp', DATA.meta.dispositivos_total); set('s-cit','1.477');
   set('f-nodes', DATA.meta.disp); set('f-temas', DATA.meta.temas); set('f-total', DATA.meta.dispositivos_total);
 
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d');

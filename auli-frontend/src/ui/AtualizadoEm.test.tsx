@@ -13,14 +13,14 @@ vi.mock("../api/estaticos", async (orig) => ({
 }));
 
 /** Cache do SWR novo por render: sem isso, um teste herdaria o arquivo do anterior. */
-function renderiza(colecao: "pareceres" | "faqs") {
+function renderiza(colecao: "consultas" | "faqs") {
   const rs = getEntity("rs");
   if (!rs) throw new Error("rs fora do registry");
   return renderWithProvider(
     <SWRConfig value={{ provider: () => new Map() }}>
       <EntityProvider entity={rs}>
         <span data-testid="linha">
-          387 pareceres
+          387 consultas
           <AtualizadoEm colecao={colecao} />
         </span>
       </EntityProvider>
@@ -30,26 +30,26 @@ function renderiza(colecao: "pareceres" | "faqs") {
 
 describe("AtualizadoEm", () => {
   it("põe a data da coleção depois da contagem, lida do arquivo da UF", async () => {
-    jsonFetcher.mockResolvedValue({ pareceres: "2026-12-05", faqs: "2026-12-06" });
-    renderiza("pareceres");
+    jsonFetcher.mockResolvedValue({ consultas: "2026-12-05", faqs: "2026-12-06" });
+    renderiza("consultas");
     expect(await screen.findByText(/atualizado em 05\/12\/2026/)).toBeInTheDocument();
     expect(screen.getByTestId("linha")).toHaveTextContent(
-      "387 pareceres · atualizado em 05/12/2026",
+      "387 consultas · atualizado em 05/12/2026",
     );
     expect(jsonFetcher.mock.calls[0][0]).toMatch(/^\/rs\/rs-atualizacoes\.json/);
   });
 
   it("sem data para a coleção, ou sem o arquivo, a contagem fica sozinha", async () => {
     jsonFetcher.mockResolvedValue({ faqs: "2026-12-06" });
-    renderiza("pareceres");
+    renderiza("consultas");
     await vi.waitFor(() => expect(jsonFetcher).toHaveBeenCalled());
-    expect(screen.getByTestId("linha")).toHaveTextContent(/^387 pareceres$/);
+    expect(screen.getByTestId("linha")).toHaveTextContent(/^387 consultas$/);
 
     jsonFetcher.mockReset();
     jsonFetcher.mockRejectedValue(new Error("Resposta inválida (esperado JSON)"));
     renderiza("faqs");
     await vi.waitFor(() => expect(jsonFetcher).toHaveBeenCalled());
-    expect(screen.getAllByTestId("linha").at(-1)).toHaveTextContent(/^387 pareceres$/);
+    expect(screen.getAllByTestId("linha").at(-1)).toHaveTextContent(/^387 consultas$/);
   });
 
   it("dataBr converte sem fuso e recusa o que não é AAAA-MM-DD", () => {

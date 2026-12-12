@@ -63,7 +63,7 @@ fn post(uri: &str, corpo: serde_json::Value) -> Request<Body> {
 
 #[tokio::test]
 #[ignore = "carrega o modelo BGE-M3 e os packs reais (lento); rode com --ignored e AULI_DATA_DIR"]
-async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
+async fn retrieve_de_consultas_devolve_metadados_com_score_e_sem_corpo() {
     let Some(data) = data_dir() else {
         eprintln!("AULI_DATA_DIR não setado — pulando");
         return;
@@ -79,7 +79,7 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
             serde_json::json!({
                 "question": "crédito de ICMS na aquisição de energia elétrica",
                 "entity": "sc",
-                "kind": "pareceres",
+                "kind": "consultas",
                 "top_k": 5
             }),
         ))
@@ -94,7 +94,7 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
 
     assert_eq!(json["entity"], "sc");
-    assert_eq!(json["kind"], "pareceres");
+    assert_eq!(json["kind"], "consultas");
 
     let pareceres = json["pareceres"]
         .as_array()
@@ -109,7 +109,7 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
         pareceres.len()
     );
 
-    // O contrato da rota: metadados + score, NUNCA o corpo (que é o que `obter_parecer` serve).
+    // O contrato da rota: metadados + score, NUNCA o corpo (que é o que `obter_consulta` serve).
     for p in pareceres {
         assert!(p["numero"].is_string(), "numero presente: {p}");
         assert!(p["assunto"].is_string(), "assunto presente: {p}");

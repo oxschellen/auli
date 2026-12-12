@@ -85,7 +85,7 @@ export AULI_COLLECTIONS_BIN="$SERVER/target/release/auli-collections"
 echo "🌳 derivando artefatos do snapshot (árvore docs/faqs)…"
 ( cd "$SERVER" && "$AULI_COLLECTIONS_BIN" am )
 
-# 5. Re-vetoriza só as FAQs (rodada parcial: serviços e pareceres ficam como estão no manifesto).
+# 5. Re-vetoriza só as FAQs (rodada parcial: serviços e consultas ficam como estão no manifesto).
 #    Se o snapshot de serviços tiver mudado sem re-vetorizar, o boot recusa nomeando `servicos` —
 #    aí é `scripts/build-packs.sh am servicos`.
 echo "📦 re-vetorizando as FAQs do AM (~180 vetores)…"

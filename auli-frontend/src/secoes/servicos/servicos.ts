@@ -60,7 +60,7 @@ function camposDeBusca(s: Servico): string[] {
 
 /**
  * Pré-normaliza os campos de busca de cada serviço da aba, **uma vez por aba, não por tecla**, como o
- * `buildPareceresIndex`. Com só o título era irrelevante; com a descrição, a maior aba (MG ›
+ * `buildJurisprudenciaIndex`. Com só o título era irrelevante; com a descrição, a maior aba (MG ›
  * Empresas, 161 serviços) são 628 mil caracteres. Chave pelo próprio objeto: o `id` recomeça em
  * cada arquivo de público.
  */

@@ -183,15 +183,15 @@ impl Engine {
         entidades_com(&self.collections, kind)
     }
 
-    /// Delegação: pareceres relacionados por co-citação de dispositivos (expansão por grafo do RAG).
-    pub fn pareceres_relacionados(
+    /// Delegação: consultas relacionadas por co-citação de dispositivos (expansão por grafo do RAG).
+    pub fn consultas_relacionadas(
         &self,
         entity_id: &str,
         seeds: &[String],
         max: usize,
         min_shared: usize,
     ) -> Vec<String> {
-        pareceres_relacionados(&self.docs_root, entity_id, seeds, max, min_shared)
+        consultas_relacionadas(&self.docs_root, entity_id, seeds, max, min_shared)
     }
 
     /// Delegação: bloco de contexto RAG de um parecer pelo número (mesma renderização do chat).
@@ -287,14 +287,14 @@ pub fn documento_por_numero(
 /// Bloco de contexto RAG de UM parecer pelo `numero` exato — a MESMA renderização do chat
 /// ([`auli_contract::bloco`]), lendo o corpo da árvore `docs/`. `None` se o número não está na
 /// coleção (ex.: parecer citado no grafo mas ainda não vetorizado). Usado pela expansão por grafo
-/// para incluir pareceres relacionados no mesmo formato dos recuperados por vetor.
+/// para incluir consultas relacionadas no mesmo formato dos recuperados por vetor.
 pub fn bloco_por_numero(
     collections: &Collections,
     docs_root: &Path,
     entity_id: &str,
     numero: &str,
 ) -> Result<Option<String>> {
-    let collection = format!("{entity_id}-pareceres");
+    let collection = format!("{entity_id}-{}", Kind::Consultas.as_str());
     let store = collections
         .get(&collection)
         .ok_or(Error::ColecaoAusente(collection))?;
@@ -312,21 +312,24 @@ pub fn bloco_por_numero(
     Ok(None)
 }
 
-/// Uma entrada do `dispositivos-index.json` (do `canonizar`) — só a lista de pareceres interessa.
+/// Uma entrada do `dispositivos-index.json` (do `canonizar`) — só a lista de consultas interessa.
+/// O campo se chamava `pareceres` até o rename da coleção (D-CON-6): o arquivo gravado antes dele
+/// segue legível até o `canonizar` o regerar.
 #[derive(serde::Deserialize)]
 struct IdxEntry {
-    pareceres: Vec<String>,
+    #[serde(alias = "pareceres")]
+    consultas: Vec<String>,
 }
 
-/// Pareceres relacionados aos `seeds` por **co-citação de dispositivos**: dado o conjunto de
-/// pareceres já recuperados (por vetor), devolve outros que citam os MESMOS dispositivos legais,
-/// ranqueados por quantos compartilham com a base dos seeds. Sinal complementar ao da similaridade
-/// textual — acha pareceres juridicamente conexos que a busca semântica erra.
+/// Consultas relacionadas aos `seeds` por **co-citação de dispositivos**: dado o conjunto de
+/// consultas já recuperadas (por vetor), devolve outras que citam os MESMOS dispositivos legais,
+/// ranqueadas por quantos compartilham com a base dos seeds. Sinal complementar ao da similaridade
+/// textual — acha consultas juridicamente conexas que a busca semântica erra.
 ///
 /// Lê `<docs_root>/<id>/extracao/dispositivos-index.json` (saída do `canonizar`). **Ausente ou
 /// ilegível → vazio**: a expansão é opcional, então entidade sem grafo se comporta como hoje.
 /// Determinístico (empate por número). Exclui os próprios seeds.
-pub fn pareceres_relacionados(
+pub fn consultas_relacionadas(
     docs_root: &Path,
     entity_id: &str,
     seeds: &[String],
@@ -347,10 +350,10 @@ pub fn pareceres_relacionados(
         return Vec::new();
     };
 
-    // parecer -> dispositivos (invertendo o índice canon_key -> pareceres).
+    // parecer -> dispositivos (invertendo o índice canon_key -> consultas).
     let mut par2disp: HashMap<&str, HashSet<&str>> = HashMap::new();
     for (k, e) in &idx {
-        for p in &e.pareceres {
+        for p in &e.consultas {
             par2disp.entry(p.as_str()).or_default().insert(k.as_str());
         }
     }
@@ -517,7 +520,7 @@ mod tests {
 
     fn payload_json(numero: &str, doc_path: &str) -> String {
         serde_json::to_string(&DocumentoPack {
-            kind: Kind::Pareceres,
+            kind: Kind::Consultas,
             trilha: String::new(),
             titulo: numero.into(),
             ementa: "ICMS – crédito".into(),
@@ -532,7 +535,7 @@ mod tests {
     fn search_embedded_ordena_e_estreita() {
         let mut cols: Collections = Collections::new();
         cols.insert(
-            "sc-pareceres".into(),
+            "sc-consultas".into(),
             store_de(vec![
                 ("perto", vec![1.0, 0.0]),
                 ("ortogonal", vec![0.0, 1.0]),
@@ -540,7 +543,7 @@ mod tests {
             ]),
         );
         // banda 0.5: só o "perto" (dist 0) entra; "ortogonal" (dist 1) fica fora.
-        let hits = search_embedded(&cols, "sc-pareceres", &[1.0, 0.0], 10, 0, 0.5).unwrap();
+        let hits = search_embedded(&cols, "sc-consultas", &[1.0, 0.0], 10, 0, 0.5).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].payload, "perto");
         assert!(hits[0].score < 1e-6);
@@ -549,7 +552,7 @@ mod tests {
     #[test]
     fn colecao_ausente_e_erro_tipado() {
         let cols = Collections::new();
-        let e = search_embedded(&cols, "xx-pareceres", &[1.0], 10, 0, f32::INFINITY).unwrap_err();
+        let e = search_embedded(&cols, "xx-consultas", &[1.0], 10, 0, f32::INFINITY).unwrap_err();
         assert!(matches!(e, Error::ColecaoAusente(_)));
     }
 
@@ -559,17 +562,17 @@ mod tests {
         // com zero hits. É o caso REAL do `load_all` (arquivo ausente vira store vazio).
         let mut cols: Collections = Collections::new();
         cols.insert(
-            "mg-pareceres".into(),
+            "mg-consultas".into(),
             Arc::new(ReadStore::from_records(vec![])),
         );
-        let hits = search_embedded(&cols, "mg-pareceres", &[1.0], 10, 0, f32::INFINITY).unwrap();
+        let hits = search_embedded(&cols, "mg-consultas", &[1.0], 10, 0, f32::INFINITY).unwrap();
         assert!(hits.is_empty());
     }
 
     #[test]
     fn decode_parecer_json_valido_e_invalido() {
         let ok = decode_parecer(
-            &payload_json("PARECER Nº 1", "docs/pareceres/p1.md"),
+            &payload_json("PARECER Nº 1", "docs/consultas/p1.md"),
             Some(0.1),
         );
         assert_eq!(ok.numero, "PARECER Nº 1");
@@ -587,7 +590,7 @@ mod tests {
         // Espelha `bloco_parecer_le_corpo_da_arvore_e_monta_o_bloco` do rag.rs, adaptado à raiz
         // resolvida pelo motor: <docs_root>/<entity_id>/<doc_path>.
         let root = temp_dir("por-numero");
-        let pdir = root.join("sc").join("docs/pareceres");
+        let pdir = root.join("sc").join("docs/consultas");
         std::fs::create_dir_all(&pdir).unwrap();
         let header =
             mddoc::cabecalho_jurisprudencia("PARECER Nº 1", "ICMS – crédito", "http://x/1");
@@ -599,15 +602,15 @@ mod tests {
 
         let mut cols: Collections = Collections::new();
         cols.insert(
-            "sc-pareceres".into(),
+            "sc-consultas".into(),
             store_de(vec![(
-                payload_json("PARECER Nº 1", "docs/pareceres/parecer-no-1.md").as_str(),
+                payload_json("PARECER Nº 1", "docs/consultas/parecer-no-1.md").as_str(),
                 vec![1.0],
             )]),
         );
 
         // Caixa DIFERENTE da gravada: a busca é insensível a caixa e a espaços nas bordas.
-        let achado = documento_por_numero(&cols, &root, "sc", Kind::Pareceres, "  parecer nº 1  ")
+        let achado = documento_por_numero(&cols, &root, "sc", Kind::Consultas, "  parecer nº 1  ")
             .unwrap()
             .unwrap();
         assert_eq!(achado.numero, "PARECER Nº 1");
@@ -617,7 +620,7 @@ mod tests {
 
         // Miss: número que não existe na coleção.
         assert!(
-            documento_por_numero(&cols, &root, "sc", Kind::Pareceres, "PARECER Nº 999")
+            documento_por_numero(&cols, &root, "sc", Kind::Consultas, "PARECER Nº 999")
                 .unwrap()
                 .is_none()
         );
@@ -631,14 +634,14 @@ mod tests {
         let root = temp_dir("corpo-ausente");
         let mut cols: Collections = Collections::new();
         cols.insert(
-            "sc-pareceres".into(),
+            "sc-consultas".into(),
             store_de(vec![(
-                payload_json("PARECER Nº 1", "docs/pareceres/sumiu.md").as_str(),
+                payload_json("PARECER Nº 1", "docs/consultas/sumiu.md").as_str(),
                 vec![1.0],
             )]),
         );
 
-        let achado = documento_por_numero(&cols, &root, "sc", Kind::Pareceres, "PARECER Nº 1")
+        let achado = documento_por_numero(&cols, &root, "sc", Kind::Consultas, "PARECER Nº 1")
             .unwrap()
             .unwrap();
         let corpo = achado.corpo.unwrap();
@@ -659,7 +662,7 @@ mod tests {
             &cols,
             Path::new("/inexistente"),
             "xx",
-            Kind::Pareceres,
+            Kind::Consultas,
             "PARECER Nº 1",
         )
         .unwrap_err();
@@ -669,16 +672,16 @@ mod tests {
     /// A trava da D-A6: o `kind` escolhe o STORE, e as duas coleções não se enxergam.
     ///
     /// Sem ela, o modo de falha é mudo nos dois sentidos: pedir um acórdão sem `colecao` devolveria
-    /// "não achado" (buscou nos pareceres), e um número que por acaso exista nas duas devolveria o
+    /// "não achado" (buscou nas consultas), e um número que por acaso exista nas duas devolveria o
     /// documento errado, com link e corpo de outro acervo.
     #[test]
     fn o_kind_escolhe_o_store_e_as_colecoes_nao_se_enxergam() {
         let root = temp_dir("kind-escolhe-store");
         let mut cols: Collections = Collections::new();
         cols.insert(
-            "rs-pareceres".into(),
+            "rs-consultas".into(),
             store_de(vec![(
-                payload_json("PARECER Nº 1", "docs/pareceres/parecer-no-1.md").as_str(),
+                payload_json("PARECER Nº 1", "docs/consultas/parecer-no-1.md").as_str(),
                 vec![1.0],
             )]),
         );
@@ -700,11 +703,11 @@ mod tests {
             Some("ACÓRDÃO 510/24".to_string())
         );
         assert_eq!(
-            achar(Kind::Pareceres, "PARECER Nº 1"),
+            achar(Kind::Consultas, "PARECER Nº 1"),
             Some("PARECER Nº 1".to_string())
         );
         // Cruzado: cada número só existe no próprio acervo.
-        assert_eq!(achar(Kind::Pareceres, "ACÓRDÃO 510/24"), None);
+        assert_eq!(achar(Kind::Consultas, "ACÓRDÃO 510/24"), None);
         assert_eq!(achar(Kind::Acordaos, "PARECER Nº 1"), None);
 
         let _ = std::fs::remove_dir_all(&root);
@@ -712,7 +715,7 @@ mod tests {
 
     #[test]
     fn ler_corpo_falha_em_arquivo_inexistente() {
-        assert!(ler_corpo(Path::new("/nao/existe"), "sc", "docs/pareceres/x.md").is_err());
+        assert!(ler_corpo(Path::new("/nao/existe"), "sc", "docs/consultas/x.md").is_err());
     }
 
     /// D-MCP-10: caminho que sai da árvore é recusado ANTES de tocar o disco.
@@ -724,7 +727,7 @@ mod tests {
     #[test]
     fn ler_corpo_recusa_caminho_que_sai_da_arvore() {
         let root = temp_dir("traversal");
-        let pdir = root.join("sc").join("docs/pareceres");
+        let pdir = root.join("sc").join("docs/consultas");
         std::fs::create_dir_all(&pdir).unwrap();
         let header = mddoc::cabecalho_jurisprudencia("PARECER Nº 1", "ICMS", "http://x/1");
         let doc = mddoc::render_doc(&header, None, "É o corpo integral.");
@@ -735,7 +738,7 @@ mod tests {
 
         // Caminho feliz: continua lendo.
         assert_eq!(
-            ler_corpo(&root, "sc", "docs/pareceres/parecer-no-1.md").unwrap(),
+            ler_corpo(&root, "sc", "docs/consultas/parecer-no-1.md").unwrap(),
             "É o corpo integral."
         );
 
@@ -787,43 +790,50 @@ mod tests {
 
     #[test]
     fn relacionados_ranqueia_por_dispositivos_compartilhados_e_exclui_seeds() {
-        let root = temp_dir("relac");
-        let exdir = root.join("rs").join("extracao");
-        std::fs::create_dir_all(&exdir).unwrap();
-        // d1: P1,P2,P3 | d2: P1,P2 | d3: P3,P4 (campos extras devem ser ignorados).
-        let idx = r#"{
-          "d1": {"display":"art. 1","ocorrencias":3,"variantes":[],"pareceres":["P1","P2","P3"]},
-          "d2": {"display":"art. 2","ocorrencias":2,"variantes":[],"pareceres":["P1","P2"]},
-          "d3": {"display":"art. 3","ocorrencias":2,"variantes":[],"pareceres":["P3","P4"]}
-        }"#;
-        std::fs::write(exdir.join("dispositivos-index.json"), idx).unwrap();
+        // O campo com o nome de hoje (`consultas`) e com o de antes do rename (`pareceres`, D-CON-6):
+        // o arquivo gravado antes dele dá o MESMO resultado até o `canonizar` o regerar.
+        for campo in ["consultas", "pareceres"] {
+            let root = temp_dir(&format!("relac-{campo}"));
+            let exdir = root.join("rs").join("extracao");
+            std::fs::create_dir_all(&exdir).unwrap();
+            // d1: P1,P2,P3 | d2: P1,P2 | d3: P3,P4 (campos extras devem ser ignorados).
+            let idx = r#"{
+              "d1": {"display":"art. 1","ocorrencias":3,"variantes":[],"CAMPO":["P1","P2","P3"]},
+              "d2": {"display":"art. 2","ocorrencias":2,"variantes":[],"CAMPO":["P1","P2"]},
+              "d3": {"display":"art. 3","ocorrencias":2,"variantes":[],"CAMPO":["P3","P4"]}
+            }"#
+            .replace("CAMPO", campo);
+            std::fs::write(exdir.join("dispositivos-index.json"), idx).unwrap();
 
-        // seed P1 (dispositivos d1,d2). P2 compartilha 2 (d1,d2); P3 compartilha 1 (d1); P4 zero.
-        let seeds = vec!["P1".to_string()];
-        let r = pareceres_relacionados(&root, "rs", &seeds, 5, 1);
-        assert_eq!(
-            r,
-            vec!["P2", "P3"],
-            "ranqueado por nº compartilhado, seed P1 excluído"
-        );
-        // min_shared=2 corta P3.
-        assert_eq!(
-            pareceres_relacionados(&root, "rs", &seeds, 5, 2),
-            vec!["P2"]
-        );
-        // max limita.
-        assert_eq!(
-            pareceres_relacionados(&root, "rs", &seeds, 1, 1),
-            vec!["P2"]
-        );
-        let _ = std::fs::remove_dir_all(&root);
+            // seed P1 (dispositivos d1,d2). P2 compartilha 2 (d1,d2); P3 compartilha 1 (d1); P4 zero.
+            let seeds = vec!["P1".to_string()];
+            let r = consultas_relacionadas(&root, "rs", &seeds, 5, 1);
+            assert_eq!(
+                r,
+                vec!["P2", "P3"],
+                "{campo}: ranqueado por nº compartilhado, seed P1 excluído"
+            );
+            // min_shared=2 corta P3.
+            assert_eq!(
+                consultas_relacionadas(&root, "rs", &seeds, 5, 2),
+                vec!["P2"],
+                "{campo}"
+            );
+            // max limita.
+            assert_eq!(
+                consultas_relacionadas(&root, "rs", &seeds, 1, 1),
+                vec!["P2"],
+                "{campo}"
+            );
+            let _ = std::fs::remove_dir_all(&root);
+        }
     }
 
     #[test]
     fn relacionados_sem_indice_ou_sem_seeds_e_vazio() {
         // Sem arquivo de índice: expansão é opt-in, comporta-se como hoje (vazio).
         assert!(
-            pareceres_relacionados(Path::new("/nao/existe"), "rs", &["P1".into()], 5, 1).is_empty()
+            consultas_relacionadas(Path::new("/nao/existe"), "rs", &["P1".into()], 5, 1).is_empty()
         );
         // Sem seeds: nada a expandir.
         let root = temp_dir("relac-vazio");
@@ -835,21 +845,21 @@ mod tests {
             "{}",
         )
         .unwrap();
-        assert!(pareceres_relacionados(&root, "rs", &[], 5, 1).is_empty());
+        assert!(consultas_relacionadas(&root, "rs", &[], 5, 1).is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn entidades_com_ignora_stores_vazios_e_ordena() {
         let mut cols = Collections::new();
-        cols.insert("sp-pareceres".into(), store_de(vec![("x", vec![1.0])]));
-        cols.insert("rs-pareceres".into(), store_de(vec![("y", vec![1.0])]));
+        cols.insert("sp-consultas".into(), store_de(vec![("x", vec![1.0])]));
+        cols.insert("rs-consultas".into(), store_de(vec![("y", vec![1.0])]));
         cols.insert(
-            "mg-pareceres".into(),
+            "mg-consultas".into(),
             Arc::new(ReadStore::from_records(vec![])),
         ); // vazio
         cols.insert("rs-servicos".into(), store_de(vec![("z", vec![1.0])])); // outro kind
-        assert_eq!(entidades_com(&cols, "pareceres"), vec!["rs", "sp"]);
+        assert_eq!(entidades_com(&cols, "consultas"), vec!["rs", "sp"]);
         assert_eq!(entidades_com(&cols, "servicos"), vec!["rs"]);
         assert!(entidades_com(&cols, "faqs").is_empty());
     }

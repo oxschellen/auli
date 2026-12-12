@@ -3,13 +3,13 @@
 // quando o portal exige o desafio JavaScript (D-RJ-WAF; ver o `rj.rs`).
 //
 // As FAQs vêm de três páginas de subsites do mesmo portal, pelo mesmo caminho (D-RJFAQ-2) — `faqs.rs`.
-// Os pareceres são as consultas tributárias, com o corpo nos PDFs (D-RJPAR-1..8) — `pareceres.rs`.
+// As consultas tributárias têm o corpo nos PDFs (D-RJPAR-1..8) — `consultas.rs`.
 //
 // Conhece UMA entidade ("rj"); não lê o registry. Grava o snapshot de serviços (v3); a derivação dos
 // artefatos é o `auli-collections rj`.
 
+mod consultas;
 mod faqs;
-mod pareceres;
 mod pdfs;
 mod rj;
 
@@ -19,7 +19,7 @@ const DATA_DIR: &str = "../data/rj/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // CLI: auli-scraper-rj [--usecache] servicos|faqs|all   (omitido -> servicos)
-    //      auli-scraper-rj [--usecache] pareceres      (fora do `all`, como no SC: só o .md, sem snapshot)
+    //      auli-scraper-rj [--usecache] consultas      (fora do `all`, como no SC: só o .md, sem snapshot)
     //      auli-scraper-rj sonda [URL...]          (sem URL -> rj::SONDA_URLS)
     //      auli-scraper-rj sonda-pdf [URL...]      (sem URL -> pdfs::AMOSTRA_PDFS)
     let raw: Vec<String> = std::env::args().skip(1).collect();
@@ -42,9 +42,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
-        "pareceres" => {
+        // `pareceres` (o nome antigo da coleção) segue aceito como apelido até 31/03/2027
+        // (docs/ESTUDO-Pareceres-Rename.md, D-CON-3).
+        "consultas" | "pareceres" => {
             // A árvore `.md` é a saída; a sinopse e os packs vêm depois (`auli-collections rj sinopse`).
-            pareceres::run(DATA_DIR, use_cache)?;
+            consultas::run(DATA_DIR, use_cache)?;
             return Ok(());
         }
         "sonda" => {
@@ -77,7 +79,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | pareceres | sonda [URL...] | sonda-pdf [URL...]",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas | sonda [URL...] | sonda-pdf [URL...]",
                 other
             )
             .into());

@@ -22,7 +22,7 @@ import {
 import { Chat } from "./chat/Chat";
 import { ServicosList } from "./servicos/ServicosList";
 import { FaqsList } from "./faqs/FaqsList";
-import { PareceresList } from "./jurisprudencia/PareceresList";
+import { ConsultasList } from "./jurisprudencia/ConsultasList";
 import { AcordaosList } from "./jurisprudencia/AcordaosList";
 import { LegislacaoList } from "./legislacao/LegislacaoList";
 import { NotasList } from "./notas/NotasList";
@@ -89,10 +89,10 @@ export const SECOES: Secao[] = [
     Icone: MdHelpOutline,
   },
   {
-    id: "pareceres",
+    id: "consultas",
     label: "Consultas Formais",
-    Component: PareceresList,
-    collection: "pareceres",
+    Component: ConsultasList,
+    collection: "consultas",
     grupo: "acervo",
     Icone: MdOutlineGavel,
   },

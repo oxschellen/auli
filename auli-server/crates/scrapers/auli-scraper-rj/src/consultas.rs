@@ -1,4 +1,4 @@
-//! pareceres — as consultas tributárias respondidas pela Superintendência de Tributação da SEFAZ-RJ
+//! consultas — as consultas tributárias respondidas pela Superintendência de Tributação da SEFAZ-RJ
 //! (Coordenadoria de Consultas Jurídico-Tributárias). Estudo e decisões D-RJPAR-1..8: `docs/ESTUDO-RJ-Consultas.md`.
 //!
 //! FONTE — o índice `/consulta-tributaria/consultas-realizadas/` do portal: um `<h3>` por ano e, depois dele, uma
@@ -19,7 +19,7 @@
 //! contadas e listadas no fim; nenhuma derruba a rodada. Sem classificação por tema (D-RJPAR-7).
 //!
 //! INCREMENTAL — a consulta que já tem `.md` nem baixa o PDF. O texto extraído fica em
-//! `cache/pareceres/texto/<slug>.txt`: uma rodada que caiu no meio retoma sem baixar de novo o que já veio. O aviso de
+//! `cache/consultas/texto/<slug>.txt`: uma rodada que caiu no meio retoma sem baixar de novo o que já veio. O aviso de
 //! revisão é a exceção: a rodada ao vivo o baixa de novo, e só o `--usecache` o lê do cache.
 
 use std::collections::{HashMap, HashSet};
@@ -43,7 +43,7 @@ use crate::pdfs::{self, INDICE};
 use crate::rj;
 
 /// Árvore de documentos: um `.md` por consulta (G5).
-const DOCS_DIR: &str = "../data/rj/docs/pareceres";
+const DOCS_DIR: &str = "../data/rj/docs/consultas";
 /// D-RJPAR-1.
 const ANO_MINIMO: u32 = 2020;
 /// Guarda contra índice capado: 571 linhas de 2020+ em 11/12/2026.
@@ -130,7 +130,7 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     // 1) O índice: ao vivo, nunca do cache, porque é ele que traz as consultas novas (a lição do SC, PR #248).
     //    Só o `--usecache` o lê do cache, e aí os PDFs também só saem do cache de texto.
     let (html, mut via) = if use_cache {
-        let html = auli_scraper_kit::cache::read(data_dir, "pareceres", INDICE)
+        let html = auli_scraper_kit::cache::read(data_dir, "consultas", INDICE)
             .with_context(|| format!("cache miss para {INDICE} (modo --usecache, sem rede)"))?;
         (html, None)
     } else {
@@ -140,14 +140,14 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     let linhas = parse_indice(&html)?;
     validar(&linhas)?;
     if !use_cache {
-        auli_scraper_kit::cache::write(data_dir, "pareceres", INDICE, &html);
+        auli_scraper_kit::cache::write(data_dir, "consultas", INDICE, &html);
     }
     println!("📇 Índice: {} consultas de {ANO_MINIMO}+.", linhas.len());
 
     // 2) O que entra e o que já existe. A consulta com `.md` nem baixa o PDF.
     let dir = Path::new(DOCS_DIR);
     std::fs::create_dir_all(dir).with_context(|| format!("criar {DOCS_DIR}"))?;
-    let textos = Path::new(data_dir).join("cache/pareceres/texto");
+    let textos = Path::new(data_dir).join("cache/consultas/texto");
     std::fs::create_dir_all(&textos).with_context(|| format!("criar {}", textos.display()))?;
     let mut r = Relatorio::default();
     let mut pendentes: Vec<(&Linha, String)> = Vec::new();
@@ -239,7 +239,7 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
             corpo,
         })
         .collect();
-    let (criados, pulados) = docs::emitir_pareceres(dir, &para_emitir)?;
+    let (criados, pulados) = docs::emitir_consultas(dir, &para_emitir)?;
     r.pulados += pulados;
     relatar(&r);
     docs::relatar(dir, criados, r.pulados);

@@ -26,7 +26,7 @@ describe("registro das seções", () => {
     const desativadas = secoes.filter((s) => s.disabled).map((s) => s.id);
     expect(desativadas).toEqual([
       "faqs",
-      "pareceres",
+      "consultas",
       "acordaos",
       "legislacao",
       "notas",

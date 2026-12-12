@@ -68,7 +68,7 @@ pub struct EntityConfig {
 }
 
 impl EntityConfig {
-    // kind ∈ {"servicos", "faqs", "pareceres", "notas"} -> "rs-faqs"
+    // kind ∈ {"servicos", "faqs", "consultas", "acordaos", "notas"} -> "rs-faqs"
     pub fn collection(&self, kind: &str) -> String {
         format!("{}-{}", self.id, kind)
     }

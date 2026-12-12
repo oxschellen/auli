@@ -1,4 +1,4 @@
-//! pareceres — Consultas da **COPAT** (Comissão Permanente de Assuntos Tributários) da SEF-SC,
+//! consultas — Consultas da **COPAT** (Comissão Permanente de Assuntos Tributários) da SEF-SC,
 //! no Portal de Legislação (`legislacao.sef.sc.gov.br`, ASP.NET WebForms / IIS).
 //!
 //! FONTE (molde **DF** — 1 GET pega o índice inteiro, sem paginação/sessão):
@@ -13,9 +13,9 @@
 //!
 //! ESCOPO: consultas de **2011+** (era do formato publicado na íntegra, cf. aviso do portal —
 //! LC 313/05 art. 32 §2º). `ementa` = assunto (o campo que será vetorizado); `corpo` = texto
-//! integral do detalhe (armazenado com todos os detalhes). Grava só o intermediário
-//! `../data/sc/ref/sc-pareceres-temp.txt` (numero/assunto/corpo/link, **sem `resumo`** — o resumo
-//! é estágio posterior). Não toca contrato/snapshot/collections.
+//! integral do detalhe (armazenado com todos os detalhes). Grava um `.md` por consulta inédita em
+//! `../data/sc/docs/consultas/` (numero/assunto/corpo/link, **sem `resumo`** — a sinopse é estágio
+//! posterior). Não toca contrato/snapshot/collections.
 //!
 //! ROBOTS/ACESSO: o site **não tem robots.txt** (404) e a página é `/Publico/`; a coleta destas
 //! consultas **públicas** foi solicitada por quem atende. UA institucional AuliBot + cortesia
@@ -60,8 +60,8 @@ const INDEX_URL: &str = "https://legislacao.sef.sc.gov.br/Consulta/Views/Publico
 const DETAIL_BASE: &str =
     "https://legislacao.sef.sc.gov.br/Consulta/Views/Publico/DocumentoLegalViewer.ashx?id=";
 /// Árvore de documentos (G5): um `.md` por consulta inédita. Fonte a partir da G5b.
-const DOCS_DIR: &str = "../data/sc/docs/pareceres";
-const CACHE_DIR: &str = "../data/sc/raw/cache/pareceres";
+const DOCS_DIR: &str = "../data/sc/docs/consultas";
+const CACHE_DIR: &str = "../data/sc/raw/cache/consultas";
 /// UA institucional + cortesia entre requisições — também os das FAQs (D-SCFAQ-8).
 pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
@@ -143,7 +143,7 @@ pub fn run(use_cache: bool) -> Result<()> {
         })
         .collect();
     let dir = std::path::Path::new(DOCS_DIR);
-    let (criados, pulados) = auli_scraper_kit::docs::emitir_pareceres(dir, &docs)?;
+    let (criados, pulados) = auli_scraper_kit::docs::emitir_consultas(dir, &docs)?;
     auli_scraper_kit::docs::relatar(dir, criados, pulados);
     Ok(())
 }
