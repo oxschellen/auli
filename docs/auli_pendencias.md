@@ -1725,6 +1725,20 @@ implementação futura. Nenhum dos dois está em produção.
 **Ao retomar:** rebase sobre o `main` e CI de novo nos dois; no #242, resolver os 5 conflitos e
 atualizar o texto do PR para a coleção `acordaos`.
 
+**Atualizados em 12/12/2026 (pedido do mantenedor), sobre os nomes de depois do rename `pareceres` →
+`consultas` (D-CON-7):** os dois têm a `main` mesclada (merge commit, sem force-push), CI verde e
+merge limpo. Seguem **abertos**: o merge é decisão do mantenedor.
+
+- **#242** refeito, não rebaseado: o merge da `main` deixou a árvore igual à `main`, e um commit novo
+  traz a implementação no miolo comum das buscas (`AuliMcp::buscar`), só na coleção `consultas`. Vale
+  para o `buscar_consultas` e para a obsoleta `buscar_pareceres` com `colecao` consultas; os acórdãos
+  não mudam. Título agora "o buscar_consultas traz as consultas relacionadas por grafo (RS)".
+  Conferido numa instância de lab: RS 3 resultados + 2 relacionadas marcadas; SC e acórdãos sem nada
+  novo.
+- **#243**: o harness usava `Kind::Tarf`/`Kind::Pareceres` e não compilava. Agora usa
+  `Kind::Acordaos`/`Kind::Consultas`, e o "Reproduzir" do relatório usa o `AULI_F0_KINDS` de hoje. As
+  medições de 14/11 ficam como registro, com os nomes de então.
+
 ---
 
 ## D-NAMING (pendência separada — MG, NÃO é do GO) — ✅ resolvida em 01/11/2026
