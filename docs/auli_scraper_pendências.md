@@ -78,7 +78,7 @@ O mesmo SharePoint das FAQs do GO (`orientacaotributaria.sefaz.go.gov.br`, `_api
 
 Referência: [ESTUDO-GO-Faqs.md](faqs/ESTUDO-GO-Faqs.md), D-GOFAQ-7.
 
-## 4. RJ: o portal da SEFAZ-RJ barra coleta automatizada — serviços de volta pela D-RJ-WAF, FAQs em espera (aberta — 2026-11-02)
+## 4. RJ: o portal da SEFAZ-RJ barra coleta automatizada — serviços e FAQs de volta pela D-RJ-WAF (aberta — 2026-11-02)
 
 _Era a §43 do [auli_pendencias.md](auli_pendencias.md)._
 

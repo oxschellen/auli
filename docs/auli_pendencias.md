@@ -1637,7 +1637,7 @@ no acervo.
 
 ---
 
-## 43. RJ: o portal da SEFAZ-RJ barra coleta automatizada — serviços de volta pela D-RJ-WAF, FAQs em espera (aberta — 2026-11-02)
+## 43. RJ: o portal da SEFAZ-RJ barra coleta automatizada — serviços e FAQs de volta pela D-RJ-WAF (aberta — 2026-11-02)
 
 Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §4 (texto integral, inclusive a
 decisão D-RJ-WAF citada no `auli-scraper-rj`, no `atualizar-servicos.sh` e no `check-scraper-boundary.sh`).
