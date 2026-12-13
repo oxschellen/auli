@@ -680,23 +680,27 @@ fn fase0_medir() {
             medir_familia(c, es, &denso, &esparso, |d| d.titulo.clone()),
         ));
     }
-    // ── M2: pareceres e acórdãos perguntados pelo título ──
+    // ── M2: consultas e acórdãos perguntados pelo título ──
     for (kind, nome, minusculas) in [
         (
-            Kind::Pareceres,
-            "M2 — pareceres (título → o próprio parecer)",
+            Kind::Consultas,
+            "M2 — consultas (título → a própria consulta)",
             false,
         ),
-        (Kind::Tarf, "M2 — TARF (título → o próprio acórdão)", false),
+        (
+            Kind::Acordaos,
+            "M2 — acórdãos (título → o próprio acórdão)",
+            false,
+        ),
         // O mesmo título como quem atende digita: em minúsculas e sem acento.
         (
-            Kind::Pareceres,
-            "M2 — pareceres, título em minúsculas e sem acento",
+            Kind::Consultas,
+            "M2 — consultas, título em minúsculas e sem acento",
             true,
         ),
         (
-            Kind::Tarf,
-            "M2 — TARF, título em minúsculas e sem acento",
+            Kind::Acordaos,
+            "M2 — acórdãos, título em minúsculas e sem acento",
             true,
         ),
     ] {
@@ -740,7 +744,7 @@ fn fase0_medir() {
         .embed_sparse(vec![q.into()])
         .expect("esparso")
         .remove(0);
-    for kind in [Kind::Tarf, Kind::Pareceres] {
+    for kind in [Kind::Acordaos, Kind::Consultas] {
         let Some((c, es)) = col(kind) else { continue };
         let rd = ranking_denso(&c.densos, &qd);
         let rs = ranking_esparso(es, &qs);

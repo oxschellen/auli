@@ -352,10 +352,14 @@ Da raiz de `auli-server/`, com uma cópia de laboratório `<lab>/rs/{docs,packs}
 export AULI_F0_ENTIDADE=<lab>/rs AULI_F0_SAIDA=<lab>/saida EMBED_CACHE_DIR=../models
 cargo test -p auli-core --release sparse -- --include-ignored --test-threads=1           # M6
 cargo test -p auli-cli --release --lib --no-run                                          # imprime o binário
-AULI_F0_KINDS=servicos,faqs,pareceres,legislacao /usr/bin/time -v <binário> fase0_hibrida::fase0_calcular --exact --ignored --nocapture
-AULI_F0_KINDS=tarf /usr/bin/time -v <binário> fase0_hibrida::fase0_calcular --exact --ignored --nocapture
+AULI_F0_KINDS=servicos,faqs,consultas,legislacao /usr/bin/time -v <binário> fase0_hibrida::fase0_calcular --exact --ignored --nocapture
+AULI_F0_KINDS=acordaos /usr/bin/time -v <binário> fase0_hibrida::fase0_calcular --exact --ignored --nocapture
 <binário> fase0_hibrida::fase0_medir --exact --ignored --nocapture                     # ~17 min
 AULI_F0_MUTACAO=1 <binário> fase0_hibrida::fase0_medir --exact --ignored --nocapture   # a mutação
 ```
 
 O passo 1 leva ~39 min no RS; os esparsos ficam em `<lab>/saida` (16,5 MB) e nunca em `data/`.
+
+Os nomes acima são os de depois dos renames (`tarf` → `acordaos` em 05/12/2026, `pareceres` → `consultas`
+em 12/12/2026): o `AULI_F0_KINDS` só aceita os de hoje, e o M2 sai como "consultas" e "acórdãos". As
+medições deste relatório são de 14/11/2026 e citam os nomes de então ("pareceres", "TARF").
