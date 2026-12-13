@@ -30,8 +30,12 @@ ferramentas, `buscar_pareceres` com aviso, `colecao: "tarf"` e `"pareceres"` na 
 avisos); `listar_entidades` com `consultas` nos cinco; `/v1/retrieve` com `jurisprudencia` e sem a chave
 `pareceres`, 0 degradados nos quatro kinds do RS; `grep -r "docs/pareceres" data/*/packs` vazio;
 relacionados por grafo no RS: 39 de 39 sementes com o mesmo resultado de antes; teste ignorado
-`retrieve_api` contra os packs reais, 2 passed. Falta: restart do servidor (user) e deploy do site — só
-depois dele a aba carrega o `<id>-consultas-index.json` e o zip traz `consultas/`.
+`retrieve_api` contra os packs reais, 2 passed. **Restart e deploy feitos pelo user (12/12), CONCLUÍDO:**
+servidor no binário da `main` (`/proc/<pid>/exe` = `target/release/auli` de 21:12, processo de
+21:18); `/v1/retrieve` em produção com `jurisprudencia`; no site, `<id>-consultas-index.json` 200 nos
+cinco, `<id>-atualizacoes.json` com as datas de antes e o `downloads.json` com `consultas` e as datas
+de antes dos zips (o `<id>-pareceres-index.json` responde 200 só pelo fallback da SPA — é o
+`index.html`, o JSON antigo saiu).
 
 ## 1. Recomendação
 
