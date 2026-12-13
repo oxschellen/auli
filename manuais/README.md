@@ -28,8 +28,8 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 
 ## O que o acervo é, em qualquer um deles
 
-11.675 consultas formais — pareceres e consultas tributárias — de quatro secretarias estaduais da
-fazenda — SEFAZ-SP, SEFA-PR, SEF-SC e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
+12.216 consultas formais — pareceres e consultas tributárias — de cinco secretarias estaduais da
+fazenda — SEFAZ-SP, SEFA-PR, SEF-SC, SEFAZ-RJ e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
 prevalece sobre a cópia.
 
 Sete ferramentas: `listar_entidades` (o que cada UF tem), `buscar_consultas` (busca por assunto,

@@ -9,13 +9,14 @@ Depois de configurar, você pergunta em português normal — *"o que a SEFAZ de
 respondeu sobre crédito de ICMS na energia elétrica?"* — e o Claude consulta o acervo de consultas
 formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **11.675 consultas formais** de quatro estados:
+Hoje o acervo tem **12.216 consultas formais** de cinco estados:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
 | São Paulo | SEFAZ-SP | 7.455 |
 | Paraná | SEFA-PR | 2.072 |
 | Santa Catarina | SEF-SC | 1.761 |
+| Rio de Janeiro | SEFAZ-RJ | 541 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
 
 Além das consultas, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
@@ -98,7 +99,7 @@ Numa conversa nova, com o conector ligado, escreva:
 
 > Quais estados têm consultas formais no Auli?
 
-A resposta deve listar os quatro estados com as quantidades da tabela acima. Se listou, está
+A resposta deve listar os cinco estados com as quantidades da tabela acima. Se listou, está
 funcionando.
 
 ## As sete ferramentas, e como pedi-las
@@ -153,7 +154,7 @@ Duas dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Consultas só dos quatro estados da tabela.** Se você pedir uma consulta de Minas Gerais, não há.
+**Consultas só dos cinco estados da tabela.** Se você pedir uma consulta de Minas Gerais, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes e a legislação, hoje, só no Rio Grande do Sul. Pergunte
