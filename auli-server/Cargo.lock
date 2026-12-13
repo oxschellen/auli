@@ -545,6 +545,7 @@ dependencies = [
  "anyhow",
  "auli-contract",
  "auli-scraper-kit",
+ "encoding_rs",
  "regex",
  "scraper",
  "serde",
@@ -559,8 +560,11 @@ dependencies = [
  "anyhow",
  "auli-contract",
  "auli-scraper-kit",
+ "base64 0.22.1",
  "headless_chrome",
+ "regex",
  "scraper",
+ "serde_json",
  "ureq",
 ]
 

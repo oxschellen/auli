@@ -12,7 +12,7 @@ import { Fontes } from "./Fontes";
 import { CitacaoSelo } from "./CitacaoSelo";
 import { dividirSecoes } from "./lib/secoes";
 import { ancora, marcarCitacoes, rotuloDoHref, rotulosCitados } from "./lib/citacoes";
-import { TIPOS } from "./lib/textoDosTipos";
+import { useTipos } from "./lib/textoDosTipos";
 import type { QuestionType } from "./lib/tipoDeConsulta";
 import type { Fonte } from "../../api/chat";
 
@@ -61,6 +61,7 @@ export const SystemMessage = ({
   tipo,
   duracaoMs,
 }: SystemMessageProps) => {
+  const tipos = useTipos();
   const [logAberto, setLogAberto] = useState(false);
   const [destaque, setDestaque] = useState<string | null>(null);
   const idBase = `msg-${id ?? "saudacao"}`;
@@ -160,7 +161,7 @@ export const SystemMessage = ({
               color="fg"
               fontWeight="600"
             >
-              {TIPOS[tipo].rotulo}
+              {tipos[tipo].rotulo}
             </Text>
             {duracaoMs !== undefined && (
               <Text as="span">respondida em {Math.max(1, Math.round(duracaoMs / 1000))} s</Text>

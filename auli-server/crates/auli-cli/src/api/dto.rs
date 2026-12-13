@@ -10,7 +10,7 @@ pub struct Question {
     // Target entity (state) id. Missing/empty -> default entity ("rs").
     #[serde(default)]
     pub entity: Option<String>,
-    // Query type sent by the UI: 1 = Serviços+FAQs (default), 2 = Pareceres, 3 = Acórdãos TARF,
+    // Query type sent by the UI: 1 = Serviços+FAQs (default), 2 = Consultas, 3 = Acórdãos TARF,
     // 4 = Legislação. Missing/unknown -> default (see `QueryType::from_code`). `type` is a Rust
     // keyword, hence the rename.
     #[serde(default, rename = "type")]
@@ -52,7 +52,9 @@ pub struct RetrieveRequest {
     pub question: String,
     #[serde(default)]
     pub entity: Option<String>,
-    /// "servicos" | "faqs" | "pareceres" | "notas". Ausente ⇒ "pareceres" (o caso do auditor).
+    /// "servicos" | "faqs" | "legislacao" | "consultas" | "acordaos" | "notas". Ausente ⇒
+    /// "consultas" (o caso do auditor). Os nomes antigos "pareceres" e "tarf" seguem aceitos até
+    /// o prazo dos apelidos, com o `aviso` na resposta.
     #[serde(default)]
     pub kind: Option<String>,
     /// Teto de resultados. Ausente ⇒ o `n_results` do kind; sempre limitado a MAX_TOP_K.
@@ -70,13 +72,20 @@ pub struct RetrieveHit {
 /// Resposta. Os DOIS vetores SEMPRE serializam, mesmo vazios: array vazio no vetor do kind pedido
 /// significa "zero resultados" — distinguível de erro ou de kind trocado, o que um
 /// `skip_serializing_if` apagaria (o cliente receberia um objeto sem array nenhum).
-/// `pareceres` → vetor `pareceres` (estruturado, SEM corpo); demais kinds → vetor `hits`.
+/// Jurisprudência (`consultas`, `acordaos`) → vetor `jurisprudencia` (estruturado, SEM corpo); demais
+/// kinds → vetor `hits`. O vetor se chamava `pareceres` até o rename da coleção, e saiu sem apelido
+/// (decisão do user, 12/12/2026): quem lia `pareceres` passa a ler `jurisprudencia`.
 #[derive(Debug, Serialize)]
 pub struct RetrieveResponse {
     pub entity: String,
     pub kind: String,
     pub hits: Vec<RetrieveHit>,
-    pub pareceres: Vec<auli_retrieval::ParecerHit>,
+    pub jurisprudencia: Vec<auli_retrieval::JurisprudenciaHit>,
+    /// O aviso de transição de quem pediu `kind: "tarf"` ou `kind: "pareceres"`, os nomes antigos
+    /// ([`auli_contract::kind::aviso_apelido`], D-ACO-2, D-CON-3). AUSENTE nas demais: ao contrário dos
+    /// vetores, aqui a ausência é a resposta de sempre, byte a byte, para quem usa o nome novo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aviso: Option<String>,
 }
 
 #[cfg(test)]
@@ -99,13 +108,33 @@ mod tests {
         // conseguir distinguir "busquei e não achei" de "kind trocado" / "erro".
         let vazia = RetrieveResponse {
             entity: "sc".into(),
-            kind: "pareceres".into(),
+            kind: "consultas".into(),
             hits: vec![],
-            pareceres: vec![],
+            jurisprudencia: vec![],
+            aviso: None,
         };
         let json = serde_json::to_value(&vazia).unwrap();
         assert_eq!(json["hits"], serde_json::json!([]));
-        assert_eq!(json["pareceres"], serde_json::json!([]));
+        assert_eq!(json["jurisprudencia"], serde_json::json!([]));
+        // O nome de antes do rename não sai nem como cópia (decisão do user, 12/12/2026).
+        assert!(json.get("pareceres").is_none(), "{json}");
+    }
+
+    #[test]
+    fn retrieve_response_so_leva_aviso_quando_ha_aviso() {
+        // D-ACO-2: quem pede `kind: "acordaos"` recebe o objeto de sempre, sem campo novo; quem
+        // pede `tarf` recebe o aviso da troca num campo próprio.
+        let resposta = |aviso| RetrieveResponse {
+            entity: "rs".into(),
+            kind: "acordaos".into(),
+            hits: vec![],
+            jurisprudencia: vec![],
+            aviso,
+        };
+        let sem = serde_json::to_value(resposta(None)).unwrap();
+        assert!(sem.get("aviso").is_none(), "{sem}");
+        let com = serde_json::to_value(resposta(Some("AVISO: x".into()))).unwrap();
+        assert_eq!(com["aviso"], "AVISO: x");
     }
 
     #[test]
@@ -117,43 +146,45 @@ mod tests {
                 score: 0.25,
                 texto: "SERVICO".into(),
             }],
-            pareceres: vec![],
+            jurisprudencia: vec![],
+            aviso: None,
         };
         let json = serde_json::to_value(&r).unwrap();
         assert_eq!(json["hits"][0]["texto"], "SERVICO");
         assert_eq!(json["hits"][0]["score"], 0.25);
-        assert_eq!(json["pareceres"], serde_json::json!([]));
+        assert_eq!(json["jurisprudencia"], serde_json::json!([]));
     }
 
     #[test]
-    fn parecer_hit_omite_corpo_e_score_ausentes() {
+    fn jurisprudencia_hit_omite_corpo_e_score_ausentes() {
         // Contrato do /v1/retrieve: a busca devolve metadados, NUNCA o corpo (que é o que
-        // `obter_parecer`/MCP servem sob demanda).
+        // `obter_consulta`/MCP servem sob demanda).
         let r = RetrieveResponse {
             entity: "sc".into(),
-            kind: "pareceres".into(),
+            kind: "consultas".into(),
             hits: vec![],
-            pareceres: vec![auli_retrieval::decode_parecer(
+            jurisprudencia: vec![auli_retrieval::decode_jurisprudencia(
                 // Payload do pack v2. Os nomes de campo aqui são os do PACK (`titulo`/`ementa`);
                 // os do JSON de saída, conferidos abaixo, são os do FIO (`numero`/`assunto`) — e é
                 // essa tradução, num lugar só, que este teste guarda.
                 &serde_json::json!({
-                    "kind": "pareceres", "trilha": "", "titulo": "PARECER Nº 1",
+                    "kind": "consultas", "trilha": "", "titulo": "PARECER Nº 1",
                     "ementa": "ICMS", "resumo": "R.",
-                    "link": "http://x/1", "doc_path": "docs/pareceres/p1.md"
+                    "link": "http://x/1", "doc_path": "docs/consultas/p1.md"
                 })
                 .to_string(),
                 // 0.25 é exatamente representável em binário; um 0.1 sairia como
                 // 0.10000000149011612 no JSON (o score é f32 e widening para f64 expõe o ruído).
                 Some(0.25),
             )],
+            aviso: None,
         };
         let json = serde_json::to_value(&r).unwrap();
-        assert_eq!(json["pareceres"][0]["numero"], "PARECER Nº 1");
-        assert_eq!(json["pareceres"][0]["assunto"], "ICMS");
-        assert_eq!(json["pareceres"][0]["score"], 0.25);
+        assert_eq!(json["jurisprudencia"][0]["numero"], "PARECER Nº 1");
+        assert_eq!(json["jurisprudencia"][0]["assunto"], "ICMS");
+        assert_eq!(json["jurisprudencia"][0]["score"], 0.25);
         assert!(
-            json["pareceres"][0].get("corpo").is_none(),
+            json["jurisprudencia"][0].get("corpo").is_none(),
             "corpo nunca vai na busca"
         );
     }

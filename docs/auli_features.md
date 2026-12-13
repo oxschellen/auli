@@ -11,7 +11,7 @@ ativo e o que está apenas modelado).
 
 A Auli é um **assistente virtual (RAG) para impostos estaduais** que ajuda o **servidor
 tributário no atendimento ao cidadão**. Em vez de o atendente procurar manualmente serviços,
-perguntas frequentes, pareceres e notas espalhados pelo portal da Secretaria da Fazenda, ele
+perguntas frequentes, consultas formais e notas espalhados pelo portal da Secretaria da Fazenda, ele
 faz uma pergunta em linguagem natural e recebe uma resposta fundamentada nos conteúdos
 oficiais daquele estado, com os links para aprofundamento.
 
@@ -47,9 +47,9 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 - Resposta a perguntas em **português, em linguagem natural**, fundamentada nos conteúdos
   oficiais do estado selecionado.
 - **Quatro fontes, e o usuário escolhe qual consultar** no seletor da caixa de mensagem:
-  **Serviços+FAQs** juntos (o atendimento — "como faço para…"), **Pareceres** (a interpretação da
-  legislação pela Receita Estadual) e **Acórdãos TARF** (as decisões do tribunal administrativo em
-  recursos de contribuintes). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
+  **Serviços+FAQs** juntos (o atendimento — "como faço para…"), **Consultas Formais** (a interpretação
+  da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte) e **Acórdãos** (as decisões do tribunal administrativo em
+  recursos de contribuintes: o TARF no RS, o TAT em SC, o CCRF no PR, o TIT em SP). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
   entidade tem.
 - Respostas com **links oficiais** para o serviço/página de origem.
 - Cada estado tem seu **prompt de sistema próprio**, que define o comportamento e o tom do
@@ -64,8 +64,8 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   separadas por estado, de modo que uma pergunta nunca mistura conteúdo de estados diferentes.
 - **Adicionar um novo estado** é uma operação de configuração + dados (cadastrar a entidade e
   ingerir seus conteúdos), sem reescrever a aplicação.
-- Estados ativos hoje: **27 secretarias**, todas com Serviços. Além disso: **Pareceres** em RS, SC,
-  SP e PR; **FAQs** e **Acórdãos TARF** no RS. Todas respondem no chat com contexto do próprio
+- Estados ativos hoje: **27 secretarias**, todas com Serviços. Além disso: **Consultas Formais** em RS,
+  SC, SP, PR e RJ; **FAQs** e **Acórdãos TARF** no RS; **Acórdãos TAT** em SC; **Acórdãos CCRF** no PR; **Acórdãos TIT** em SP. Todas respondem no chat com contexto do próprio
   catálogo e citam os links oficiais.
 
 ### 3.3 Privacidade: embeddings locais
@@ -86,13 +86,16 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   Nas consultas de Serviços + FAQs, a resposta traz a **lista das fontes consultadas** —
   recolhida, com os mesmos rótulos da citação no texto (`[Serviço 2]`) e o veredito da triagem.
 - **Navegação por abas** (sem recarga de página), em três grupos: **Acervo** (Serviços, FAQs,
-  Pareceres, Acórdãos TARF, Notas, Conteúdos, Sobre), **Integrações** (Conectar sua IA, Downloads) e
+  Consultas Formais, Acórdãos, Notas, Conteúdos, Sobre), **Integrações** (Conectar sua IA, Downloads) e
   o Chat — com o estado de cada aba preservado ao alternar. Aba de coleção que
   a entidade não tem some.
 - **Páginas de referência** por estado, com **busca no cliente**:
-  - **Serviços** — agrupados por classe, em acordeões, com abas por público.
+  - **Serviços** — agrupados por classe, em acordeões, com abas por público; cada serviço abre a
+    descrição ali mesmo, com o link do serviço na 1ª linha, com o portal a um clique no ícone ao lado e um ícone para copiar nome,
+    link e descrição, como nas FAQs. A busca olha classe, título e descrição; quando só a
+    descrição casa, a linha mostra o trecho que casou, marcado.
   - **FAQs** — árvore navegável de perguntas e respostas.
-  - **Pareceres** e **Acórdãos TARF** — lista pesquisável por número, ementa e resumo, do mais
+  - **Consultas Formais** e **Acórdãos** — lista pesquisável por número, ementa e resumo, do mais
     recente ao mais antigo, com link para a fonte oficial.
   - **Notas** e **Conteúdos** — materiais de referência.
   - **Downloads** — o acervo de cada estado em `.md`, um arquivo por documento, para apontar a
@@ -103,7 +106,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 
 ### 3.5 Ingestão e gestão de conteúdo (backend)
 
-- A **vetorização** dos conteúdos (Serviços, FAQs, Pareceres, Acórdãos TARF) é feita por um comando
+- A **vetorização** dos conteúdos (Serviços, FAQs, Consultas Formais, Acórdãos) é feita por um comando
   dedicado — `auli update` —, que lê os arquivos do estado e gera **pacotes de vetores +
   manifesto** prontos para o servidor. O servidor é **somente leitura**: carrega os pacotes,
   valida o manifesto e atende; ele não escreve dados (apenas expõe a **listagem** do que está
@@ -116,10 +119,11 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 - Além do chat, o acervo pode ser consultado **como serviço**: uma rota HTTP de **recuperação pura**
   (`/v1/retrieve`) devolve os documentos com a distância de proximidade, **sem** redigir resposta e
   **sem** chamar LLM externo.
-- A mesma busca é exposta por **MCP** (Model Context Protocol) em `/mcp`, com **quatro
-  ferramentas**: listar as UFs e seus acervos, buscar na jurisprudência por tema (com o parâmetro
-  `colecao`: pareceres ou acórdãos do TARF), ler um documento integral pelo número, e consultar
-  serviços+FAQs de uma UF — esta última devolvendo o MESMO bloco de contexto que o chat usa.
+- A mesma busca é exposta por **MCP** (Model Context Protocol) em `/mcp`, com **sete
+  ferramentas**: listar as UFs e seus acervos, buscar nas consultas formais por tema (`buscar_consultas`), ler
+  uma consulta integral pelo número (`obter_consulta`), os mesmos dois para os acórdãos
+  (`buscar_acordaos`, `obter_acordao`), consultar a legislação e
+  consultar serviços+FAQs de uma UF — esta última devolvendo o MESMO bloco de contexto que o chat usa.
 - Como não há LLM nesses caminhos, a pergunta **não sai do processo** — e o registro guarda só
   metadados (UF, tipo, nº de resultados), nunca o texto perguntado.
 - **Limites conhecidos:** uma UF por chamada e sem autenticação — o conteúdo é público e
@@ -149,13 +153,13 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 | --- | --- | --- |
 | **Serviços** | Carta de serviços da secretaria, por público-alvo | Chat (fonte Serviços+FAQs) + aba + downloads |
 | **FAQs** | Perguntas frequentes oficiais | Chat (fonte Serviços+FAQs) + aba + downloads |
-| **Pareceres** | Interpretação da legislação pela Receita Estadual | Chat (fonte própria) + aba + MCP + downloads |
-| **Acórdãos TARF** | Decisões do tribunal administrativo em recursos | Chat (fonte própria) + aba + MCP + downloads |
+| **Consultas Formais** | Interpretação da legislação pela Receita Estadual (os Pareceres no RS) | Chat (fonte própria) + aba + MCP + downloads |
+| **Acórdãos TARF / TAT / CCRF / TIT** | Decisões do tribunal administrativo em recursos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP) | Chat (fonte própria) + aba + MCP + downloads |
 | **Notas** | Notas administrativas/tributárias | Aba Notas (referência) |
 | **Conteúdos** | Materiais de referência diversos | Aba Conteúdos (referência) |
 
 Observação de produto: **quatro dos seis tipos alimentam respostas** — serviços e FAQs juntos, no
-atendimento; pareceres e acórdãos separadamente, no uso do auditor. **Notas e Conteúdos** seguem só
+atendimento; consultas e acórdãos separadamente, no uso do auditor. **Notas e Conteúdos** seguem só
 como navegação de referência: não têm fonte estruturada e por isso não são indexados.
 
 ---
@@ -178,13 +182,13 @@ como navegação de referência: não têm fonte estruturada e por isso não sã
 
 - **Funcionando hoje:** chat com RAG nas **27 secretarias**, com quatro fontes selecionáveis;
   interface completa (chat + abas de acervo + seleção de estado com mapa + downloads do acervo em
-  `.md`); acervo como serviço por `/v1/retrieve` e por MCP; e embeddings locais. **29.732 documentos
-  indexados** — 4.205 serviços, 19.780 pareceres, 1.947 FAQs e 3.800 acórdãos. (O servidor é
-  público, sem auth nem banco — expõe `/v1/health`, `/v1/question`, `/v1/retrieve`,
-  `/v1/{kind}/list` e `/mcp`.)
-- **Em evolução:** fechar a coleta do TARF (3.800 de ~22.522); FAQs além do RS; e busca híbrida
-  (densa + léxica), medida em [docs/ESTUDO-busca-hibrida.md](docs/ESTUDO-busca-hibrida.md) — hoje uma
-  palavra rara solta não volta bem, e o estudo diz por quê.
+  `.md`); acervo como serviço por `/v1/retrieve` e por MCP; e embeddings locais. **58.363 documentos
+  indexados** em 08/12/2026 — 4.303 serviços, 11.675 pareceres, 17.210 FAQs, 24.666 acórdãos e 509
+  perguntas de legislação. (O servidor é público, sem auth nem banco — expõe `/v1/health`,
+  `/v1/question`, `/v1/retrieve`, `/v1/{kind}/list` e `/mcp`.)
+- **Em evolução:** busca híbrida (densa + léxica), medida em
+  [docs/ESTUDO-busca-hibrida.md](docs/ESTUDO-busca-hibrida.md) — hoje uma palavra rara solta não
+  volta bem, e o estudo diz por quê.
 
 Para o detalhamento técnico — rotas, o caminho RAG passo a passo, a arquitetura das coleções —
 consulte [docs/auli_code.md](docs/auli_code.md). Para operar (coletar, vetorizar, publicar),

@@ -2,7 +2,7 @@ import { Box, Flex, RadioGroup, Text, chakra } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
 import { MdExpandMore } from "react-icons/md";
 import type { QuestionType } from "./lib/tipoDeConsulta";
-import { TIPOS } from "./lib/textoDosTipos";
+import { useTipos } from "./lib/textoDosTipos";
 import { Z } from "../../ui/layout";
 
 interface SelectQuestionTypeProps {
@@ -27,6 +27,7 @@ export const SelectQuestionType = ({
   updateQuestionType,
   disponiveis,
 }: SelectQuestionTypeProps) => {
+  const tipos = useTipos();
   const [aberto, setAberto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
 
@@ -41,7 +42,7 @@ export const SelectQuestionType = ({
 
   // Com uma opção só não há o que escolher, e um seletor solto lê como controle quebrado.
   if (disponiveis.length < 2) return null;
-  const atual = TIPOS[questionType];
+  const atual = tipos[questionType];
 
   return (
     <Box
@@ -120,10 +121,10 @@ export const SelectQuestionType = ({
                         fontWeight="600"
                         color={selected ? "accent.strong" : "fg"}
                       >
-                        {TIPOS[tipo].rotulo}
+                        {tipos[tipo].rotulo}
                       </RadioGroup.ItemText>
                       <Text fontSize="13px" color="fg.muted">
-                        {TIPOS[tipo].descricao}
+                        {tipos[tipo].descricao}
                       </Text>
                     </Flex>
                   </RadioGroup.Item>

@@ -32,12 +32,12 @@ describe("colunasDeTipos", () => {
   it("usa a ordem preferida, não a ordem do dado", () => {
     const entries = [
       entrada("rs", [
-        ["pareceres", 372],
+        ["consultas", 372],
         ["faqs", 1945],
         ["servicos", 586],
       ]),
     ];
-    expect(colunasDeTipos(entries)).toEqual(["servicos", "faqs", "pareceres"]);
+    expect(colunasDeTipos(entries)).toEqual(["servicos", "faqs", "consultas"]);
   });
 
   it("une os tipos de todos os estados", () => {
@@ -49,10 +49,10 @@ describe("colunasDeTipos", () => {
       ]),
       entrada("sp", [
         ["servicos", 518],
-        ["pareceres", 15605],
+        ["consultas", 15605],
       ]),
     ];
-    expect(colunasDeTipos(entries)).toEqual(["servicos", "faqs", "pareceres"]);
+    expect(colunasDeTipos(entries)).toEqual(["servicos", "faqs", "consultas"]);
   });
 
   it("põe tipo desconhecido depois dos conhecidos, em ordem alfabética", () => {
@@ -83,7 +83,7 @@ describe("contagem", () => {
   });
 
   it("devolve undefined para tipo ausente — a célula vira travessão, não zero", () => {
-    expect(contagem(rs, "pareceres")).toBeUndefined();
+    expect(contagem(rs, "consultas")).toBeUndefined();
   });
 });
 
@@ -92,7 +92,7 @@ describe("totalDocumentos", () => {
     const rs = entrada("rs", [
       ["servicos", 586],
       ["faqs", 1945],
-      ["pareceres", 372],
+      ["consultas", 372],
     ]);
     expect(totalDocumentos(rs)).toBe(2903);
   });
@@ -105,11 +105,11 @@ describe("totalDocumentos", () => {
 describe("resumoTipos", () => {
   it("formata em pt-BR e na ordem das colunas", () => {
     const rs = entrada("rs", [
-      ["pareceres", 372],
+      ["consultas", 372],
       ["servicos", 586],
       ["faqs", 1945],
     ]);
-    expect(resumoTipos(rs)).toBe("586 serviços · 1.945 faqs · 372 pareceres");
+    expect(resumoTipos(rs)).toBe("586 serviços · 1.945 faqs · 372 consultas formais");
   });
 });
 
@@ -156,7 +156,7 @@ describe("tipoLabel", () => {
   it("traduz os conhecidos e devolve o próprio nome nos demais", () => {
     expect(tipoLabel("servicos")).toBe("Serviços");
     expect(tipoLabel("faqs")).toBe("FAQs");
-    expect(tipoLabel("pareceres")).toBe("Pareceres");
+    expect(tipoLabel("consultas")).toBe("Consultas Formais");
     expect(tipoLabel("notas")).toBe("Notas");
     expect(tipoLabel("conteudos")).toBe("Conteúdos");
     expect(tipoLabel("outra-coisa")).toBe("outra-coisa");

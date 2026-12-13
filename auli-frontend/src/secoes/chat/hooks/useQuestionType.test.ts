@@ -14,10 +14,11 @@ const entidade = (collections: Entity["collections"]): Entity => ({
   uf: "XX",
   state: "Estado",
   collections,
+  tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
 });
 
 /** O acervo completo de hoje — o do RS, única entidade com TARF e com legislação. */
-const COMPLETA = entidade(["servicos", "faqs", "pareceres", "tarf", "legislacao"]);
+const COMPLETA = entidade(["servicos", "faqs", "consultas", "acordaos", "legislacao"]);
 /** Só serviços: o caso de mg/rr, onde não há o que escolher. */
 const SO_SERVICOS = entidade(["servicos"]);
 
@@ -30,9 +31,9 @@ describe("tiposDisponiveis", () => {
     // A regra que impede a interface de oferecer um caminho que só pode voltar como
     // "não está disponível para esta entidade".
     expect(tiposDisponiveis(COMPLETA)).toEqual(["1", "2", "3", "4"]);
-    expect(tiposDisponiveis(entidade(["servicos", "pareceres"]))).toEqual(["1", "2"]);
+    expect(tiposDisponiveis(entidade(["servicos", "consultas"]))).toEqual(["1", "2"]);
     expect(tiposDisponiveis(SO_SERVICOS)).toEqual(["1"]);
-    // Legislação sem pareceres nem TARF: o seletor mostra só o padrão e ela.
+    // Legislação sem consultas nem acórdãos: o seletor mostra só o padrão e ela.
     expect(tiposDisponiveis(entidade(["servicos", "legislacao"]))).toEqual(["1", "4"]);
   });
 
@@ -98,7 +99,7 @@ describe("useQuestionType", () => {
   });
 
   it("recusa um tipo que a entidade não tem, sem persistir nada", () => {
-    const { result } = renderHook(() => useQuestionType(entidade(["servicos", "pareceres"])));
+    const { result } = renderHook(() => useQuestionType(entidade(["servicos", "consultas"])));
     act(() => result.current.updateQuestionType("3"));
     expect(result.current.questionType).toBe("1");
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -108,7 +109,7 @@ describe("useQuestionType", () => {
     // A chave do localStorage é global (a preferência é do usuário, não do estado). Escolher TARF
     // no RS e passar por SP tem de degradar para o padrão em SP — e voltar a valer no RS.
     localStorage.setItem(STORAGE_KEY, "3");
-    const { result: emSp } = renderHook(() => useQuestionType(entidade(["servicos", "pareceres"])));
+    const { result: emSp } = renderHook(() => useQuestionType(entidade(["servicos", "consultas"])));
     expect(emSp.current.questionType).toBe("1");
     expect(localStorage.getItem(STORAGE_KEY)).toBe("3");
 

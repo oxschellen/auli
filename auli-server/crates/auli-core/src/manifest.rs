@@ -39,7 +39,7 @@ pub const EMBED_MODEL_ID: &str = "bge-m3-fp32";
 /// silêncio contra este `1` novo. Bumps futuros seguem daqui: 2, 3, …
 ///
 /// Regra da sinopse (F5): regenerar sinopses em massa (mudança de `SINOPSE_PROMPT_VERSION` ou do
-/// modelo da sinopse + re-geração) muda os textos embedados de `pareceres` ⇒ bump obrigatório aqui.
+/// modelo da sinopse + re-geração) muda os textos embedados de `consultas` ⇒ bump obrigatório aqui.
 /// Sinopses novas convivendo com antigas (append-only, sem re-geração) NÃO exigem bump — o embedder
 /// é o mesmo.
 ///
@@ -133,6 +133,9 @@ pub struct CollectionEntry {
 /// mesmo estado diferem no máximo pelo `built_at`.
 pub type DocsHashes = std::collections::BTreeMap<String, String>;
 
+/// Mapa `subdiretório de 1º nível de docs/` → data `AAAA-MM-DD` (ver [`Manifest::atualizado_em`]).
+pub type DatasPorColecao = std::collections::BTreeMap<String, String>;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
     pub entity: String,
@@ -154,7 +157,7 @@ pub struct Manifest {
     /// **Regra central (D-DH-3):** cada entrada significa "o pack desta coleção veio deste estado
     /// da árvore". Numa rodada parcial (`auli update --kind`), só os kinds reconstruídos são
     /// recarimbados; os demais viajam verbatim do manifesto anterior — se alguém mexeu em
-    /// `docs/faqs/` e rodou `--kind tarf`, o hash preservado de `faqs` deixa de bater e o boot
+    /// `docs/faqs/` e rodou `--kind acordaos`, o hash preservado de `faqs` deixa de bater e o boot
     /// recusa NOMEANDO `faqs`. Recarimbar tudo a cada rodada reproduziria o defeito do agregado,
     /// só que particionado.
     ///
@@ -163,6 +166,15 @@ pub struct Manifest {
     /// desligaria a guarda em silêncio nas 27 entidades.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub docs_hashes: Option<DocsHashes>,
+    /// Quando o conteúdo de cada subdiretório de `docs/` mudou pela última vez (`AAAA-MM-DD`, data
+    /// local), chaveado como o [`Manifest::docs_hashes`] — é o "atualizado em" de cada aba da UI
+    /// (D-ATU-1). O `auli update` o carimba comparando o `docs_hashes` novo com o anterior: hash
+    /// igual mantém a data, hash diferente (ou diretório novo) leva a de hoje. Uma coleta que não
+    /// acha nada novo não muda a data — é a data da MUDANÇA, não da coleta.
+    ///
+    /// Ausente ⇒ manifesto anterior a 06/12/2026. Ninguém valida por ele: é informação, não guarda.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub atualizado_em: Option<DatasPorColecao>,
 }
 
 impl Manifest {
@@ -211,7 +223,7 @@ fn fnv_acc(mut acc: u64, bytes: &[u8]) -> u64 {
 ///
 /// **Particiona a VARREDURA de sempre, não a lista de documentos** que o `preparar` enxerga: os
 /// mesmos bytes do antigo agregado, agora agrupados por diretório — um `.tmp` esquecido dentro de
-/// `docs/tarf/` continua sendo detectado (era o requisito que descartou hashear a lista de
+/// `docs/acordaos/` continua sendo detectado (era o requisito que descartou hashear a lista de
 /// documentos). O caminho relativo entra no hash A PARTIR de `docs/` (com o nome do diretório,
 /// portanto): renomear sem mudar conteúdo muda o hash, como antes.
 ///
@@ -427,6 +439,7 @@ mod tests {
             pack_format: PACK_FORMAT,
             collections: vec![],
             docs_hashes: None,
+            atualizado_em: None,
         };
         write_manifest(&path, &m).unwrap();
         assert!(validate_manifest(&path, &identity()).is_err());
@@ -442,32 +455,35 @@ mod tests {
     fn temp_docs(tag: &str) -> std::path::PathBuf {
         let d = std::env::temp_dir().join(format!("auli-docs-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(d.join("pareceres")).unwrap();
+        std::fs::create_dir_all(d.join("consultas")).unwrap();
         d
     }
 
     #[test]
     fn mapa_por_diretorio_e_deterministico_e_isola_mudancas() {
         let d = temp_docs("mapa");
-        std::fs::create_dir_all(d.join("tarf")).unwrap();
-        std::fs::write(d.join("pareceres/a.md"), "A").unwrap();
-        std::fs::write(d.join("tarf/b.md"), "B").unwrap();
+        std::fs::create_dir_all(d.join("acordaos")).unwrap();
+        std::fs::write(d.join("consultas/a.md"), "A").unwrap();
+        std::fs::write(d.join("acordaos/b.md"), "B").unwrap();
         let m1 = hash_docs_map(&d).unwrap().unwrap();
         assert_eq!(m1.len(), 2);
 
         // Mexer em UMA árvore muda SÓ a entrada dela — é a propriedade que o `--kind` compra.
-        std::fs::write(d.join("tarf/b.md"), "B'").unwrap();
+        std::fs::write(d.join("acordaos/b.md"), "B'").unwrap();
         let m2 = hash_docs_map(&d).unwrap().unwrap();
-        assert_eq!(m1["pareceres"], m2["pareceres"], "pareceres não foi tocado");
-        assert_ne!(m1["tarf"], m2["tarf"], "tarf mudou");
+        assert_eq!(m1["consultas"], m2["consultas"], "consultas não foi tocado");
+        assert_ne!(m1["acordaos"], m2["acordaos"], "acordaos mudou");
 
         // Renomear sem mudar conteúdo também muda (o caminho entra no hash), e desfazer volta:
         // o mapa é determinístico.
-        std::fs::rename(d.join("tarf/b.md"), d.join("tarf/c.md")).unwrap();
+        std::fs::rename(d.join("acordaos/b.md"), d.join("acordaos/c.md")).unwrap();
         let m3 = hash_docs_map(&d).unwrap().unwrap();
-        assert_ne!(m2["tarf"], m3["tarf"]);
-        std::fs::rename(d.join("tarf/c.md"), d.join("tarf/b.md")).unwrap();
-        assert_eq!(hash_docs_map(&d).unwrap().unwrap()["tarf"], m2["tarf"]);
+        assert_ne!(m2["acordaos"], m3["acordaos"]);
+        std::fs::rename(d.join("acordaos/c.md"), d.join("acordaos/b.md")).unwrap();
+        assert_eq!(
+            hash_docs_map(&d).unwrap().unwrap()["acordaos"],
+            m2["acordaos"]
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -495,7 +511,7 @@ mod tests {
         // remédio das outras duas — repor esse defeito mata os dois últimos asserts.
         let d = temp_docs("classes");
         std::fs::create_dir_all(d.join("faqs")).unwrap();
-        std::fs::write(d.join("pareceres/x.md"), "x").unwrap();
+        std::fs::write(d.join("consultas/x.md"), "x").unwrap();
         std::fs::write(d.join("faqs/y.md"), "y").unwrap();
         let mut m = manifesto("rs");
         m.docs_hashes = hash_docs_map(&d).unwrap();
@@ -504,12 +520,12 @@ mod tests {
             "árvore idêntica passa"
         );
 
-        std::fs::write(d.join("pareceres/x.md"), "x ADULTERADO").unwrap();
+        std::fs::write(d.join("consultas/x.md"), "x ADULTERADO").unwrap();
         std::fs::remove_dir_all(d.join("faqs")).unwrap();
         std::fs::create_dir_all(d.join("servicos")).unwrap();
         std::fs::write(d.join("servicos/n.md"), "n").unwrap();
         let e = validate_docs_hashes(&d, &m).unwrap_err().to_string();
-        assert!(e.contains("docs/pareceres/ mudou"), "erro: {e}");
+        assert!(e.contains("docs/consultas/ mudou"), "erro: {e}");
         assert!(
             e.contains("docs/faqs/ está no manifesto e sumiu"),
             "erro: {e}"
@@ -523,7 +539,7 @@ mod tests {
         // D-DH-2, o braço que força a migração. "Simplificar" (None, Some) para Ok desligaria a
         // guarda em silêncio nas 27 entidades — este teste morre com essa simplificação.
         let d = temp_docs("migracao");
-        std::fs::write(d.join("pareceres/x.md"), "x").unwrap();
+        std::fs::write(d.join("consultas/x.md"), "x").unwrap();
         let m = manifesto("rs"); // docs_hashes: None
         let e = validate_docs_hashes(&d, &m).unwrap_err().to_string();
         assert!(e.contains("docs_hashes"), "erro: {e}");
@@ -579,6 +595,7 @@ mod tests {
             pack_format: 1, // formato antigo, identidade de embedding CERTA
             collections: vec![],
             docs_hashes: None,
+            atualizado_em: None,
         };
         write_manifest(&path, &m).unwrap();
         let e = validate_manifest(&path, &identity())
@@ -607,6 +624,7 @@ mod tests {
             pack_format: PACK_FORMAT,
             collections: vec![],
             docs_hashes: None,
+            atualizado_em: None,
         }
     }
 

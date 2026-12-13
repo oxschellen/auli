@@ -42,12 +42,12 @@ export function formatarData(iso: string): string {
  * destes, em ordem alfabética. Hardcodar as três aqui desfaria no frontend a generalidade que o
  * `bundle` tem de propósito no backend.
  */
-const ORDEM_TIPOS = ["servicos", "faqs", "pareceres"];
+const ORDEM_TIPOS = ["servicos", "faqs", "consultas"];
 
 const TIPO_LABELS: Record<string, string> = {
   servicos: "Serviços",
   faqs: "FAQs",
-  pareceres: "Pareceres",
+  consultas: "Consultas Formais",
   notas: "Notas",
   conteudos: "Conteúdos",
 };
@@ -81,7 +81,7 @@ export function totalDocumentos(entry: DownloadEntry): number {
   return entry.tipos.reduce((soma, t) => soma + t.arquivos, 0);
 }
 
-/** "586 serviços · 1.945 FAQs · 372 pareceres", na ordem das colunas. */
+/** "586 serviços · 1.945 FAQs · 387 consultas formais", na ordem das colunas. */
 export function resumoTipos(entry: DownloadEntry): string {
   return colunasDeTipos([entry])
     .map((tipo) => {

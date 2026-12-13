@@ -22,7 +22,7 @@ por `scp`.
 Espere estas duas linhas no terminal 1 antes de considerar a API no ar:
 
 ```text
-📦 rs-tarf — 22476 registros
+📦 rs-acordaos — 4713 registros
 ✅ Server started successfully at 127.0.0.1:3000
 ```
 

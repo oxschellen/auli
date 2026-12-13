@@ -254,7 +254,7 @@ mod tests {
     fn cenario(tag: &str, na_arvore: &[&str], no_pack: &[&str]) -> (PathBuf, String) {
         let base = std::env::temp_dir().join(format!("auli-remover-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
-        let docs = base.join("docs").join("pareceres");
+        let docs = base.join("docs").join("consultas");
         let packs = base.join("packs");
         std::fs::create_dir_all(&docs).unwrap();
         std::fs::create_dir_all(&packs).unwrap();
@@ -266,7 +266,7 @@ mod tests {
                 &format!("http://x/{numero}"),
             );
             crate::update::documento_de(
-                Kind::Pareceres,
+                Kind::Consultas,
                 header,
                 "resumo".into(),
                 format!("corpo de {numero}"),
@@ -291,7 +291,7 @@ mod tests {
             .collect();
         let total = records.len();
         vector_store::write_collection_file(
-            packs.join("ent-pareceres.json"),
+            packs.join("ent-consultas.json"),
             &CollectionData { records },
         )
         .unwrap();
@@ -305,14 +305,15 @@ mod tests {
             strategy_version: manifest::STRATEGY_VERSION,
             pack_format: manifest::PACK_FORMAT,
             collections: vec![CollectionEntry {
-                kind: "pareceres".into(),
+                kind: "consultas".into(),
                 count: total,
                 dim: EMBED_DIM,
-                file: "ent-pareceres.json".into(),
+                file: "ent-consultas.json".into(),
                 bytes: 0,
                 hash: "0".into(),
             }],
             docs_hashes: None,
+            atualizado_em: None,
         };
         manifest::write_manifest(manifest::manifest_path(&packs, "ent"), &m).unwrap();
         (packs, "ent".to_string())
@@ -345,12 +346,12 @@ mod tests {
 
     fn ids_do_pack(packs: &Path) -> Vec<String> {
         let d: CollectionData<String> =
-            vector_store::read_collection_file(packs.join("ent-pareceres.json")).unwrap();
+            vector_store::read_collection_file(packs.join("ent-consultas.json")).unwrap();
         d.records.into_iter().map(|r| r.id).collect()
     }
 
     fn log_de(packs: &Path) -> PathBuf {
-        crate::update::caminho_log_remocoes(packs, "ent-pareceres")
+        crate::update::caminho_log_remocoes(packs, "ent-consultas")
     }
 
     /// Escreve um log de aprovação com os `doc_path` dados (é o que o humano deixa depois de editar).
@@ -370,13 +371,13 @@ mod tests {
         // e sem ele a guarda de entrada recusa antes de qualquer escrita. Este cenário é de
         // REMOÇÃO, não de migração — daí o carimbo aqui.
         carimbar_docs_hashes(&packs);
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
 
         run_remover(ent.clone(), packs.clone()).unwrap();
 
         assert_eq!(
             ids_do_pack(&packs),
-            vec!["docs/pareceres/a-1.md", "docs/pareceres/c-3.md"],
+            vec!["docs/consultas/a-1.md", "docs/consultas/c-3.md"],
             "só o aprovado sai; o órfão não aprovado FICA"
         );
         // O log é CONSUMIDO. Regenerá-lo aqui com o órfão que sobrou devolveria ao arquivo a linha
@@ -391,10 +392,10 @@ mod tests {
         let c = m
             .collections
             .iter()
-            .find(|c| c.kind == "pareceres")
+            .find(|c| c.kind == "consultas")
             .unwrap();
         assert_eq!(c.count, 2);
-        let bytes = std::fs::read(packs.join("ent-pareceres.json")).unwrap();
+        let bytes = std::fs::read(packs.join("ent-consultas.json")).unwrap();
         assert_eq!(c.hash, manifest::hash_hex(&bytes));
         assert_eq!(c.bytes, bytes.len() as u64);
 
@@ -408,17 +409,17 @@ mod tests {
         // e sem ele a guarda de entrada recusa antes de qualquer escrita. Este cenário é de
         // REMOÇÃO, não de migração — daí o carimbo aqui.
         carimbar_docs_hashes(&packs);
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
 
         run_remover(ent.clone(), packs.clone()).unwrap();
         let depois_da_primeira = ids_do_pack(&packs);
         // Reaprovar o MESMO id: na segunda ele já não é órfão (nem está no pack), então a
         // interseção é vazia e nada acontece.
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
         run_remover(ent, packs.clone()).unwrap();
 
         assert_eq!(ids_do_pack(&packs), depois_da_primeira);
-        assert_eq!(ids_do_pack(&packs), vec!["docs/pareceres/a-1.md"]);
+        assert_eq!(ids_do_pack(&packs), vec!["docs/consultas/a-1.md"]);
         let _ = std::fs::remove_dir_all(packs.parent().unwrap());
     }
 
@@ -431,13 +432,13 @@ mod tests {
         // e sem ele a guarda de entrada recusa antes de qualquer escrita. Este cenário é de
         // REMOÇÃO, não de migração — daí o carimbo aqui.
         carimbar_docs_hashes(&packs);
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
 
         run_remover(ent, packs.clone()).unwrap();
 
         assert_eq!(
             ids_do_pack(&packs),
-            vec!["docs/pareceres/a-1.md", "docs/pareceres/b-2.md"],
+            vec!["docs/consultas/a-1.md", "docs/consultas/b-2.md"],
             "aprovado que deixou de ser órfão NÃO pode ser removido"
         );
         let _ = std::fs::remove_dir_all(packs.parent().unwrap());
@@ -465,13 +466,13 @@ mod tests {
         // documento — a proteção apagada justamente pelo subcomando que só devia apagar registro.
         let (packs, ent) = cenario("frente", &["A 1"], &["A 1", "B 2"]);
         carimbar_docs_hashes(&packs);
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
         escrever_md(
-            &packs.parent().unwrap().join("docs").join("pareceres"),
+            &packs.parent().unwrap().join("docs").join("consultas"),
             "C 3",
         );
 
-        let pack_antes = std::fs::read(packs.join("ent-pareceres.json")).unwrap();
+        let pack_antes = std::fs::read(packs.join("ent-consultas.json")).unwrap();
         let manifesto_antes = std::fs::read(manifest::manifest_path(&packs, "ent")).unwrap();
 
         let e = run_remover(ent, packs.clone()).unwrap_err().to_string();
@@ -482,7 +483,7 @@ mod tests {
         );
 
         assert_eq!(
-            std::fs::read(packs.join("ent-pareceres.json")).unwrap(),
+            std::fs::read(packs.join("ent-consultas.json")).unwrap(),
             pack_antes,
             "a recusa vem ANTES de escrever o pack"
         );
@@ -505,7 +506,7 @@ mod tests {
         // Verificação por mutação: devolver `Ok` no braço (None, Some) do `validate_docs_hashes`
         // mata este teste.
         let (packs, ent) = cenario("sem-mapa", &["A 1"], &["A 1", "B 2"]);
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
         let mpath = manifest::manifest_path(&packs, "ent");
         assert_eq!(manifest::read_manifest(&mpath).unwrap().docs_hashes, None);
 
@@ -514,7 +515,7 @@ mod tests {
         assert!(e.contains("auli update"), "o remédio está na mensagem: {e}");
         assert_eq!(
             ids_do_pack(&packs),
-            vec!["docs/pareceres/a-1.md", "docs/pareceres/b-2.md"],
+            vec!["docs/consultas/a-1.md", "docs/consultas/b-2.md"],
             "recusou ANTES de escrever pack"
         );
         let _ = std::fs::remove_dir_all(packs.parent().unwrap());
@@ -526,7 +527,7 @@ mod tests {
         // byte o que foi lido — o `remover` não recarimba, porque não toca a árvore.
         let (packs, ent) = cenario("mapa-roundtrip", &["A 1"], &["A 1", "B 2"]);
         carimbar_docs_hashes(&packs);
-        aprovar(&packs, &["docs/pareceres/b-2.md"]);
+        aprovar(&packs, &["docs/consultas/b-2.md"]);
         let mpath = manifest::manifest_path(&packs, "ent");
         let antes = manifest::read_manifest(&mpath).unwrap().docs_hashes;
         assert!(antes.is_some(), "o cenário precisa do mapa carimbado");
@@ -535,7 +536,7 @@ mod tests {
 
         assert_eq!(
             ids_do_pack(&packs),
-            vec!["docs/pareceres/a-1.md"],
+            vec!["docs/consultas/a-1.md"],
             "a rodada não foi inócua"
         );
         assert_eq!(manifest::read_manifest(&mpath).unwrap().docs_hashes, antes);

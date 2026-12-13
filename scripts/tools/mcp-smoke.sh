@@ -64,22 +64,24 @@ print(json.load(sys.stdin)["result"]["content"][0]["text"])' \
   | head -20
 
 echo
-echo "== tools/call buscar_pareceres (sc) =="
+echo "== tools/call buscar_consultas (sc) =="
 rpc '{"jsonrpc":"2.0","id":4,"method":"tools/call",
-      "params":{"name":"buscar_pareceres","arguments":{
+      "params":{"name":"buscar_consultas","arguments":{
         "uf":"sc","pergunta":"crédito de ICMS na aquisição de energia elétrica","top_k":3}}}' \
   | python3 -c 'import sys,json
-ps = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
-print(len(ps), "pareceres:")
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
+print(len(ps), "consultas:")
 for p in ps:
     print("  - [%.4f] %s" % (p["score"], p["numero"]))
     assert "corpo" not in p, "corpo NUNCA vai na busca"
+assert len(c) == 1, "a ferramenta nova não traz aviso"
 print("ok: nenhum corpo no resultado da busca")'
 
 echo
-echo "== tools/call obter_parecer (corpo integral) =="
+echo "== tools/call obter_consulta (corpo integral) =="
 rpc '{"jsonrpc":"2.0","id":5,"method":"tools/call",
-      "params":{"name":"obter_parecer","arguments":{
+      "params":{"name":"obter_consulta","arguments":{
         "uf":"sc","numero":"CONSULTA COPAT nº 0091/17"}}}' \
   | python3 -c 'import sys,json
 p = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
@@ -88,20 +90,62 @@ print("numero:", p["numero"])
 print("corpo: ", len(corpo), "chars —", repr(corpo[:90]))'
 
 echo
-echo "== tools/call buscar_pareceres (colecao=tarf) — a 2ª coleção de jurisprudência =="
-# O parâmetro `colecao` entrou na #132: sem ele a busca vai nos pareceres; com "tarf", nos acórdãos
-# do TARF (só rs). É caminho distinto no servidor — a coleção é outra —, então precisa de smoke
-# próprio: sem isto, um erro que só afetasse o TARF passaria com os quatro degraus verdes.
-rpc '{"jsonrpc":"2.0","id":7,"method":"tools/call",
+echo "== tools/call buscar_pareceres (sc) — a ferramenta obsoleta, com aviso até 31/03/2027 =="
+# D-CON-2/3 (12/12/2026): `buscar_pareceres`/`obter_parecer` seguem aceitas até 31/03/2027, com o
+# MESMO resultado de `buscar_consultas`/`obter_consulta` no 1º bloco e o aviso num 2º, em toda chamada.
+rpc '{"jsonrpc":"2.0","id":12,"method":"tools/call",
+      "params":{"name":"buscar_pareceres","arguments":{
+        "uf":"sc","pergunta":"crédito de ICMS na aquisição de energia elétrica","top_k":3}}}' \
+  | python3 -c 'import sys,json
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
+print(len(ps), "consultas pela ferramenta antiga")
+assert ps, "a ferramenta antiga tem de devolver as consultas"
+assert len(c) == 2 and c[1]["text"].startswith("AVISO:"), "falta o aviso de transição"
+assert "buscar_consultas" in c[1]["text"] and "31/03/2027" in c[1]["text"], c[1]["text"]
+print(c[1]["text"])'
+
+echo
+echo "== tools/call buscar_pareceres (colecao=tarf) — dois nomes antigos, os dois avisos =="
+# D-ACO-2 (06/12/2026): `tarf` segue aceito até 31/03/2027, com o MESMO resultado de "acordaos" no
+# 1º bloco. Pela ferramenta obsoleta, o 2º bloco traz os dois avisos: o da ferramenta (que aponta
+# `buscar_acordaos`) e o da coleção.
+rpc '{"jsonrpc":"2.0","id":9,"method":"tools/call",
       "params":{"name":"buscar_pareceres","arguments":{
         "uf":"rs","colecao":"tarf","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
   | python3 -c 'import sys,json
-ps = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
-print(len(ps), "acórdãos:")
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
+print(len(ps), "acórdãos pelos nomes antigos")
+assert ps, "o apelido tem de devolver os acórdãos"
 for p in ps:
-    print("  - [%.4f] %s" % (p["score"], p["numero"]))
     assert "corpo" not in p, "corpo NUNCA vai na busca"
-assert ps, "o acervo do TARF tem 22.476 acórdãos — resultado vazio é falha"'
+assert len(c) == 2 and c[1]["text"].startswith("AVISO:"), "falta o aviso de transição"
+t = c[1]["text"]
+assert "buscar_acordaos" in t and "\"acordaos\"" in t and "31/03/2027" in t, t
+print(t)'
+
+echo
+echo "== tools/call buscar_acordaos + obter_acordao — os acórdãos, sem colecao =="
+# A coleção é outra — caminho distinto no servidor —, então precisa de smoke próprio: sem isto, um
+# erro que só afetasse os acórdãos passaria com os degraus das consultas verdes.
+NUM=$(rpc '{"jsonrpc":"2.0","id":10,"method":"tools/call",
+      "params":{"name":"buscar_acordaos","arguments":{
+        "uf":"rs","pergunta":"glosa de créditos de ICMS","top_k":3}}}' \
+  | python3 -c 'import sys,json
+c = json.load(sys.stdin)["result"]["content"]
+ps = json.loads(c[0]["text"])
+assert ps and len(c) == 1, "acórdãos, sem aviso"
+assert all(p["numero"].startswith("ACÓRDÃO") for p in ps), [p["numero"] for p in ps]
+print(ps[0]["numero"])')
+echo "1º: $NUM"
+rpc "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",
+      \"params\":{\"name\":\"obter_acordao\",\"arguments\":{\"uf\":\"rs\",\"numero\":\"$NUM\"}}}" \
+  | python3 -c 'import sys,json
+p = json.loads(json.load(sys.stdin)["result"]["content"][0]["text"])
+corpo = p.get("corpo") or ""
+assert corpo, "obter_acordao sem corpo"
+print("obter_acordao:", p["numero"], "—", len(corpo), "chars")'
 
 echo
 echo "== tools/call consultar_servicos_faqs (rs) =="
@@ -116,9 +160,9 @@ print(r[:300].replace(chr(10), " | "))
 assert r.strip(), "resposta vazia"'
 
 echo
-echo "== tools/call buscar_pareceres (UF sem acervo) — erro guiando ao listar_entidades =="
+echo "== tools/call buscar_consultas (UF sem acervo) — erro guiando ao listar_entidades =="
 rpc '{"jsonrpc":"2.0","id":6,"method":"tools/call",
-      "params":{"name":"buscar_pareceres","arguments":{"uf":"zz","pergunta":"x"}}}' \
+      "params":{"name":"buscar_consultas","arguments":{"uf":"zz","pergunta":"x"}}}' \
   | python3 -c 'import sys,json
 e = json.load(sys.stdin)["error"]
 print("code", e["code"], "-", e["message"])'

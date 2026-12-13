@@ -4,12 +4,12 @@
 //! `data/<id>/raw/<id>-<colecao>-index.json`, de onde o `build-frontend-public.sh` já copia todo
 //! `raw/*.json` para `auli-frontend/public/<id>/`.
 //!
-//! Serve as coleções de **jurisprudência** — as do contrato com `exige_resumo()`: `pareceres` (o
-//! default, para não quebrar quem já roda `auli-collections <id> indice`) e `tarf`. O que muda entre
+//! Serve as coleções de **jurisprudência** — as do contrato com `exige_resumo()`: `consultas` (o
+//! default, para não quebrar quem já roda `auli-collections <id> indice`) e `acordaos`. O que muda entre
 //! elas é só o diretório, o nome do artefato e o relatório — a leitura, a ordenação e o shape da
 //! entrada são os mesmos, porque o formato do `.md` é o mesmo desde a unificação do vocabulário.
 //!
-//! **Leve = sem o `corpo`.** A tab de Pareceres passa a mostrar a sinopse e um link para o portal,
+//! **Leve = sem o `corpo`.** A tab de Consultas Formais passa a mostrar a sinopse e um link para o portal,
 //! e busca sobre `[numero, assunto, resumo]`. É a mesma escolha da G3 no servidor (pack leve +
 //! leitura tardia do corpo), agora do lado do navegador: SP cai de 147 MB para ~20 MB.
 //!
@@ -18,8 +18,8 @@
 //! anos vinham juntos. Ordenar aqui, e não no navegador, é o que torna isso grátis: o artefato chega
 //! pronto, e a aba do SP renderiza progressivamente 15,6 mil entradas.
 //!
-//! Derivação pura: rode de novo depois de qualquer passo que mexa na árvore (`pareceres`, `sinopse`,
-//! ou os scrapers) e o resultado é função só do que está no disco.
+//! Derivação pura: rode de novo depois de qualquer passo que mexa na árvore (`sinopse` ou os
+//! scrapers) e o resultado é função só do que está no disco.
 
 use std::cmp::Reverse;
 use std::path::Path;
@@ -40,7 +40,7 @@ use crate::errors::Result;
 struct Entrada {
     numero: String,
     assunto: String,
-    /// A síntese do documento: a sinopse LLM nos pareceres, a fundamentação do cabeçalho no TARF.
+    /// A síntese do documento: a sinopse LLM nas consultas, a fundamentação do cabeçalho no TARF.
     /// Vazia se o `.md` ainda está pendente.
     resumo: String,
     link: String,
@@ -91,15 +91,15 @@ pub fn run(entity: &EntityConfig, colecao: Kind) -> Result<()> {
         colecao.plural()
     );
     if pendentes > 0 {
-        // O remédio difere por coleção: a sinopse dos pareceres vem de um passo LLM; a do TARF é
+        // O remédio difere por coleção: a sinopse das consultas vem de um passo LLM; a do TARF é
         // extraída na coleta (a fundamentação do cabeçalho), então mandar rodar `sinopse` aqui seria
-        // um beco — aquele passo varre só `docs/pareceres/`.
+        // um beco — aquele passo varre só `docs/consultas/`.
         match colecao {
-            Kind::Pareceres => println!(
+            Kind::Consultas => println!(
                 "⚠️  rode `auli-collections {} sinopse` e derive de novo.",
                 entity.id
             ),
-            Kind::Tarf => println!(
+            Kind::Acordaos => println!(
                 "⚠️  acórdão sem resumo não deveria existir: a coleta usa a ementa como fallback \
                  quando não há fundamentação. Investigue o `.md` antes de publicar."
             ),
@@ -128,7 +128,7 @@ pub fn run(entity: &EntityConfig, colecao: Kind) -> Result<()> {
 
 /// Diretório da árvore da coleção: `data/<id>/docs/<colecao>` (irmão de `raw/`, que é o `data_dir`).
 ///
-/// Local, e não o `sinopse::docs_dir`, porque aquele é — corretamente — fixo em `pareceres`: o passo
+/// Local, e não o `sinopse::docs_dir`, porque aquele é — corretamente — fixo em `consultas`: o passo
 /// de sinopse só existe para a coleção que precisa de LLM.
 pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path::PathBuf> {
     let base = Path::new(&entity.data_dir)
@@ -142,14 +142,18 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 ///
 /// **Por que sair do `numero`:** não existe data de publicação em lugar nenhum do pipeline. O
 /// frontmatter do `.md` tem só `sinopse_gerada_em`, que é quando NÓS geramos a sinopse, não quando o
-/// parecer saiu. O ano vive dentro do próprio `numero`, em dois formatos — ambos conferidos contra o
+/// consulta saiu. O ano vive dentro do próprio `numero`, em dois formatos — ambos conferidos contra o
 /// acervo real (SP 15.605 / SC 1.743 / PR 2.060 / RS 372: 100% parseáveis):
 ///
 /// - **`<seq>/<ano>`** — SP (`RESPOSTA À CONSULTA TRIBUTÁRIA 1000/2012`), PR (`CONSULTA Nº 1/2007`),
-///   SC (`CONSULTA COPAT nº 0001/11`). Ano de 4 ou 2 dígitos.
+///   SC (`CONSULTA COPAT nº 0001/11`), RJ (`Consulta Tributária nº 001/26`; o sufixo de letra vem
+///   depois do ano, `001/23A`, ou colado na sequência, `023A/21`). Ano de 4 ou 2 dígitos.
 /// - **`<AA><NNN>` colado** — RS (`PARECER Nº 99028` = 1999 nº 028; `PARECER Nº 00070` = 2000 nº
 ///   070). Exige os 5 dígitos zero-padded: com menos, não há como distinguir ano+sequência de uma
 ///   sequência solta, e chutar seria pior que mandar para o fim.
+/// - **`<AA>70<NNNNNNNNN>`** — os acórdãos do TAT/SC (`ACÓRDÃO 2670000035874` = 2026 nº
+///   000035874), o padrão de número do contencioso de SC: 13 dígitos com o `70` fixo nas posições 3
+///   e 4 (`docs/ESTUDO-SC-TAT.md`). Não cabe no `u32` inteiro, por isso tem o seu ramo.
 ///
 /// **Pivô de século** no ano de 2 dígitos: `> 30` ⇒ 1900+, senão 2000+. Sem ele o parecer do RS de
 /// 1999 (`99…`) apareceria como o mais recente do acervo inteiro. O corte em 30 cobre a faixa real
@@ -158,11 +162,31 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// A ordenação por esta chave é a razão de a lista NÃO ser mais lexicográfica: `slug(numero)` põe o
 /// número antes do ano, então os nº 1 de todos os anos vinham juntos.
 fn chave_cronologica(numero: &str) -> Option<(i32, u32)> {
-    // `<seq>/<ano>`: a barra é o separador em SP/PR/SC. `rsplit_once` para o caso de haver outra
-    // barra antes (nenhum acervo tem hoje, mas o ano é sempre o último campo).
+    // `<seq>/<ano>`: a barra é o separador em SP/PR/SC/RJ. `rsplit_once` para o caso de haver outra
+    // barra antes (nenhum acervo tem hoje, mas o ano é sempre o último campo). No RJ o sufixo de
+    // letra pode vir colado na sequência (`023A/21`): uma maiúscula no fim dela sai.
     if let Some((antes, depois)) = numero.rsplit_once('/') {
         let (ano_bruto, digitos) = digitos_iniciais(depois)?;
-        return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(antes)?.0));
+        let seq = antes
+            .strip_suffix(|c: char| c.is_ascii_uppercase())
+            .unwrap_or(antes);
+        return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(seq)?.0));
+    }
+    // TAT/SC: `AA70NNNNNNNNN`, 13 dígitos com o `70` fixo.
+    let fim: String = numero
+        .trim_end()
+        .chars()
+        .rev()
+        .take_while(char::is_ascii_digit)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    if fim.len() == 13 && &fim[2..4] == "70" {
+        return Some((
+            ano_pleno(fim[..2].parse().ok()?, 2)?,
+            fim[4..].parse().ok()?,
+        ));
     }
     // RS: `AANNN` colado, exatamente 5 dígitos.
     let (v, digitos) = digitos_finais(numero)?;
@@ -240,7 +264,7 @@ fn ler_arvore(dir: &Path) -> Result<Vec<Entrada>> {
 mod tests {
     use super::*;
 
-    /// Os formatos REAIS dos quatro acervos, um por linha, com a chave que devem produzir.
+    /// Os formatos REAIS dos acervos, um por linha, com a chave que devem produzir.
     #[test]
     fn chave_cobre_os_formatos_reais_dos_quatro_acervos() {
         let casos = [
@@ -252,6 +276,12 @@ mod tests {
             // SC: ano de 2 dígitos, sequência zero-padded.
             ("CONSULTA COPAT nº 0001/11", (2011, 1)),
             ("CONSULTA COPAT nº 0175/14", (2014, 175)),
+            // RJ: ano de 2 dígitos; o sufixo de letra vem depois do ano ou colado na sequência.
+            ("Consulta Tributária nº 001/26", (2026, 1)),
+            ("Consulta Tributária nº 001/23A", (2023, 1)),
+            ("Consulta Tributária nº 014/22R", (2022, 14)),
+            ("Consulta Tributária nº 023A/21", (2021, 23)),
+            ("Consulta Tributária nº 065/22-esclarec", (2022, 65)),
             // RS: AANNN colado, com as 7 grafias de prefixo do acervo.
             ("PARECER Nº 99028", (1999, 28)),
             ("PARECER Nº 00070", (2000, 70)),
@@ -266,6 +296,10 @@ mod tests {
             ("ACÓRDÃO PLENO 128/24", (2024, 128)),
             ("ACÓRDÃO N° 1389/12", (2012, 1389)),
             ("Acordão 003/21", (2021, 3)),
+            // TAT/SC: `AA70` + 9 dígitos.
+            ("ACÓRDÃO 2670000035874", (2026, 35874)),
+            ("ACÓRDÃO 1970000035114", (2019, 35114)),
+            ("ACÓRDÃO 1270000059023", (2012, 59023)),
         ];
         for (numero, esperada) in casos {
             assert_eq!(chave_cronologica(numero), Some(esperada), "{numero}");
@@ -278,10 +312,12 @@ mod tests {
         // de jurisprudência derivam índice leve. `servicos` é nome VÁLIDO de coleção — o que o
         // recusa aqui é o `exige_resumo`, não o parse.
         let aceita = |s: &str| Kind::parse(s).filter(|k| k.exige_resumo());
-        assert_eq!(aceita("pareceres"), Some(Kind::Pareceres));
-        assert_eq!(aceita("tarf"), Some(Kind::Tarf));
+        assert_eq!(aceita("consultas"), Some(Kind::Consultas));
+        assert_eq!(aceita("acordaos"), Some(Kind::Acordaos));
+        assert_eq!(aceita("tarf"), None, "o nome antigo não vale na CLI");
+        assert_eq!(aceita("pareceres"), None, "o nome antigo não vale na CLI");
         assert_eq!(aceita("servicos"), None, "coleção sem `## resumo`");
-        assert_eq!(aceita("acordaos"), None, "nome errado erra alto");
+        assert_eq!(aceita("acordao"), None, "nome errado erra alto");
     }
 
     #[test]
@@ -295,11 +331,15 @@ mod tests {
             data_dir: "/tmp/x/rs/raw".into(),
         };
         assert!(
-            docs_dir(&ent, Kind::Pareceres)
+            docs_dir(&ent, Kind::Consultas)
                 .unwrap()
-                .ends_with("docs/pareceres")
+                .ends_with("docs/consultas")
         );
-        assert!(docs_dir(&ent, Kind::Tarf).unwrap().ends_with("docs/tarf"));
+        assert!(
+            docs_dir(&ent, Kind::Acordaos)
+                .unwrap()
+                .ends_with("docs/acordaos")
+        );
     }
 
     /// O pivô de século é o que impede o RS de 1999 de virar o mais recente do acervo.
@@ -323,11 +363,13 @@ mod tests {
     fn formato_desconhecido_nao_ganha_data() {
         for numero in [
             "PARECER SEM NUMERO",
-            "PARECER Nº 70",     // 2 dígitos: indistinguível de sequência solta
-            "PARECER Nº 1234",   // 4 dígitos colados: idem
-            "PARECER Nº 123456", // 6 dígitos: fora do AANNN
-            "CONSULTA Nº 1/7",   // ano de 1 dígito
-            "CONSULTA Nº /2012", // sem sequência
+            "PARECER Nº 70",         // 2 dígitos: indistinguível de sequência solta
+            "PARECER Nº 1234",       // 4 dígitos colados: idem
+            "PARECER Nº 123456",     // 6 dígitos: fora do AANNN
+            "CONSULTA Nº 1/7",       // ano de 1 dígito
+            "CONSULTA Nº /2012",     // sem sequência
+            "ACÓRDÃO 2612345678901", // 13 dígitos sem o `70` do TAT
+            "ACÓRDÃO 267000003587",  // 12 dígitos
             "",
         ] {
             assert_eq!(chave_cronologica(numero), None, "{numero:?}");

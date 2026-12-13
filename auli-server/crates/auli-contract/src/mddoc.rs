@@ -87,13 +87,13 @@ pub struct DocHeader {
     pub resumo_info: Option<ResumoInfo>,
 }
 
-/// Cabeçalho de jurisprudência (pareceres e acórdãos) no vocabulário unificado (D-FMT-2): o número
+/// Cabeçalho de jurisprudência (consultas e acórdãos) no vocabulário unificado (D-FMT-2): o número
 /// da consulta é o `titulo`, o assunto é a `ementa`, e a `trilha` fica vazia — jurisprudência não
 /// tem classificação. Nasce SEM `resumo_info`: o resumo vem depois, do passo LLM ou da própria
 /// coleta.
 ///
-/// Ponto único porque os dois produtores precisam dele e não se enxergam: os scrapers (via o kit,
-/// que é exclusivo de `crates/scrapers/`) e o `derive_pareceres` do `auli-collections`.
+/// Ponto único porque os produtores precisam dele e não se enxergam: os scrapers (via o kit, que é
+/// exclusivo de `crates/scrapers/`) e o `auli-collections` (a sinopse e a extração).
 pub fn cabecalho_jurisprudencia(numero: &str, assunto: &str, link: &str) -> DocHeader {
     DocHeader {
         titulo: numero.to_string(),
@@ -382,7 +382,7 @@ pub fn escrever_lote_se_ausente(
 /// Variante do lote que aceita **resumo por documento**; devolve `(criados, pulados)`.
 ///
 /// Produtores cujo resumo é autorado na coleta (o TARF o extrai da fundamentação que o próprio
-/// acórdão traz no cabeçalho) emitem por aqui; os de pareceres continuam emitindo pendente por
+/// acórdão traz no cabeçalho) emitem por aqui; os de consultas continuam emitindo pendente por
 /// [`escrever_lote_se_ausente`]. Fora o resumo, a semântica é idêntica — mesma checagem de colisão
 /// de slug, mesmo "existe ⇒ pula", mesma escrita atômica.
 pub fn escrever_lote_se_ausente_com_resumo(

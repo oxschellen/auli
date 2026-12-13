@@ -10,7 +10,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 1 | MT | FAQs fase 2 — PDFs e hub do site institucional (`www5`) | ✅ feita (07/11): D-MTFAQ-10 = A — as páginas de perguntas das áreas do `www5` (48) + o Portal MT (11); o MT vai de 135 a 194 |
 | 2 | MT | Outras bases de conhecimento não sondadas (`conecta`, CITSmart) | nenhuma sondagem feita |
 | 3 | GO | Biblioteca **Pareceres** (1.266 documentos) como coleção `pareceres` | estudo próprio — são arquivos |
-| 4 | RJ | FAQs | em espera — proteção anti-robô; a D-RJ-WAF cobre só o catálogo |
+| 4 | RJ | FAQs — Fale Conosco e outros subsites | v1 coletada em 11/12 (110 perguntas, 3 páginas); o Fale Conosco e os outros subsites ficaram fora (D-RJFAQ-5) |
 | 5 | AM | Descrição rica do detalhe (D-AM-V2) | especificada, não feita |
 | 6 | PA | `portal-digital` da SEFA (D-PA-PORTALDIGITAL) | reavaliar se voltar do ar |
 | 7 | RN | Catálogo só de cards (D-RN-ACERVO) | reavaliar se o RN publicar uma Carta |
@@ -100,7 +100,8 @@ kit — é o cache do [`rj.rs`](auli-server/crates/scrapers/auli-scraper-rj/src/
 1. **Serviços:** a coleta pelo `ureq` recebe o desafio e para com `Err` antes de gravar — confirmado em
    02/11/2026 com o cache tirado do caminho: "menu de categorias não encontrado (nenhuma âncora interna
    válida) — markup mudou?"; snapshot e cache de 25/07 intactos. Resolvido pela D-RJ-WAF (abaixo).
-2. **FAQs:** a sondagem não chegou a nenhuma página — em espera (a D-RJ-WAF cobre só o catálogo).
+2. **FAQs:** a sondagem não chegou a nenhuma página — em espera (a D-RJ-WAF cobria só o catálogo). Coletadas desde
+   11/12/2026 (abaixo).
 
 **O que se sabe das FAQs sem tocar o portal** (busca na web, 02/11/2026): não há página central; o conteúdo
 parece espalhado pelo WordPress multisite (subsites conhecidos: `/icms/`, `/consulta-tributaria/`,
@@ -116,7 +117,8 @@ parece espalhado pelo WordPress multisite (subsites conhecidos: `/icms/`, `/cons
 Sondagem do mantenedor com o Playwright: o Chromium completo, em modo headless novo e com UA de Chrome,
 executa o desafio e recebe o catálogo em ~3,5 s, idêntico ao modo com janela. Sem pedido à SEFAZ-RJ.
 
-- **Só o `auli-scraper-rj`, só a página do catálogo, uma navegação por rodada** — a única exceção da frota à
+- **Só o `auli-scraper-rj`, só a página do catálogo, uma navegação por rodada** (e, desde 11/12/2026, a sonda
+  e as três páginas das FAQs, e a amostra dos PDFs das consultas, abaixo) — a única exceção da frota à
   regra "sem navegador headless". O `check-scraper-boundary.sh` barra `headless_chrome` em qualquer outro crate.
 - **Critério para desfazer, automático:** cada rodada tenta antes um GET simples pelo `ureq`; se o portal voltar
   a servir a página, o Chromium nem abre (e o scraper avisa que a exceção pode cair).
@@ -132,7 +134,61 @@ executa o desafio e recebe o catálogo em ~3,5 s, idêntico ao modo com janela. 
   categorias, 91 serviços. Em relação a 25/07, só o link do "SCDI – Representante Legal" mudou
   (`scdi.fazenda.rj.gov.br/projetoCDI/` → `portal.fazenda.rj.gov.br/scdi/`). `--usecache` reproduz o snapshot.
 
-**Próximo passo (FAQs).** Depende de estender (ou não) a exceção da D-RJ-WAF além da página do catálogo.
+**FAQs — sondagem de 11/12/2026.** O AuliBot ainda recebe a página de "IP bloqueado" (1.605 B) no
+`portal2`, e também no `atendimentodigitalrj`: o bloqueio cobre a família `fazenda.rj.gov.br`, não só o portal.
+O catálogo em cache não tem link de FAQ. Por busca na web, sem tocar o portal, as FAQs são páginas de subsites
+do WordPress no `portal.`: `/ouvidoria/perguntas-frequentes-faq/`, `/scdi/perguntas-frequentes/`,
+`/pagamentos/duvidas-frequentes/`, `/declan-ipm/duvidas-frequentes/`, e uma pesquisa prévia de perguntas
+frequentes no formulário do `/fale-conosco` (setor Legislação). Achado à parte:
+`/consulta-tributaria/consultas-realizadas/` publica as consultas tributárias — candidato a `pareceres` do RJ
+(estudo em [ESTUDO-RJ-Consultas.md](ESTUDO-RJ-Consultas.md), 11/12/2026: 571 de 2020+, corpo em PDF atrás da mesma
+proteção; D-RJPAR-1..8 aprovadas pelo mantenedor em 12/12). A amostra de 6 PDFs (D-RJPAR-3) foi decidida em 11/12:
+`auli-scraper-rj sonda-pdf` abre uma página de cada host (o índice das consultas no `portal.`, a raiz no `legislacao.`)
+e baixa os arquivos por um `fetch()` de dentro da página, para
+`data/rj/raw/cache/sonda-pdf/`. Como a sonda, o modo automático o barra: roda o mantenedor, ou uma regra de
+permissão local dele para o comando exato. Rodou em 11/12, 6 de 6: a 01/26 não tem camada de texto (texto em curvas, só OCR lê; D-RJPAR-8,
+nova) e o PDF da 077/24 é só o aviso de revisão (muda a D-RJPAR-6). A 2ª amostra, de 11, rodou no mesmo dia
+(11 de 11, estudo §5.2): a 01/26 é caso isolado (1 sem texto em 13 respostas), e os PDFs das consultas em revisão são
+um arquivo só, o aviso.
+
+**Decisão (mantenedor, 12/12/2026): coletar as consultas pelo Chromium** (D-RJPAR-1..8 aprovadas). A D-RJ-WAF se
+estende ao índice das consultas e aos PDFs. O `auli-scraper-rj pareceres` (`pareceres.rs`) faz o GET simples no índice
+e, se vier o bloqueio, um Chromium entra pelo índice e baixa os PDFs pela `pdfs::Aba` (a da sonda), 1 s antes de cada
+um, só os que ainda não têm `.md`. A 1ª rodada são ~546 downloads (~15 min), e depois as consultas novas mais os 12
+avisos de revisão, que voltam toda rodada. Roda o mantenedor, como o catálogo e as FAQs. Estudo §8;
+`docs/REGISTRO-scrapers.md#rj-pareceres`.
+
+**1ª rodada (12/12/2026): 541 das 546** (estudo §9), em produção desde 12/12 (PR #265). **Pendente:** as 052 a
+056/25, no `legislacao.fazenda.rj.gov.br`, que passou a dar "IP bloqueado" de dentro do Chromium depois de ~550
+downloads. Não se contorna. Num outro dia, a mesma sequência de sempre, que só pede as 5 (as outras 541 já têm `.md`):
+
+```bash
+cd auli-server && ./target/release/auli-scraper-rj pareceres
+set -a; . ../.env; set +a; ./target/release/auli-collections rj sinopse
+cd .. && scripts/build-packs.sh rj pareceres
+```
+
+Depois, reiniciar o servidor e publicar o site. Se o `legislacao.` ainda recusar, a rodada para depois de 5 falhas
+seguidas sem gravar nada de novo. A 065/22, de links trocados no índice, é corrigida pela exceção `TROCADAS`.
+
+**Decisão (mantenedor, 11/12/2026): a D-RJ-WAF se estende à descoberta das FAQs.** O comando
+`auli-scraper-rj sonda [URL...]` abre cada URL no mesmo Chromium, espera o desafio se resolver e grava o HTML
+renderizado em `data/rj/raw/cache/sonda/`, sem parse nem snapshot. Sem URL, abre as cinco páginas acima
+(`rj::SONDA_URLS`). Uma navegação por URL, 1 s entre elas; avisa quando a aba termina em outra URL. O modo
+automático do Claude Code barra a navegação pelo desafio: o mantenedor liberou numa regra de permissão local só
+`./target/release/auli-scraper-rj sonda`, sem URL, e a mesma com a URL das consultas realizadas, como fez com o
+`atualizar-servicos.sh rj`. O estudo lê os arquivos gravados. A coleta das FAQs, se vier, pede decisão própria
+depois do estudo.
+
+**Rodada de 11/12/2026:** Pagamentos, DECLAN-IPM e Ouvidoria vieram (52, ~50 e 7 perguntas); a do SCDI dá 404;
+o Fale Conosco deu "IP bloqueado" até ao Chromium; as consultas realizadas vieram (1.085 consultas de 2016 a
+2026). Estudo e decisões D-RJFAQ-1..6 em [faqs/ESTUDO-RJ-Faqs.md](faqs/ESTUDO-RJ-Faqs.md).
+
+**Decisão (mantenedor, 11/12/2026): coletar as três páginas pelo Chromium** (D-RJFAQ-1, -2). O
+`auli-scraper-rj faqs` (`faqs.rs`) faz o GET simples na 1ª página e, se vier o bloqueio, abre o Chromium para as
+três, 1 s entre elas; atualização pelo `scripts/tools/update-rj-faqs.sh`. Coleta de 11/12/2026: **110 perguntas**
+(Pagamentos 52, DECLAN-IPM 51, Ouvidoria 7). Ficam de fora o Fale Conosco, os outros subsites (D-RJFAQ-5) e o SCDI
+(404, D-RJFAQ-6).
 
 ## 5. AM — D-AM-V2: descrição rica do detalhe (pendência aberta, NÃO feita)
 

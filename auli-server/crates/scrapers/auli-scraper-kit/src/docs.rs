@@ -1,7 +1,7 @@
-//! Emissão da árvore `.md` de pareceres pelos produtores (G5).
+//! Emissão da árvore `.md` de consultas pelos produtores (G5).
 //!
-//! Cada scraper de pareceres grava **um `.md` por consulta inédita** em
-//! `data/<id>/docs/pareceres/`, em vez de despejar tudo num `.txt` intermediário. O documento nasce
+//! Cada scraper de consultas grava **um `.md` por consulta inédita** em
+//! `data/<id>/docs/consultas/`, em vez de despejar tudo num `.txt` intermediário. O documento nasce
 //! **pendente** (sem `## resumo`) — quem preenche é o passo `auli-collections <id> sinopse`.
 //!
 //! **"Existe ⇒ pula" é o incremental**, e é também a proteção: um `.md` já na árvore pode carregar
@@ -27,7 +27,7 @@ pub struct DocParaEmitir<'a> {
 /// distintos disputando o mesmo arquivo, são **erro** — violação de identidade. A checagem mora no
 /// contrato (`escrever_lote_se_ausente`), que é quem enxerga o lote inteiro; aqui só adaptamos a
 /// forma do scraper.
-pub fn emitir_pareceres(dir: &Path, docs: &[DocParaEmitir<'_>]) -> Result<(usize, usize)> {
+pub fn emitir_consultas(dir: &Path, docs: &[DocParaEmitir<'_>]) -> Result<(usize, usize)> {
     let lote: Vec<(mddoc::DocHeader, String)> = docs
         .iter()
         .map(|d| {

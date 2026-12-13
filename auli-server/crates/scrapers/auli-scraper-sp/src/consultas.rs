@@ -1,4 +1,4 @@
-//! pareceres — **Respostas de Consultas (RC)** da SEFAZ-SP, no Portal da Legislação
+//! consultas — **Respostas de Consultas (RC)** da SEFAZ-SP, no Portal da Legislação
 //! (`legislacao.fazenda.sp.gov.br`, SharePoint).
 //!
 //! FONTE (doutrina "API JSON > HTML" — como o catálogo de serviços do SP):
@@ -20,8 +20,8 @@
 //! ESCOPO: RCs de **2020+** (decisão do mantenedor, 07/11/2026). O portal tem desde 2012; as 8.505 de 2012–2019
 //! saíram do acervo (`auli remover`) e os `.md` delas, com os resumos, estão arquivados em
 //! `data/sp/arquivo/sp-pareceres-2012-2019.tar.gz`. `Ementa` = assunto (vetorizado); corpo =
-//! `PublishingPageContent` (armazenado com todos os detalhes). Grava só o intermediário
-//! `../data/sp/ref/sp-pareceres-temp.txt` (numero/assunto/corpo/link, **sem `resumo`**). Não toca
+//! `PublishingPageContent` (armazenado com todos os detalhes). Grava um `.md` por consulta inédita em
+//! `../data/sp/docs/consultas/` (numero/assunto/corpo/link, **sem `resumo`**). Não toca
 //! contrato/snapshot/collections.
 //!
 //! ACESSO: sem robots.txt (SharePoint 404), páginas `/Paginas/` públicas; coleta pública. UA
@@ -45,8 +45,8 @@ use auli_scraper_kit::{
 const HOST: &str = "https://legislacao.fazenda.sp.gov.br";
 const LIST_ID: &str = "F286D0D1-5624-47DA-A856-A8571296EB7F";
 /// Árvore de documentos (G5): um `.md` por consulta inédita. Fonte a partir da G5b.
-const DOCS_DIR: &str = "../data/sp/docs/pareceres";
-const CACHE_DIR: &str = "../data/sp/raw/cache/pareceres";
+const DOCS_DIR: &str = "../data/sp/docs/consultas";
+const CACHE_DIR: &str = "../data/sp/raw/cache/consultas";
 pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 pub(crate) const COURTESY: Duration = Duration::from_millis(1000);
@@ -110,9 +110,19 @@ pub fn run(use_cache: bool) -> Result<()> {
     let mut pagina = 0usize;
 
     loop {
-        let body = fetch(&agent, &url, pagina, use_cache)?;
-        let page: Page = serde_json::from_str(&body)
+        let (body, mut da_rede) = fetch(&agent, &url, pagina, use_cache)?;
+        let mut page: Page = serde_json::from_str(&body)
             .map_err(|e| anyhow!("JSON inválido na página {pagina}: {e}"))?;
+        // A página do cache SEM `nextLink` é a do fim da coleta anterior — e as RCs novas entram
+        // depois dela (`$orderby=Id`). Servida do cache, ela encerrava o laço ali para sempre: o
+        // cache de 17/07/2026 não deixava entrar nada publicado depois. Ela é buscada de novo, e o
+        // laço segue pelo `nextLink` novo, se houver.
+        if !da_rede && refazer_da_rede(use_cache, page.next.as_deref()) {
+            let body = baixar(&agent, &url, pagina)?;
+            page = serde_json::from_str(&body)
+                .map_err(|e| anyhow!("JSON inválido na página {pagina}: {e}"))?;
+            da_rede = true;
+        }
 
         for it in page.value {
             let Some(file) = it.file else { continue };
@@ -155,7 +165,8 @@ pub fn run(use_cache: bool) -> Result<()> {
             }
             _ => break,
         }
-        if !use_cache {
+        // Cortesia só depois de ir à rede: as páginas do cache não tocam o portal.
+        if da_rede {
             sleep(COURTESY);
         }
     }
@@ -184,7 +195,7 @@ pub fn run(use_cache: bool) -> Result<()> {
         })
         .collect();
     let dir = std::path::Path::new(DOCS_DIR);
-    let (criados, pulados) = auli_scraper_kit::docs::emitir_pareceres(dir, &docs)?;
+    let (criados, pulados) = auli_scraper_kit::docs::emitir_consultas(dir, &docs)?;
     auli_scraper_kit::docs::relatar(dir, criados, pulados);
     Ok(())
 }
@@ -194,16 +205,29 @@ fn cache_path(pagina: usize) -> PathBuf {
     PathBuf::from(CACHE_DIR).join(format!("page-{pagina:04}.json"))
 }
 
-fn fetch(agent: &ureq::Agent, url: &str, pagina: usize, use_cache: bool) -> Result<String> {
+/// A página em cache precisa ser buscada de novo? Só a terminal (sem `nextLink`), e só fora do
+/// `--usecache` (offline). As do meio são estáveis: a paginação é por `Id`, e RC nova ganha `Id` maior.
+fn refazer_da_rede(use_cache: bool, next: Option<&str>) -> bool {
+    !use_cache && next.is_none_or(str::is_empty)
+}
+
+/// Página do cache, ou da rede (e grava). Devolve também se foi à rede — é só aí que cabe a cortesia.
+fn fetch(agent: &ureq::Agent, url: &str, pagina: usize, use_cache: bool) -> Result<(String, bool)> {
     let path = cache_path(pagina);
     if let Ok(s) = std::fs::read_to_string(&path)
         && !s.trim().is_empty()
     {
-        return Ok(s);
+        return Ok((s, false));
     }
     if use_cache {
         bail!("cache miss para página {pagina} (modo --usecache, sem rede)");
     }
+    Ok((baixar(agent, url, pagina)?, true))
+}
+
+/// Página da rede, gravada no cache por índice.
+fn baixar(agent: &ureq::Agent, url: &str, pagina: usize) -> Result<String> {
+    let path = cache_path(pagina);
     let opts = GetOpts {
         log_prefix: "SP-RC",
         accept: Some("application/json;odata=nometadata"),
@@ -341,6 +365,21 @@ const NAMED: &[(&str, &str)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn so_a_pagina_terminal_do_cache_volta_para_a_rede() {
+        // A do fim da coleta anterior (sem nextLink, ou com ele vazio) é refeita: as RCs novas
+        // entram depois dela.
+        assert!(refazer_da_rede(false, None));
+        assert!(refazer_da_rede(false, Some("")));
+        // As do meio são estáveis e ficam no cache.
+        assert!(!refazer_da_rede(
+            false,
+            Some("https://x/_api/…&$skiptoken=Paged%3dTRUE")
+        ));
+        // Offline (`--usecache`) nunca vai à rede.
+        assert!(!refazer_da_rede(true, None));
+    }
 
     #[test]
     fn rc_filename_matches_and_extracts() {

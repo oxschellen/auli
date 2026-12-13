@@ -54,6 +54,8 @@
 - [PI FAQs — as páginas de Documentos Eletrônicos e o PDF da FAQ da EFD (portal.sefaz.pi.gov.br)](#pi-faqs)
 - [AC FAQs — a aba de perguntas do post "Isenção de ICMS para PCD" (sefaz.ac.gov.br)](#ac-faqs)
 - [BA FAQs — o "Perguntas e Respostas" do Plantão Fiscal (portal.sefaz.ba.gov.br) e três páginas do site novo](#ba-faqs)
+- [RJ FAQs — as dúvidas frequentes de Pagamentos, DECLAN-IPM e Ouvidoria (portal.fazenda.rj.gov.br)](#rj-faqs)
+- [RJ pareceres — as consultas tributárias respondidas pela SUT (portal.fazenda.rj.gov.br/consulta-tributaria)](#rj-pareceres)
 
 ---
 
@@ -3152,3 +3154,106 @@ Balcão.
   `pdftotext` e o `pdfinfo` (poppler-utils).
 - Atualização: `scripts/tools/update-ba-faqs.sh` (confere o poppler antes).
 
+---
+
+<a id="rj-faqs"></a>
+
+# RJ FAQs — as dúvidas frequentes de Pagamentos, DECLAN-IPM e Ouvidoria (portal.fazenda.rj.gov.br)
+
+**Discovery e implantação:** 11/12/2026. Estudo e decisões D-RJFAQ-1..6: [`docs/faqs/ESTUDO-RJ-Faqs.md`](faqs/ESTUDO-RJ-Faqs.md).
+Coleção `faqs` do `auli-scraper-rj` (`auli-scraper-rj faqs`, ou `all`). **110 perguntas** na rodada de 11/12.
+
+## Fonte
+
+A SEFAZ-RJ não tem página central de FAQ nem API acessível: as FAQs são páginas de subsites do WordPress multisite em
+`portal.fazenda.rj.gov.br`, achadas por busca na web e abertas pela sonda (`auli-scraper-rj sonda`). Entram três
+(D-RJFAQ-1): `/pagamentos/duvidas-frequentes/` (52, em 9 temas), `/declan-ipm/duvidas-frequentes/` (51, em 21 seções)
+e `/ouvidoria/perguntas-frequentes-faq/` (7). Fora: o SCDI (404), a pesquisa de perguntas do Fale Conosco (bloqueada
+até ao Chromium na sonda) e os outros subsites, não sondados (D-RJFAQ-5, -6).
+
+Trilha: `Pagamentos | <tema>`, `DECLAN-IPM | <seção>` ou `Ouvidoria`. Link: a página com `#ea-header-<N>` no Easy
+Accordion; a página no DECLAN-IPM, cujos `<h3>` não têm âncora (D-RJFAQ-4).
+
+## As armadilhas
+
+1. **A proteção anti-robô do catálogo cobre a família `fazenda.rj.gov.br`**: o AuliBot recebe "IP bloqueado". As
+   páginas vêm pelo `rj::buscar_paginas` (D-RJFAQ-2): GET simples na 1ª e, se vier o bloqueio, um Chromium para as
+   três, 1 s entre elas.
+2. **Dois moldes de acordeão.** Easy Accordion (Pagamentos, Ouvidoria): o tema não está no bloco — é o
+   `h2.wp-block-heading` anterior a ele (a Ouvidoria não tem). Acordeão do tema (DECLAN-IPM): o título da seção está
+   no botão (`aria-controls` = o id do colapso), fora do corpo.
+3. **DECLAN-IPM, seção 19:** sem `<h3>`; a pergunta é o título da seção, e o corpo traz a 19.1 num parágrafo todo em
+   negrito. O parágrafo negrito numerado "N.M – …?" conta como pergunta só inteiro em negrito.
+4. **DECLAN-IPM, seção 2 ("Prazo de entrega"):** aviso de prazo de 2025, não pergunta — fica fora pelo nome
+   (`SECOES_FORA`, D-RJFAQ-3); outra seção sem pergunta é erro.
+
+## Guardas e transporte
+
+- `Err` antes de gravar: página sem acordeão (com o `<title>` no recado — é assim que chegam o 404 e o bloqueio);
+  cartão sem cabeçalho com âncora ou sem corpo; bloco ou seção sem pergunta; texto antes da 1ª pergunta de uma
+  seção; resposta vazia; (link, pergunta) repetido; menos de 90.
+- **Sempre à rede**; o cache em `data/rj/raw/cache/faqs/` só é gravado depois das guardas e só é lido com
+  `--usecache`.
+- UA de navegador (o do Chromium e o do GET simples), como o catálogo: o AuliBot recebe o bloqueio (D-RJ-WAF).
+- Atualização: `scripts/tools/update-rj-faqs.sh`.
+
+---
+
+<a id="rj-pareceres"></a>
+
+# RJ pareceres — as consultas tributárias respondidas pela SUT (portal.fazenda.rj.gov.br/consulta-tributaria)
+
+**Discovery:** 11/12/2026; **implementação:** 12/12/2026. Estudo e decisões D-RJPAR-1..8:
+[`docs/ESTUDO-RJ-Consultas.md`](ESTUDO-RJ-Consultas.md). Coleção `pareceres` do `auli-scraper-rj`
+(`auli-scraper-rj pareceres`, fora do `all`): um `.md` por consulta em `data/rj/docs/pareceres/`, sem snapshot. O
+índice de 11/12 tem **571 consultas de 2020 em diante**, 558 com PDF.
+
+## Fonte
+
+O índice `/consulta-tributaria/consultas-realizadas/` (WordPress): um `<h3>` por ano e, depois dele, uma
+`figure.wp-block-table` com número (o link do arquivo), processo e assunto. O corpo é o texto do PDF da resposta, pelo
+`pdftotext -layout` (`kit::pdf`): 552 no próprio subsite e 6 no `legislacao.fazenda.rj.gov.br`.
+
+Título: `Consulta Tributária nº <número>`, com o número normalizado (D-RJPAR-4): `001/26`, `023A/21`, `014/22R`,
+`065/22-esclarec`. `ementa` = o assunto do índice; link = o PDF em `https`; o corpo começa pelo processo.
+
+## As armadilhas
+
+1. **O bloqueio cobre os PDFs.** Como o catálogo e as FAQs: GET simples no índice (o critério de saída da D-RJ-WAF) e,
+   se vier o bloqueio, um Chromium que entra pelo índice e baixa os PDFs por um `fetch()` de dentro da página
+   (`pdfs::Aba`). A raiz do portal redireciona para o `www.`, outra origem, e o CORS barraria o `fetch()`: a aba entra
+   pelo índice no `portal.` e pela raiz no `legislacao.`. Os do portal vêm primeiro; o outro host pede uma navegação.
+2. **O número vem partido.** O índice parte o número em dois links (`<a>03</a><a>5/25</a>`) e o escreve com espaços
+   ("0 2 3/24"): o texto da célula se junta sem separador antes de normalizar. Vale o 1º link da célula do número; o
+   da 016/20 no assunto aponta para o PDF da 028.
+3. **Cabeçalho de 2024+ em `<td>`** ("Consulta nº"), em `<th>` até 2023.
+4. **O PDF pode ser só o aviso de revisão da ADI 7.476** (12 consultas, um arquivo só): fica fora e volta à rede em
+   toda rodada (D-RJPAR-6). **Ou não ter camada de texto** (a 01/26, texto em curvas): entra com o assunto do índice e
+   um aviso (D-RJPAR-8).
+5. **Cabeçalho e rodapé de página no texto.** Saem as linhas que ocupam a mesma posição na margem (8 do alto, 3 do pé)
+   em metade das páginas ou mais, com o número do fim trocado: o bloco do processo que a 010/20 repete nas 10 páginas
+   e o "Parecer sobre Pedido de Consulta Tributária … / pg. N". A posição e a metade guardam as perguntas da
+   consulente transcritas duas vezes (001/25, 37/26), que uma regra só de repetição apagava.
+6. **065/22 e "065/22 esclarec": o índice troca os links** (confirmado pelo corpo em 12/12). A "065/22" aponta o
+   recurso (`c065-22-esclarec-…pdf`) e a "065/22 esclarec", o Parecer 173/2022 (`c065-22-SEI-…pdf`); o número e o
+   assunto de cada linha estão certos. A exceção `TROCADAS` destroca os dois links ao ler o índice.
+7. **O `legislacao.` recusa o IP depois de muitos downloads** (12/12, 1ª rodada): a raiz pendurou 120 s e derrubou o
+   Chromium numa passada; na seguinte, depois de 1 PDF, as 5 restantes receberam "IP bloqueado" de dentro do Chromium.
+   Não se contorna: a rodada de outro dia pede só elas.
+
+## Guardas e transporte
+
+- `Err` antes de baixar: ano sem tabela, tabela sem ano, linha sem três colunas, número que não normaliza ou de outro
+  ano, menos de 500 consultas, ano faltando entre 2020 e o mais novo, dois números no mesmo arquivo; as linhas da
+  065/22 sumidas ou com os links não mais trocados (o portal corrigiu: tirar a exceção `TROCADAS`).
+- Fora e listadas no fim: sem arquivo e arquivo que não é PDF (D-RJPAR-5), só o aviso (D-RJPAR-6); só com o assunto:
+  sem camada de texto (D-RJPAR-8).
+- **Incremental:** a consulta com `.md` nem baixa o PDF. O texto extraído fica em
+  `data/rj/raw/cache/pareceres/texto/<slug>.txt`: a rodada que caiu retoma sem baixar de novo. O índice vai sempre à
+  rede; o `--usecache` lê o índice e os textos do cache, sem rede.
+- 1 s antes de cada download; 5 falhas seguidas param a rodada; falha deixa o código de saída ≠ 0, depois de gravar o
+  que veio.
+- Testes: o índice real recortado (`tests/fixtures/rj-consultas-indice.html`), a normalização, as guardas, a limpeza;
+  e2e com o Chromium contra dois servidores locais (bloqueio, GET, incremental, `--usecache`, falhas).
+- Pipeline: `auli-scraper-rj pareceres` → `auli-collections rj sinopse` → `scripts/build-packs.sh rj pareceres`. No
+  registry, a `rj` ganha `pareceres` quando os packs estiverem prontos.

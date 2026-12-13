@@ -27,7 +27,7 @@ use auli_scraper_kit::faqtree::{FaqItem, FaqNode, PageType};
 use auli_scraper_kit::http::GetOpts;
 use auli_scraper_kit::{clean, decode_entities};
 
-use crate::pareceres::{COURTESY, UA};
+use crate::consultas::{COURTESY, UA};
 
 const HOST: &str = "https://atendimento.fazenda.pr.gov.br";
 const BASE: &str = "https://atendimento.fazenda.pr.gov.br/sacsefa/portal";

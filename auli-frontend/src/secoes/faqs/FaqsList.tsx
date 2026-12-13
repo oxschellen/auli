@@ -16,6 +16,7 @@ import { AsyncContent } from "../../ui/AsyncContent";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { hasCollection } from "../../contexto/entities";
 import { CollectionEmpty } from "../../ui/CollectionEmpty";
+import { AtualizadoEm } from "../../ui/AtualizadoEm";
 
 export function FaqsList() {
   const entity = useSelectedEntity();
@@ -49,12 +50,16 @@ export function FaqsList() {
   return (
     <Flex direction="column" flex={1} w="100%" bg="bg.app">
       <BarraDeBusca busca={busca} placeholder="Pesquisar FAQs...">
-        {totalPerguntas > 0 &&
-          (busca.buscando
-            ? // Sem "de N": um acerto pode ser uma pergunta OU o título de uma página/menu,
-              // então não há denominador honesto — as duas unidades não são a mesma coisa.
-              `${results.length} resultado${results.length !== 1 ? "s" : ""}`
-            : `${totalPerguntas} pergunta${totalPerguntas !== 1 ? "s" : ""}`)}
+        {totalPerguntas > 0 && (
+          <>
+            {busca.buscando
+              ? // Sem "de N": um acerto pode ser uma pergunta OU o título de uma página/menu,
+                // então não há denominador honesto — as duas unidades não são a mesma coisa.
+                `${results.length} resultado${results.length !== 1 ? "s" : ""}`
+              : `${totalPerguntas} pergunta${totalPerguntas !== 1 ? "s" : ""}`}
+            <AtualizadoEm colecao="faqs" />
+          </>
+        )}
       </BarraDeBusca>
 
       {/* Scrollable content */}

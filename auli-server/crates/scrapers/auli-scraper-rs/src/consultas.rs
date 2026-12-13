@@ -1,4 +1,4 @@
-//! pareceres — coleta dos **Pareceres** da SEFAZ-RS no Portal de Legislação
+//! consultas — coleta dos **Pareceres** da SEFAZ-RS no Portal de Legislação
 //! (`legislacao.sefaz.rs.gov.br`, ASP.NET WebForms / IIS, windows-1252). Molde BA/TO (HTML
 //! server-rendered, sem headless).
 //!
@@ -19,9 +19,9 @@
 //!   `__VIEWSTATE`/`__VIEWSTATEGENERATOR` **da resposta anterior**. ~20/pág, ~17 págs → ~331 chaves.
 //! - **Detalhe** `DocumentView.aspx?inpKey=N` (público/anônimo): corpo em `#DOCContent .content`.
 //!
-//! ESCOPO (incremental): grava só o intermediário `../data/rs/ref/rs-pareceres-temp.txt`
-//! (numero/assunto/corpo/link, **sem `resumo`** — o resumo autorado é um estágio posterior que
-//! preserva o resumo já existente). Não toca contrato/snapshot/collections.
+//! ESCOPO (incremental): grava um `.md` por consulta inédita em `../data/rs/docs/consultas/`
+//! (numero/assunto/corpo/link, **sem `resumo`** — a sinopse é um estágio posterior, e o `.md` que já
+//! existe não é tocado). Não toca contrato/snapshot/collections.
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -38,21 +38,27 @@ use crate::errors::{Error, Result};
 
 // Sem `www.` (out/2026): o host `www.` passou a responder 301 para `https://legislacao…`, e o curl
 // não segue redirect — a coleta parseava o stub "Object Moved" (0 pareceres, a guarda abortava). O
-// https tampouco serve: o servidor manda a cadeia incompleta (curl: "unable to get local issuer
-// certificate"). O http sem `www.` devolve o mesmo conteúdo, sem redirect.
+// https mandava a cadeia incompleta (curl: "unable to get local issuer certificate"), e o http sem
+// `www.` devolvia o mesmo conteúdo, sem redirect.
+//
+// A LISTAGEM vai por https desde dez/2026: o `ASP.NET_SessionId` passou a vir `secure`, e o curl
+// descarta cookie `secure` recebido por http — o jar ficava vazio, o POST da página 2 ia sem sessão e
+// o servidor pendurava a conexão (timeout com 0 bytes). O https agora manda a cadeia inteira (GoDaddy
+// DV R1v1). O DETALHE segue em http: GET público, sem sessão; trocá-lo invalidaria o cache dos
+// detalhes e mudaria o `link` só dos pareceres novos.
 const LISTING_URL: &str =
-    "http://legislacao.sefaz.rs.gov.br/Site/Search.aspx?CodArea=3&CodGroup=159";
+    "https://legislacao.sefaz.rs.gov.br/Site/Search.aspx?CodArea=3&CodGroup=159";
 const DETAIL_BASE: &str = "http://legislacao.sefaz.rs.gov.br/Site/DocumentView.aspx?inpKey=";
 const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 /// Árvore de documentos (G5): um `.md` por consulta inédita. Fonte a partir da G5b.
-const DOCS_DIR: &str = "../data/rs/docs/pareceres";
-// Cache namespace da frota: `<CACHE_BASE>/cache/<CACHE_KIND>` = `../data/rs/raw/cache/pareceres`,
+const DOCS_DIR: &str = "../data/rs/docs/consultas";
+// Cache namespace da frota: `<CACHE_BASE>/cache/<CACHE_KIND>` = `../data/rs/raw/cache/consultas`,
 // irmão de `cache/servicos` e `cache/faqs` (mesma estrutura dos demais estados). `CACHE_DIR` é esse
 // mesmo diretório, usado para o cookie jar e o `create_dir_all`.
 const CACHE_BASE: &str = "../data/rs/raw";
-const CACHE_KIND: &str = "pareceres";
-const CACHE_DIR: &str = "../data/rs/raw/cache/pareceres";
+const CACHE_KIND: &str = "consultas";
+const CACHE_DIR: &str = "../data/rs/raw/cache/consultas";
 const COURTESY: Duration = Duration::from_millis(500);
 const MAX_PAGES: usize = 40; // safety cap (real ≈ 17)
 const MIN_PARECERES: usize = 250; // guarda contra coleta truncada (o .txt autorado tem 331)
@@ -127,7 +133,7 @@ pub fn run(use_cache: bool) -> Result<()> {
         })
         .collect();
     let dir = std::path::Path::new(DOCS_DIR);
-    let (criados, pulados) = auli_scraper_kit::docs::emitir_pareceres(dir, &docs)?;
+    let (criados, pulados) = auli_scraper_kit::docs::emitir_consultas(dir, &docs)?;
     auli_scraper_kit::docs::relatar(dir, criados, pulados);
     Ok(())
 }

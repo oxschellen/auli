@@ -40,23 +40,25 @@ const DEFAULT_SYSTEM_PROMPT: &str = r#"
 ### Se a pergunta não puder ser respondida com as informações disponíveis, responda que não é possível responder
 "#;
 
-// Fallback prompt for pareceres queries (type=2) when an entity has no `prompt_pareceres` file.
-const DEFAULT_PARECERES_PROMPT: &str = r#"
+// Fallback prompt for consultas queries (type=2) when an entity has no `prompt_consultas` file. Os
+// marcadores são os genéricos do contrato (`Consulta`, `Consulta relacionada`): sem prompt próprio,
+// a entidade também não declara o seu `rotulo_consulta`.
+const DEFAULT_CONSULTAS_PROMPT: &str = r#"
 '''
 ### Instructions
-### Responda sempre no idioma português do brasil, usando exclusivamente os pareceres apresentados abaixo.
-### Cite o número do parecer (ex.: PARECER Nº 25148) e apresente o link https correspondente.
-### Cada parecer inicia com o marcador: ## documento (seguido do número e do tipo — Parecer ou Parecer relacionado); o assunto vem após ## pergunta e o conteúdo após ## resposta.
+### Responda sempre no idioma português do brasil, usando exclusivamente as consultas apresentadas abaixo.
+### Cite o número da consulta (ex.: CONSULTA Nº 165/2022) e apresente o link https correspondente.
+### Cada consulta inicia com o marcador: ## documento (seguido do número e do tipo — Consulta ou Consulta relacionada); o assunto vem após ## pergunta e o conteúdo após ## resposta.
 ### Não responda perguntas fora do assunto relativo a tributos.
-### Se a pergunta não puder ser respondida com os pareceres disponíveis, responda que não é possível responder.
+### Se a pergunta não puder ser respondida com as consultas disponíveis, responda que não é possível responder.
 "#;
 
 // Fallback prompt for legislação queries (type=4) when an entity has no `prompt_legislacao` file.
 //
-// O fallback é GLOBAL, e não o `prompt_pareceres` da entidade (como faz o TARF): acórdão sem prompt
+// O fallback é GLOBAL, e não o `prompt_consultas` da entidade (como faz o TARF): acórdão sem prompt
 // próprio ainda é jurisprudência e as instruções de citar número e link continuam certas, mas
-// legislação não é jurisprudência nenhuma — cair no prompt de pareceres mandaria o modelo citar
-// "o número do parecer" sobre um texto de lei.
+// legislação não é jurisprudência nenhuma — cair no prompt de consultas mandaria o modelo citar
+// "o número da consulta" sobre um texto de lei.
 const DEFAULT_LEGISLACAO_PROMPT: &str = r#"
 '''
 ### Instructions
@@ -82,16 +84,31 @@ struct RegistryEntity {
     name: String,
     #[serde(default)]
     prompt: String,
-    // Optional per-entity prompt for pareceres queries (type=2); empty -> DEFAULT_PARECERES_PROMPT.
+    // Optional per-entity prompt for consultas queries (type=2); empty -> DEFAULT_CONSULTAS_PROMPT.
+    // `prompt_pareceres` é o nome antigo do campo, aceito até o prazo dos apelidos (D-CON-3).
+    #[serde(default, alias = "prompt_pareceres")]
+    prompt_consultas: String,
+    // Como UMA consulta desta entidade é rotulada no bloco de contexto do LLM (D-CON-5): o nome que
+    // o portal dá ao documento — "Parecer" no RS, "Consulta COPAT" em SC. Vazio ⇒ o genérico do
+    // contrato, "Consulta".
     #[serde(default)]
-    prompt_pareceres: String,
-    // Optional per-entity prompt for TARF queries (type=3); empty -> DEFAULT_PARECERES_PROMPT. O
-    // fallback é o de pareceres, e não um terceiro texto: sem prompt próprio, um acórdão ainda é
-    // jurisprudência, e as instruções de citar o número e o link valem igual.
+    rotulo_consulta: String,
+    // O rótulo da consulta RELACIONADA por grafo, por extenso porque o gênero muda ("Parecer
+    // relacionado", "Consulta relacionada"). Vazio ⇒ "Consulta relacionada". Só o RS tem o grafo.
     #[serde(default)]
-    prompt_tarf: String,
+    rotulo_consulta_relacionada: String,
+    // Optional per-entity prompt for acórdãos queries (type=3); empty -> DEFAULT_CONSULTAS_PROMPT. O
+    // fallback é o de consultas, e não um terceiro texto: sem prompt próprio, um acórdão ainda é
+    // jurisprudência, e as instruções de citar o número e o link valem igual. `prompt_tarf` é o nome
+    // antigo do campo, aceito durante a transição (D-ACO-2).
+    #[serde(default, alias = "prompt_tarf")]
+    prompt_acordaos: String,
+    // Sigla do tribunal administrativo cujos acórdãos estão na coleção `acordaos` (D-TAT-4): "TAT" em
+    // SC. Vazio ⇒ "TARF", o do RS. Dá o rótulo do documento no bloco de contexto do LLM.
+    #[serde(default)]
+    tribunal: String,
     // Optional per-entity prompt for legislação queries (type=4); empty -> DEFAULT_LEGISLACAO_PROMPT
-    // (global, não o de pareceres da entidade — ver o doc da const).
+    // (global, não o de consultas da entidade — ver o doc da const).
     #[serde(default)]
     prompt_legislacao: String,
     // Optional per-entity prompt for the TRIAGEM step of serviços+faqs (D-SF-9). Vazio ⇒ sem
@@ -106,10 +123,16 @@ pub struct EntityConfig {
     pub id: String,
     pub name: String,
     pub system_prompt: String,
-    // Prompt used for pareceres queries (type=2); the entity's `prompt_pareceres` or the default.
-    pub pareceres_prompt: String,
-    // Prompt used for TARF queries (type=3); the entity's `prompt_tarf` or the pareceres default.
-    pub tarf_prompt: String,
+    // Prompt used for consultas queries (type=2); the entity's `prompt_consultas` or the default.
+    pub consultas_prompt: String,
+    // Rótulo de UMA consulta no contexto do LLM ("Parecer" no RS — D-CON-5) e o da relacionada.
+    pub rotulo_consulta: String,
+    pub rotulo_consulta_relacionada: String,
+    // Prompt used for acórdãos queries (type=3); the entity's `prompt_acordaos` or the consultas
+    // default.
+    pub acordaos_prompt: String,
+    // Sigla do tribunal dos acórdãos da coleção `acordaos` ("TARF" no RS, "TAT" em SC — D-TAT-4).
+    pub tribunal: String,
     // Prompt used for legislação queries (type=4); the entity's `prompt_legislacao` or the global
     // legislação default.
     pub legislacao_prompt: String,
@@ -117,8 +140,37 @@ pub struct EntityConfig {
     pub triagem_prompt: Option<String>,
 }
 
+/// O tribunal da coleção `acordaos` quando a entidade não declara o seu: o do RS, o primeiro a tê-la.
+const TRIBUNAL_PADRAO: &str = "TARF";
+
+/// O rótulo da consulta relacionada quando a entidade não declara o seu (D-CON-5).
+const ROTULO_CONSULTA_RELACIONADA_PADRAO: &str = "Consulta relacionada";
+
 impl EntityConfig {
-    // kind ∈ {"servicos", "faqs", "pareceres", "tarf", "notas"} -> "rs-faqs"
+    /// Como UM documento da coleção é rotulado no bloco de contexto do LLM (`## documento N: …`).
+    /// É o do contrato ([`auli_contract::Kind::rotulo`]), menos nos acórdãos, que são do tribunal
+    /// DESTA entidade: "Acórdão TAT" em SC, para o modelo não chamar de TARF uma decisão
+    /// catarinense (D-TAT-4); e nas consultas, que levam o nome que o portal DESTA entidade dá ao
+    /// documento: "Parecer" no RS, "Resposta à Consulta Tributária" em SP (D-CON-5).
+    pub fn rotulo(&self, kind: auli_contract::Kind) -> String {
+        match kind {
+            auli_contract::Kind::Acordaos => format!("Acórdão {}", self.tribunal),
+            auli_contract::Kind::Consultas => self.rotulo_consulta.clone(),
+            _ => kind.rotulo().to_string(),
+        }
+    }
+
+    /// O nome da coleção inteira, idem [`EntityConfig::rotulo`]: "Acórdãos TAT" em SC. As consultas
+    /// ficam no genérico do contrato: o plural só aparece no aviso das entidades SEM a coleção
+    /// (D-CON-5), e lá não há nome de portal para dar.
+    pub fn titulo(&self, kind: auli_contract::Kind) -> String {
+        match kind {
+            auli_contract::Kind::Acordaos => format!("Acórdãos {}", self.tribunal),
+            _ => kind.titulo().to_string(),
+        }
+    }
+
+    // kind ∈ {"servicos", "faqs", "consultas", "acordaos", "notas"} -> "rs-faqs"
     pub fn collection(&self, kind: &str) -> String {
         format!("{}-{}", self.id, kind)
     }
@@ -127,7 +179,7 @@ impl EntityConfig {
     ///
     /// Serviços e FAQs não passam por aqui: eles são consultados JUNTOS e compartilham o
     /// `system_prompt`, que é o prompt do chat de atendimento. Se um dia passarem, cairiam no
-    /// prompt de pareceres, que é errado; daí o `debug_assert`, que faz o engano aparecer em teste
+    /// prompt de consultas, que é errado; daí o `debug_assert`, que faz o engano aparecer em teste
     /// em vez de na resposta. (Antes o assert era `exige_resumo()`, que era o mesmo teste enquanto
     /// jurisprudência era a única coleção solitária — a legislação separou as duas ideias.)
     pub fn prompt_de(&self, kind: auli_contract::Kind) -> &str {
@@ -137,9 +189,9 @@ impl EntityConfig {
             "prompt_de é só para coleção consultada sozinha; servicos/faqs usam o system_prompt"
         );
         match kind {
-            Kind::Tarf => &self.tarf_prompt,
+            Kind::Acordaos => &self.acordaos_prompt,
             Kind::Legislacao => &self.legislacao_prompt,
-            _ => &self.pareceres_prompt,
+            _ => &self.consultas_prompt,
         }
     }
 }
@@ -248,17 +300,23 @@ fn load_entities() -> HashMap<String, EntityConfig> {
             "sistema",
             DEFAULT_SYSTEM_PROMPT,
         );
-        let pareceres_prompt = load_prompt(
+        let consultas_prompt = load_prompt(
             &base,
             &ent.id,
-            &ent.prompt_pareceres,
-            "pareceres",
-            DEFAULT_PARECERES_PROMPT,
+            &ent.prompt_consultas,
+            "consultas",
+            DEFAULT_CONSULTAS_PROMPT,
         );
-        // Sem `prompt_tarf`, cai no prompt de PARECERES da própria entidade (não no default global):
+        // Sem `prompt_acordaos`, cai no prompt de CONSULTAS da própria entidade (não no default global):
         // ele já fala a língua do acervo daquela UF, e é a aproximação mais útil disponível.
-        let tarf_prompt = load_prompt(&base, &ent.id, &ent.prompt_tarf, "tarf", &pareceres_prompt);
-        // Legislação cai no default GLOBAL, não no prompt de pareceres da entidade — ver o doc de
+        let acordaos_prompt = load_prompt(
+            &base,
+            &ent.id,
+            &ent.prompt_acordaos,
+            "acordaos",
+            &consultas_prompt,
+        );
+        // Legislação cai no default GLOBAL, não no prompt de consultas da entidade — ver o doc de
         // `DEFAULT_LEGISLACAO_PROMPT`.
         let legislacao_prompt = load_prompt(
             &base,
@@ -274,8 +332,23 @@ fn load_entities() -> HashMap<String, EntityConfig> {
                 id: ent.id,
                 name: ent.name,
                 system_prompt,
-                pareceres_prompt,
-                tarf_prompt,
+                consultas_prompt,
+                rotulo_consulta: if ent.rotulo_consulta.is_empty() {
+                    auli_contract::Kind::Consultas.rotulo().to_string()
+                } else {
+                    ent.rotulo_consulta
+                },
+                rotulo_consulta_relacionada: if ent.rotulo_consulta_relacionada.is_empty() {
+                    ROTULO_CONSULTA_RELACIONADA_PADRAO.to_string()
+                } else {
+                    ent.rotulo_consulta_relacionada
+                },
+                acordaos_prompt,
+                tribunal: if ent.tribunal.is_empty() {
+                    TRIBUNAL_PADRAO.to_string()
+                } else {
+                    ent.tribunal
+                },
                 legislacao_prompt,
                 triagem_prompt,
             },
@@ -314,7 +387,10 @@ pub fn init() {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_LEGISLACAO_PROMPT, DEFAULT_PARECERES_PROMPT, EntityConfig, load_prompt};
+    use super::{
+        DEFAULT_CONSULTAS_PROMPT, DEFAULT_LEGISLACAO_PROMPT, EntityConfig,
+        ROTULO_CONSULTA_RELACIONADA_PADRAO, TRIBUNAL_PADRAO, load_prompt,
+    };
     use auli_contract::Kind;
 
     fn cfg_de(legislacao_prompt: &str) -> EntityConfig {
@@ -322,24 +398,103 @@ mod tests {
             id: "xx".into(),
             name: "XX".into(),
             system_prompt: "SISTEMA".into(),
-            pareceres_prompt: "PARECERES".into(),
-            tarf_prompt: "TARF".into(),
+            consultas_prompt: "CONSULTAS".into(),
+            rotulo_consulta: Kind::Consultas.rotulo().into(),
+            rotulo_consulta_relacionada: ROTULO_CONSULTA_RELACIONADA_PADRAO.into(),
+            acordaos_prompt: "ACORDAOS".into(),
+            tribunal: TRIBUNAL_PADRAO.into(),
             legislacao_prompt: legislacao_prompt.into(),
             triagem_prompt: None,
         }
     }
 
     #[test]
+    fn prompt_tarf_ainda_vale_como_apelido_de_prompt_acordaos() {
+        // D-ACO-2: um registry de antes do rename (o de quem adotou o Auli) segue carregando.
+        let antigo: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"rs\"\nname = \"SEFAZ-RS\"\nprompt_tarf = \"prompts/rs.txt\"\n",
+        )
+        .unwrap();
+        assert_eq!(antigo.entities[0].prompt_acordaos, "prompts/rs.txt");
+        let novo: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"rs\"\nname = \"SEFAZ-RS\"\nprompt_acordaos = \"prompts/rs.txt\"\n",
+        )
+        .unwrap();
+        assert_eq!(novo.entities[0].prompt_acordaos, "prompts/rs.txt");
+    }
+
+    #[test]
+    fn prompt_pareceres_ainda_vale_como_apelido_de_prompt_consultas() {
+        // D-CON-3: um registry de antes do rename das consultas segue carregando até o prazo.
+        let antigo: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"rs\"\nname = \"SEFAZ-RS\"\nprompt_pareceres = \"prompts/rs.txt\"\n",
+        )
+        .unwrap();
+        assert_eq!(antigo.entities[0].prompt_consultas, "prompts/rs.txt");
+        let novo: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"rs\"\nname = \"SEFAZ-RS\"\nprompt_consultas = \"prompts/rs.txt\"\n",
+        )
+        .unwrap();
+        assert_eq!(novo.entities[0].prompt_consultas, "prompts/rs.txt");
+    }
+
+    #[test]
+    fn o_rotulo_das_consultas_e_o_do_portal_da_entidade() {
+        // D-CON-5: cada entidade nomeia o documento como o portal dela nomeia.
+        let rs = EntityConfig {
+            rotulo_consulta: "Parecer".into(),
+            rotulo_consulta_relacionada: "Parecer relacionado".into(),
+            ..cfg_de("L")
+        };
+        assert_eq!(rs.rotulo(Kind::Consultas), "Parecer");
+        assert_eq!(rs.rotulo_consulta_relacionada, "Parecer relacionado");
+        // O plural fica no genérico (só aparece em entidade SEM a coleção).
+        assert_eq!(rs.titulo(Kind::Consultas), Kind::Consultas.titulo());
+        // Sem declarar, o genérico do contrato.
+        let xx = cfg_de("L");
+        assert_eq!(xx.rotulo(Kind::Consultas), "Consulta");
+        assert_eq!(xx.rotulo_consulta_relacionada, "Consulta relacionada");
+    }
+
+    #[test]
+    fn o_registry_vazio_cai_nos_rotulos_genericos() {
+        // O carregamento, não só o struct: entidade sem `rotulo_consulta` recebe "Consulta".
+        let reg: super::Registry = toml::from_str(
+            "[[entities]]\nid = \"xx\"\nname = \"X\"\n[[entities]]\nid = \"sc\"\nname = \"S\"\nrotulo_consulta = \"Consulta COPAT\"\n",
+        )
+        .unwrap();
+        assert_eq!(reg.entities[0].rotulo_consulta, "");
+        assert_eq!(reg.entities[1].rotulo_consulta, "Consulta COPAT");
+    }
+
+    #[test]
+    fn o_rotulo_dos_acordaos_e_o_do_tribunal_da_entidade() {
+        // O padrão é o TARF — o RS segue vendo "Acórdão TARF" no contexto do LLM.
+        let rs = cfg_de("L");
+        assert_eq!(rs.rotulo(Kind::Acordaos), "Acórdão TARF");
+        assert_eq!(rs.titulo(Kind::Acordaos), "Acórdãos TARF");
+        let sc = EntityConfig {
+            tribunal: "TAT".into(),
+            ..cfg_de("L")
+        };
+        assert_eq!(sc.rotulo(Kind::Acordaos), "Acórdão TAT");
+        assert_eq!(sc.titulo(Kind::Acordaos), "Acórdãos TAT");
+        // As outras coleções não dependem do tribunal.
+        assert_eq!(sc.rotulo(Kind::Consultas), Kind::Consultas.rotulo());
+        assert_eq!(sc.titulo(Kind::Legislacao), Kind::Legislacao.titulo());
+    }
+
+    #[test]
     fn prompt_de_serve_um_texto_por_colecao_solitaria() {
         let cfg = cfg_de("LEGISLACAO");
-        assert_eq!(cfg.prompt_de(Kind::Pareceres), "PARECERES");
-        assert_eq!(cfg.prompt_de(Kind::Tarf), "TARF");
-        // O que este teste impede: legislação caindo no prompt de pareceres, que mandaria o modelo
-        // citar "o número do parecer" sobre um texto de lei — resposta plausível e errada.
+        assert_eq!(cfg.prompt_de(Kind::Consultas), "CONSULTAS");
+        assert_eq!(cfg.prompt_de(Kind::Acordaos), "ACORDAOS");
+        // O que este teste impede: legislação caindo no prompt de consultas, que mandaria o modelo
+        // citar "o número da consulta" sobre um texto de lei — resposta plausível e errada.
         assert_eq!(cfg.prompt_de(Kind::Legislacao), "LEGISLACAO");
     }
 
-    /// O fallback da legislação é o default GLOBAL, e não o `prompt_pareceres` da entidade (que é o
+    /// O fallback da legislação é o default GLOBAL, e não o `prompt_consultas` da entidade (que é o
     /// do TARF). Entidade sem prompt próprio é o caso das outras 26 no dia em que ganharem a
     /// coleção, então o default é o que vai ao LLM na estreia — e ele precisa falar de dispositivo.
     #[test]
@@ -347,7 +502,7 @@ mod tests {
         let base = std::env::temp_dir();
         let escolhido = load_prompt(&base, "xx", "", "legislacao", DEFAULT_LEGISLACAO_PROMPT);
         assert_eq!(escolhido, DEFAULT_LEGISLACAO_PROMPT);
-        assert_ne!(escolhido, DEFAULT_PARECERES_PROMPT);
+        assert_ne!(escolhido, DEFAULT_CONSULTAS_PROMPT);
         // E o default diz o que a coleção exige: dispositivo e link.
         assert!(escolhido.contains("dispositivo"), "{escolhido}");
         assert!(escolhido.contains("link"), "{escolhido}");
@@ -358,14 +513,14 @@ mod tests {
     fn load_prompt_falls_back_when_empty_or_missing() {
         let base = std::env::temp_dir();
         // Unconfigured (empty path) -> default.
-        assert_eq!(load_prompt(&base, "rs", "", "pareceres", "DEF"), "DEF");
+        assert_eq!(load_prompt(&base, "rs", "", "consultas", "DEF"), "DEF");
         // Configured but the file is missing -> default (logged).
         assert_eq!(
             load_prompt(
                 &base,
                 "rs",
                 "prompts/does-not-exist.txt",
-                "pareceres",
+                "consultas",
                 "DEF"
             ),
             "DEF"
@@ -379,7 +534,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("p.txt"), "conteúdo do prompt").unwrap();
         assert_eq!(
-            load_prompt(&dir, "rs", "p.txt", "pareceres", "DEF"),
+            load_prompt(&dir, "rs", "p.txt", "consultas", "DEF"),
             "conteúdo do prompt"
         );
         let _ = std::fs::remove_dir_all(&dir);

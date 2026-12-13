@@ -1,7 +1,7 @@
-//! Teste de retrieval PURO (sem LLM) do pack de pareceres — valida a key nova (título + assunto +
+//! Teste de retrieval PURO (sem LLM) do pack de consultas — valida a key nova (título + assunto +
 //! sinopse). Carrega o embedder BGE-M3 e o `ReadStore`, embedda cada pergunta e imprime o top-5 por
 //! proximidade. Uso:
-//!   EMBED_CACHE_DIR=/abs/models cargo run -p auli-cli --example retrieval_test -- data/sc/packs/sc-pareceres.json
+//!   EMBED_CACHE_DIR=/abs/models cargo run -p auli-cli --example retrieval_test -- data/sc/packs/sc-consultas.json
 
 use std::path::PathBuf;
 
@@ -23,7 +23,7 @@ fn resumo_doc(doc: &str) -> (String, String) {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pack = std::env::args()
         .nth(1)
-        .expect("uso: ... -- <caminho do pack pareceres.json>");
+        .expect("uso: ... -- <caminho do pack consultas.json>");
     let cache = std::env::var("EMBED_CACHE_DIR").expect("EMBED_CACHE_DIR ausente");
 
     eprintln!("🧠 carregando embedder de {cache} ...");

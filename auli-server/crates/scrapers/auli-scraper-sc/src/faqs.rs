@@ -22,7 +22,7 @@ use auli_contract::FaqRaw;
 use auli_scraper_kit::faqtree::{FaqItem, FaqNode, PageType};
 use auli_scraper_kit::http::GetOpts;
 
-use crate::pareceres::{COURTESY, UA};
+use crate::consultas::{COURTESY, UA};
 use crate::sc::NextData;
 
 const BASE: &str = "https://www.sef.sc.gov.br";

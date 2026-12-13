@@ -1,7 +1,6 @@
 mod canonizar;
 mod canonizar_servicos;
 mod derive_faqs;
-mod derive_pareceres;
 mod domain;
 mod errors;
 mod extracao;
@@ -22,9 +21,8 @@ fn main() -> errors::Result<()> {
     // CLI: `auli-collections <entity> [<subcomando>] [flags]`
     //   <entity>   entity id (ex.: `rs`); vazio/omitido -> entidade padrão.
     //   process    (padrão) deriva os artefatos do snapshot, offline.
-    //   pareceres  bootstrap: ingere o `.txt` legado -> árvore `docs/pareceres/*.md`.
     //   sinopse    gera/mescla sinopses (aceita flags próprias; ver `sinopse::run`).
-    //   indice     deriva o índice leve dos pareceres (árvore -> raw/) para o frontend.
+    //   indice     deriva o índice leve das consultas (árvore -> raw/) para o frontend.
     //   extrair    extrai metadados de grafo da árvore -> data/<id>/extracao/*.jsonl (TAREFA-EXTRACAO).
     //   extrair-servicos  o mesmo sobre a árvore `docs/servicos` -> servicos-extracao.jsonl (sistemas+temas).
     //   canonizar  canoniza os dispositivos de extracao.jsonl -> dispositivos{.jsonl,-index.json} (TAREFA-CANONIZADOR).
@@ -72,16 +70,13 @@ fn dispatch(positional: Vec<String>, flags: Vec<String>) -> errors::Result<()> {
     match collection.as_str() {
         // OFFLINE: deriva contrato, prints, index e per-público do snapshot já gravado.
         "process" => process::run(entity)?,
-        // OFFLINE (bootstrap): ingere o `.txt` legado de `ref/` -> árvore `docs/pareceres/*.md`;
-        // rode `sinopse` em seguida. Os scrapers já emitem `.md` direto (G5).
-        "pareceres" => derive_pareceres::run(entity)?,
-        // OFFLINE: preenche as sinopses pendentes na árvore `docs/pareceres/*.md` (G4).
+        // OFFLINE: preenche as sinopses pendentes na árvore `docs/consultas/*.md` (G4).
         "sinopse" => sinopse::run(entity, parse_sinopse_flags(&flags)?)?,
         // OFFLINE: deriva o índice leve de uma coleção para o frontend
-        // (árvore -> raw/<id>-<colecao>-index.json). Sem o 3º argumento, `pareceres` — o default
+        // (árvore -> raw/<id>-<colecao>-index.json). Sem o 3º argumento, `consultas` — o default
         // preserva quem já roda `auli-collections <id> indice`.
         "indice" => {
-            let nome = positional.get(2).map(String::as_str).unwrap_or("pareceres");
+            let nome = positional.get(2).map(String::as_str).unwrap_or("consultas");
             // Duas condições, não uma: o nome tem que ser uma coleção conhecida E ter índice leve.
             // `servicos` e `faqs` passam no `parse` e são recusados aqui — o frontend lê as duas do
             // artefato do `process`, não de um índice derivado da árvore.
@@ -94,7 +89,7 @@ fn dispatch(positional: Vec<String>, flags: Vec<String>) -> errors::Result<()> {
                 .ok_or_else(|| {
                     format!(
                         "coleção desconhecida para o índice: '{nome}'. \
-                         Use: pareceres | tarf | legislacao"
+                         Use: consultas | acordaos | legislacao"
                     )
                 })?;
             match colecao {
@@ -123,7 +118,7 @@ fn dispatch(positional: Vec<String>, flags: Vec<String>) -> errors::Result<()> {
         }
         other => {
             return Err(format!(
-                "subcomando desconhecido: '{}'. Use: process (padrão) | pareceres | sinopse | indice | extrair | extrair-servicos | canonizar | canonizar-servicos | grafo | grafo-servicos",
+                "subcomando desconhecido: '{}'. Use: process (padrão) | sinopse | indice | extrair | extrair-servicos | canonizar | canonizar-servicos | grafo | grafo-servicos",
                 other
             )
             .into());
