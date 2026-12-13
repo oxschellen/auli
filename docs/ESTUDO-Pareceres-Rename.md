@@ -11,13 +11,14 @@ por uma transição. No frontend, o texto visível passa a ser **"Consultas Form
 e as antigas seguem até o prazo (D-CON-2 = b). O prazo dos nomes antigos é **31/03/2027**, o mesmo
 do apelido `tarf` (D-CON-3). As decisões que faltam estão no §9.
 
-**Estado:** as sete decisões tomadas (12/12); **PR #267 de código aberto (12/12)**, branch
-`refactor/rename-pareceres-consultas` (§10, itens 2, 3 e 6), com o script de migração
-`scripts/tools/migrar-pareceres-consultas.py`, testado numa cópia do RS: 387 ids reescritos,
-embeddings idênticos byte a byte, `auli update` completo com `387 reaproveitados, 0 a vetorizar`
-(3 s). Falta: merge, migração (§7) e verificação (§10, item 5). Efeito conhecido da migração: o hash
-da árvore inclui o nome do diretório, então o `atualizado_em` das consultas passa a ser o dia da
-migração (D-ATU-1: hash diferente leva `hoje`), sem conteúdo novo.
+**Estado:** as nove decisões tomadas (12/12); **PR #267 MERGEADO `0016775` (12/12)** (§10, itens 2,
+3 e 6), com o script de migração `scripts/tools/migrar-pareceres-consultas.py`, testado numa cópia do
+RS: 387 ids reescritos, embeddings idênticos byte a byte, `auli update` completo com
+`387 reaproveitados, 0 a vetorizar` (3 s). **PR #268** de seguimento, branch
+`refactor/retrieve-jurisprudencia-datas`: o vetor da resposta do `/v1/retrieve` vira `jurisprudencia`
+(D-CON-8) e o script passa a manter as datas de "atualizado em" (D-CON-9), testado numa cópia do SC:
+`1761 reaproveitados, 0 a vetorizar`, `📅 … consultas 2026-12-05` (a de antes) e o `sc.zip` em
+2026-12-06 (o de antes). Falta: merge dele, migração (§7) e verificação (§10, item 5).
 
 ## 1. Recomendação
 
@@ -121,6 +122,7 @@ O identificador minúsculo `pareceres` está em **109 arquivos** fora dos `.md`,
 | MCP: `colecao` | `"pareceres"` (e padrão quando ausente) | sem apelido, quem manda `"pareceres"` recebe erro; o padrão passa a ser `consultas`, sem quebra |
 | MCP: instruções do servidor, `listar_entidades` | citam `buscar_pareceres` e "7455 pareceres" | só o texto muda |
 | HTTP `GET /v1/{kind}/list`, `POST /v1/retrieve` | `/v1/pareceres/list`, `kind: "pareceres"` | quebra quem chama pelo nome antigo (o frontend não chama a rota) |
+| HTTP `POST /v1/retrieve`, resposta | o vetor `pareceres` (consultas e acórdãos) | vira `jurisprudencia`, sem apelido (D-CON-8): quem lê o campo antigo precisa trocar a leitura |
 | Site estático | `public/<id>/<id>-pareceres-index.json` | o deploy publica o nome novo, junto com o frontend que o lê |
 | Downloads | pasta `pareceres/` dentro de `<id>.zip` | o próximo zip vem com `consultas/` |
 | Log de Q&A | `tipo: pareceres` | o log antigo fica com `pareceres`; quem analisa logs aceita os dois |
@@ -171,7 +173,13 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
      grava: só sobraram em comentários dos scrapers, que o rename corrige;
    - RS: regerar o `dispositivos-index.json` pelo `canonizar` (determinístico, sem LLM), para o
      campo sair com o nome novo; até lá, o `serde(alias = "pareceres")` lê o arquivo de antes
-     (D-CON-6).
+     (D-CON-6);
+   - **as datas (D-CON-9):** o hash da árvore (`hash_docs_map`) e o do zip (`hash_fontes`) levam o
+     caminho de cada arquivo, que vira `consultas/…`, e hash diferente leva `hoje` (D-ATU-1). O
+     script recalcula os dois em Python, confere que o de HOJE bate com o gravado (no manifesto e
+     no `downloads.json` do último deploy) e só então grava, sob o nome novo, o hash que a árvore
+     renomeada vai dar — a data de antes fica. Não bateu (a árvore andou depois do último
+     build-packs ou deploy) → aviso, e a data vai para o dia da migração, que aí é a certa.
 3. **Vetores (D-CON-4).** O `text_to_embed` da jurisprudência é título, ementa e sinopse
    (`compose_text_to_embed`, `auli-contract/src/lib.rs`), sem o nome da coleção: os vetores de antes
    e de depois são os mesmos.
@@ -230,6 +238,8 @@ A ordem é a do `tarf`: a árvore muda o `docs_hash`, e o boot recusa até o `bu
 | D-CON-5 | O nome visível: menu, título da aba, seletor do chat, coluna dos Downloads, rótulo no contexto do LLM | **Decidido (user, 12/12): "Consultas Formais"** no menu, no título da aba (`PareceresList.tsx`), no seletor do chat (`textoDosTipos.ts`) e na coluna dos Downloads (`downloads.ts`) — PR #266, em produção 12/12. O "Formais" também desfaz o "Tipo de consulta: Consultas". **No contexto do LLM — decidido (user, 12/12): um rótulo por estado**, como os acórdãos já fazem com o `tribunal` (`EntityConfig::rotulo`). Rótulos **confirmados (user, 12/12)**, tirados do título que cada portal dá aos documentos: RS **Parecer** (382 "PARECER nº…" + 5 "Informação nº…"; o contexto do RS não muda), SC **Consulta COPAT**, PR **Consulta**, SP **Resposta à Consulta Tributária**, RJ **Consulta Tributária**; sem rótulo declarado, o genérico **Consulta**. O rótulo do relacionado vai por extenso por estado (o gênero muda: "Parecer relacionado", "Consulta relacionada"); hoje só o RS tem o grafo. Só o singular varia: o plural (`titulo`) aparece só no aviso "ainda não está disponível", que é das entidades SEM a coleção. Cada prompt de SC, PR, SP e RJ passa a nomear o seu rótulo no lugar de "Parecer ou Parecer relacionado" |
 | D-CON-6 | Até onde vai o nome novo nos identificadores internos: módulos `pareceres.rs` dos scrapers, `emitir_pareceres` do kit, `derive_pareceres`, `PareceresList`/`PareceresAccordion`, a seção `id: "pareceres"`, o namespace de cache, os `ref/*.txt` do bootstrap, o campo `pareceres` do grafo do RS? | **Decidido (user, 12/12): trocar tudo**, como o `tarf` (D-ACO-4) — componentes, seção, kit, módulos dos scrapers, constantes do `rag`, namespace do cache, campo do grafo —, com `serde(alias = "pareceres")` na leitura do grafo e `pareceres` como apelido do argumento dos scrapers até 31/03/2027. A seção `id` só existe nos ids internos da página (não vai à URL nem ao `localStorage`), então trocá-la não quebra nada para o usuário. **O bootstrap sai (user, 12/12):** `derive_pareceres.rs`, o subcomando `auli-collections <id> pareceres` e o parágrafo do `auli_operations.md` são apagados no PR, e os quatro `ref/<id>-portal-pareceres.txt` (184 MB) na migração (§7). Sem uso desde a G5 (08/2026), e perigoso: rodado no SP, devolveria à árvore as ~8.500 consultas 2012–2019 cortadas em 07/11 (o `.txt` ainda tem as 15.605); o do PR é a versão PDF de antes do Folio. Nada se perde: o SP antigo está no `.tar.gz`, e os de SC e RS são subconjuntos das árvores de hoje (1.743 de 1.761, 372 de 387) |
 | D-CON-7 | Ordem com os PRs #242 e #243 | **Decidido (user, 12/12): o rename entra primeiro; os dois seguem parados** (§46 do `auli_pendencias`) e, quando voltarem, se refazem uma vez sobre os nomes finais. Os dois já precisam de retrabalho de qualquer jeito (12/12): o **#242** conflita com a `main` em 5 arquivos (`mcp.rs`, `McpList.tsx`, `auli_code.md` e os dois manuais do MCP), e 53 das 247 linhas que ele acrescenta falam em parecer — a função vai para o `buscar_consultas` (o `buscar_pareceres` obsoleto usa o mesmo código até 31/03/2027); o **#243** casa sem conflito de texto mas **não compila mais**: o `fase0_hibrida.rs` usa `Kind::Tarf`, que o rename do `tarf` tirou em 05/12 — volta com `Kind::Acordaos` e `Kind::Consultas` |
+| D-CON-8 | O vetor `pareceres` da resposta do `POST /v1/retrieve` (consultas e acórdãos): fica, por ser contrato público, ou troca? | **Decidido (user, 12/12): sai, sem apelido** — vira `jurisprudencia` (o nome que o handler e o frontend já usam para consultas + acórdãos); `ParecerHit`/`decode_parecer` viram `JurisprudenciaHit`/`decode_jurisprudencia` (D-CON-6) |
+| D-CON-9 | O "atualizado em" das consultas (aba) e do zip do estado (Downloads), que a migração levaria ao dia dela sem conteúdo novo | **Decidido (user, 12/12): ficam as datas de antes** — um passo do script de migração (§7) |
 
 ## 10. Plano de implementação (depois das decisões)
 

@@ -48,15 +48,15 @@ pub struct Hit {
     pub score: f32,
 }
 
-/// Um parecer recuperado, decodificado do payload leve. `corpo` é opcional: a busca devolve só
-/// metadados; `parecer_por_numero` preenche sob demanda lendo a árvore `docs/`.
+/// Uma consulta ou um acórdão recuperado, decodificado do payload leve. `corpo` é opcional: a busca
+/// devolve só metadados; `documento_por_numero` preenche sob demanda lendo a árvore `docs/`.
 #[derive(Debug, Clone, serde::Serialize)]
-pub struct ParecerHit {
+pub struct JurisprudenciaHit {
     pub numero: String,
     pub assunto: String,
     pub resumo: String,
     pub link: String,
-    /// Distância cosseno da busca; `None` quando o parecer foi obtido por número (sem busca).
+    /// Distância cosseno da busca; `None` quando o documento foi obtido por número (sem busca).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -141,7 +141,7 @@ impl Engine {
         ceiling: usize,
         floor: usize,
         band: f32,
-    ) -> Result<Vec<ParecerHit>> {
+    ) -> Result<Vec<JurisprudenciaHit>> {
         debug_assert!(
             kind.exige_resumo(),
             "só jurisprudência tem payload de consulta"
@@ -150,7 +150,7 @@ impl Engine {
         Ok(self
             .search(&collection, texto, ceiling, floor, band)?
             .into_iter()
-            .map(|hit| decode_parecer(&hit.payload, Some(hit.score)))
+            .map(|hit| decode_jurisprudencia(&hit.payload, Some(hit.score)))
             .collect())
     }
 
@@ -160,7 +160,7 @@ impl Engine {
         entity_id: &str,
         kind: Kind,
         numero: &str,
-    ) -> Result<Option<ParecerHit>> {
+    ) -> Result<Option<JurisprudenciaHit>> {
         documento_por_numero(&self.collections, &self.docs_root, entity_id, kind, numero)
     }
 
@@ -254,7 +254,7 @@ pub fn documento_por_numero(
     entity_id: &str,
     kind: Kind,
     numero: &str,
-) -> Result<Option<ParecerHit>> {
+) -> Result<Option<JurisprudenciaHit>> {
     debug_assert!(
         kind.exige_resumo(),
         "só jurisprudência tem payload de consulta"
@@ -271,7 +271,7 @@ pub fn documento_por_numero(
         if payload.titulo.trim().to_lowercase() == alvo {
             let corpo = ler_corpo(docs_root, entity_id, &payload.doc_path)
                 .unwrap_or_else(|_| conteudo_indisponivel(&payload));
-            return Ok(Some(ParecerHit {
+            return Ok(Some(JurisprudenciaHit {
                 numero: payload.titulo,
                 assunto: payload.ementa,
                 resumo: payload.resumo,
@@ -426,12 +426,12 @@ pub fn ler_corpo(
 /// Decodifica o payload do pack para o hit de saída. JSON inválido degrada para um hit com o cru
 /// no `assunto` — visível, mas sem derrubar a resposta. Pública: o handler `/v1/retrieve` usa.
 ///
-/// Os nomes `numero`/`assunto` do [`ParecerHit`] são **contrato de fio** com os clientes MCP e com
-/// o `/v1/retrieve`, e por isso NÃO acompanharam o vocabulário interno: renomeá-los quebraria quem
+/// Os nomes `numero`/`assunto` do [`JurisprudenciaHit`] são **contrato de fio** com os clientes MCP e com
+/// o `/v1/retrieve` (vetor `jurisprudencia`), e por isso NÃO acompanharam o vocabulário interno: renomeá-los quebraria quem
 /// já consome. A tradução acontece aqui, num lugar só.
-pub fn decode_parecer(payload_json: &str, score: Option<f32>) -> ParecerHit {
+pub fn decode_jurisprudencia(payload_json: &str, score: Option<f32>) -> JurisprudenciaHit {
     match serde_json::from_str::<DocumentoPack>(payload_json) {
-        Ok(p) => ParecerHit {
+        Ok(p) => JurisprudenciaHit {
             numero: p.titulo,
             assunto: p.ementa,
             resumo: p.resumo,
@@ -439,7 +439,7 @@ pub fn decode_parecer(payload_json: &str, score: Option<f32>) -> ParecerHit {
             score,
             corpo: None,
         },
-        Err(_) => ParecerHit {
+        Err(_) => JurisprudenciaHit {
             numero: String::new(),
             assunto: payload_json.to_string(),
             resumo: String::new(),
@@ -570,8 +570,8 @@ mod tests {
     }
 
     #[test]
-    fn decode_parecer_json_valido_e_invalido() {
-        let ok = decode_parecer(
+    fn decode_jurisprudencia_json_valido_e_invalido() {
+        let ok = decode_jurisprudencia(
             &payload_json("PARECER Nº 1", "docs/consultas/p1.md"),
             Some(0.1),
         );
@@ -580,7 +580,7 @@ mod tests {
         assert_eq!(ok.score, Some(0.1));
         assert!(ok.corpo.is_none());
 
-        let ruim = decode_parecer("isto não é json", None);
+        let ruim = decode_jurisprudencia("isto não é json", None);
         assert_eq!(ruim.assunto, "isto não é json"); // degradação visível, sem pânico
         assert!(ruim.numero.is_empty());
     }

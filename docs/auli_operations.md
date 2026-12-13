@@ -746,8 +746,8 @@ curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
   | python3 -m json.tool
 # kind inválido -> 400; entidade inválida -> 404; entidade sem acervo -> 200 com arrays vazios.
 # kinds válidos: servicos | faqs | consultas | acordaos | notas (e `pareceres`/`tarf`, os nomes antigos,
-# aceitos com um campo "aviso" até 31/03/2027). O campo `pareceres` da RESPOSTA traz consultas e
-# acórdãos: é contrato público e não muda de nome.
+# aceitos com um campo "aviso" até 31/03/2027). Consultas e acórdãos vêm no vetor `jurisprudencia` da
+# RESPOSTA (até 12/12/2026 ele se chamava `pareceres`, e saiu sem apelido); os demais kinds, em `hits`.
 
 # As QUATRO coleções do rs, e a checagem que importa depois de mexer na árvore ou nos packs:
 # nenhum documento pode voltar degradado ("indisponível") — isso significaria doc_path que não resolve.
@@ -755,7 +755,7 @@ for k in servicos faqs consultas acordaos; do
   printf '%-10s ' "$k"
   curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
     -d "{\"entity\":\"rs\",\"kind\":\"$k\",\"question\":\"parcelamento de débito\",\"top_k\":3}" \
-    | python3 -c "import sys,json; d=json.load(sys.stdin); i=d['pareceres'] or d['hits']; \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); i=d['jurisprudencia'] or d['hits']; \
       print(len(i),'hits · degradados:',sum('indisponível' in json.dumps(h,ensure_ascii=False) for h in i))"
 done
 

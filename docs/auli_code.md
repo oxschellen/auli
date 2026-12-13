@@ -125,7 +125,7 @@ vetorial é compartilhado por construção, não por convenção.
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vector-store`   | `Record<P>`/`CollectionData<P>` (payload genérico; chave JSON em disco continua `document`), `cosine_distance` (fallback `2.0`), IO de arquivo, e a **separação leitura/escrita por tipo**: `ReadStore` (`query_scored`/`list`, imutável) vs `Writer` (`reset`/`upsert`/persistência). Enforcement de dimensão no 1º insert (`Error::DimensionMismatch`). |
 | `auli-core`      | `embed` (`Embedder` BGE-M3, `EMBED_DIM=1024`), `corpus` (`EmbedStrategy`, tabela `Collection`, `parse_blocks*`, `prepare_documents`, `extract_question`, `clean_servico`, `extract_servico_description`), `manifest` (identidade do embedding + schema/validação).                                                                                        |
-| `auli-retrieval` | O **motor de recuperação** (§3.11): `Engine` (embedder + `Collections` + raiz `docs/`) e o núcleo em funções livres — `search_embedded`, `entidades_com`, `documento_por_numero`, `ler_corpo`, `decode_parecer`, `select_by_proximity`. Depende só de `auli-core`/`vector-store`/`auli-contract`: **sem HTTP, sem LLM, sem anonimizador**, e só enxerga `ReadStore`. |
+| `auli-retrieval` | O **motor de recuperação** (§3.11): `Engine` (embedder + `Collections` + raiz `docs/`) e o núcleo em funções livres — `search_embedded`, `entidades_com`, `documento_por_numero`, `ler_corpo`, `decode_jurisprudencia`, `select_by_proximity`. Depende só de `auli-core`/`vector-store`/`auli-contract`: **sem HTTP, sem LLM, sem anonimizador**, e só enxerga `ReadStore`. |
 | `auli-cli`       | `server` (axum, RAG, `/v1/retrieve`, MCP, config, packs) + `update` (vetorizador). Despacho por `clap`.                                                                                                                                                                                                                                                                        |
 
 ### 3.2 Os dois modos (subcomandos)
@@ -159,6 +159,11 @@ O server expõe apenas rotas **públicas** (não há mais auth/JWT, rotas proteg
 O nome antigo dos acórdãos, `tarf`, segue aceito no `{kind}` da listagem e no `kind` do
 `/v1/retrieve` até 31/03/2027 (D-ACO-2): a resposta é a do `acordaos`, mais um campo `"aviso"` com a
 troca e o prazo (`kind::aviso_apelido`, o mesmo texto do MCP) — campo ausente para quem usa o nome novo.
+
+Na resposta do `/v1/retrieve`, consultas e acórdãos vêm no vetor `jurisprudencia` e os demais kinds em
+`hits` (os dois sempre presentes, o do outro kind vazio). O vetor se chamava `pareceres` até
+12/12/2026 e saiu **sem apelido** (decisão do user): ao contrário do `kind`, quem lia o campo antigo
+precisa trocar a leitura.
 
 A ingestão deixou de ser rota HTTP (antes `load_from_file`/`load_from_web`) — virou o `auli update`.
 CORS: origens **hardcoded** (auli.com.br, www, e portas locais 3000/5173/8080), métodos
@@ -467,7 +472,7 @@ não sobre leveza de build.
 
 **Forma: funções livres + `Engine` delegando (D-MCP-4).** O núcleo são funções sobre
 `&Collections`/`&Path` — `search_embedded`, `entidades_com`, `documento_por_numero`, `ler_corpo`,
-`decode_parecer`, `select_by_proximity` — e os métodos do `Engine` são delegações de uma linha. O
+`decode_jurisprudencia`, `select_by_proximity` — e os métodos do `Engine` são delegações de uma linha. O
 motivo é testabilidade: `Engine` guarda `Arc<Embedder>`, e construir um carregaria o BGE-M3; com as
 funções livres os testes cobrem o motor inteiro sem tocar o modelo.
 
@@ -531,7 +536,7 @@ e somam o seu aviso (`aviso_apelido`) ao da ferramenta. O `resolver_colecao` rec
 nome — inclusive `servicos` e `legislacao`, que são coleções legítimas de outra natureza. As duas últimas **não** têm `top_k`: são o caminho do bloco
 pronto, e o número de documentos é a constante do chat, não um knob do cliente. Por que a
 legislação virou ferramenta própria em vez de mais um valor de `colecao` — a estrutura do
-`ParecerHit` recusa — está na **D-LEG-14a** (§3.13.1).
+`JurisprudenciaHit` (antes `ParecerHit`) recusa — está na **D-LEG-14a** (§3.13.1).
 
 A quarta é a face MCP do tipo `ServicosFaqs` do chat: reusa `rag::retrieve` e
 `rag::montar_rag_servicos_faqs` (ambos `pub(crate)` por isso) com as MESMAS constantes
