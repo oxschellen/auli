@@ -14,11 +14,24 @@ do apelido `tarf` (D-CON-3). As decisões que faltam estão no §9.
 **Estado:** as nove decisões tomadas (12/12); **PR #267 MERGEADO `0016775` (12/12)** (§10, itens 2,
 3 e 6), com o script de migração `scripts/tools/migrar-pareceres-consultas.py`, testado numa cópia do
 RS: 387 ids reescritos, embeddings idênticos byte a byte, `auli update` completo com
-`387 reaproveitados, 0 a vetorizar` (3 s). **PR #268** de seguimento, branch
-`refactor/retrieve-jurisprudencia-datas`: o vetor da resposta do `/v1/retrieve` vira `jurisprudencia`
+`387 reaproveitados, 0 a vetorizar` (3 s). **PR #268 MERGEADO `a1350e5` (12/12)**, de seguimento: o vetor da resposta do `/v1/retrieve` vira `jurisprudencia`
 (D-CON-8) e o script passa a manter as datas de "atualizado em" (D-CON-9), testado numa cópia do SC:
 `1761 reaproveitados, 0 a vetorizar`, `📅 … consultas 2026-12-05` (a de antes) e o `sc.zip` em
-2026-12-06 (o de antes). Falta: merge dele, migração (§7) e verificação (§10, item 5).
+2026-12-06 (o de antes).
+
+**Migração RODADA 12/12 (§7)** nos cinco, a partir da `main` `a1350e5`: script → `build-packs.sh <id>`
+completo → órfãos apagados (`raw/<id>-pareceres-index.json` nos cinco, `ref/<id>-portal-pareceres.txt`
+em RS/SC/PR/SP) → RS `canonizar`. Todas as coleções com **0 a vetorizar** (RS 387, RJ 541, SC 1.761,
+PR 2.072, SP 7.455 consultas = 12.216). Datas mantidas: consultas RS 05/12, SC 05/12, PR 06/12,
+SP 06/12, RJ 12/12; zips RS 06/12, SC 06/12, PR 07/12, SP 08/12, RJ 12/12. O `dispositivos-index.json`
+do RS saiu igual ao de antes salvo o nome do campo (758 chaves). **Verificação (§10, item 5)** numa
+instância de lab (porta 3099, binário da `main`, já parada): boot 27/27; `mcp-smoke.sh` ok (9
+ferramentas, `buscar_pareceres` com aviso, `colecao: "tarf"` e `"pareceres"` na obsoleta com os dois
+avisos); `listar_entidades` com `consultas` nos cinco; `/v1/retrieve` com `jurisprudencia` e sem a chave
+`pareceres`, 0 degradados nos quatro kinds do RS; `grep -r "docs/pareceres" data/*/packs` vazio;
+relacionados por grafo no RS: 39 de 39 sementes com o mesmo resultado de antes; teste ignorado
+`retrieve_api` contra os packs reais, 2 passed. Falta: restart do servidor (user) e deploy do site — só
+depois dele a aba carrega o `<id>-consultas-index.json` e o zip traz `consultas/`.
 
 ## 1. Recomendação
 
