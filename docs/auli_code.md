@@ -526,6 +526,14 @@ As quatro de jurisprudência são uma por coleção, sem parâmetro `colecao` �
 pelo nome do que procura —, e chamam o MESMO miolo (`AuliMcp::buscar`/`AuliMcp::obter`) com o
 `Kind` fixo; o nome que vai ao log é o da ferramenta chamada.
 
+Nas **consultas** de UF com grafo (hoje, o RS), o `buscar_consultas` acrescenta, depois dos
+resultados da busca, até 5 consultas relacionadas por grafo — a expansão do chat, com os mesmos
+limites (`MAX_RELACIONADOS`, `MIN_DISPOSITIVOS_COMUNS`), mas só os metadados
+(`auli_retrieval::relacionados_por_grafo`): cada uma marcada com `relacionado_por_grafo: true` e sem
+`score`, que é distância ao vetor da pergunta e estas não vieram do vetor. Sem grafo, e nos
+acórdãos, a saída é byte a byte a de antes. A obsoleta `buscar_pareceres` passa pelo mesmo miolo e
+traz o mesmo (PR #242, refeito sobre os nomes de 12/12/2026).
+
 **As obsoletas (D-CON-2/3, 12/12/2026):** `buscar_pareceres`/`obter_parecer` eram as duas de
 jurisprudência, com `colecao` = `consultas` (padrão) ou `acordaos`. Seguem aceitas, com o MESMO
 resultado, até 31/03/2027 (`kind::PRAZO_APELIDOS`), e **toda** chamada a elas recebe o aviso da

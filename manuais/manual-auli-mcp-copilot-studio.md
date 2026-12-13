@@ -32,7 +32,7 @@ valem até a mesma data):
 | Ferramenta | O que faz |
 |---|---|
 | `listar_entidades` | Lista as UFs com acervo e, para cada uma, o que tem indexado (consultas, acórdãos, legislação, serviços, FAQs) e os totais |
-| `buscar_consultas` | Busca semântica nas consultas formais de uma UF (a interpretação da legislação pela Receita, em resposta à dúvida de um contribuinte). Devolve número, ementa, sinopse, link oficial e score — **não** devolve o corpo |
+| `buscar_consultas` | Busca semântica nas consultas formais de uma UF (a interpretação da legislação pela Receita, em resposta à dúvida de um contribuinte). Devolve número, ementa, sinopse, link oficial e score — **não** devolve o corpo. No RS, traz também até 5 consultas relacionadas por citarem os mesmos dispositivos legais, marcadas com `relacionado_por_grafo: true` e sem score |
 | `obter_consulta` | Devolve o corpo integral de uma consulta, dado a UF e o número exato devolvido por `buscar_consultas` |
 | `buscar_acordaos` | Busca semântica nos acórdãos do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP): decisões caso a caso, que não valem como norma geral. Mesmo retorno, sem o corpo |
 | `obter_acordao` | Devolve o corpo integral de um acórdão, dado a UF e o número exato devolvido por `buscar_acordaos` |
