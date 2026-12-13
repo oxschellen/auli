@@ -99,7 +99,8 @@ const FERRAMENTAS: Ferramenta[] = [
         Busca por sentido nas <Text as="strong">consultas formais</Text> de uma UF — a resposta da
         Receita à dúvida de um contribuinte sobre a legislação (Pareceres no RS, Respostas à
         Consulta Tributária em SP, Consultas COPAT em SC…). Devolve número, assunto, sinopse e link
-        — <Text as="strong">sem o corpo</Text>. Parâmetros: <Text as="code">uf</Text>,{" "}
+        — <Text as="strong">sem o corpo</Text>. Nas consultas do RS, traz também até 5 relacionadas:
+        as que citam os mesmos dispositivos legais. Parâmetros: <Text as="code">uf</Text>,{" "}
         <Text as="code">pergunta</Text> e <Text as="code">top_k</Text> (1 a 20, padrão 5).
       </>
     ),

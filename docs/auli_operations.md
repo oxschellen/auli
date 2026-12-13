@@ -936,8 +936,9 @@ Duas ressalvas de leitura:
   se destacando é o sinal típico de "não há documento sobre isso" — e é exatamente esse caso que a
   seção torna visível no log.
 
-Consultas trazidas pela **expansão por grafo** (co-citação de dispositivos, hoje só no RS) aparecem
-como `consulta relacionada N · por co-citação de dispositivos (sem busca vetorial)`: não vieram do vetor
+Consultas trazidas pela **expansão por grafo** (co-citação de dispositivos, hoje só no RS — no chat e
+no `buscar_consultas` do MCP) aparecem como
+`consulta relacionada N · por co-citação de dispositivos (sem busca vetorial)`: não vieram do vetor
 e não têm distância — inventar um número ali seria mentir no registro.
 
 A seção vive **só no log**. O bloco que vai ao prompt do LLM não muda um byte: é a mesma string
