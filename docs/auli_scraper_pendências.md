@@ -190,6 +190,9 @@ três, 1 s entre elas; atualização pelo `scripts/tools/update-rj-faqs.sh`. Col
 (Pagamentos 52, DECLAN-IPM 51, Ouvidoria 7). Ficam de fora o Fale Conosco, os outros subsites (D-RJFAQ-5) e o SCDI
 (404, D-RJFAQ-6).
 
+**Em produção:** PR #260 mergeado em 11/12/2026 (`16bb8c8`). Conferido em 13/12/2026: o
+`GET https://api.auli.com.br/v1/faqs/list?entity=rj` devolve as 110.
+
 ## 5. AM — D-AM-V2: descrição rica do detalhe (pendência aberta, NÃO feita)
 
 _Era subseção da §13 do [auli_pendencias.md](auli_pendencias.md) (entidade `am`)._

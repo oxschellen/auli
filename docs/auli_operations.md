@@ -972,6 +972,7 @@ grep -rh "aderência" --include='*.txt' logs/ | sort -t' ' -k4 -n | head   # os 
 | `failed to create tunnel ... already exists`                                | O túnel `auli-api` já existe. O `setup-cloudflared.sh` é idempotente; rode de novo (ele detecta e reaproveita).                                                                                                                     |
 | `An A, AAAA, or CNAME record with that host already exists`                 | O CNAME do ngrok ainda está em `api.auli.com.br`. O script usa `--overwrite-dns`; se persistir, apague o registro no painel e rode de novo.                                                                                         |
 | HTTP 1015 / "rate limited" no cliente                                       | A regra de rate limiting do Cloudflare disparou (§10.2). Ajuste o limite ou o período.                                                                                                                                              |
+| Cliente (MCP, site) recebe 530 / "Error 1033: Cloudflare Tunnel error"      | Nenhum `cloudflared` conectado ao túnel `auli-api`: o servidor está fora do ar, ou subiu com `--no-tunnel`. Suba com `./start_server.sh` e confira com `curl -s https://api.auli.com.br/v1/health` (responde `OK`).                 |
 
 ---
 
