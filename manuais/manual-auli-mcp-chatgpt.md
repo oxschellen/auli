@@ -6,22 +6,35 @@ Manual para quem nunca configurou um conector. Leva uns cinco minutos.
 
 Depois de configurar, você pergunta em português normal no ChatGPT — *"o que a SEFAZ de Santa
 Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo de
-pareceres tributários das secretarias estaduais da fazenda, com o link oficial de cada documento.
+consultas formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **19.780 pareceres** de quatro estados:
+Hoje o acervo tem **12.216 consultas formais** de cinco estados:
 
-| Estado | Secretaria | Pareceres |
+| Estado | Secretaria | Consultas |
 |---|---|---|
-| São Paulo | SEFAZ-SP | 15.605 |
-| Paraná | SEFA-PR | 2.060 |
-| Santa Catarina | SEF-SC | 1.743 |
-| Rio Grande do Sul | SEFAZ-RS | 372 |
+| São Paulo | SEFAZ-SP | 7.455 |
+| Paraná | SEFA-PR | 2.072 |
+| Santa Catarina | SEF-SC | 1.761 |
+| Rio de Janeiro | SEFAZ-RJ | 541 |
+| Rio Grande do Sul | SEFAZ-RS | 387 |
 
-Além dos pareceres, o RS tem os **acórdãos do TARF** — o Tribunal Administrativo de Recursos
-Fiscais, segunda instância do contencioso tributário estadual. Para consultá-los, peça em
-português mesmo (*"o que o TARF já decidiu sobre..."*); por baixo, a busca leva `colecao: "tarf"`.
-São decisões de casos concretos, não interpretação normativa. São 22.476 acórdãos — o maior acervo
-do projeto, maior que todos os pareceres somados.
+Além das consultas, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
+(Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, o TAT (Tribunal Administrativo
+Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
+2.594, e o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, todos de 2020 em diante. Para
+consultá-los, peça em português mesmo
+(*"o que o TARF do RS já decidiu sobre..."*); por baixo, o ChatGPT usa `buscar_acordaos`. São
+decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
+publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
+pelo AIIM (o auto de infração), pelo tipo de recurso e pela data de publicação, e alguns trazem só a
+ementa (o inteiro teor fica no PDF da consulta do TIT).
+
+> **Mudanças de nome.** Até 12/12/2026 as ferramentas das consultas se chamavam `buscar_pareceres`
+> e `obter_parecer`; hoje são `buscar_consultas` e `obter_consulta`, e os acórdãos têm as suas,
+> `buscar_acordaos` e `obter_acordao`. Os nomes antigos — as duas ferramentas e os valores
+> `"pareceres"` e `"tarf"` do parâmetro `colecao` delas — seguem aceitos, com o mesmo resultado, até
+> **31/03/2027**, e cada chamada com eles recebe um aviso da troca; depois dessa data, serão
+> recusados. Se você os escreveu em instruções ou configuração, troque pelos novos.
 
 Há também a **legislação**: o texto da lei em pares pergunta/resposta, cada resposta com o
 dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. São **509 pares**
@@ -36,7 +49,7 @@ de sete normas, hoje só do Rio Grande do Sul:
 | Lei 8.115/1985 e Decreto 32.144/1985 | IPVA e o regulamento dele |
 
 A distinção entre as três frentes é o que decide qual delas responde à sua pergunta: a
-**legislação** diz o que a norma determina; os **pareceres** dizem como a Receita interpreta a
+**legislação** diz o que a norma determina; as **consultas** dizem como a Receita interpreta a
 norma num caso concreto; os **serviços e perguntas frequentes** dizem como fazer a coisa no portal.
 
 ## Antes de começar
@@ -65,7 +78,7 @@ no fim da página — e **ligue**. É o que libera adicionar um conector própri
 **6.** Preencha assim:
 
 - **Nome:** `Auli`
-- **Descrição:** `Pareceres tributários das secretarias estaduais da fazenda`
+- **Descrição:** `Consultas formais, acórdãos e legislação tributária das secretarias estaduais da fazenda`
 - **URL do servidor MCP:**
 
   ```text
@@ -86,14 +99,14 @@ Pronto.
 
 Numa conversa nova, com o conector ligado, escreva:
 
-> Quais estados têm pareceres disponíveis no Auli?
+> Quais estados têm consultas formais no Auli?
 
-A resposta deve listar os quatro estados com as quantidades da tabela acima. Se listou, está
+A resposta deve listar os cinco estados com as quantidades da tabela acima. Se listou, está
 funcionando.
 
 ## Como perguntar bem
 
-São três frentes — a **legislação**, os **pareceres e consultas tributárias** e os **serviços de
+São três frentes — a **legislação**, as **consultas formais** (pareceres e consultas tributárias) e os **serviços de
 atendimento e perguntas frequentes** dos portais —, e a busca funciona melhor quando você diz **o
 estado** e **o tema**.
 
@@ -102,7 +115,7 @@ Bons exemplos:
 > Em Santa Catarina, o que já foi decidido sobre crédito de ICMS na energia elétrica usada na
 > industrialização?
 
-> Procure pareceres de São Paulo sobre substituição tributária em autopeças.
+> Procure consultas de São Paulo sobre substituição tributária em autopeças.
 
 > No Rio Grande do Sul, há parecer sobre isenção de ICMS no transporte de cargas? Me mostre o
 > texto completo do mais relevante.
@@ -119,7 +132,7 @@ Duas dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Pareceres só dos quatro estados da tabela.** Se você pedir um parecer de Minas Gerais, não há.
+**Consultas só dos cinco estados da tabela.** Se você pedir uma consulta de Minas Gerais, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes e a legislação, hoje, só no Rio Grande do Sul. Pergunte
@@ -127,12 +140,12 @@ secretarias; as perguntas frequentes e a legislação, hoje, só no Rio Grande d
 de você conferir numa lista que envelhece.
 
 **Não é consultoria.** São documentos públicos, com o link oficial. Confira sempre no link antes
-de usar em algo que importa — e lembre que parecer tem data: regra citada em 2014 pode ter mudado.
+de usar em algo que importa — e lembre que consulta tem data: regra citada em 2014 pode ter mudado.
 
 ## Quando a resposta parecer estranha
 
-**Vieram pareceres de assunto totalmente diferente.** Isso normalmente significa que **não existe
-parecer sobre o que você perguntou**. A busca é por proximidade de sentido e devolve sempre os
+**Vieram consultas de assunto totalmente diferente.** Isso normalmente significa que **não existe
+consulta sobre o que você perguntou**. A busca é por proximidade de sentido e devolve sempre os
 mais próximos que encontrar — mesmo quando nenhum é bom. Se os resultados fogem do tema,
 desconfie que o acervo não cobre aquilo, em vez de insistir na mesma pergunta.
 

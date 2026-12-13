@@ -1,4 +1,4 @@
-// Per-kind retrieval knobs for the content kinds (servicos, faqs, legislacao, pareceres, tarf,
+// Per-kind retrieval knobs for the content kinds (servicos, faqs, legislacao, consultas, acordaos,
 // notas).
 //
 // The *shape* of the data and how `text_to_embed`/`stored_repr` are derived now live in
@@ -37,15 +37,15 @@ pub const LEGISLACAO: Collection = Collection {
     kind: "legislacao",
     n_results: 10,
 };
-pub const PARECERES: Collection = Collection {
-    kind: "pareceres",
+pub const CONSULTAS: Collection = Collection {
+    kind: "consultas",
     n_results: 10,
 };
-// Acórdãos do TARF (D-A3): MESMA política dos pareceres na v1 — mesma família de documento
+// Acórdãos (TARF no RS, TAT em SC — D-A3): MESMA política das consultas na v1 — mesma família de documento
 // (jurisprudência), mesmo formato de payload no pack, mesmas bandas de score. Revisar só com
 // evidência de uso real, não por simetria estética.
-pub const TARF: Collection = Collection {
-    kind: "tarf",
+pub const ACORDAOS: Collection = Collection {
+    kind: "acordaos",
     n_results: 10,
 };
 pub const NOTAS: Collection = Collection {
@@ -54,7 +54,7 @@ pub const NOTAS: Collection = Collection {
 };
 
 // All six kinds, for callers that iterate (boot-time pack loading in `packs::load_all`).
-pub const ALL: [&Collection; 6] = [&SERVICES, &FAQS, &LEGISLACAO, &PARECERES, &TARF, &NOTAS];
+pub const ALL: [&Collection; 6] = [&SERVICES, &FAQS, &LEGISLACAO, &CONSULTAS, &ACORDAOS, &NOTAS];
 
 // Resolve a kind name to its Collection. `servicos` is the single vocabulary — the `/v1/{kind}/list`
 // route param, the vector-collection suffix, and the UI/registry label all agree. Unknown -> Err.
@@ -63,11 +63,14 @@ pub fn from_kind(kind: &str) -> std::result::Result<&'static Collection, String>
         "servicos" => Ok(&SERVICES),
         "faqs" => Ok(&FAQS),
         "legislacao" => Ok(&LEGISLACAO),
-        "pareceres" => Ok(&PARECERES),
-        "tarf" => Ok(&TARF),
+        // `pareceres` e `tarf` são os nomes antigos, aceitos durante a transição: esta função também
+        // resolve o `{kind}` da rota pública `/v1/{kind}/list` (D-CON-3, D-ACO-2; os estudos
+        // docs/ESTUDO-Pareceres-Rename.md e docs/ESTUDO-renomear-tarf-acordaos.md).
+        "consultas" | "pareceres" => Ok(&CONSULTAS),
+        "acordaos" | "tarf" => Ok(&ACORDAOS),
         "notas" => Ok(&NOTAS),
         _ => Err(format!(
-            "Tipo de coleção desconhecido: '{}'. Tipos válidos: servicos, faqs, legislacao, pareceres, tarf, notas.",
+            "Tipo de coleção desconhecido: '{}'. Tipos válidos: servicos, faqs, legislacao, consultas, acordaos, notas.",
             kind
         )),
     }
@@ -84,5 +87,15 @@ mod tests {
         assert_eq!(from_kind("faqs").unwrap().n_results, 10);
         // The old English spelling `services` is no longer a kind.
         assert!(from_kind("services").is_err());
+    }
+
+    #[test]
+    fn a_rota_publica_aceita_os_nomes_antigos() {
+        // D-ACO-2 e D-CON-3: `/v1/tarf/list` e `/v1/pareceres/list` seguem respondendo durante a
+        // transição, com a coleção nova.
+        assert_eq!(from_kind("acordaos").unwrap().kind, "acordaos");
+        assert_eq!(from_kind("tarf").unwrap().kind, "acordaos");
+        assert_eq!(from_kind("consultas").unwrap().kind, "consultas");
+        assert_eq!(from_kind("pareceres").unwrap().kind, "consultas");
     }
 }

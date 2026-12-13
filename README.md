@@ -3,12 +3,12 @@
 **Auli** is an open-source, privacy-first **RAG assistant for Brazilian state taxes**. It helps
 tax-office staff answer citizens by turning a natural-language question into a grounded answer
 built from the _official content_ of a given state's revenue secretariat (Secretaria da Fazenda) —
-services, FAQs, tax-court rulings (_acórdãos_ of the TARF), legal opinions (_pareceres_) and
-administrative notes (_notas_) — with links back to the source.
+services, FAQs, tax-court rulings (_acórdãos_ of the TARF), formal tax rulings (_consultas_ — the
+_pareceres_ of RS, the _respostas à consulta_ of SP, and so on) and administrative notes (_notas_) — with links back to the source.
 
 The pilot tenant is **SEFAZ-RS** (Rio Grande do Sul); the system is **multi-tenant by state**, so
 one codebase serves many secretariats from isolated data. **All 27 registered states** have their
-service catalog collected; on top of that come the case-law corpora — TARF acórdãos and pareceres —,
+service catalog collected; on top of that come the case-law corpora — acórdãos and consultas —,
 plus FAQs, notas, conteúdos and legislação. For the count of the moment, read it off the pack
 manifests: [`docs/auli_operations.md`](docs/auli_operations.md) §4.1 has the one-liner.
 
@@ -17,8 +17,8 @@ manifests: [`docs/auli_operations.md`](docs/auli_operations.md) §4.1 has the on
 - 🔒 **Privacy by design** — embeddings run **locally, in-process** (fastembed / BGE-M3 ONNX). No
   external embedding service; question/document text never leaves the process. Only the final
   answer drafting calls an external LLM.
-- 🤖 **Usable from your own AI** — the MCP server exposes the case-law corpora (pareceres and TARF
-  acórdãos, picked with a `colecao` parameter) to ChatGPT, Claude and Copilot; step-by-step guides
+- 🤖 **Usable from your own AI** — the MCP server exposes the case-law corpora (consultas and
+  acórdãos, one pair of tools each) and the legislação to ChatGPT, Claude and Copilot; step-by-step guides
   live in [`manuais/`](manuais/). Prefer your own pipeline? Each
   state's corpus is downloadable as a `.zip` of one `.md` per document.
 - 📄 License: **MIT**
@@ -103,7 +103,7 @@ This is a **monorepo** of four cooperating components plus shared docs.
 > Everything under `data/<id>/**` (ref, raw, packs, scraper cache)
 > is **gitignored**: it lives on the collection machine and is rebuilt by the pipeline
 > (scraper → `auli-collections` → `auli update`). A fresh clone therefore has **no** state data —
-> run the pipeline to populate it. Steps per content type, including the pareceres/consultas flow
+> run the pipeline to populate it. Steps per content type, including the consultas flow
 > (scrape → sinopse → vectorize), are in [docs/auli_operations.md](docs/auli_operations.md) §4.
 
 ---
@@ -184,8 +184,8 @@ A single-page app (no router; **tab navigation**) built with React 19, Vite, and
 
 - **State selection** with an interactive map of Brazil; choice persisted in `localStorage`.
 - **Chat** against `POST /v1/question` (70 s timeout, friendly errors, copy button, markdown), with
-  a **query-type selector**: serviços+FAQs, pareceres or TARF acórdãos.
-- **Reference tabs** — Serviços, FAQs, Pareceres, Notas, Conteúdos — each reading static files from
+  a **query-type selector**: serviços+FAQs, consultas formais, acórdãos or legislação.
+- **Reference tabs** — Serviços, FAQs, Consultas Formais, Acórdãos, Legislação, Notas, Conteúdos — each reading static files from
   `public/<id>/`; "coming soon" placeholders for collections a state doesn't have yet.
 - **Downloads** — every state's corpus as a `.zip`, with document counts, size and last-changed
   date from the `bundle` manifest.
@@ -224,21 +224,23 @@ serves an incomplete TLS chain that has to be pinned. Each crate documents its p
 - **RS** (`auli-scraper-rs`) — FAQs (portal CMS via AJAX/`ureq`) + serviços (**headless Chrome** for
   the listing, `ureq` for details) + **TARF**: the acórdãos of the state tax court, the single
   largest collection in the project.
-- **SP / PR / SC** — plus **pareceres**, São Paulo being by far the largest of the three. SC also
+- **SP / PR / SC** — plus **consultas**, São Paulo being by far the largest of the three. SC also
   has **FAQs** (the `/perguntas` knowledge base, from the same Next.js data JSON as its serviços), and
   so does PR (the SAC's server-side HTML, on its own host with an embedded TLS intermediate), and so does
   SP (one SharePoint list per service subsite, through the same anonymous `_api` as its serviços).
+- **RJ** — the portal sits behind an anti-bot JavaScript challenge, so its serviços, FAQs and **consultas** (the
+  consultas tributárias, whose text comes from their PDFs) are fetched through a headless Chromium.
 - On-disk **cache** with an offline `--usecache` mode; **dedup** of services shared across audiences.
 
 The cache is **cache-first always** — `--usecache` only changes what a miss does (bail vs. network).
 A genuine re-scrape therefore means deleting that collection's cache first, which is what
 `scripts/tools/update-rs-faqs.sh` does before running the six-step scrape → derive → vectorize chain.
-The SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC and BA FAQs are the exception: they always go to the network and read the cache only under
+The SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ FAQs are the exception: they always go to the network and read the cache only under
 `--usecache` (`scripts/tools/update-sc-faqs.sh`, `update-pr-faqs.sh`, `update-sp-faqs.sh`, `update-mg-faqs.sh`,
 `update-ms-faqs.sh`, `update-mt-faqs.sh`, `update-go-faqs.sh`, `update-df-faqs.sh`, `update-am-faqs.sh`,
 `update-ma-faqs.sh`, `update-pe-faqs.sh`, `update-ce-faqs.sh`, `update-rn-faqs.sh`, `update-es-faqs.sh`, `update-pb-faqs.sh`, `update-pa-faqs.sh`,
-`update-ro-faqs.sh`, `update-pi-faqs.sh`, `update-ac-faqs.sh`, `update-ba-faqs.sh`; the PI and BA ones — and
-`update-rs-faqs.sh` — also need `pdftotext`, from poppler-utils).
+`update-ro-faqs.sh`, `update-pi-faqs.sh`, `update-ac-faqs.sh`, `update-ba-faqs.sh`, `update-rj-faqs.sh`; the PI and BA ones — and
+`update-rs-faqs.sh` — also need `pdftotext`, from poppler-utils, and the RJ one the Playwright Chromium, like the RJ serviços).
 
 ```bash
 cd auli-server
@@ -268,7 +270,7 @@ cp .env.example .env        # then fill in LLM_API_* (LLM endpoint)
 
 Generate the vector packs the server serves (only needed when content or the embedding strategy
 changes) — `build-packs.sh` runs `auli update` over the `.md` trees in `data/<id>/docs/` into
-`data/<id>/packs/`, and derives the case-law indexes the UI reads — pareceres and TARF (`notas` has
+`data/<id>/packs/`, and derives the case-law indexes the UI reads — consultas and acórdãos (`notas` has
 no struct source yet and is skipped):
 
 ```bash
@@ -309,18 +311,18 @@ Required variables panic at startup if missing.
 | Type          | What it is                                     | Where it appears today                          | Coverage |
 | ------------- | ---------------------------------------------- | ----------------------------------------------- | -------- |
 | **TARF**      | Rulings of the state tax court (2nd instance)  | Chat (dedicated query type) + tab + **MCP**     | RS |
-| **Pareceres** | Legal/technical opinions                       | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS |
+| **Consultas** | Formal tax rulings (_pareceres_ in RS)         | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS, RJ |
 | **Serviços**  | The secretariat's service catalog, by audience | Chat (RAG) + Serviços tab                       | all 27 states |
-| **FAQs**      | Official frequently-asked questions            | Chat (RAG) + FAQs tab                           | RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA |
+| **FAQs**      | Official frequently-asked questions            | Chat (RAG) + FAQs tab                           | RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA, RJ |
 | **Notas**     | Administrative/tax notes                       | Notas tab (reference)                           | RS |
 | **Conteúdos** | Misc reference materials                       | Conteúdos tab (reference)                       | RS |
 
-Rows are ordered by size, and the order is the point: the TARF alone outweighs every parecer
+Rows are ordered by size, and the order is the point: the TARF alone outweighs every consulta
 combined.
 
-**Serviços and FAQs** feed the default chat mode. **Pareceres and TARF acórdãos** each have their
-own query type and are the corpora exposed over MCP; pareceres additionally get **graph expansion
-by co-citation** — opinions citing the same legal provisions as the retrieved ones are surfaced as
+**Serviços and FAQs** feed the default chat mode. **Consultas and acórdãos** each have their
+own query type and are the corpora exposed over MCP; RS's consultas additionally get **graph expansion
+by co-citation** — rulings citing the same legal provisions as the retrieved ones are surfaced as
 related. **Notas and Conteúdos** remain reference-only navigation.
 
 ---
@@ -329,10 +331,10 @@ related. **Notas and Conteúdos** remain reference-only navigation.
 
 - **Working today:** RAG chat for the configured state, the full UI (chat, reference tabs,
   downloads, connector guides, state selection with map), local embeddings, an MCP server for
-  external assistants. **All 27 registered states have serviços collected**, pareceres for four,
-  FAQs for RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC and BA, and — for RS — the TARF acórdãos (collection closed 2026-08-09). The backend is open (no
+  external assistants. **All 27 registered states have serviços collected**, consultas for five,
+  FAQs for RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, and — for RS — the TARF acórdãos (collection closed 2026-08-09). The backend is open (no
   auth) and database-free — it serves from packs alone.
-- **In progress:** FAQs beyond RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC and BA, automated scraping of notas, and a controlled vocabulary for the
+- **In progress:** FAQs beyond RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, automated scraping of notas, and a controlled vocabulary for the
   legal-provision graph.
 
 For the precise active-vs-modeled breakdown (routes, auth flows, cross-repo divergences), see

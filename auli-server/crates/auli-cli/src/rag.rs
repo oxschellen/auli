@@ -33,35 +33,32 @@ use crate::util::run_blocking;
 // where genuine matches separate from filler.
 // As de serviços/FAQs e legislação são `pub(crate)` porque as ferramentas MCP
 // `consultar_servicos_faqs` e `buscar_legislacao` usam as MESMAS constantes — é o que faz a
-// paridade com o chat ser automática: calibrar uma banda aqui move as duas faces junto. As de
-// pareceres seguem privadas (o MCP não passa por este caminho: `search_jurisprudencia` decide as
+// paridade com o chat ser automática: calibrar uma banda aqui move as duas faces junto. As da
+// jurisprudência (consultas e acórdãos) seguem privadas (o MCP não passa por este caminho: `search_jurisprudencia` decide as
 // dele).
 pub(crate) const SVC_FLOOR: usize = 0;
 pub(crate) const SVC_BAND: f32 = f32::INFINITY;
 pub(crate) const FAQ_FLOOR: usize = 0;
 pub(crate) const FAQ_BAND: f32 = f32::INFINITY;
-const PAR_FLOOR: usize = 0;
-const PAR_BAND: f32 = f32::INFINITY;
+const JUR_FLOOR: usize = 0;
+const JUR_BAND: f32 = f32::INFINITY;
 pub(crate) const LEG_FLOOR: usize = 0;
 pub(crate) const LEG_BAND: f32 = f32::INFINITY;
 
-// Expansão por grafo (só no tipo Pareceres): quantos pareceres relacionados por co-citação de
-// dispositivos anexar ao contexto, e o mínimo de dispositivos em comum para um parecer contar como
-// relacionado. Opt-in por entidade — sem `dispositivos-index.json` (do `canonizar`), nada é
+// Expansão por grafo (só no tipo Consultas): quantas consultas relacionadas por co-citação de
+// dispositivos anexar ao contexto, e o mínimo de dispositivos em comum para uma consulta contar
+// como relacionada. Opt-in por entidade — sem `dispositivos-index.json` (do `canonizar`), nada é
 // anexado e o contexto fica idêntico ao de hoje.
 //
 // 5 (era 3) desde 13/11/2026, a pedido do mantenedor. Cada relacionado entra com o corpo inteiro
 // (no RS, ~5,6 mil caracteres na mediana e 31 mil no maior): os 2 a mais somam ~3 mil tokens à
 // pergunta típica — cabe com folga na janela do modelo.
-//
-// O `buscar_pareceres` do MCP usa os mesmos dois limites (só com os metadados, sem o corpo), e a
-// descrição da ferramenta cita os dois números: mudar um aqui é mudar o texto de lá.
-pub(crate) const MAX_RELACIONADOS: usize = 5;
-pub(crate) const MIN_DISPOSITIVOS_COMUNS: usize = 2;
+const MAX_RELACIONADOS: usize = 5;
+const MIN_DISPOSITIVOS_COMUNS: usize = 2;
 
 /// Tempos por fase de uma consulta RAG, em milissegundos de relógio de parede — precisão
 /// suficiente para a pergunta que este medidor responde ("onde foi o tempo?").
-/// `retrieve_ms` inclui a montagem do contexto (nos pareceres: a leitura dos corpos no disco) —
+/// `retrieve_ms` inclui a montagem do contexto (nas consultas: a leitura dos corpos no disco) —
 /// é o custo total de "ter o RAG pronto" depois do embed.
 ///
 /// As fases NÃO somam `total_ms`: `total` cobre também o que não é cronometrado (anonimização,
@@ -91,7 +88,7 @@ impl TemposConsulta {
 pub enum QueryType {
     /// Serviços + FAQs — the default RAG path.
     ServicosFaqs,
-    /// UMA coleção consultada sozinha: pareceres, acórdãos do TARF ou legislação. O caminho é o
+    /// UMA coleção consultada sozinha: consultas, acórdãos ou legislação. O caminho é o
     /// mesmo (payload leve → corpo lido da árvore → bloco), e o que muda é a coleção, a banda, o
     /// rótulo do bloco e o prompt de sistema — tudo dado, nenhum código a duplicar.
     ///
@@ -106,19 +103,21 @@ impl QueryType {
     /// O código de fio → `QueryType`. `None` ou valor inesperado cai em `ServicosFaqs`, então um
     /// `type` malformado degrada em vez de derrubar a requisição.
     ///
-    /// Os códigos são **contrato com o frontend** e não podem ser reordenados: `2` é pareceres desde
-    /// a primeira versão da tab do auditor, `3` é o TARF e `4` é a legislação.
+    /// Os códigos são **contrato com o frontend** e não podem ser reordenados: `2` são as consultas
+    /// (os "pareceres" até 12/2026) desde a primeira versão da tab do auditor, `3` são os acórdãos e
+    /// `4` é a legislação.
     pub fn from_code(code: Option<u8>) -> Self {
         match code {
-            Some(2) => QueryType::ColecaoUnica(Kind::Pareceres),
-            Some(3) => QueryType::ColecaoUnica(Kind::Tarf),
+            Some(2) => QueryType::ColecaoUnica(Kind::Consultas),
+            Some(3) => QueryType::ColecaoUnica(Kind::Acordaos),
             Some(4) => QueryType::ColecaoUnica(Kind::Legislacao),
             _ => QueryType::ServicosFaqs,
         }
     }
 
     /// Rótulo curto para o cabeçalho do log de auditoria. Contrato de grep
-    /// (`grep "tipo: pareceres" logs/*.txt`) — `pareceres` segue sendo `pareceres`.
+    /// (`grep "tipo: consultas" logs/*.txt`). É o nome da coleção: os logs de antes do rename
+    /// (12/2026) dizem `tipo: pareceres`, e quem os analisa procura pelos dois.
     pub fn label(self) -> &'static str {
         match self {
             QueryType::ServicosFaqs => "servicos+faqs",
@@ -138,7 +137,7 @@ fn bandas(kind: Kind) -> (usize, f32) {
         Kind::Servicos => (SVC_FLOOR, SVC_BAND),
         Kind::Faqs => (FAQ_FLOOR, FAQ_BAND),
         Kind::Legislacao => (LEG_FLOOR, LEG_BAND),
-        Kind::Pareceres | Kind::Tarf => (PAR_FLOOR, PAR_BAND),
+        Kind::Consultas | Kind::Acordaos => (JUR_FLOOR, JUR_BAND),
     }
 }
 
@@ -182,8 +181,8 @@ fn render(docs: &[String], fmt: impl Fn(usize, &str) -> String) -> String {
 
 // Montagem do contexto RAG — funções PURAS (sem I/O, sem Engine), extraídas do
 // `exec_all_question` no G2 para que a paridade do formato tenha trava automatizada. Recebem
-// documentos JÁ PRONTOS para renderizar: para pareceres, os blocos já montados por
-// `bloco_parecer` (que é quem lê a árvore `docs/`). Ver o item 8 do G2 na TAREFA-MCP.
+// documentos JÁ PRONTOS para renderizar: para a jurisprudência, os blocos já montados por
+// `bloco_documento` (que é quem lê a árvore `docs/`). Ver o item 8 do G2 na TAREFA-MCP.
 //
 // A partir da ferramenta MCP `consultar_servicos_faqs`, `montar_rag_servicos_faqs` e `retrieve`
 // são também a implementação da face MCP — é o que garante saída byte a byte igual à do chat.
@@ -224,13 +223,6 @@ pub(crate) fn compor_system_prompt(base: &str, rag: &str) -> String {
         None => format!("{base}{rag}'''"),
     }
 }
-
-/// O rótulo do documento que veio por **expansão de grafo**, não por busca vetorial.
-///
-/// Fica aqui, e não no `Kind`, porque não é uma coleção: é um PAPEL que um parecer assume neste
-/// contexto. O documento é o mesmo `Kind::Pareceres`; o que muda é como ele chegou — por co-citação
-/// de dispositivos —, e a LLM precisa saber disso para citá-lo com o peso certo.
-const ROTULO_PARECER_RELACIONADO: &str = "Parecer relacionado";
 
 /// Contexto do tipo `ServicosFaqs`: serviços numerados + FAQs numeradas, nesta ordem.
 ///
@@ -283,24 +275,32 @@ Reformule a pergunta com mais detalhes da situação do contribuinte, ou consult
 diretamente.";
 
 /// Contexto do tipo `ColecaoUnica`: um bloco numerado por documento recuperado, e — quando a
-/// expansão por grafo devolve algo — os pareceres que citam os mesmos dispositivos, rotulados como
-/// relacionados. Com `relacionados` vazio (default/sem grafo, SEMPRE no TARF — D-A4 — e SEMPRE na
+/// expansão por grafo devolve algo — as consultas que citam os mesmos dispositivos, rotuladas como
+/// relacionadas. Com `relacionados` vazio (default/sem grafo, SEMPRE no TARF — D-A4 — e SEMPRE na
 /// legislação, que não tem grafo de dispositivos), só a primeira seção sai.
 ///
 /// `pub(crate)` pela mesma razão do `montar_rag_servicos_faqs`: a ferramenta MCP
 /// `buscar_legislacao` monta o bloco por aqui, e é isso que mantém a paridade byte a byte com o
 /// tipo 4 do chat sem ninguém precisar lembrar.
+///
+/// Recebe o **rótulo** do documento, e não o `Kind`: ele depende da entidade ("Acórdão TAT" em SC,
+/// "Parecer" nas consultas do RS — [`EntityConfig::rotulo`](crate::entities::EntityConfig::rotulo),
+/// D-TAT-4, D-CON-5). Idem o `rotulo_relacionado`, o do documento que veio por **expansão de
+/// grafo**, não por busca vetorial: é o mesmo documento num PAPEL — chegou por co-citação de
+/// dispositivos —, e a LLM precisa saber disso para citá-lo com o peso certo ("Parecer
+/// relacionado" no RS). Sem relacionados, ele não é usado.
 pub(crate) fn montar_rag_colecao_unica(
-    kind: Kind,
+    rotulo: &str,
+    rotulo_relacionado: &str,
     blocos: &[String],
     relacionados: &[String],
 ) -> String {
-    let principal = render(blocos, |i, bloco| envolver(kind.rotulo(), i, bloco));
+    let principal = render(blocos, |i, bloco| envolver(rotulo, i, bloco));
     if relacionados.is_empty() {
         return principal;
     }
     let rel = render(relacionados, |i, bloco| {
-        envolver(ROTULO_PARECER_RELACIONADO, i, bloco)
+        envolver(rotulo_relacionado, i, bloco)
     });
     format!("{principal}{rel}")
 }
@@ -312,9 +312,13 @@ pub(crate) fn montar_rag_colecao_unica(
 // existem exatamente para isso). Serve a duas perguntas do auditor: "por que este documento
 // entrou?" e "onde cortar a banda?" — daí as duas unidades na mesma linha.
 
+/// O rótulo, na ADERÊNCIA do log, da consulta que veio pela expansão por grafo: o genérico, como o
+/// das recuperadas por vetor (`consulta`), e não o da entidade ("Parecer relacionado" no RS).
+const ROTULO_ADERENCIA_RELACIONADA: &str = "consulta relacionada";
+
 /// Uma linha da seção: o rótulo do documento (mesmo índice 1-based do bloco RAG) e sua distância
-/// cosseno. `None` = o documento não veio de busca vetorial (hoje só a expansão por grafo dos
-/// pareceres relacionados, que é por co-citação de dispositivos).
+/// cosseno. `None` = o documento não veio de busca vetorial (hoje só a expansão por grafo das
+/// consultas relacionadas, que é por co-citação de dispositivos).
 pub(crate) type Aderencia = (String, Option<f32>);
 
 /// Rotula os scores de UMA coleção com o índice que o documento tem no bloco RAG.
@@ -505,7 +509,7 @@ pub async fn exec_all_question(
 
     // Assemble the RAG context for the requested query type. The system-prompt/LLM/log tail below is
     // shared across types (the entity prompt is reused for every type).
-    // NOTA: o early-return de pareceres vazios está DENTRO do `match` e sai antes daqui — hoje sem
+    // NOTA: o early-return de consultas vazias está DENTRO do `match` e sai antes daqui — hoje sem
     // registro de auditoria, e continua assim (não instrumentado).
     let t = Instant::now();
     // `aderencia` acompanha `rag` em paralelo: mesmos documentos, mesma ordem — mas só o `rag` vai
@@ -585,17 +589,17 @@ pub async fn exec_all_question(
                 // Idem: sai antes do `log_question`, logo sem `log_id`.
                 return Ok(RespostaChat::so_texto(format!(
                     "A consulta de {} ainda não está disponível para esta entidade.",
-                    kind.titulo()
+                    cfg.titulo(kind)
                 )));
             }
 
-            // Expansão por grafo: pareceres que citam os MESMOS dispositivos dos recuperados — sinal
+            // Expansão por grafo: consultas que citam os MESMOS dispositivos das recuperadas — sinal
             // complementar ao do vetor (acha conexão jurídica que a similaridade textual erra).
-            // **Exclusiva dos pareceres na v1** (D-A4): o `dispositivos-index.json` é derivado da
-            // árvore de pareceres, e o `bloco_por_numero` varre o pack de pareceres — apontá-lo para
-            // acórdãos devolveria, no melhor caso, nada; no pior, um parecer no meio do contexto de
+            // **Exclusiva das consultas na v1** (D-A4): o `dispositivos-index.json` é derivado da
+            // árvore de consultas, e o `bloco_por_numero` varre o pack de consultas — apontá-lo para
+            // acórdãos devolveria, no melhor caso, nada; no pior, uma consulta no meio do contexto de
             // acórdãos, sem que a numeração do bloco denunciasse a troca.
-            let relacionados = if kind == Kind::Pareceres {
+            let relacionados = if kind == Kind::Consultas {
                 let engine = engine.clone();
                 let id = cfg.id.clone();
                 let seeds: Vec<String> = hits
@@ -607,7 +611,7 @@ pub async fn exec_all_question(
                     })
                     .collect();
                 run_blocking(move || {
-                    let nums = engine.pareceres_relacionados(
+                    let nums = engine.consultas_relacionadas(
                         &id,
                         &seeds,
                         MAX_RELACIONADOS,
@@ -635,9 +639,9 @@ pub async fn exec_all_question(
                 relacionados.len()
             );
 
-            // O rótulo da ADERÊNCIA é o do documento em minúsculas — nos pareceres isso dá
-            // exatamente `parecer`, o literal que o log usa desde sempre (ver o teste que o pina).
-            // Trocá-lo por `pareceres` mudaria um formato de log já em uso, de graça.
+            // O rótulo da ADERÊNCIA é o GENÉRICO do documento em minúsculas (`consulta`, `acórdão`),
+            // e não o da entidade: o log é um só formato para os cinco estados (ver o teste que o
+            // pina). Até o rename da coleção (12/2026) ele dizia `parecer`.
             itens_aderencia.extend(aderencia(
                 &kind.rotulo().to_lowercase(),
                 hits.iter().map(|h| Some(h.score)),
@@ -645,10 +649,15 @@ pub async fn exec_all_question(
             // Os relacionados entram sem número: vieram por co-citação, não por vetor. Ficam na
             // lista mesmo assim para que a seção espelhe o bloco RAG documento a documento.
             itens_aderencia.extend(aderencia(
-                "parecer relacionado",
+                ROTULO_ADERENCIA_RELACIONADA,
                 relacionados.iter().map(|_| None),
             ));
-            montar_rag_colecao_unica(kind, &docs, &relacionados)
+            montar_rag_colecao_unica(
+                &cfg.rotulo(kind),
+                &cfg.rotulo_consulta_relacionada,
+                &docs,
+                &relacionados,
+            )
         }
     };
     tempos.retrieve_ms = t.elapsed().as_millis() as u64;
@@ -802,7 +811,7 @@ pub async fn exec_all_question(
 /// chama LLM). Ver a doutrina de conteúdo em [`format_log_record`].
 pub(crate) struct RegistroConsulta<'a> {
     pub entidade: &'a str,
-    /// Rótulo do tipo no cabeçalho: `servicos+faqs`/`pareceres` no chat, `mcp:<ferramenta>` no MCP.
+    /// Rótulo do tipo no cabeçalho: `servicos+faqs`/`consultas` no chat, `mcp:<ferramenta>` no MCP.
     pub tipo: &'a str,
     /// Texto CRU do usuário — contém PII por decisão (ver [`format_log_record`]).
     pub original: &'a str,
@@ -875,7 +884,7 @@ fn format_log_record(stamp: &str, reg: &RegistroConsulta) -> String {
         None => String::new(),
     };
     // Mesma disciplina do `answer`: seção vazia é OMITIDA, não gravada em branco. Vazio aqui
-    // significa "esta chamada não fez busca vetorial" (só o `obter_parecer`, que vai pelo número),
+    // significa "esta chamada não fez busca vetorial" (só o `obter_consulta`, que vai pelo número),
     // e uma seção em branco seria lida como "buscou e não achou nada".
     let aderencia = match aderencia.is_empty() {
         false => format!(
@@ -1007,7 +1016,7 @@ pub(crate) fn log_question(reg: &RegistroConsulta) -> std::io::Result<Uuid> {
 #[cfg(test)]
 mod tests {
     use super::{
-        FAQ_BAND, FAQ_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO, PAR_BAND, PAR_FLOOR,
+        FAQ_BAND, FAQ_FLOOR, JUR_BAND, JUR_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO,
         QueryType, RegistroConsulta, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid, aderencia, bandas,
         bloco_documento, compor_system_prompt, envolver, fontes_servicos_faqs, format_log_record,
         log_question, mes_do_log, montar_aderencia, montar_rag_colecao_unica,
@@ -1018,7 +1027,7 @@ mod tests {
 
     fn payload(doc_path: &str) -> String {
         payload_de(
-            Kind::Pareceres,
+            Kind::Consultas,
             "PARECER Nº 1",
             "Resumo do parecer.",
             doc_path,
@@ -1061,7 +1070,7 @@ mod tests {
         // A raiz agora é `<docs_root>/<entity_id>/<doc_path>` (o motor resolve o `<id>`), então a
         // árvore do teste ganha o nível da entidade.
         let dir = std::env::temp_dir().join(format!("auli-rag-g3-ok-{}", std::process::id()));
-        let pdir = dir.join("sc").join("docs/pareceres");
+        let pdir = dir.join("sc").join("docs/consultas");
         std::fs::create_dir_all(&pdir).unwrap();
         let header =
             mddoc::cabecalho_jurisprudencia("PARECER Nº 1", "ICMS – crédito", "http://x/1");
@@ -1071,7 +1080,7 @@ mod tests {
         )
         .unwrap();
 
-        let bloco = bloco_documento(&payload("docs/pareceres/parecer-no-1.md"), &dir, "sc");
+        let bloco = bloco_documento(&payload("docs/consultas/parecer-no-1.md"), &dir, "sc");
         // Bloco de sempre, com o corpo lido da árvore.
         assert_eq!(
             bloco,
@@ -1084,7 +1093,7 @@ mod tests {
     fn bloco_documento_degrada_para_o_resumo_quando_o_arquivo_falta() {
         let dir = std::env::temp_dir().join(format!("auli-rag-g3-miss-{}", std::process::id()));
         // Nada materializado: o doc_path aponta para arquivo inexistente.
-        let bloco = bloco_documento(&payload("docs/pareceres/parecer-no-1.md"), &dir, "sc");
+        let bloco = bloco_documento(&payload("docs/consultas/parecer-no-1.md"), &dir, "sc");
         assert!(
             bloco.contains("[corpo indisponível — ver link]"),
             "bloco: {bloco}"
@@ -1116,7 +1125,7 @@ mod tests {
         assert!(bloco.ends_with("Link: http://x/1"), "bloco: {bloco}");
     }
 
-    /// A árvore de serviços é lida do MESMO jeito que a de pareceres — o `doc_path` do payload é
+    /// A árvore de serviços é lida do MESMO jeito que a de consultas — o `doc_path` do payload é
     /// que manda. Sem este teste, um erro na montagem do caminho por coleção só apareceria em
     /// produção, como todo serviço degradado.
     #[test]
@@ -1165,14 +1174,14 @@ mod tests {
 
     #[test]
     fn query_type_label_is_stable() {
-        // Contrato de grep do cabeçalho `tipo: ...` do log de auditoria. `pareceres` continua
-        // `pareceres` depois de a variante virar `Jurisprudencia(Kind)` — era o risco da mudança.
+        // Contrato de grep do cabeçalho `tipo: ...` do log de auditoria. É o nome da coleção: virou
+        // `consultas` no rename de 12/2026 (antes, `pareceres`), por decisão, não por acidente.
         assert_eq!(QueryType::ServicosFaqs.label(), "servicos+faqs");
         assert_eq!(
-            QueryType::ColecaoUnica(Kind::Pareceres).label(),
-            "pareceres"
+            QueryType::ColecaoUnica(Kind::Consultas).label(),
+            "consultas"
         );
-        assert_eq!(QueryType::ColecaoUnica(Kind::Tarf).label(), "tarf");
+        assert_eq!(QueryType::ColecaoUnica(Kind::Acordaos).label(), "acordaos");
         // Contrato de grep do log: `grep "tipo: legislacao" logs/*.txt`.
         assert_eq!(
             QueryType::ColecaoUnica(Kind::Legislacao).label(),
@@ -1227,7 +1236,7 @@ mod tests {
     fn registro_minimo() -> RegistroConsulta<'static> {
         RegistroConsulta {
             entidade: "rs",
-            tipo: "pareceres",
+            tipo: "consultas",
             original: "p",
             sanitizada: "p",
             answer: Some("r"),
@@ -1249,11 +1258,11 @@ mod tests {
             "2026-07-16 14:23:05",
             &RegistroConsulta {
                 entidade: "rs",
-                tipo: "pareceres",
+                tipo: "consultas",
                 original: "CNPJ 11.222.333/0001-81 pode aderir?",
                 sanitizada: "CNPJ [CNPJ_1] pode aderir?",
                 answer: Some("Sim, o CNPJ 11.222.333/0001-81 atende."),
-                aderencia: "parecer 1 · aderência 0.700 · distância 0.300\n",
+                aderencia: "consulta 1 · aderência 0.700 · distância 0.300\n",
                 triagem: None,
                 rag: "## documento 1: Parecer\n...",
                 tempos: TemposConsulta {
@@ -1266,7 +1275,7 @@ mod tests {
         );
 
         // Cabeçalho com metadados (data, entidade, tipo) — sem IP.
-        assert!(rec.contains("CONSULTA · 2026-07-16 14:23:05 · entidade: rs · tipo: pareceres"));
+        assert!(rec.contains("CONSULTA · 2026-07-16 14:23:05 · entidade: rs · tipo: consultas"));
 
         // A linha TEMPOS entra ENTRE o cabeçalho CONSULTA e a régua — posição, não só presença.
         let i_consulta = rec.find("CONSULTA · 2026-07-16").expect("linha CONSULTA");
@@ -1291,7 +1300,7 @@ mod tests {
         let i_ader = rec.find("ADERÊNCIA").expect("seção aderência");
         let i_rag = rec.find("CONTEXTO RAG").expect("seção rag");
         assert!(i_orig < i_anon && i_anon < i_resp && i_resp < i_ader && i_ader < i_rag);
-        assert!(rec.contains("parecer 1 · aderência 0.700 · distância 0.300"));
+        assert!(rec.contains("consulta 1 · aderência 0.700 · distância 0.300"));
 
         // A original mantém o PII; a anonimizada tem o placeholder; a resposta fica como veio.
         assert!(rec.contains("CNPJ 11.222.333/0001-81 pode aderir?"));
@@ -1436,12 +1445,12 @@ mod tests {
 
     #[test]
     fn aderencia_sem_score_marca_a_origem_por_grafo() {
-        // Pareceres relacionados vêm por co-citação de dispositivos, não por vetor: não têm
+        // Consultas relacionadas vêm por co-citação de dispositivos, não por vetor: não têm
         // distância nenhuma, e inventar um número (0.0? 1.0?) seria mentir no registro.
-        let itens = aderencia("parecer relacionado", [None]);
+        let itens = aderencia(super::ROTULO_ADERENCIA_RELACIONADA, [None]);
         assert_eq!(
             montar_aderencia(&itens),
-            "parecer relacionado 1 · por co-citação de dispositivos (sem busca vetorial)\n"
+            "consulta relacionada 1 · por co-citação de dispositivos (sem busca vetorial)\n"
         );
         // Sem documento nenhum, a seção sai vazia — e `format_log_record` a omite.
         assert_eq!(montar_aderencia(&[]), "");
@@ -1449,12 +1458,12 @@ mod tests {
 
     #[test]
     fn log_record_omite_a_secao_aderencia_quando_nao_houve_busca() {
-        // Caminho do `obter_parecer`: o documento é achado pelo número exato, sem vetor.
+        // Caminho do `obter_consulta`: o documento é achado pelo número exato, sem vetor.
         let rec = format_log_record(
             "2026-08-02 19:48:01",
             &RegistroConsulta {
                 entidade: "sc",
-                tipo: "mcp:obter_parecer",
+                tipo: "mcp:obter_consulta",
                 original: "CONSULTA COPAT nº 0091/17",
                 sanitizada: "CONSULTA COPAT nº 0091/17",
                 answer: None,
@@ -1472,16 +1481,17 @@ mod tests {
     }
 
     #[test]
-    fn query_type_from_code_maps_2_to_pareceres_and_everything_else_to_default() {
-        // Os códigos são contrato com o frontend: `2` é pareceres desde a primeira versão da tab do
-        // auditor e não pode ser reordenado; `3` é o TARF; `4` é a legislação.
+    fn query_type_from_code_maps_2_to_consultas_and_everything_else_to_default() {
+        // Os códigos são contrato com o frontend: `2` são as consultas (os "pareceres" até 12/2026)
+        // desde a primeira versão da tab do auditor e não pode ser reordenado; `3` são os acórdãos;
+        // `4` é a legislação.
         assert_eq!(
             QueryType::from_code(Some(2)),
-            QueryType::ColecaoUnica(Kind::Pareceres)
+            QueryType::ColecaoUnica(Kind::Consultas)
         );
         assert_eq!(
             QueryType::from_code(Some(3)),
-            QueryType::ColecaoUnica(Kind::Tarf)
+            QueryType::ColecaoUnica(Kind::Acordaos)
         );
         assert_eq!(
             QueryType::from_code(Some(4)),
@@ -1495,12 +1505,12 @@ mod tests {
 
     /// Cada coleção solitária tem banda PRÓPRIA, ainda que hoje todas valham 0/∞ (a calibragem está
     /// adiada). O teste existe para o dia em que uma delas for calibrada: sem ele, ligar a banda da
-    /// legislação na do parecer passaria despercebido — as duas eram iguais quando isso aconteceu.
+    /// legislação na da consulta passaria despercebido — as duas eram iguais quando isso aconteceu.
     #[test]
     fn cada_colecao_solitaria_tem_a_propria_banda() {
         assert_eq!(bandas(Kind::Legislacao), (LEG_FLOOR, LEG_BAND));
-        assert_eq!(bandas(Kind::Pareceres), (PAR_FLOOR, PAR_BAND));
-        assert_eq!(bandas(Kind::Tarf), (PAR_FLOOR, PAR_BAND));
+        assert_eq!(bandas(Kind::Consultas), (JUR_FLOOR, JUR_BAND));
+        assert_eq!(bandas(Kind::Acordaos), (JUR_FLOOR, JUR_BAND));
         // Servicos/faqs não chegam por este caminho, mas respondem a própria banda em vez de um
         // `unreachable!` — resposta honesta, e não um pânico esperando o caminho mudar.
         assert_eq!(bandas(Kind::Servicos), (SVC_FLOOR, SVC_BAND));
@@ -1577,33 +1587,49 @@ mod tests {
     }
 
     #[test]
-    fn montar_rag_pareceres_pina_o_formato() {
+    fn montar_rag_consultas_pina_o_formato() {
+        // O rótulo é o da entidade (D-CON-5): "Parecer" no RS, "Consulta COPAT" em SC; o template
+        // é o mesmo.
         let blocos = vec!["BLOCO UM".to_string(), "BLOCO DOIS".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Pareceres, &blocos, &[]),
+            montar_rag_colecao_unica("Parecer", "Parecer relacionado", &blocos, &[]),
             "\n## documento 1: Parecer\nBLOCO UM\n\n## documento 2: Parecer\nBLOCO DOIS\n"
         );
-        assert_eq!(montar_rag_colecao_unica(Kind::Pareceres, &[], &[]), "");
+        assert_eq!(
+            montar_rag_colecao_unica("Consulta COPAT", "Consulta relacionada", &blocos[..1], &[]),
+            "\n## documento 1: Consulta COPAT\nBLOCO UM\n"
+        );
+        assert_eq!(
+            montar_rag_colecao_unica(Kind::Consultas.rotulo(), "Consulta relacionada", &[], &[]),
+            ""
+        );
     }
 
-    /// O bloco do TARF: MESMO template, só o rótulo muda. É o que a D-MARC-1 promete — o que
-    /// distingue as coleções é dado, não estrutura.
+    /// O bloco dos acórdãos: MESMO template, só o rótulo muda. É o que a D-MARC-1 promete — o que
+    /// distingue as coleções é dado, não estrutura. O rótulo vem da entidade
+    /// (`EntityConfig::rotulo`): "Acórdão TARF" no RS, "Acórdão TAT" em SC.
     #[test]
-    fn montar_rag_tarf_pina_o_formato() {
+    fn montar_rag_acordaos_pina_o_formato() {
         let blocos = vec!["BLOCO UM".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Tarf, &blocos, &[]),
+            montar_rag_colecao_unica("Acórdão TARF", "", &blocos, &[]),
             "\n## documento 1: Acórdão TARF\nBLOCO UM\n"
+        );
+        // Em SC o rótulo é o do TAT (D-TAT-4); o template é o mesmo.
+        assert_eq!(
+            montar_rag_colecao_unica("Acórdão TAT", "", &blocos, &[]),
+            "\n## documento 1: Acórdão TAT\nBLOCO UM\n"
         );
     }
 
     #[test]
-    fn montar_rag_pareceres_anexa_secao_relacionados() {
-        // Com relacionados: rotulados à parte e numerados do 1, DEPOIS dos recuperados.
+    fn montar_rag_consultas_anexa_secao_relacionados() {
+        // Com relacionados: rotulados à parte, com o rótulo de relacionado DA ENTIDADE, e numerados
+        // do 1, DEPOIS dos recuperados.
         let blocos = vec!["BLOCO UM".to_string()];
         let rel = vec!["BLOCO REL".to_string()];
         assert_eq!(
-            montar_rag_colecao_unica(Kind::Pareceres, &blocos, &rel),
+            montar_rag_colecao_unica("Parecer", "Parecer relacionado", &blocos, &rel),
             "\n## documento 1: Parecer\nBLOCO UM\n\n## documento 1: Parecer relacionado\nBLOCO REL\n"
         );
     }
@@ -1622,7 +1648,7 @@ mod tests {
     fn registro_de_teste() -> RegistroConsulta<'static> {
         RegistroConsulta {
             entidade: "rs",
-            tipo: "pareceres",
+            tipo: "consultas",
             original: "pergunta",
             sanitizada: "pergunta",
             answer: Some("resposta"),

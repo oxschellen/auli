@@ -276,106 +276,18 @@ pub fn remove_html_tags(text: &str) -> String {
     decoded.split_whitespace().collect::<Vec<&str>>().join(" ")
 }
 
+/// As entidades pelo html5ever — a tabela inteira do HTML5, como o `kit::html`. Até 06/12/2026 era
+/// uma tabela à mão (acentos + as cinco do XML), e o que ela não listava saía cru: 146 `&ordm;` e 27
+/// `&ndash;` nas trilhas das FAQs ("1&ordm; de outubro", "Decreto n&ordm; 56.633/22"). O texto
+/// chega aqui já sem tags (`remove_html_tags`), então o parse não tem marcação a interpretar.
 fn decode_html_entities(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-
-    while let Some(amp) = rest.find('&') {
-        out.push_str(&rest[..amp]);
-        rest = &rest[amp..];
-
-        if let Some(semi) = rest.find(';') {
-            let entity = &rest[..semi + 1];
-            let decoded = match entity {
-                "&amp;" => Some("&"),
-                "&lt;" => Some("<"),
-                "&gt;" => Some(">"),
-                "&quot;" => Some("\""),
-                "&apos;" => Some("'"),
-                "&nbsp;" => Some(" "),
-                "&agrave;" => Some("à"),
-                "&Agrave;" => Some("À"),
-                "&aacute;" => Some("á"),
-                "&Aacute;" => Some("Á"),
-                "&acirc;" => Some("â"),
-                "&Acirc;" => Some("Â"),
-                "&atilde;" => Some("ã"),
-                "&Atilde;" => Some("Ã"),
-                "&auml;" => Some("ä"),
-                "&Auml;" => Some("Ä"),
-                "&egrave;" => Some("è"),
-                "&Egrave;" => Some("È"),
-                "&eacute;" => Some("é"),
-                "&Eacute;" => Some("É"),
-                "&ecirc;" => Some("ê"),
-                "&Ecirc;" => Some("Ê"),
-                "&euml;" => Some("ë"),
-                "&Euml;" => Some("Ë"),
-                "&igrave;" => Some("ì"),
-                "&Igrave;" => Some("Ì"),
-                "&iacute;" => Some("í"),
-                "&Iacute;" => Some("Í"),
-                "&icirc;" => Some("î"),
-                "&Icirc;" => Some("Î"),
-                "&iuml;" => Some("ï"),
-                "&Iuml;" => Some("Ï"),
-                "&ograve;" => Some("ò"),
-                "&Ograve;" => Some("Ò"),
-                "&oacute;" => Some("ó"),
-                "&Oacute;" => Some("Ó"),
-                "&ocirc;" => Some("ô"),
-                "&Ocirc;" => Some("Ô"),
-                "&otilde;" => Some("õ"),
-                "&Otilde;" => Some("Õ"),
-                "&ouml;" => Some("ö"),
-                "&Ouml;" => Some("Ö"),
-                "&ugrave;" => Some("ù"),
-                "&Ugrave;" => Some("Ù"),
-                "&uacute;" => Some("ú"),
-                "&Uacute;" => Some("Ú"),
-                "&ucirc;" => Some("û"),
-                "&Ucirc;" => Some("Û"),
-                "&uuml;" => Some("ü"),
-                "&Uuml;" => Some("Ü"),
-                "&ccedil;" => Some("ç"),
-                "&Ccedil;" => Some("Ç"),
-                "&ntilde;" => Some("ñ"),
-                "&Ntilde;" => Some("Ñ"),
-                _ => None,
-            };
-
-            if let Some(ch) = decoded {
-                out.push_str(ch);
-                rest = &rest[semi + 1..];
-                continue;
-            }
-
-            // numeric entity: &#NNN; or &#xHH;
-            if let Some(code_point) = rest[1..semi].strip_prefix('#').and_then(|s| {
-                if let Some(hex) = s.strip_prefix('x').or_else(|| s.strip_prefix('X')) {
-                    u32::from_str_radix(hex, 16).ok()
-                } else {
-                    s.parse::<u32>().ok()
-                }
-            }) && let Some(ch) = char::from_u32(code_point)
-            {
-                out.push(ch);
-                rest = &rest[semi + 1..];
-                continue;
-            }
-
-            // unknown entity — emit as-is
-            out.push('&');
-            rest = &rest[1..];
-        } else {
-            // no closing semicolon — emit as-is
-            out.push('&');
-            rest = &rest[1..];
-        }
+    if !text.contains('&') {
+        return text.to_string();
     }
-
-    out.push_str(rest);
-    out
+    scraper::Html::parse_fragment(text)
+        .root_element()
+        .text()
+        .collect()
 }
 
 /// Pretty-prints raw HTML with two-space indentation (used before caching pages to disk).
@@ -521,4 +433,35 @@ fn append_line(output: &mut String, indent_level: usize, content: &str) {
     output.push_str(&"  ".repeat(indent_level));
     output.push_str(content);
     output.push('\n');
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_trilha_decodifica_as_entidades_que_a_tabela_a_mao_nao_tinha() {
+        // O breadcrumb real da página da ST (06/12/2026), com as duas entidades que saíam cruas.
+        let html = r#"<ol class="breadcrumb"><li><a href="/">Inicial</a></li>
+            <li><a href="/st">Substitui&ccedil;&atilde;o Tribut&aacute;ria</a></li>
+            <li class="active">Exclus&atilde;o da ST a partir de 1&ordm; de outubro de 2022
+            (Decreto n&ordm; 56.633/22) &ndash; vig&ecirc;ncia</li></ol>"#;
+        assert_eq!(
+            extract_breadcrumbs(html),
+            "Inicial | Substituição Tributária | Exclusão da ST a partir de 1º de outubro de \
+             2022 (Decreto nº 56.633/22) – vigência"
+        );
+    }
+
+    #[test]
+    fn remove_html_tags_segue_decodificando_e_colapsando_espacos() {
+        assert_eq!(
+            remove_html_tags("<b>A&nbsp;&amp;&nbsp;B</b>  &lt;x&gt; &#186; &#xBA;"),
+            "A & B <x> º º"
+        );
+        // Sem entidade, o texto passa intacto (só o colapso de espaços).
+        assert_eq!(remove_html_tags("  a   b  "), "a b");
+        // `&` solto não é entidade e fica.
+        assert_eq!(remove_html_tags("P&D e R&amp;D"), "P&D e R&D");
+    }
 }

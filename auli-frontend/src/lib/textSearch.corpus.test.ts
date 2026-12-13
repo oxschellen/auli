@@ -47,8 +47,8 @@ function itensDe(valor: unknown, saida: string[][] = []): string[][] {
 /** As seis abas que compartilham o `parseQuery`, pelos artefatos que cada uma consome. */
 const ABAS: [string, string][] = [
   ["legislacao", "rs-legislacao-index.json"],
-  ["pareceres", "rs-pareceres-index.json"],
-  ["tarf", "rs-tarf-index.json"],
+  ["consultas", "rs-consultas-index.json"],
+  ["acordaos", "rs-acordaos-index.json"],
   ["faqs", "rs-faqs-tree.json"],
   ["servicos", "rs-servicos-index.json"],
   ["conteudos", "rs-conteudo_site_tree.json"],

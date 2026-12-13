@@ -63,7 +63,7 @@ fn post(uri: &str, corpo: serde_json::Value) -> Request<Body> {
 
 #[tokio::test]
 #[ignore = "carrega o modelo BGE-M3 e os packs reais (lento); rode com --ignored e AULI_DATA_DIR"]
-async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
+async fn retrieve_de_consultas_devolve_metadados_com_score_e_sem_corpo() {
     let Some(data) = data_dir() else {
         eprintln!("AULI_DATA_DIR não setado — pulando");
         return;
@@ -79,7 +79,7 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
             serde_json::json!({
                 "question": "crédito de ICMS na aquisição de energia elétrica",
                 "entity": "sc",
-                "kind": "pareceres",
+                "kind": "consultas",
                 "top_k": 5
             }),
         ))
@@ -94,23 +94,23 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
 
     assert_eq!(json["entity"], "sc");
-    assert_eq!(json["kind"], "pareceres");
+    assert_eq!(json["kind"], "consultas");
 
-    let pareceres = json["pareceres"]
+    let documentos = json["jurisprudencia"]
         .as_array()
-        .expect("vetor pareceres presente");
+        .expect("vetor jurisprudencia presente");
     assert!(
-        !pareceres.is_empty(),
-        "a busca deveria achar pareceres em sc"
+        !documentos.is_empty(),
+        "a busca deveria achar consultas em sc"
     );
     assert!(
-        pareceres.len() <= 5,
+        documentos.len() <= 5,
         "top_k=5 é teto: veio {}",
-        pareceres.len()
+        documentos.len()
     );
 
-    // O contrato da rota: metadados + score, NUNCA o corpo (que é o que `obter_parecer` serve).
-    for p in pareceres {
+    // O contrato da rota: metadados + score, NUNCA o corpo (que é o que `obter_consulta` serve).
+    for p in documentos {
         assert!(p["numero"].is_string(), "numero presente: {p}");
         assert!(p["assunto"].is_string(), "assunto presente: {p}");
         assert!(p["link"].is_string(), "link presente: {p}");
@@ -119,7 +119,7 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
     }
 
     // Distância cosseno: ordenada best-first e não-negativa.
-    let scores: Vec<f64> = pareceres
+    let scores: Vec<f64> = documentos
         .iter()
         .map(|p| p["score"].as_f64().unwrap())
         .collect();
@@ -137,7 +137,7 @@ async fn retrieve_de_pareceres_devolve_metadados_com_score_e_sem_corpo() {
 
 #[tokio::test]
 #[ignore = "carrega o modelo BGE-M3 e os packs reais (lento); rode com --ignored e AULI_DATA_DIR"]
-async fn retrieve_de_kind_generico_devolve_hits_e_pareceres_vazio() {
+async fn retrieve_de_kind_generico_devolve_hits_e_jurisprudencia_vazia() {
     let Some(data) = data_dir() else {
         eprintln!("AULI_DATA_DIR não setado — pulando");
         return;
@@ -171,6 +171,10 @@ async fn retrieve_de_kind_generico_devolve_hits_e_pareceres_vazio() {
     assert!(!hits.is_empty(), "a busca deveria achar faqs em rs");
     assert!(hits[0]["texto"].is_string());
     assert!(hits[0]["score"].is_number());
-    // Kind genérico não preenche `pareceres` — mas o campo existe.
-    assert_eq!(json["pareceres"], serde_json::json!([]));
+    // Kind genérico não preenche `jurisprudencia` — mas o campo existe.
+    assert_eq!(json["jurisprudencia"], serde_json::json!([]));
+    assert!(
+        json.get("pareceres").is_none(),
+        "o nome antigo do vetor saiu sem apelido"
+    );
 }

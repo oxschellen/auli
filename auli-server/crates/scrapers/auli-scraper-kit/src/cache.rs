@@ -3,7 +3,7 @@
 // Each fetched page is stored under `<data_dir>/cache/<kind>/` keyed by a sanitized URL, so
 // re-runs read from disk instead of re-hitting the portal. `kind` is the cache namespace: most
 // scrapers use `"servicos"` (the catálogo); a scraper that fetches a distinct content type under the
-// same `data_dir` (e.g. RS, que também coleta `"pareceres"`) passa outro namespace, e cada tipo
+// same `data_dir` (e.g. RS, que também coleta `"consultas"`) passa outro namespace, e cada tipo
 // ganha seu próprio `cache/<kind>/` — sem colidir nem aninhar. This matters most for the expensive
 // listing pages but also spares the many detail pages. (This kit is generic — its consumers fetch
 // plain HTTP; the RS-only headless-Chrome path lives in auli-scraper-rs.)
@@ -100,8 +100,8 @@ mod tests {
             PathBuf::from(format!("{base}/cache/servicos"))
         );
         assert_eq!(
-            cache_dir(base, "pareceres"),
-            PathBuf::from(format!("{base}/cache/pareceres"))
+            cache_dir(base, "consultas"),
+            PathBuf::from(format!("{base}/cache/consultas"))
         );
     }
 
@@ -111,14 +111,14 @@ mod tests {
         let base = dir.to_str().unwrap();
         let url = "http://exemplo/doc?id=1";
         write(base, "servicos", url, "conteudo-servicos");
-        write(base, "pareceres", url, "conteudo-pareceres");
+        write(base, "consultas", url, "conteudo-consultas");
         assert_eq!(
             read(base, "servicos", url).as_deref(),
             Some("conteudo-servicos")
         );
         assert_eq!(
-            read(base, "pareceres", url).as_deref(),
-            Some("conteudo-pareceres")
+            read(base, "consultas", url).as_deref(),
+            Some("conteudo-consultas")
         );
         // Um kind sem gravação não vê o do outro.
         assert_eq!(read(base, "faqs", url), None);

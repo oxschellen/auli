@@ -4,10 +4,10 @@
 // Grava os snapshots por coleção (v3: faqs e serviços em arquivos separados); a derivação dos
 // artefatos é o `auli-collections rs`.
 
+mod consultas;
 mod errors;
 mod f5;
 mod faqs;
-mod pareceres;
 mod servicos;
 mod tarf;
 
@@ -23,7 +23,7 @@ pub(crate) fn scraper_info() -> auli_contract::ScraperInfo {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-rs [--usecache] faqs|servicos|all|pareceres|tarf   (omitido -> all)
+    // CLI: auli-scraper-rs [--usecache] faqs|servicos|all|consultas|acordaos   (omitido -> all)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -44,21 +44,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_faqs(use_cache)?;
             servicos::run(DATA_DIR, use_cache)?;
         }
-        // Coleta os pareceres para o intermediário `ref/rs-pareceres-temp.txt` (sem snapshot ainda —
-        // o estágio de resumo autorado é posterior). Retorna sem a mensagem de snapshot abaixo.
-        "pareceres" => {
-            pareceres::run(use_cache)?;
+        // Grava a árvore `../data/rs/docs/consultas/` (sem snapshot — a sinopse é estágio posterior).
+        // Retorna sem a mensagem de snapshot abaixo.
+        // `pareceres` (o nome antigo da coleção) segue aceito como apelido até 31/03/2027
+        // (docs/ESTUDO-Pareceres-Rename.md, D-CON-3).
+        "consultas" | "pareceres" => {
+            consultas::run(use_cache)?;
             return Ok(());
         }
-        // Materializa a árvore `../data/rs/docs/tarf/` (acórdãos do TARF). Como `pareceres`, é
+        // Materializa a árvore `../data/rs/docs/acordaos/` (acórdãos do TARF). Como `consultas`, é
         // opt-in explícito — não entra no `all` — e não gera snapshot: retorna antes da mensagem.
-        "tarf" => {
+        // O argumento é o nome da COLEÇÃO, como `faqs` e `consultas`; `tarf` (o nome antigo) segue
+        // aceito como apelido (docs/ESTUDO-renomear-tarf-acordaos.md §9).
+        "acordaos" | "tarf" => {
             tarf::run(use_cache)?;
             return Ok(());
         }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: faqs | servicos | all | pareceres | tarf",
+                "coleção desconhecida: '{}'. Use: faqs | servicos | all | consultas | acordaos",
                 other
             )
             .into());

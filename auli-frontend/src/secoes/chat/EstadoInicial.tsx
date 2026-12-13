@@ -1,7 +1,7 @@
 import { Box, Flex, Heading, Text, chakra } from "@chakra-ui/react";
 import { MdInfoOutline } from "react-icons/md";
 import type { QuestionType } from "./lib/tipoDeConsulta";
-import { TIPOS } from "./lib/textoDosTipos";
+import { useTipos } from "./lib/textoDosTipos";
 
 interface EstadoInicialProps {
   tipo: QuestionType;
@@ -16,7 +16,7 @@ interface EstadoInicialProps {
  * público não cobre. Muda com o tipo: é a apresentação dele.
  */
 export const EstadoInicial = ({ tipo, onExemplo }: EstadoInicialProps) => {
-  const t = TIPOS[tipo];
+  const t = useTipos()[tipo];
   return (
     <Flex
       w="100%"

@@ -6,6 +6,7 @@ import {
   getDefaultTipoServicos,
   empresaPrimeiro,
   filterServicoGroups,
+  buildServicosIndex,
   contarServicosDistintos,
   type Servico,
   type TipoServico,
@@ -17,6 +18,7 @@ import { AsyncContent } from "../../ui/AsyncContent";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { hasCollection } from "../../contexto/entities";
 import { CollectionEmpty } from "../../ui/CollectionEmpty";
+import { AtualizadoEm } from "../../ui/AtualizadoEm";
 
 export function ServicosList() {
   const entity = useSelectedEntity();
@@ -49,7 +51,7 @@ export function ServicosList() {
 
   // TODAS as abas de uma vez, não só a ativa: o contador em repouso é o tamanho da coleção
   // inteira, e sem as outras abas não há como saber quem se repete entre públicos. O custo é
-  // pequeno — 413 KB no SP, 580 KB no RS, contra os 33 MB do índice de pareceres da aba vizinha —,
+  // pequeno — 413 KB no SP, 580 KB no RS, contra os 33 MB do índice de consultas da aba vizinha —,
   // e trocar de aba passa a ser instantâneo, porque o dado já está aqui.
   const {
     data: abas,
@@ -92,9 +94,15 @@ export function ServicosList() {
     return Array.from(map.entries());
   }, [activeServicos]);
 
+  // Índice preguiçoso, como na Legislação e nas Consultas Formais: quem só folheia não paga a normalização
+  // das descrições.
+  const searchIndex = useMemo(
+    () => (busca.buscando ? buildServicosIndex(activeServicos) : undefined),
+    [activeServicos, busca.buscando],
+  );
   const filteredGroups = useMemo<ServicoGroup[]>(
-    () => filterServicoGroups(grouped, busca.adiado),
-    [grouped, busca.adiado],
+    () => filterServicoGroups(grouped, busca.adiado, searchIndex),
+    [grouped, busca.adiado, searchIndex],
   );
 
   const isSearching = busca.buscando;
@@ -132,14 +140,18 @@ export function ServicosList() {
           </Flex>
         }
       >
-        {totalDistintos > 0 &&
-          (isSearching
-            ? // O denominador é a ABA, não a coleção: a busca só varre a aba aberta, e dizer
-              // "de 518" no SP contaria 145 serviços que ninguém pesquisou. O nome da aba
-              // explica por que o número encolheu em relação ao de repouso — e some quando a
-              // entidade tem público único, porque aí não há nada a explicar.
-              `${totalResults} de ${activeServicos.length}${tipoServicos.length > 1 ? ` em ${activeName}` : ""}`
-            : `${totalDistintos} ${totalDistintos !== 1 ? "serviços" : "serviço"}`)}
+        {totalDistintos > 0 && (
+          <>
+            {isSearching
+              ? // O denominador é a ABA, não a coleção: a busca só varre a aba aberta, e dizer
+                // "de 518" no SP contaria 145 serviços que ninguém pesquisou. O nome da aba
+                // explica por que o número encolheu em relação ao de repouso — e some quando a
+                // entidade tem público único, porque aí não há nada a explicar.
+                `${totalResults} de ${activeServicos.length}${tipoServicos.length > 1 ? ` em ${activeName}` : ""}`
+              : `${totalDistintos} ${totalDistintos !== 1 ? "serviços" : "serviço"}`}
+            <AtualizadoEm colecao="servicos" />
+          </>
+        )}
       </BarraDeBusca>
 
       {/* Scrollable content */}

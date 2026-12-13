@@ -4,7 +4,7 @@ import type { Entity } from "../contexto/entities";
 
 interface CollectionEmptyProps {
   entity: Entity;
-  /** Human label of the collection, e.g. "Pareceres". */
+  /** Human label of the collection, e.g. "Consultas Formais". */
   label: string;
 }
 

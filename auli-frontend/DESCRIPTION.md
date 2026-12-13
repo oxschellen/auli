@@ -27,7 +27,8 @@ today, each with the collections scraped for it so far. See
 - **Backend API:** `https://api.auli.com.br/v1/question` (POST
   `{ question, entity?, type }` → `{ answer, log_id?, fontes? }`) — `entity` is
   the state of the tab, so the backend queries the right tenant's collections,
-  and `type` is the question type (Serviços + FAQs, Pareceres, TARF, Legislação).
+  and `type` is the question type (Serviços + FAQs, Consultas Formais, Acórdãos,
+  Legislação).
   An answer's audit log is `GET /v1/log/{log_id}`. Override the URL with
   `VITE_API_URL`; both calls live in [src/api/chat.ts](src/api/chat.ts).
 
@@ -239,7 +240,33 @@ to `getDefaultTipoServicos()` (the legacy RS list) in
 selected sub-tab loads its `<entity>/<filename>.json`, groups by `classe`, and
 renders through
 [ServicosAccordion.tsx](src/secoes/servicos/ServicosAccordion.tsx). Includes
-client-side search (deferred via `useDeferredValue`).
+client-side search (deferred via `useDeferredValue`) over class, title and
+description; the normalized title + description are built once per tab while
+searching (`buildServicosIndex`), as in Legislação and Consultas Formais, because the
+largest tab (MG › Empresas) carries 628k characters of descriptions.
+
+Each service opens its **description** in place, as a second accordion level
+(class → service → description). The text is the `descricao` field the
+per-audience JSON already carries (the clean snapshot body, D-S5), so nothing
+extra is fetched. The panel starts with the service's own link (the URL itself, clickable, not
+highlighted — search doesn't look at it), then the description. The description is
+rendered as plain text (`white-space: pre-wrap` + `editLinks`), not markdown: the collection has no markdown, and markdown would
+merge single-newline paragraphs and swallow text like `<Manual de Orientação>`.
+The portal stays one click away through an "open in portal" icon that is a real
+`<a>`, placed as a **sibling** of the toggle (not inside it), so Enter on the
+icon follows the link and the icon's label stays out of the button's name.
+When a service enters a search only through its description, the row shows the
+matching excerpt under the title (`trechoDaDescricao`: starts at the first term
+the title lacks, cut on word boundaries, "…" at the cuts) and the panel stays
+closed — auto-opening would be a wall of text (RS › Empresas, "icms": 58 panels).
+Groups that matched by class show no excerpt. The open description highlights
+the terms too: `editLinks` takes the search terms and marks text and URLs.
+Beside it, a "copy" icon (also a sibling) copies the service name on the first
+line, the link on the second and, after a blank line, the description. A
+service whose description is empty or only repeats the title (`temDescricao`)
+keeps being a plain link — all of MS, RJ and PE. Row `key`s are `titulo + NUL +
+link`, because the `id` restarts in every audience file. See
+[Estudo-servicos-descricao.md](../docs/Estudo-servicos-descricao.md).
 
 Because the manifest comes from the entity's own data, each state shows its own
 audiences — RS's `Cidadãos / Empresas / Fornecedores / Agentes / Servidores`, or
@@ -256,22 +283,32 @@ rendered as a searchable, keyboard-operable accordion
 list, not in the accordion, so the counter and the results share one pass over
 the tree; it is deferred with `useDeferredValue` since the dataset is large.
 
-### 4. Pareceres and Acórdãos TARF (`src/secoes/jurisprudencia/`)
+### 4. Consultas Formais and Acórdãos (`src/secoes/jurisprudencia/`)
 
 Two sections, one component:
 [JurisprudenciaList.tsx](src/secoes/jurisprudencia/JurisprudenciaList.tsx) takes
-the collection and its vocabulary ("parecer"/"pareceres", "acórdão"/"acórdãos"),
-and [PareceresList.tsx](src/secoes/jurisprudencia/PareceresList.tsx) and
-[TarfList.tsx](src/secoes/jurisprudencia/TarfList.tsx) only fill them in. Both
+the collection and its vocabulary ("consulta formal"/"consultas formais",
+"acórdão"/"acórdãos"), and
+[ConsultasList.tsx](src/secoes/jurisprudencia/ConsultasList.tsx) and
+[AcordaosList.tsx](src/secoes/jurisprudencia/AcordaosList.tsx) only fill them in. Both
 load `<entity>-<collection>-index.json` (derived by
 `auli-collections <id> indice <collection>`): a flat list of `numero`, `assunto`,
 `resumo` (markdown) and `link`. For TARF, `numero` is the ruling, `assunto` its
-headnote and `resumo` the reasoning the ruling itself carries.
+headnote and `resumo` the reasoning the ruling itself carries. The `acordaos`
+collection (called `tarf` until 05/12/2026) also holds SC's rulings (TAT,
+Tribunal Administrativo Tributário). The `consultas` collection was called
+`pareceres` until 12/12/2026; it holds each state's answered tax rulings (the
+Pareceres in RS, the Respostas à Consulta Tributária in SP, the COPAT rulings in
+SC…). The menu item, the list title and the
+chat's source label say only "Acórdãos" in every state; the chat's
+description, placeholder and examples name the entity's tribunal
+(`entity.tribunal`, generated from the registry; `useTipos` in
+[textoDosTipos.ts](src/secoes/chat/lib/textoDosTipos.ts)).
 
-- The search index ([pareceres.ts](src/secoes/jurisprudencia/pareceres.ts)) is
+- The search index ([jurisprudencia.ts](src/secoes/jurisprudencia/jurisprudencia.ts)) is
   built on the **first** search and reused on the next keystrokes: browsing never
   pays for it, and these collections run to thousands of documents.
-- [PareceresAccordion.tsx](src/secoes/jurisprudencia/PareceresAccordion.tsx)
+- [JurisprudenciaAccordion.tsx](src/secoes/jurisprudencia/JurisprudenciaAccordion.tsx)
   renders **progressively**, 100 items at a time as the scroll nears the end
   (`IntersectionObserver`; without it, everything renders — never truncated).
   An item opens to its `resumo`, with the search terms highlighted, and to
@@ -347,12 +384,18 @@ shared by every state** — so its six sections are always enabled.
 
 [McpList.tsx](src/secoes/mcp/McpList.tsx) — how to query the Auli collection from
 inside one's own AI assistant, through the MCP connector: what can be asked (the
-five tools: `listar_entidades`, `buscar_pareceres`, `obter_parecer`,
-`consultar_servicos_faqs`, `buscar_legislacao`) and a table of the four
+seven tools: `listar_entidades`, `buscar_consultas`, `obter_consulta`,
+`buscar_acordaos`, `obter_acordao`, `consultar_servicos_faqs`,
+`buscar_legislacao`) and a table of the four
 installation manuals (ChatGPT, Claude, GitHub Copilot, Copilot Studio). A manual
 opens in an in-page reader (`DocumentoMarkdown` over `public/manuais/*.md`,
 copied from the repository's `manuais/` by `build-frontend-public.sh`). The list
-is hardcoded on purpose and mirrors `manuais/README.md`. Always enabled.
+is hardcoded on purpose and mirrors `manuais/README.md`. Always enabled. A note
+at the top announces the renames — the tools `buscar_pareceres`/`obter_parecer`
+to `buscar_consultas`/`obter_consulta`, and the `colecao` values `pareceres` to
+`consultas` and `tarf` to `acordaos`: the old names are accepted until
+`PRAZO_APELIDOS` (31/03/2027, the same date the server's per-call warning
+gives).
 
 ### 11. Downloads (`src/secoes/downloads/`)
 
@@ -415,9 +458,14 @@ and fails when a rule breaks.
   `SemResultados`. Each list keeps its own filter and body.
 - [SearchInput.tsx](src/ui/SearchInput.tsx) — the search field inside
   `BarraDeBusca` (icon + input + accessible clear button).
+- [AtualizadoEm.tsx](src/ui/AtualizadoEm.tsx) — " · atualizado em 05/12/2026"
+  after the count in the search bar of Serviços, FAQs, Consultas Formais, Acórdãos and
+  Legislação. It reads `<id>-atualizacoes.json`, which holds the date each
+  collection's content last changed (the packs manifest's `atualizado_em`). If
+  the file is missing or has no date for that collection, it renders nothing.
 - [LinkExterno.tsx](src/ui/LinkExterno.tsx) — the "open in a new tab" link
   (`target="_blank"` + `rel="noopener noreferrer"`, mandatory `aria-label`), used by
-  the Tributum lists and the "Abrir no portal" of Pareceres and Legislação; and
+  the Tributum lists and the "Abrir no portal" of Consultas Formais and Legislação; and
   `abrirEmNovaAba(url)`, the same guarantee for rows that act as a link.
 - [DocumentoMarkdown.tsx](src/ui/DocumentoMarkdown.tsx) — fetches a `.md` from
   `public/` and shows it as prose, through `AsyncContent`: the Sobre page, the
@@ -439,12 +487,14 @@ and fails when a rule breaks.
 
 - [markdown.tsx](src/lib/markdown.tsx) — shared `react-markdown` component
   maps (`compactMarkdownComponents` for chat/FAQ, `compactMarkdownComRealce` —
-  the same plus the search highlight's `<mark>` — for Pareceres and Legislação,
+  the same plus the search highlight's `<mark>` — for Consultas Formais and Legislação,
   `proseMarkdownComponents` for authored documents), centralizing the link
   renderer's `target`/`rel`. The `<mark>` itself is `Marca`, in `highlight.tsx`.
 - [linkify.tsx](src/lib/linkify.tsx) — turns bare URLs in plain text into
   Chakra `Link`s, trimming trailing sentence punctuation (and preserving
-  balanced-paren URLs).
+  balanced-paren URLs). A URL ends at a straight or curly quote, and the
+  trailing cleanup repeats until stable (`…gov.br);`), for the
+  `clique aqui "https://…").` style of the Serviços descriptions.
 - [storage.ts](src/lib/storage.ts) — the only door to `localStorage`: every key
   (`CHAVES`), `lerTexto`/`gravarTexto` with one `try/catch` (blocked storage
   keeps the value in memory for the session), and `useTextoGravado`, which
@@ -518,11 +568,12 @@ plain links:
 | `<id>/<id>-servicos-index.json` | Serviços (audience tabs manifest) | JSON `{tipo,filename}[]` |
 | `<id>/<id>-servicos-*.json` | Serviços | JSON per audience |
 | `<id>/<id>-faqs-tree.json` | FAQs | JSON tree |
-| `<id>/<id>-pareceres-index.json` | Pareceres | JSON list |
-| `<id>/<id>-tarf-index.json` | Acórdãos TARF | JSON list |
+| `<id>/<id>-consultas-index.json` | Consultas Formais | JSON list |
+| `<id>/<id>-acordaos-index.json` | Acórdãos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP) | JSON list |
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
 | `<id>/<id>-portal-notas.txt` | Notas | plain text |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |
+| `<id>/<id>-atualizacoes.json` | "· atualizado em" next to each tab's count | JSON `{collection: "YYYY-MM-DD"}` |
 | `tributum.json`, `tributum-criterios.md`, `tributum/*.pdf` | Tributum (all states) | catalog / markdown / hosted PDFs |
 | `manuais/*.md` | Conectar sua IA | markdown |
 | `downloads/downloads.json` | Downloads (all states) | JSON manifest |

@@ -13,6 +13,12 @@ export function EntityProvider({ entity, children }: { entity: Entity; children:
   return <EntityContext.Provider value={entity}>{children}</EntityContext.Provider>;
 }
 
+/** A entidade da aba, ou `null` fora de uma — para quem tem um padrão razoável sem ela (o texto dos
+ *  tipos de consulta do chat, que os testes montam soltos). */
+export function useEntidadeOuNull(): Entity | null {
+  return use(EntityContext);
+}
+
 /** A entidade da aba (use dentro de uma aba com estado escolhido). */
 export function useSelectedEntity(): Entity {
   const entity = use(EntityContext);

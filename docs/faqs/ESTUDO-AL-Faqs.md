@@ -94,6 +94,18 @@ md5sum /tmp/al-home.html                     # dd07faf6… em 06/11/2026
 Se o título mudar: salvar o HTML como evidência, sondar `/perguntas-frequentes` e `/robots.txt`, e reabrir este
 estudo pelo §4.
 
+### 5.1 Resultado das sondas
+
+- **06/11/2026 e 07/11/2026 (tarde):** página de manutenção, 200, md5 `dd07faf6…`. Gatilho não disparou.
+- **11/12/2026:** o `https` **não completa o handshake**. O servidor fecha a conexão logo depois do Client Hello,
+  com TLS 1.3 e com TLS 1.2 forçado (`--tls-max 1.2`); o `curl` sai com o código 35, "unexpected eof while
+  reading", sem nenhum byte. O `http://` só devolve 301 para o `https`. O DNS resolve (`45.235.226.25`), e o
+  `alagoasdigital.al.gov.br/api/v1/organs.json`, de onde vêm os serviços da `al`, respondeu 200 na mesma hora:
+  a falha é do host da SEFAZ-AL, não da rede daqui. Não é o caso do GO e do DF, em que o `curl` passa e só o
+  `ureq` é barrado: aqui o `curl` também cai. Foram 4 requisições, todas com o UA da frota. O título não pôde ser
+  lido, então o gatilho (D-ALFAQ-3) **não disparou**. Na próxima sonda, o código 35 quer dizer que o host segue
+  neste estado.
+
 ## 6. Achado à parte
 
 O **`gcs2`** é o gestor de legislação da SEFAZ-AL (categorias `CAT001` e `CAT017`, busca por espécie legislativa e

@@ -9,6 +9,7 @@ const so = (...collections: Entity["collections"]): Entity => ({
   uf: "XX",
   state: "Estado XX",
   collections,
+  tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
 });
 
 describe("registro das seções", () => {
@@ -23,7 +24,14 @@ describe("registro das seções", () => {
     const secoes = secoesDe(so("servicos"));
     expect(secoes.map((s) => s.id)).toEqual(SECOES.map((s) => s.id));
     const desativadas = secoes.filter((s) => s.disabled).map((s) => s.id);
-    expect(desativadas).toEqual(["faqs", "pareceres", "tarf", "legislacao", "notas", "conteudos"]);
+    expect(desativadas).toEqual([
+      "faqs",
+      "consultas",
+      "acordaos",
+      "legislacao",
+      "notas",
+      "conteudos",
+    ]);
   });
 
   it("as seções sem coleção valem para qualquer entidade, mesmo sem coleção nenhuma", () => {

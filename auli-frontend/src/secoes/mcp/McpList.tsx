@@ -59,6 +59,14 @@ interface Ferramenta {
   exemplo: ReactNode;
 }
 
+/**
+ * Até quando o servidor aceita os nomes antigos: `colecao: "tarf"` (de `acordaos`, D-ACO-2),
+ * `colecao: "pareceres"` (de `consultas`) e as ferramentas `buscar_pareceres`/`obter_parecer`
+ * (D-CON-2/3). A MESMA data está em `PRAZO_APELIDOS` de `auli-server/crates/auli-contract/src/kind.rs`,
+ * que é quem a anuncia no aviso de cada chamada, e nos manuais; manter as três em sincronia.
+ */
+export const PRAZO_APELIDOS = "31/03/2027";
+
 /** Frase-exemplo entre aspas e em itálico. As aspas vão na string, iguais às do manual. */
 const frase = (texto: string) => (
   <Text as="em" fontStyle="italic">
@@ -67,9 +75,10 @@ const frase = (texto: string) => (
 );
 
 /**
- * As cinco ferramentas do `/mcp`. "O que faz" resume — não copia — as `description` das `#[tool]`
+ * As sete ferramentas do `/mcp` — fora as duas obsoletas (`buscar_pareceres`/`obter_parecer`), que
+ * só valem até o prazo e ficam no aviso de mudança de nome. "O que faz" resume — não copia — as `description` das `#[tool]`
  * em `auli-server/crates/auli-cli/src/mcp.rs`, que é a fonte. As frases-exemplo são as mesmas da
- * seção "As cinco ferramentas, e como pedi-las" de `manuais/manual-auli-mcp-claude.md`; manter as
+ * seção "As sete ferramentas, e como pedi-las" de `manuais/manual-auli-mcp-claude.md`; manter as
  * duas em sincronia ao editar. Sem totais: envelhecem, e o `listar_entidades` os dá na hora.
  */
 const FERRAMENTAS: Ferramenta[] = [
@@ -77,22 +86,21 @@ const FERRAMENTAS: Ferramenta[] = [
     nome: "listar_entidades",
     oQueFaz: (
       <>
-        Quais estados têm acervo e o que cada um tem (pareceres, TARF, legislação, serviços, FAQs),
-        com os totais. Sem parâmetros.
+        Quais estados têm acervo e o que cada um tem (consultas formais, acórdãos do TARF/RS, do
+        TAT/SC, do CCRF/PR e do TIT/SP, legislação, serviços, FAQs), com os totais. Sem parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),
   },
   {
-    nome: "buscar_pareceres",
+    nome: "buscar_consultas",
     oQueFaz: (
       <>
-        Busca por sentido na jurisprudência de uma UF. Devolve número, assunto, sinopse e link —{" "}
-        <Text as="strong">sem o corpo</Text>. Parâmetros: <Text as="code">uf</Text>,{" "}
-        <Text as="code">pergunta</Text>, <Text as="code">top_k</Text> (1 a 20, padrão 5) e{" "}
-        <Text as="code">colecao</Text>: <Text as="code">pareceres</Text> (padrão) ou{" "}
-        <Text as="code">tarf</Text>. Nos pareceres do RS, traz também até 5 relacionados: os que
-        citam os mesmos dispositivos legais.
+        Busca por sentido nas <Text as="strong">consultas formais</Text> de uma UF — a resposta da
+        Receita à dúvida de um contribuinte sobre a legislação (Pareceres no RS, Respostas à
+        Consulta Tributária em SP, Consultas COPAT em SC…). Devolve número, assunto, sinopse e link
+        — <Text as="strong">sem o corpo</Text>. Parâmetros: <Text as="code">uf</Text>,{" "}
+        <Text as="code">pergunta</Text> e <Text as="code">top_k</Text> (1 a 20, padrão 5).
       </>
     ),
     exemplo: (
@@ -100,17 +108,17 @@ const FERRAMENTAS: Ferramenta[] = [
         {frase(
           "Em Santa Catarina, o que já foi respondido sobre crédito de ICMS na energia elétrica?",
         )}{" "}
-        — ou, para os acórdãos: {frase("O que o TARF do RS já decidiu sobre…")}. Quer mais
-        resultados? {frase("Traga os 15 mais próximos.")}
+        Quer mais resultados? {frase("Traga os 15 mais próximos.")}
       </>
     ),
   },
   {
-    nome: "obter_parecer",
+    nome: "obter_consulta",
     oQueFaz: (
       <>
-        O texto integral de <Text as="strong">um</Text> documento, pelo número exato que a busca
-        devolveu, na mesma coleção. O assistente só a usa se você pedir o texto completo.
+        O texto integral de <Text as="strong">uma</Text> consulta, pelo número exato que o{" "}
+        <Text as="code">buscar_consultas</Text> devolveu. O assistente só a usa se você pedir o
+        texto completo.
       </>
     ),
     // Sem exemplo "pelo número": a ferramenta exige o título exato que a busca devolveu
@@ -121,6 +129,28 @@ const FERRAMENTAS: Ferramenta[] = [
         {frase("Abra a íntegra do segundo da lista.")}
       </>
     ),
+  },
+  {
+    nome: "buscar_acordaos",
+    oQueFaz: (
+      <>
+        Busca por sentido nos <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no
+        RS, TAT em SC, CCRF no PR, TIT em SP): decisões caso a caso, que não valem como norma geral.
+        Devolve número, assunto, resumo e link, sem o corpo. Parâmetros: <Text as="code">uf</Text>,{" "}
+        <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
+      </>
+    ),
+    exemplo: frase("O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"),
+  },
+  {
+    nome: "obter_acordao",
+    oQueFaz: (
+      <>
+        O texto integral de <Text as="strong">um</Text> acórdão, pelo número exato que o{" "}
+        <Text as="code">buscar_acordaos</Text> devolveu.
+      </>
+    ),
+    exemplo: frase("Abra a íntegra do primeiro acórdão."),
   },
   {
     nome: "consultar_servicos_faqs",
@@ -193,6 +223,43 @@ export function McpList() {
             área de TI consegue.
           </Text>
 
+          <Box
+            role="note"
+            aria-label="Mudanças de nome: pareceres para consultas, tarf para acordaos"
+            border="1px solid var(--chakra-colors-border)"
+            borderLeft="4px solid var(--chakra-colors-accent)"
+            borderRadius="8px"
+            py="12px"
+            px="16px"
+          >
+            <Stack gap={1}>
+              <Text as="h2" fontSize="0.95rem" fontWeight="700" color="fg">
+                Mudanças de nome: <Text as="code">pareceres</Text> →{" "}
+                <Text as="code">consultas</Text>, <Text as="code">tarf</Text> →{" "}
+                <Text as="code">acordaos</Text>
+              </Text>
+              <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
+                As ferramentas <Text as="code">buscar_pareceres</Text> e{" "}
+                <Text as="code">obter_parecer</Text> passaram a se chamar{" "}
+                <Text as="code">buscar_consultas</Text> e <Text as="code">obter_consulta</Text>, e a
+                coleção <Text as="code">pareceres</Text>, <Text as="code">consultas</Text>: ela
+                guarda as consultas formais respondidas de cada estado, que só no RS se chamam
+                pareceres. A coleção dos acórdãos, que se chamava <Text as="code">tarf</Text>,
+                passou a se chamar <Text as="code">acordaos</Text>, porque hoje guarda os do TARF
+                (RS), os do TAT (SC), os do CCRF (PR) e os do TIT (SP); para eles, use{" "}
+                <Text as="code">buscar_acordaos</Text> e <Text as="code">obter_acordao</Text>. Os
+                nomes antigos — as duas ferramentas, <Text as="code">{`colecao: "pareceres"`}</Text>{" "}
+                e <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
+                resultado <Text as="strong">até {PRAZO_APELIDOS}</Text>, e cada chamada com eles
+                recebe um aviso da troca. Depois dessa data, serão recusados. Se você os escreveu
+                nas instruções ou na configuração do seu assistente, troque pelos novos. Quem só
+                pergunta em português não precisa mudar nada: o assistente usa os nomes que o
+                servidor anuncia nas ferramentas. Se ele ainda mandar os antigos, desconecte e
+                reconecte o conector para atualizar a lista.
+              </Text>
+            </Stack>
+          </Box>
+
           <Stack gap={2}>
             <Text as="h2" fontSize="0.95rem" fontWeight="700" color="fg">
               Manuais de instalação
@@ -257,10 +324,10 @@ export function McpList() {
               </Text>
               <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
                 Depois de conectado, você não chama ferramenta nenhuma: pergunta em português e o
-                assistente escolhe qual usar. Mas ajuda saber o que existe por baixo — são cinco
+                assistente escolhe qual usar. Mas ajuda saber o que existe por baixo — são sete
                 ferramentas, e a frase certa leva à ferramenta certa. Diga sempre{" "}
-                <Text as="strong">o estado</Text>: quatro das cinco ferramentas exigem a UF, e sem
-                ela o assistente tem de escolher uma por conta ou perguntar qual.
+                <Text as="strong">o estado</Text>: seis das sete ferramentas exigem a UF, e sem ela
+                o assistente tem de escolher uma por conta ou perguntar qual.
               </Text>
               <Box
                 border="1px solid var(--chakra-colors-border)"
@@ -300,11 +367,12 @@ export function McpList() {
               </Box>
               <Text fontSize="0.9rem" color="fg" lineHeight="1.6">
                 O encadeamento típico é <Text as="code">listar_entidades</Text> →{" "}
-                <Text as="code">buscar_pareceres</Text> → <Text as="code">obter_parecer</Text>: o
-                assistente descobre o que existe, busca, e só então abre a íntegra do que você
-                escolheu. Qual das três frentes responde decide-se pelo tipo de pergunta: a{" "}
+                <Text as="code">buscar_consultas</Text> → <Text as="code">obter_consulta</Text> (ou{" "}
+                <Text as="code">buscar_acordaos</Text> → <Text as="code">obter_acordao</Text>, nos
+                acórdãos): o assistente descobre o que existe, busca, e só então abre a íntegra do
+                que você escolheu. Qual das três frentes responde decide-se pelo tipo de pergunta: a{" "}
                 <Text as="strong">legislação</Text> diz o que a norma determina; os{" "}
-                <Text as="strong">pareceres</Text> e acórdãos, como a Receita e o tribunal a
+                <Text as="strong">consultas formais</Text> e acórdãos, como a Receita e o tribunal a
                 interpretam num caso; os <Text as="strong">serviços e FAQs</Text>, como fazer a
                 coisa no portal.
               </Text>

@@ -28,20 +28,23 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 
 ## O que o acervo é, em qualquer um deles
 
-19.780 pareceres e consultas tributárias de quatro secretarias estaduais da fazenda — SEFAZ-SP,
-SEFA-PR, SEF-SC e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
+12.216 consultas formais — pareceres e consultas tributárias — de cinco secretarias estaduais da
+fazenda — SEFAZ-SP, SEFA-PR, SEF-SC, SEFAZ-RJ e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
 prevalece sobre a cópia.
 
-Cinco ferramentas: `listar_entidades` (o que cada UF tem), `buscar_pareceres` (busca por assunto,
-exige a UF), `obter_parecer` (texto integral, pelo número), `consultar_servicos_faqs` (serviços de
+Sete ferramentas: `listar_entidades` (o que cada UF tem), `buscar_consultas` (busca por assunto,
+exige a UF), `obter_consulta` (texto integral, pelo número), `buscar_acordaos` e `obter_acordao` (as
+mesmas duas para os acórdãos), `consultar_servicos_faqs` (serviços de
 atendimento e perguntas frequentes de uma UF, para dúvidas de "como fazer") e `buscar_legislacao`
 (o texto da LEI em pares pergunta/resposta, com o dispositivo citado e o link oficial).
 
 A divisão entre as três de conteúdo é a que o assistente precisa entender para escolher: a
-**legislação** diz o que a norma determina; os **pareceres** dizem como a Receita interpreta a norma
+**legislação** diz o que a norma determina; as **consultas** dizem como a Receita interpreta a norma
 num caso concreto; os **serviços/FAQs** dizem como fazer a coisa no portal.
 
-As duas ferramentas de jurisprudência aceitam um parâmetro `colecao`: sem ele, consultam os **pareceres** (interpretação da legislação pela Receita Estadual); com `"tarf"`, os **acórdãos do TARF** do RS — decisões do tribunal administrativo em recursos de contribuintes, caso a caso, que não valem como norma geral. São 22.476 acórdãos, coleta encerrada em 09/08/2026.
+As **consultas** são a interpretação da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte; os **acórdãos** são as decisões dos tribunais administrativos — o TARF no RS, o TAT em SC, o CCRF no PR e o TIT em SP — em recursos de contribuintes, caso a caso, que não valem como norma geral. São 4.713 acórdãos do RS, 3.599 de SC, 2.594 do PR e 13.760 de SP, de 2020 em diante.
+
+Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 
 A legislação são **509 pares pergunta/resposta**, em sete normas, hoje todas do Rio Grande do Sul:
 
@@ -56,7 +59,7 @@ A legislação são **509 pares pergunta/resposta**, em sete normas, hoje todas 
 Ela não tem total por norma aqui de propósito, pela mesma razão de `docs/REGISTRO-legislacao-perguntas.md`: manter sete contagens à mão em cinco arquivos é garantir que uma delas fique errada. O agregado se confere com `find data/rs/docs/legislacao -name '*.md' | wc -l`.
 
 **Os totais acima são mantidos à mão nos quatro manuais.** Quando entrar um estado novo com acervo
-de pareceres, todos precisam ser atualizados juntos — e o mesmo vale para a tabela das normas, que
+de consultas, todos precisam ser atualizados juntos — e o mesmo vale para a tabela das normas, que
 aparece nos quatro e ganha uma linha a cada lei integrada. O total do TARF ficou de fora enquanto a
 coleta corria — publicar um número que muda toda semana seria pior do que omiti-lo. Com a coleta
 encerrada, ele entra na mesma regra dos demais: número exato, mantido à mão.
