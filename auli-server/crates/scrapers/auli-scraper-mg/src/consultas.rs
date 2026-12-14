@@ -8,7 +8,9 @@
 //! IDENTIDADE (D-MGCON-3, D-MGCON-4) — (número, ano): o número do nome do arquivo (`cc<NNN>`), o ano do campo `year`.
 //! Dois arquivos do mesmo número viram um documento ([`agrupar`]): a reformulação, se houver, porque a original
 //! deixou de valer; senão o HTML; entre dois PDFs, o de URL mais curta. Os outros são baixados para conferir que
-//! trazem a mesma consulta, e se não trazem, é falha.
+//! trazem a mesma consulta. Se não trazem e só um dos textos se diz reformulado ("Reformulada para…" sob o título,
+//! ou "(*) Consulta reformulada…"), é a reformulação sem o nome no arquivo, e ela entra, com o seu link — na 1ª
+//! rodada, 049/2022, 064/2023 e 032/2024. Senão, é falha.
 //!
 //! DOCUMENTO (D-MGCON-5, D-MGCON-6, D-MGCON-7) — título `Consulta de Contribuinte nº NNN/AAAA`, sem o consulente;
 //! `ementa` = o parágrafo entre o cabeçalho e o "EXPOSIÇÃO:"; `## corpo` = do "CONSULTA DE CONTRIBUINTE Nº" até a
@@ -93,6 +95,8 @@ struct Lida {
     /// Da "EXPOSIÇÃO:" até antes da data, só letras e algarismos: o que dois arquivos da mesma consulta têm de ter
     /// igual, fora o cabeçalho (o PDF traz regime e CNAE, o HTML não) e a forma da linha da data.
     conferencia: String,
+    /// O texto se diz reformulado ("Reformulada para…" sob o título, ou a nota "(*) Consulta reformulada…").
+    reformulada: bool,
 }
 
 #[derive(Deserialize)]
@@ -160,14 +164,14 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
             !existe
         })
         .collect();
-    let mut lote: Vec<(String, &Consulta, Lida)> = Vec::new();
+    let mut lote: Vec<(String, String, Lida)> = Vec::new();
     let mut seguidas = 0;
     let total = pendentes.len();
     for (i, c) in pendentes.into_iter().enumerate() {
         match documento(rede.as_ref(), &textos, c) {
-            Ok(Ok(lida)) => {
+            Ok(Ok((lida, url))) => {
                 seguidas = 0;
-                lote.push((c.titulo(), c, lida));
+                lote.push((c.titulo(), url, lida));
             }
             Ok(Err(motivo)) => {
                 seguidas = 0;
@@ -195,10 +199,10 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     // 3) Os `.md` novos, pendentes de sinopse.
     let para_emitir: Vec<DocParaEmitir<'_>> = lote
         .iter()
-        .map(|(titulo, c, lida)| DocParaEmitir {
+        .map(|(titulo, url, lida)| DocParaEmitir {
             numero: titulo,
             assunto: &lida.ementa,
-            link: &c.url,
+            link: url,
             corpo: &lida.corpo,
         })
         .collect();
@@ -376,11 +380,16 @@ fn agrupar(registros: Vec<Registro>) -> Result<Vec<Consulta>> {
     Ok(out)
 }
 
-/// A consulta lida e conferida. `Ok(Err(motivo))`: o documento não tem as marcas e fica fora, listado, sem derrubar a
-/// rodada; `Err`: falha (rede, PDF ilegível, arquivos do mesmo número com textos diferentes), que deixa o código de
-/// saída ≠ 0.
-fn documento(rede: Option<&Rede>, textos: &Path, c: &Consulta) -> Result<Result<Lida, String>> {
-    let lida = match ler(
+/// A consulta lida e conferida, com a URL do arquivo que entra. `Ok(Err(motivo))`: o documento não tem as marcas e
+/// fica fora, listado, sem derrubar a rodada; `Err`: falha (rede, PDF ilegível, arquivos do mesmo número com textos
+/// diferentes), que deixa o código de saída ≠ 0. Textos diferentes em que só um se diz reformulado não são falha: é a
+/// reformulação sem o nome no arquivo, e ela substitui a original (D-MGCON-4).
+fn documento(
+    rede: Option<&Rede>,
+    textos: &Path,
+    c: &Consulta,
+) -> Result<Result<(Lida, String), String>> {
+    let mut lida = match ler(
         &texto(rede, textos, &c.url)?,
         e_pdf(&c.url),
         c.numero,
@@ -389,17 +398,23 @@ fn documento(rede: Option<&Rede>, textos: &Path, c: &Consulta) -> Result<Result<
         Ok(l) => l,
         Err(motivo) => return Ok(Err(motivo)),
     };
+    let mut url = c.url.clone();
     for outra in &c.conferir {
         let a_outra = ler(&texto(rede, textos, outra)?, e_pdf(outra), c.numero, c.ano)
             .map_err(|m| anyhow::anyhow!("{outra}: {m}"))?;
-        if a_outra.ementa != lida.ementa || a_outra.conferencia != lida.conferencia {
-            bail!(
-                "dois arquivos do mesmo número com textos diferentes: {} e {outra}",
-                c.url
-            );
+        if a_outra.ementa == lida.ementa && a_outra.conferencia == lida.conferencia {
+            continue;
+        }
+        match (lida.reformulada, a_outra.reformulada) {
+            (true, false) => {}
+            (false, true) => {
+                lida = a_outra;
+                url = outra.clone();
+            }
+            _ => bail!("dois arquivos do mesmo número com textos diferentes: {url} e {outra}"),
         }
     }
-    Ok(Ok(lida))
+    Ok(Ok((lida, url)))
 }
 
 /// O texto de um arquivo: do cache, ou baixado e guardado nele. O do PDF é o do `pdftotext -layout`; o do HTML, a
@@ -441,18 +456,26 @@ fn texto_html(pagina: &str) -> String {
 }
 
 static TITULO: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:\(\*\)\s*)?CONSULTA DE CONTRIBUINTE\s+N\s*[º°o]?\.?\s*(\d{1,3})\s*/\s*(\d{4})")
-        .unwrap()
+    Regex::new(
+        r"^(?:\(\*\)\s*)?CONSULTA DE CONTRIBUINTE\s+(?:N\s*[º°o]?\.?\s*)?(\d{1,3})\s*/\s*(\d{4})",
+    )
+    .unwrap()
 });
 static CAMPO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?:PTA|CONSULENTE|REGIME DE RECOLHIMENTO|CNAE|ORIGEM)\b[^:]{0,20}:").unwrap()
 });
-static EXPOSICAO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^EXPOSIÇÃO\s*:?").unwrap());
-static RESPOSTA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^RESPOSTA\s*:?").unwrap());
+/// A fonte publica "XPOSIÇÃO:" em 121/2020 e 108/2023 e "ESPOSTA:" em 084/2023, sem a primeira letra (o HTML é assim).
+static EXPOSICAO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^E?XPOSIÇÃO\s*:?").unwrap());
+static RESPOSTA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^R?ESPOSTA\s*:?").unwrap());
 /// "DOT/DOLT/SUTRI/SEF, 22 de janeiro de 2020." e "Divisão de Orientação Tributária/DOLT/SUTRI, 11 de junho de 2024."
+/// A fonte também escreve "27 de janeiro 2020." e "de 8 de julho de 2021.".
 static DATA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)SUTRI[^,]*,\s*\d{1,2}º?\s+de\s+[a-zç]+\s+de\s+\d{4}\.?$").unwrap()
+    Regex::new(r"(?i)SUTRI[^,]*,\s*(?:de\s+)?\d{1,2}º?\s+de\s+[a-zç]+\s+(?:de\s+)?\d{4}\.?$")
+        .unwrap()
 });
+/// A linha com que a consulta reformulada se identifica, quando o nome do arquivo não diz (D-MGCON-4).
+static REFORMULADA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:\(\*\)\s*)?(?:consulta\s+)?reformulada\b").unwrap());
 /// O que vem depois das assinaturas e fica no corpo.
 static APENSO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:DISPOSITIVOS INTERPRETADOS|DISPOSITIVOS LEGAIS|\(\*\))").unwrap()
@@ -514,6 +537,7 @@ fn ler(texto: &str, pdf: bool, numero: u32, ano: u32) -> Result<Lida, String> {
         ementa,
         corpo: sem_brancos_repetidos(&corpo),
         conferencia: so_letras(&linhas[i_exp..i_data].join(" ")),
+        reformulada: linhas.iter().any(|l| REFORMULADA.is_match(l)),
     })
 }
 
@@ -815,6 +839,26 @@ mod tests {
         assert!(ler(&CONSULTA_PDF.replace("/SUTRI,", "/SUT,"), true, 45, 2024).is_err());
     }
 
+    /// As grafias da fonte que a 1ª rodada achou (14/12): o título sem "Nº" (018/2021), a data sem o "de" antes do ano
+    /// (020/2020 e mais cinco) e com um "de" antes do dia (125/2021), e as marcas sem a primeira letra (121/2020,
+    /// 108/2023 e 084/2023).
+    #[test]
+    fn as_grafias_reais_do_titulo_e_da_data_entram() {
+        for texto in [
+            CONSULTA_PDF.replace(
+                "CONSULTA DE CONTRIBUINTE Nº 045/2024",
+                "CONSULTA DE CONTRIBUINTE 045/2024",
+            ),
+            CONSULTA_PDF.replace("11 de junho de 2024.", "11 de junho 2024."),
+            CONSULTA_PDF.replace("SUTRI, 11 de junho", "SUTRI, de 11 de junho"),
+            CONSULTA_PDF.replace("EXPOSIÇÃO:", "XPOSIÇÃO:"),
+            CONSULTA_PDF.replace("RESPOSTA:", "ESPOSTA:"),
+        ] {
+            let lida = ler(&texto, true, 45, 2024);
+            assert!(lida.is_ok(), "{lida:?}");
+        }
+    }
+
     #[test]
     fn o_rodape_so_sai_com_o_total_de_paginas_certo() {
         let dois = "texto da página 1\n2/3\n\u{c}texto da página 2\n";
@@ -853,10 +897,44 @@ mod tests {
         let igual = documento(None, &dir, &c("https://x/2020/cc014_2020_Empresa.html"));
         let diferente = documento(None, &dir, &c("https://x/2020/cc014_2020_Outra.html"));
         let sem_cache = documento(None, &dir, &c("https://x/2020/cc014_2020_Nada.html"));
+
+        // A reformulação sem o nome no arquivo (049/2022, 064/2023, 032/2024): o texto é outro, e só ele se diz
+        // reformulado. Ela entra, com o seu link, venha na frente ou para conferir.
+        let original = html.replace(
+            "(*) Consulta reformulada para retificação de sua ementa.",
+            "",
+        );
+        let original_url = "https://x/2020/cc014_2020_Original.html";
+        let reformulada_url = "https://x/2020/cc014_2020_Empresa_Ltda.html";
+        gravar(original_url, &original);
+        gravar(
+            reformulada_url,
+            &html.replace("comercializa produtos de limpeza", "fabrica sabão"),
+        );
+        let par = |url: &str, outra: &str| {
+            documento(
+                None,
+                &dir,
+                &Consulta {
+                    numero: 14,
+                    ano: 2020,
+                    url: url.into(),
+                    conferir: vec![outra.into()],
+                },
+            )
+        };
+        let na_frente = par(reformulada_url, original_url);
+        let para_conferir = par(original_url, reformulada_url);
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(igual.unwrap().is_ok());
+        // As duas se dizem reformuladas: não há como escolher.
         assert!(format!("{:#}", diferente.unwrap_err()).contains("textos diferentes"));
         assert!(format!("{:#}", sem_cache.unwrap_err()).contains("--usecache"));
+        for r in [na_frente, para_conferir] {
+            let (lida, url) = r.unwrap().unwrap();
+            assert_eq!(url, reformulada_url);
+            assert!(lida.corpo.contains("fabrica sabão"));
+        }
     }
 
     #[test]
