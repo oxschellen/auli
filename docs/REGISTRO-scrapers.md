@@ -3275,7 +3275,7 @@ sem snapshot. O índice de 13/12 tem **1.199 registros de 2020 em diante, 1.195 
 
 A busca do LegisFácil (Next.js) tem uma API JSON sem sessão: `POST /api/legisfacil/find-all` com
 `{"page":N,"size":500,"txtSearch":"consulta","fontes":["Consulta de Contribuinte"],"anoInicio":A,"anoFim":A}`, que
-devolve `totalItems`, `totalPages` e `documents` (`title`, `url`, `year` e `restrict` em string, `category`). É a única
+devolve `totalItems`, `totalPages` e `documents` (`title`, `url`, `year` em número, `restrict` em booleano, `category`). É a única
 lista: as pastas do OpenCms do `www.fazenda.mg.gov.br` não têm índice, e desde 2024 o nome do arquivo leva o nome do
 consulente. O documento é o arquivo da URL: HTML exportado do Word, em Windows-1252, até 2023; PDF (pelo `pdftotext
 -layout`, `kit::pdf`) desde 2022.
@@ -3291,8 +3291,11 @@ assinaturas. Link = a URL do índice (D-MGCON-7).
    nome e o ano é o `year` do índice; o título do documento ("CONSULTA DE CONTRIBUINTE Nº 014 /2020", às vezes com
    "(*)") tem de bater com os dois.
 2. **O mesmo número em dois arquivos** (§4.3 do estudo): HTML e PDF, ou dois PDFs. Entra o HTML, ou o de URL menor, e
-   a rodada lê os outros e compara ementa e texto (só letras e números): diferentes = falha daquela consulta. A reformulação (nome com
-   "Reformulacao") vence a original (D-MGCON-4); duas reformulações do mesmo número = erro.
+   a rodada lê os outros e compara ementa e texto (só letras e números). A reformulação (nome com "Reformulacao") vence
+   a original (D-MGCON-4); duas reformulações do mesmo número = erro. **A reformulação nem sempre diz no nome**: na 1ª
+   coleta, 049/2022, 064/2023 e 032/2024 tinham dois arquivos de textos diferentes, e o outro era a reformulação, que
+   só o texto declara ("Reformulada para…" sob o título, ou "(*) Consulta reformulada…"). Textos diferentes em que só
+   um se diz reformulado: entra esse, com o seu link. Senão, falha daquela consulta.
 3. **56 URLs com `consultas_contribuintes/` duplicado** são as que abrem: o link fica como o índice o dá.
 4. **O HTML é a página inteira do OpenCms.** O texto vai do `id="conteudo"` ao `<footer>` (o rodapé do site traz
    "PLATAFORMAS DIGITAIS"), decodificado de Windows-1252 antes do `kit::html::html_para_texto`.
@@ -3302,13 +3305,17 @@ assinaturas. Link = a URL do índice (D-MGCON-7).
    desde que M seja o número de páginas com texto.
 6. **A ementa do PDF pode ter o CNAE quebrado em duas linhas.** A ementa começa depois da 1ª linha em branco que
    segue o último campo.
+7. **As marcas têm grafias da fonte** (1ª coleta, 14/12): a data sem o "de" antes do ano ("27 de janeiro 2020.", 6
+   consultas) ou com um "de" antes do dia ("de 8 de julho de 2021.", 125/2021); o título sem o "Nº" (018/2021); "XPOSIÇÃO:" e
+   "ESPOSTA:" sem a primeira letra, que é como o HTML publicado está (121/2020, 108/2023, 084/2023).
+8. **O arquivo publicado pode ser de outra consulta**: o da 166/2025 traz a 182/2024. Fica fora, listada a cada rodada.
 
 ## Guardas e transporte
 
 - `Err` antes de baixar: o LegisFácil devolveu 0 em 2020; `totalItems` diferente do que as páginas trouxeram; registro
   de outra fonte ou de outro ano; número que não sai do nome do arquivo; um ano com menos consultas que na rodada
   anterior (`data/mg/raw/consultas-indice.json`). Os anos vão de 2020 até o 1º ano vazio.
-- Fora e contado: registro com `restrict` "True" (0 em 13/12). Fora e listado no fim: documento sem EXPOSIÇÃO,
+- Fora e contado: registro com `restrict` verdadeiro (0 em 13/12). Fora e listado no fim: documento sem EXPOSIÇÃO,
   RESPOSTA ou a linha da data, ou com o título de outro número.
 - **Incremental:** a consulta com `.md` nem baixa o documento. O texto extraído fica em
   `data/mg/raw/cache/consultas/texto/<slug>.txt`. O índice vai sempre à rede (a lição do SC #248); o `--usecache` lê
@@ -3316,10 +3323,13 @@ assinaturas. Link = a URL do índice (D-MGCON-7).
 - AuliBot (o UA das FAQs), 1 s antes de cada requisição, 3 tentativas (5 s e 10 s), corpo vazio = falha; 5 falhas
   seguidas param a rodada; falha deixa o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: um `find-all` sintético, uma consulta em HTML e uma em PDF (nomes inventados), o agrupamento, as guardas, o
-  rodapé, a comparação de dois arquivos e o Windows-1252. 9 testes. E2E contra um servidor local com o índice real de
-  13/12 (estudo §10): 1.195 consultas, incremental, `--usecache` sem rede, guarda de encolhimento, falhas em sequência.
+  rodapé, a comparação de dois arquivos (e a reformulação que só o texto declara), as grafias da fonte e o
+  Windows-1252. 10 testes. E2E contra um servidor local com o índice real de 13/12 (estudo §10): 1.195 consultas,
+  incremental, `--usecache` sem rede, guarda de encolhimento, falhas em sequência.
+- **1ª coleta (14/12):** 1.180 `.md` de 1.195 em 70 min; com as grafias e a reformulação pelo texto (armadilhas 2 e 7),
+  1.194 pelo cache, sem rede. Fora só a 166/2025 (armadilha 8). Sinopse 1.180/1.180 (4 na 2ª passada).
 - Pipeline: `auli-scraper-mg consultas` → `auli-collections mg sinopse` → `scripts/build-packs.sh mg consultas`. No
-  registry, a `mg` ganha `consultas` quando os packs estiverem prontos.
+  registry, a `mg` tem `consultas`, com `rotulo_consulta = "Consulta de Contribuinte"` e prompt próprio.
 
 ---
 
@@ -3342,7 +3352,7 @@ com o link do PDF na 4ª coluna. O PDF está no `www.fazenda.mg.gov.br/…/acord
 
 Título como o PDF escreve: `Acórdão 25.293/26/1ª`, `Acórdão 6.090/26/CE` (D-CCMG-5). `ementa` = o assunto, o tema
 em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágrafos, sem LLM (D-CCMG-6); corpo = do
-"Acórdão:" do cabeçalho à "Sala das Sessões", mais o voto vencido. Link = a URL do Diário em `https` (D-CCMG-8).
+"Acórdão:" do cabeçalho à "Sala das Sessões" (ou ao fim, no PDF que acaba na decisão), mais o voto vencido. Link = a URL do Diário em `https` (D-CCMG-8).
 `trilha` = a classificação da consulta por matéria (D-CCMG-9), a 1ª entre os acórdãos.
 
 ## As armadilhas
@@ -3366,14 +3376,20 @@ em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágraf
    `<N>/subtit<M>.html` → `<N>/<M>/topico<K>.html`), com o PDF no 1º `<td>` de cada linha, em
    `/export/sites/fazenda/…`. 49% dos acórdãos estão em mais de um tópico: todas as trilhas vão, na ordem da árvore,
    separadas por ` · `.
+9. **As marcas têm grafias e formas da fonte** (1ª coleta, 14/12): "MENTA" sem a 1ª letra; o título da decisão
+   escrito "Decisão" ou "DECISÃO/", ou ausente; o "Presidente" da assinatura na linha da "Sala das Sessões"; o PDF
+   que acaba na decisão, com as iniciais e sem a "Sala das Sessões"; o ano com 4 algarismos no cabeçalho
+   ("24.267/0026/2ª"). Por isso a decisão é o "ACORDA a <colegiado>" (em todos os 6.869 da 1ª rodada), não o título.
+10. **Acórdão anulado:** o PDF vira o aviso da anulação, sem ementa (4 na 1ª coleta). Fica fora, listado a cada
+    rodada, como o PDF com duas camadas de texto sobrepostas na 1ª página (22.693/21/2ª).
 
 ## Guardas e transporte
 
 - `Err` antes de baixar: o calendário vazio, fora do formato ou sem a última data já vista; uma data sem
   `resultadoDecisao`, "no" sem o aviso, "yes" sem a linha de cabeçalho antes das decisões ou sem decisão, decisão sem
   o link do PDF; uma data relida com menos acórdãos; link do qual não sai a identidade; menos de 6.500 acórdãos.
-- Fora e listados no fim: PDF com menos de 500 letras e algarismos (sem camada de texto), sem "Acórdão:", EMENTA, DECISÃO ou "Sala das Sessões", ou
-  que é outro acórdão.
+- Fora e listados no fim: PDF com menos de 500 letras e algarismos (sem camada de texto); sem "Acórdão:", EMENTA, o
+  "RELATÓRIO" ou a "DECISÃO" que a fecha, ou o "ACORDA a <colegiado>"; ou que é outro acórdão.
 - **Incremental:** o índice do Diário fica em `data/mg/raw/acordaos-diario.json` (data → links); cada rodada lê o
   calendário e relê as datas novas e as 5 últimas. O acórdão com `.md` nem baixa o PDF. O texto extraído fica em
   `data/mg/raw/cache/acordaos/texto/<slug>.txt` (D-CCMG-7). O `--usecache` lê o índice gravado e os textos, sem
@@ -3386,8 +3402,12 @@ em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágraf
   o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: um calendário, um dia com e um sem decisão, um acórdão de câmara (com voto vencido) e um da CE, um tópico
   da consulta por matéria (nomes inventados, CPF 000.000.000-00); identidade, guardas, parágrafos da ementa, assunto,
-  reescrita da trilha. 15 testes. E2E contra um servidor local com as 774 datas e as 873 páginas reais (estudo §10):
-  6.884 acórdãos, 6.867 classificados, incremental, `--usecache` sem rede, calendário sem a última data, árvore quebrada.
+  reescrita da trilha, grafias da fonte. 16 testes. E2E contra um servidor local com as 774 datas e as 873 páginas
+  reais (estudo §10): 6.884 acórdãos, 6.867 classificados, incremental, `--usecache` sem rede, calendário sem a
+  última data, árvore quebrada.
+- **1ª coleta (14/12):** a trilha em 1 h 28 min (873 páginas, 6.867 de 2020 em diante); os acórdãos em 3 h 42 min,
+  6.869 `.md` de 6.884; com as grafias da armadilha 9, 6.879 pelo cache, sem rede. Fora os 5 da armadilha 10. Estudo
+  §11.
 - Pipeline: `auli-scraper-mg acordaos-materias` (uma vez por mês) e `auli-scraper-mg acordaos` →
   `scripts/build-packs.sh mg acordaos`, sem sinopse. No registry, a `mg` ganha `acordaos` (`tribunal = "CCMG"`)
   quando os packs estiverem prontos.

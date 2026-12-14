@@ -15,8 +15,8 @@
 //! publica, em `https`; o acórdão que está em duas pastas de ano fica com a do ano do número.
 //!
 //! DOCUMENTO (D-CCMG-6) — `## resumo` = a ementa inteira, um parágrafo por tema, sem LLM; `ementa` = o trecho em caixa
-//! alta do 1º tema; `## corpo` = do "Acórdão:" do cabeçalho até a "Sala das Sessões", sem as assinaturas e sem o
-//! cabeçalho e o rodapé que o PDF repete em cada página. O voto vencido que vem depois das assinaturas ("Voto
+//! alta do 1º tema; `## corpo` = do "Acórdão:" do cabeçalho até a "Sala das Sessões" (ou até o fim, no PDF que acaba
+//! na decisão), sem as assinaturas e sem o cabeçalho e o rodapé que o PDF repete em cada página. O voto vencido que vem depois das assinaturas ("Voto
 //! proferido pela Conselheira…", até a "Sala das Sessões" dele) fica no corpo.
 //!
 //! TRILHA (D-CCMG-9) — a classificação da consulta por matéria, do arquivo que o `acordaos-materias` grava
@@ -467,9 +467,16 @@ static DISPONIBILIZADO: LazyLock<Regex> = LazyLock::new(|| {
 /// O pé da página: `25.344/26/1ª 5`.
 static NUMERO_PAGINA: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[\d.]+/\d{2}/(?:\dª|CE)\s+\d{1,3}$").unwrap());
+/// O ano tem dois algarismos; a fonte também escreve "24.267/0026/2ª".
 static CABECALHO: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^Acórdão:\s*([\d.]+)/(\d{2})/(\dª|CE)").unwrap());
-static SALA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Sala das Sessões").unwrap());
+    LazyLock::new(|| Regex::new(r"^Acórdão:\s*([\d.]+)/(?:\d{2})?(\d{2})/(\dª|CE)").unwrap());
+/// A fonte também junta à linha o "Presidente" da assinatura ao lado ("Presidente Sala das Sessões, …").
+static SALA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:Presidente\s+)?Sala das Sessões").unwrap());
+/// A decisão: "ACORDA a 2ª Câmara de Julgamento…", "ACORDA a Câmara Especial…". Ela tem o título "DECISÃO" na
+/// maioria dos PDFs, mas há os que o escrevem "Decisão" ou "DECISÃO/" e os que não têm título.
+static ACORDA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\bACORDA a (?:[123]ª|Câmara Especial)").unwrap());
 static VOTO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Voto proferido").unwrap());
 /// A linha que fecha a ementa com o resultado: "Lançamento procedente. Decisão unânime.", "Recurso de Revisão
 /// conhecido à unanimidade e não provido pelo voto de qualidade."
@@ -479,7 +486,9 @@ static RESULTADO_EMENTA: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// O acórdão (D-CCMG-6). `Err(motivo)` quando o PDF não tem texto, não é o acórdão do link, ou falta uma marca: o
-/// "Acórdão:" do cabeçalho, a "EMENTA" e o que a fecha ("RELATÓRIO" ou "DECISÃO"), a "DECISÃO" e a "Sala das Sessões".
+/// "Acórdão:" do cabeçalho, a "EMENTA" (que a fonte também escreve "MENTA") e o que a fecha ("RELATÓRIO" ou
+/// "DECISÃO"), e o "ACORDA a <colegiado>" da decisão. O corpo termina na "Sala das Sessões"; o PDF que acaba na
+/// decisão, sem ela, vai até o fim do texto.
 fn ler(bruto: &str, id: &Id) -> Result<Acordao, String> {
     if bruto.chars().filter(|c| c.is_alphanumeric()).count() < MIN_TEXTO {
         return Err("o PDF não tem camada de texto".into());
@@ -507,18 +516,18 @@ fn ler(bruto: &str, id: &Id) -> Result<Acordao, String> {
     let depois = |de: usize, f: &dyn Fn(&str) -> bool| {
         linhas[de..].iter().position(|l| f(l)).map(|k| de + k)
     };
-    let i_em = depois(i_ac, &|l| l == "EMENTA").ok_or("sem \"EMENTA\"")?;
+    let i_em = depois(i_ac, &|l| matches!(l, "EMENTA" | "MENTA")).ok_or("sem \"EMENTA\"")?;
     let i_fim_em = depois(i_em, &|l| l == "RELATÓRIO" || l == "DECISÃO")
         .ok_or("sem o \"RELATÓRIO\" ou a \"DECISÃO\" depois da ementa")?;
-    depois(i_em, &|l| l == "DECISÃO").ok_or("sem \"DECISÃO\"")?;
-    let i_sala = depois(i_fim_em, &|l| SALA.is_match(l)).ok_or("sem a \"Sala das Sessões\"")?;
+    depois(i_fim_em, &|l| ACORDA.is_match(l)).ok_or("sem o \"ACORDA a <colegiado>\" da decisão")?;
+    let fim = depois(i_fim_em, &|l| SALA.is_match(l)).unwrap_or(linhas.len() - 1);
     let ementa = paragrafos(&linhas[i_em + 1..i_fim_em]);
     if ementa.is_empty() {
         return Err("a ementa está vazia".into());
     }
 
-    let mut corpo: Vec<&str> = linhas[i_ac..=i_sala].iter().map(String::as_str).collect();
-    let mut k = i_sala + 1;
+    let mut corpo: Vec<&str> = linhas[i_ac..=fim].iter().map(String::as_str).collect();
+    let mut k = fim + 1;
     while let Some(i_voto) = depois(k, &|l| VOTO.is_match(l)) {
         let Some(i_fim) = depois(i_voto, &|l| SALA.is_match(l)) else {
             break;
@@ -887,11 +896,66 @@ mod tests {
             "outra câmara"
         );
         assert!(ler(&CE.replace("EMENTA", "Ementa"), &i).is_err());
-        assert!(ler(&CE.replace("DECISÃO\n", "VOTO\n"), &i).is_err());
-        assert!(ler(&CE.replace("Sala das Sessões", "Sessão"), &i).is_err());
+        assert!(
+            ler(
+                &CE.replace("RELATÓRIO\n", "VOTO\n")
+                    .replace("DECISÃO\n", "VOTO\n"),
+                &i
+            )
+            .is_err()
+        );
+        assert_eq!(
+            ler(&CE.replace("ACORDA a Câmara", "ACORDA o Conselho"), &i).unwrap_err(),
+            "sem o \"ACORDA a <colegiado>\" da decisão"
+        );
         assert_eq!(
             ler("CONSELHO", &i).unwrap_err(),
             "o PDF não tem camada de texto"
+        );
+    }
+
+    #[test]
+    fn as_grafias_reais_da_fonte_entram() {
+        let i = id("https://x/acordaos/2023/2/23354232.pdf");
+        let a = ler(CAMARA, &i).unwrap();
+        for (grafia, texto) in [
+            ("MENTA", CAMARA.replacen("EMENTA", "MENTA", 1)),
+            (
+                "ano com 4 algarismos",
+                CAMARA.replacen("23.354/23/2ª", "23.354/0023/2ª", 1),
+            ),
+            ("Decisão", CAMARA.replace("DECISÃO\n", "Decisão\n")),
+            ("DECISÃO/", CAMARA.replace("DECISÃO\n", "DECISÃO/\n")),
+            ("sem o título da decisão", CAMARA.replace("DECISÃO\n", "")),
+        ] {
+            let b = ler(&texto, &i).unwrap_or_else(|e| panic!("{grafia}: {e}"));
+            assert_eq!(b.ementa, a.ementa, "{grafia}");
+            assert!(
+                b.corpo
+                    .ends_with("Sala das Sessões, 23 de fevereiro de 2023."),
+                "{grafia}:\n{}",
+                b.corpo
+            );
+        }
+
+        let presidente = ler(
+            &CAMARA.replacen("Sala das Sessões", "Presidente Sala das Sessões", 1),
+            &i,
+        )
+        .unwrap();
+        assert!(presidente.corpo.contains(
+            "\nPresidente Sala das Sessões, 23 de fevereiro de 2023.\n\nVoto proferido pela Conselheira"
+        ));
+        assert!(!presidente.corpo.contains("Relator"));
+
+        let ce = id("https://x/acordaos/2024/s/577524ce.pdf");
+        let (antes, _) = CE.split_once("Sala das Sessões").unwrap();
+        let (_, pe) = CE.split_once("CS/P").unwrap();
+        let sem_sala = ler(&format!("{antes}\nCS/P{pe}"), &ce).unwrap();
+        assert!(
+            sem_sala.corpo.ends_with("em negar-lhe provimento.\n\nCS/P"),
+            "{}",
+            sem_sala.corpo
         );
     }
 
