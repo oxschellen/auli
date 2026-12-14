@@ -3,9 +3,11 @@ name = "auli-scraper-mg"
 version = "0.1.0"
 edition = "2024"
 
-# Scraper da SEF-MG (serviços, portal ServiceNow CSM; FAQs, Portal SPED MG em OpenCms). SEM
+# Scraper da SEF-MG (serviços, portal ServiceNow CSM; FAQs, Portal SPED MG em OpenCms; consultas de
+# contribuinte, índice do LegisFácil; acórdãos do CCMG, Diário Eletrônico do CC/MG). SEM
 # headless_chrome: a Service Portal page API (`/api/now/sp/page`) devolve JSON completo com o header
-# `X-Portal`, e o SPED é HTML estático. Depende de auli-contract + o kit — nunca de fastembed/ort.
+# `X-Portal`, e o resto é HTML estático, JSON ou PDF. Depende de auli-contract + o kit — nunca de
+# fastembed/ort. `encoding_rs`: as páginas do `www.fazenda.mg.gov.br` são Windows-1252.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
 auli-scraper-kit = { path = "../auli-scraper-kit" }
@@ -15,3 +17,4 @@ regex = "1.12.3"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 anyhow = "1"
+encoding_rs = "0.8"

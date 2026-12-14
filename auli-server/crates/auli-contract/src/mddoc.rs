@@ -29,7 +29,7 @@
 //! | papel | jurisprudência | serviço | faq |
 //! |---|---|---|---|
 //! | `titulo` — identificação humana | numero | titulo | pergunta |
-//! | `trilha` — classificação | *(vazio)* | `tipo \| classe` | origin |
+//! | `trilha` — classificação | *(vazio; nos acórdãos do CCMG, a matéria)* | `tipo \| classe` | origin |
 //! | `ementa` — síntese junto ao título | assunto | *(vazio)* | *(vazio)* |
 //! | `## resumo` — síntese embedável | sinopse | *(ausente)* | *(ausente)* |
 //! | `## corpo` — conteúdo integral | corpo | descrição | resposta |
@@ -88,8 +88,9 @@ pub struct DocHeader {
 }
 
 /// Cabeçalho de jurisprudência (consultas e acórdãos) no vocabulário unificado (D-FMT-2): o número
-/// da consulta é o `titulo`, o assunto é a `ementa`, e a `trilha` fica vazia — jurisprudência não
-/// tem classificação. Nasce SEM `resumo_info`: o resumo vem depois, do passo LLM ou da própria
+/// da consulta é o `titulo`, o assunto é a `ementa`, e a `trilha` nasce vazia — a jurisprudência não
+/// tem classificação, salvo os acórdãos do CCMG, que o scraper preenche com a consulta por matéria do
+/// CC/MG. Nasce SEM `resumo_info`: o resumo vem depois, do passo LLM ou da própria
 /// coleta.
 ///
 /// Ponto único porque os produtores precisam dele e não se enxergam: os scrapers (via o kit, que é

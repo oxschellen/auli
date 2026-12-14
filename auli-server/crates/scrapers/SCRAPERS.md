@@ -1,7 +1,7 @@
 # Scrapers por entidade (`auli-scraper-<id>`)
 
 Referência das 9 implementações de scraper da frota Auli. Cada crate é um **binário por
-entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP e no RJ, também FAQs e consultas; em MG, no MS, no MT, no GO, no DF, no AM, no MA, em PE, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
+entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP, no RJ e em MG, também FAQs e consultas; no MS, no MT, no GO, no DF, no AM, no MA, em PE, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
 e grava um **snapshot v3** que o `auli-collections` deriva em artefatos e o `auli update` vetoriza.
 
 Fonte da verdade das entidades: [`config/registry.toml`](../../../config/registry.toml). Este doc
@@ -24,7 +24,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →
@@ -265,6 +265,24 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   A lista vem de um POST ao widget "Knowledge Result", com a sessão anônima (cookie + token `g_ck` da página
   `kb_search`); cada artigo pela page API. Natureza pela categoria (lista fechada): 61 rejeições de DF-e, os
   100 pares P./R. do PED; as 19 orientações da DOLT/SUTRI ficam fora. 161 perguntas (02/11/2026), 20 testes.
+- **Consultas** (`auli-scraper-mg consultas`, `consultas.rs`, D-MGCON-1..8): as Consultas de Contribuinte de 2020 em
+  diante pelo índice do LegisFácil (`POST legisfacil.fazenda.mg.gov.br/api/legisfacil/find-all`, um ano por vez,
+  sempre à rede; 1.195 em 13/12/2026), o arquivo em `www.fazenda.mg.gov.br` (HTML Windows-1252 até 2023, PDF pelo
+  `pdftotext` depois). Número e ano pelo nome do arquivo; dois arquivos do mesmo número = o mesmo texto ou erro; a
+  reformulação vence. `ementa` = o parágrafo depois dos campos; corpo = do título à data da DOLT/SUTRI, mais a lista
+  "DISPOSITIVOS INTERPRETADOS" e as notas "(*)". Incremental pelo `.md`, texto extraído em cache. 9 testes.
+  `docs/REGISTRO-scrapers.md#mg-consultas`.
+- **Acórdãos do CC/MG** (`auli-scraper-mg acordaos`, `acordaos.rs`, D-CCMG-1..10): a lista pelo Diário Eletrônico
+  (calendário + um POST por data, 2020+; 6.884 em 13/12/2026), o índice do Diário guardado em
+  `data/mg/raw/acordaos-diario.json` e relido só nas datas novas e nas 5 últimas. Identidade pelo nome do PDF
+  (`<número><aa><câmara>.pdf`, 1ª/2ª/3ª/CE). `ementa` = a EMENTA inteira em parágrafos; assunto = o tema em
+  maiúsculas; corpo = do "Acórdão:" à "Sala das Sessões" e o voto vencido. 11 testes.
+  `docs/REGISTRO-scrapers.md#mg-acordaos`.
+- **Trilha das matérias** (`auli-scraper-mg acordaos-materias`, `materias.rs`, D-CCMG-9): a consulta por matéria do
+  CC/MG (`…/acordaos/materia/materias.html` → `tit` → `subtit` → `topico`, ~870 páginas) dá a trilha
+  `matéria > título > tópico` de cada acórdão (várias, separadas por ` · `). Grava
+  `data/mg/raw/acordaos-materias.json` e reescreve a trilha dos `.md` que já existem; o `acordaos` a lê ao criar os
+  novos. Guarda: menos acórdãos classificados que na rodada anterior = erro, nada gravado. 4 testes.
 
 ### pe — SEFAZ-PE (Pernambuco)
 
