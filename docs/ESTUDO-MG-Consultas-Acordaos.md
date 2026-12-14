@@ -452,6 +452,23 @@ classificados, na distribuição do §5.7; os 14 acórdãos e as 10 consultas da
 rodapé ou assinatura. 24 testes novos, com fixtures sintéticas (nomes inventados, CPF 000.000.000-00). Cada guarda
 foi conferida por mutação: com o defeito de volta, um teste falha.
 
+**E2E** (13/12, o binário contra um servidor local que serve os dados do estudo, com a cortesia encurtada só na cópia
+de teste):
+
+- **Consultas:** o índice real dos 7 anos dá 1.199 registros e 1.195 consultas. As 15 que o estudo baixou viram 15
+  `.md` limpos, 5 delas fora da amostra (028/2020, 117, 173 e 174/2026, 196/2024). A 2ª rodada só refaz o índice (8
+  POSTs). O `--usecache` refaz os `.md` apagados sem nenhum pedido, iguais byte a byte. Com o índice reduzido, a
+  guarda de encolhimento para a rodada antes de gravar. 5 documentos em 404 param a rodada, com saída 1.
+- **Acórdãos:** as 774 datas reais dão 6.884 acórdãos (293 datas sem decisão), como no §5.1. 17 PDFs viram 17 `.md`,
+  3 deles fora da amostra. A 2ª rodada lê o calendário e as 5 últimas datas, sem baixar PDF. O calendário sem a última
+  data já lida para a rodada e não toca o índice gravado. Os 9 PDFs de 2026 que o Diário ainda não publicou ficam
+  fora (D-CCMG-10).
+- **Trilha:** as 873 páginas reais dão 6.867 acórdãos classificados e reescrevem a trilha dos 17. O `.md` criado com
+  a trilha do arquivo sai igual ao reescrito. Uma página da árvore em 404 para a rodada sem tocar o arquivo nem os
+  `.md`.
+- **Achado do e2e:** o `find-all` dá `year` em número e `restrict` em booleano. A fixture tinha strings, e a 1ª
+  rodada pararia na 1ª página. Corrigido, e a fixture segue a resposta real.
+
 **A 1ª coleta** roda o mantenedor, com o binário de release:
 
 ```bash

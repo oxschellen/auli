@@ -3316,7 +3316,8 @@ assinaturas. Link = a URL do índice (D-MGCON-7).
 - AuliBot (o UA das FAQs), 1 s antes de cada requisição, 3 tentativas (5 s e 10 s), corpo vazio = falha; 5 falhas
   seguidas param a rodada; falha deixa o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: um `find-all` sintético, uma consulta em HTML e uma em PDF (nomes inventados), o agrupamento, as guardas, o
-  rodapé, a comparação de dois arquivos e o Windows-1252. 9 testes.
+  rodapé, a comparação de dois arquivos e o Windows-1252. 9 testes. E2E contra um servidor local com o índice real de
+  13/12 (estudo §10): 1.195 consultas, incremental, `--usecache` sem rede, guarda de encolhimento, falhas em sequência.
 - Pipeline: `auli-scraper-mg consultas` → `auli-collections mg sinopse` → `scripts/build-packs.sh mg consultas`. No
   registry, a `mg` ganha `consultas` quando os packs estiverem prontos.
 
@@ -3385,7 +3386,8 @@ em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágraf
   o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: um calendário, um dia com e um sem decisão, um acórdão de câmara (com voto vencido) e um da CE, um tópico
   da consulta por matéria (nomes inventados, CPF 000.000.000-00); identidade, guardas, parágrafos da ementa, assunto,
-  reescrita da trilha. 15 testes.
+  reescrita da trilha. 15 testes. E2E contra um servidor local com as 774 datas e as 873 páginas reais (estudo §10):
+  6.884 acórdãos, 6.867 classificados, incremental, `--usecache` sem rede, calendário sem a última data, árvore quebrada.
 - Pipeline: `auli-scraper-mg acordaos-materias` (uma vez por mês) e `auli-scraper-mg acordaos` →
   `scripts/build-packs.sh mg acordaos`, sem sinopse. No registry, a `mg` ganha `acordaos` (`tribunal = "CCMG"`)
   quando os packs estiverem prontos.
