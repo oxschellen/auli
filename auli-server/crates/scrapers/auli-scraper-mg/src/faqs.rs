@@ -34,8 +34,9 @@ use auli_scraper_kit::{clean, decode_entities};
 const BASE: &str = "https://portalsped.fazenda.mg.gov.br";
 const HOME: &str = "https://portalsped.fazenda.mg.gov.br/spedmg/";
 
-/// A identidade das FAQs do SC, do PR e do SP (D-MGFAQ-8). O `mg.rs` segue com o UA do kit: é outro host.
-const UA: &str =
+/// A identidade das FAQs do SC, do PR e do SP (D-MGFAQ-8), que as consultas e os acórdãos também usam
+/// (`rede.rs`). O `mg.rs` segue com o UA do kit: é outro host.
+pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 const COURTESY: Duration = Duration::from_millis(1000);
 

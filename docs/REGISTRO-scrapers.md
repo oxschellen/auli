@@ -56,6 +56,8 @@
 - [BA FAQs — o "Perguntas e Respostas" do Plantão Fiscal (portal.sefaz.ba.gov.br) e três páginas do site novo](#ba-faqs)
 - [RJ FAQs — as dúvidas frequentes de Pagamentos, DECLAN-IPM e Ouvidoria (portal.fazenda.rj.gov.br)](#rj-faqs)
 - [RJ pareceres — as consultas tributárias respondidas pela SUT (portal.fazenda.rj.gov.br/consulta-tributaria)](#rj-pareceres)
+- [MG consultas — as Consultas de Contribuinte da DOLT/SUTRI pelo índice do LegisFácil (legisfacil.fazenda.mg.gov.br)](#mg-consultas)
+- [MG acórdãos — os acórdãos do CC/MG pelo Diário Eletrônico e a trilha pela consulta por matéria](#mg-acordaos)
 
 ---
 
@@ -3257,3 +3259,133 @@ Título: `Consulta Tributária nº <número>`, com o número normalizado (D-RJPA
   e2e com o Chromium contra dois servidores locais (bloqueio, GET, incremental, `--usecache`, falhas).
 - Pipeline: `auli-scraper-rj pareceres` → `auli-collections rj sinopse` → `scripts/build-packs.sh rj pareceres`. No
   registry, a `rj` ganha `pareceres` quando os packs estiverem prontos.
+
+---
+
+<a id="mg-consultas"></a>
+
+# MG consultas — as Consultas de Contribuinte da DOLT/SUTRI pelo índice do LegisFácil (legisfacil.fazenda.mg.gov.br)
+
+**Discovery e implementação:** 13/12/2026. Estudo e decisões D-MGCON-1..8 (aprovadas em 13/12):
+[`docs/ESTUDO-MG-Consultas-Acordaos.md`](ESTUDO-MG-Consultas-Acordaos.md), §4 e §10. Coleção `consultas` do
+`auli-scraper-mg` (`auli-scraper-mg consultas`, fora do `all`): um `.md` por consulta em `data/mg/docs/consultas/`,
+sem snapshot. O índice de 13/12 tem **1.199 registros de 2020 em diante, 1.195 consultas**.
+
+## Fonte
+
+A busca do LegisFácil (Next.js) tem uma API JSON sem sessão: `POST /api/legisfacil/find-all` com
+`{"page":N,"size":500,"txtSearch":"consulta","fontes":["Consulta de Contribuinte"],"anoInicio":A,"anoFim":A}`, que
+devolve `totalItems`, `totalPages` e `documents` (`title`, `url`, `year` e `restrict` em string, `category`). É a única
+lista: as pastas do OpenCms do `www.fazenda.mg.gov.br` não têm índice, e desde 2024 o nome do arquivo leva o nome do
+consulente. O documento é o arquivo da URL: HTML exportado do Word, em Windows-1252, até 2023; PDF (pelo `pdftotext
+-layout`, `kit::pdf`) desde 2022.
+
+Título: `Consulta de Contribuinte nº NNN/AAAA`, sem o nome do consulente (D-MGCON-5). `ementa` = o parágrafo entre os
+campos do cabeçalho (PTA, consulente, regime, CNAE, origem) e "EXPOSIÇÃO:"; `## resumo` = sinopse do LLM; corpo = do
+título à linha da data ("…DOLT/SUTRI…, <data>."), mais o bloco "DISPOSITIVOS INTERPRETADOS"/"(*)" que vem depois das
+assinaturas. Link = a URL do índice (D-MGCON-7).
+
+## As armadilhas
+
+1. **O número sai do nome do arquivo, não do título.** Um título é "Cc220_2021.html". O número é o `cc<NNN>` do
+   nome e o ano é o `year` do índice; o título do documento ("CONSULTA DE CONTRIBUINTE Nº 014 /2020", às vezes com
+   "(*)") tem de bater com os dois.
+2. **O mesmo número em dois arquivos** (§4.3 do estudo): HTML e PDF, ou dois PDFs. Entra o HTML, ou o de URL menor, e
+   a rodada lê os outros e compara ementa e texto (só letras e números): diferentes = falha daquela consulta. A reformulação (nome com
+   "Reformulacao") vence a original (D-MGCON-4); duas reformulações do mesmo número = erro.
+3. **56 URLs com `consultas_contribuintes/` duplicado** são as que abrem: o link fica como o índice o dá.
+4. **O HTML é a página inteira do OpenCms.** O texto vai do `id="conteudo"` ao `<footer>` (o rodapé do site traz
+   "PLATAFORMAS DIGITAIS"), decodificado de Windows-1252 antes do `kit::html::html_para_texto`.
+5. **Cabeçalho e rodapé de página no PDF.** Saem as quatro linhas do topo ("Secretaria de Estado de Fazenda", com a
+   variante "…de Minas Gerais" da 149/2023, "Subsecretaria da Receita Estadual", "Superintendência de Tributação",
+   "Educação Fiscal: …") e o rodapé "N/M", com ou sem o nome da consulente na mesma linha ou sozinho na de cima,
+   desde que M seja o número de páginas com texto.
+6. **A ementa do PDF pode ter o CNAE quebrado em duas linhas.** A ementa começa depois da 1ª linha em branco que
+   segue o último campo.
+
+## Guardas e transporte
+
+- `Err` antes de baixar: o LegisFácil devolveu 0 em 2020; `totalItems` diferente do que as páginas trouxeram; registro
+  de outra fonte ou de outro ano; número que não sai do nome do arquivo; um ano com menos consultas que na rodada
+  anterior (`data/mg/raw/consultas-indice.json`). Os anos vão de 2020 até o 1º ano vazio.
+- Fora e contado: registro com `restrict` "True" (0 em 13/12). Fora e listado no fim: documento sem EXPOSIÇÃO,
+  RESPOSTA ou a linha da data, ou com o título de outro número.
+- **Incremental:** a consulta com `.md` nem baixa o documento. O texto extraído fica em
+  `data/mg/raw/cache/consultas/texto/<slug>.txt`. O índice vai sempre à rede (a lição do SC #248); o `--usecache` lê
+  índice e textos do cache, sem rede.
+- AuliBot (o UA das FAQs), 1 s antes de cada requisição, 3 tentativas (5 s e 10 s), corpo vazio = falha; 5 falhas
+  seguidas param a rodada; falha deixa o código de saída ≠ 0, depois de gravar o que veio.
+- Testes: um `find-all` sintético, uma consulta em HTML e uma em PDF (nomes inventados), o agrupamento, as guardas, o
+  rodapé, a comparação de dois arquivos e o Windows-1252. 9 testes.
+- Pipeline: `auli-scraper-mg consultas` → `auli-collections mg sinopse` → `scripts/build-packs.sh mg consultas`. No
+  registry, a `mg` ganha `consultas` quando os packs estiverem prontos.
+
+---
+
+<a id="mg-acordaos"></a>
+
+# MG acórdãos — os acórdãos do CC/MG pelo Diário Eletrônico e a trilha pela consulta por matéria
+
+**Discovery e implementação:** 13/12/2026. Estudo e decisões D-CCMG-1..10 (aprovadas em 13/12):
+[`docs/ESTUDO-MG-Consultas-Acordaos.md`](ESTUDO-MG-Consultas-Acordaos.md), §5 e §10. Coleção `acordaos` do
+`auli-scraper-mg` (`auli-scraper-mg acordaos`, e `acordaos-materias` para a trilha; os dois fora do `all`): um `.md`
+por acórdão em `data/mg/docs/acordaos/`, sem snapshot. O Diário de 13/12 tem **6.884 acórdãos de 2020 em diante**,
+da 1ª, 2ª e 3ª Câmaras e da Câmara Especial.
+
+## Fonte
+
+O Diário Eletrônico do CC/MG (`diarioeletronicoccmg.fazenda.mg.gov.br/opendiario/…/elements/`), a publicação oficial:
+`GET carregaCalendario.jsp` dá as datas (JSON `{"data1":"dd-mm-aaaa",…}`, 774 de 2020 em diante) e
+`POST consultar_pubdia_resultado_Decisao.jsp` com `date=dd/mm/aaaa&tipo=decisao` dá as decisões do dia, numa tabela
+com o link do PDF na 4ª coluna. O PDF está no `www.fazenda.mg.gov.br/…/acordaos/<ano>/<1|2|3|s>/`, pelo `pdftotext`.
+
+Título como o PDF escreve: `Acórdão 25.293/26/1ª`, `Acórdão 6.090/26/CE` (D-CCMG-5). `ementa` = o assunto, o tema
+em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágrafos, sem LLM (D-CCMG-6); corpo = do
+"Acórdão:" do cabeçalho à "Sala das Sessões", mais o voto vencido. Link = a URL do Diário em `https` (D-CCMG-8).
+`trilha` = a classificação da consulta por matéria (D-CCMG-9), a 1ª entre os acórdãos.
+
+## As armadilhas
+
+1. **293 das 774 datas não têm decisão.** A página diz `resultadoDecisao` "no" e "Nenhuma decisão encontrada para
+   este dia." Com decisão, "yes" e a tabela; a linha de cabeçalho (PTA … Acordão) tem tantas colunas quanto as
+   decisões.
+2. **Um acórdão ocupa várias linhas** (uma por parte ou coobrigado, até 12 no dia) e, raramente, sai em duas datas.
+   A identidade é o nome do PDF: `<número><aa><câmara>.pdf`, câmara `1`/`2`/`3`/`ce`, com a pasta da câmara (`s` =
+   CE) conferida. 3 acórdãos estão em duas pastas de ano: fica a do ano do número.
+3. **O Diário dá os links em `http`.** Viram `https` (D-CCMG-8).
+4. **Cabeçalho e rodapé de página no PDF:** o "CONSELHO DE CONTRIBUINTES DO ESTADO DE MINAS GERAIS" do topo, o
+   "<número> <página>" e o "Disponibilizado no Diário Eletrônico em … - Cópia WEB" do pé saem do texto.
+5. **A EMENTA é uma sequência de temas.** Cada tema abre com duas palavras em caixa alta depois de um ponto; o
+   resultado ("Lançamento procedente. Decisão unânime.") fecha. Um tema quebrado no meio ("…RECOLHIMENTO A" / "MENOR –
+   SUCESSÃO") continua no mesmo parágrafo, porque a linha de cima não termina em ponto.
+6. **O voto vencido** (3 de 14 na amostra) vem depois das assinaturas, com o cabeçalho repetido, de "Voto proferido…"
+   até uma 2ª "Sala das Sessões". Entra no corpo.
+7. **O PDF de um link pode ser de outro acórdão:** o "Acórdão:" do cabeçalho tem de bater com o nome do arquivo.
+8. **A consulta por matéria são ~870 páginas estáticas** (`materia/materias.html` → `tit<N>.html` →
+   `<N>/subtit<M>.html` → `<N>/<M>/topico<K>.html`), com o PDF no 1º `<td>` de cada linha, em
+   `/export/sites/fazenda/…`. 49% dos acórdãos estão em mais de um tópico: todas as trilhas vão, na ordem da árvore,
+   separadas por ` · `.
+
+## Guardas e transporte
+
+- `Err` antes de baixar: o calendário vazio, fora do formato ou sem a última data já vista; uma data sem
+  `resultadoDecisao`, "no" sem o aviso, "yes" sem a linha de cabeçalho antes das decisões ou sem decisão, decisão sem
+  o link do PDF; uma data relida com menos acórdãos; link do qual não sai a identidade; menos de 6.500 acórdãos.
+- Fora e listados no fim: PDF com menos de 500 letras e algarismos (sem camada de texto), sem "Acórdão:", EMENTA, DECISÃO ou "Sala das Sessões", ou
+  que é outro acórdão.
+- **Incremental:** o índice do Diário fica em `data/mg/raw/acordaos-diario.json` (data → links); cada rodada lê o
+  calendário e relê as datas novas e as 5 últimas. O acórdão com `.md` nem baixa o PDF. O texto extraído fica em
+  `data/mg/raw/cache/acordaos/texto/<slug>.txt` (D-CCMG-7). O `--usecache` lê o índice gravado e os textos, sem
+  rede.
+- **A trilha** (`acordaos-materias`, sempre à rede, sem `--usecache`): página da árvore sem filhos nem acórdãos =
+  erro; menos acórdãos classificados que na rodada anterior = erro. Nos dois casos nada é gravado. Grava
+  `data/mg/raw/acordaos-materias.json` e reescreve só o `.md` cuja trilha mudou; o `acordaos` lê o mesmo arquivo ao
+  criar os novos.
+- AuliBot (o UA das FAQs), 1 s antes de cada requisição, 3 tentativas; 5 falhas seguidas param a rodada; falha deixa
+  o código de saída ≠ 0, depois de gravar o que veio.
+- Testes: um calendário, um dia com e um sem decisão, um acórdão de câmara (com voto vencido) e um da CE, um tópico
+  da consulta por matéria (nomes inventados, CPF 000.000.000-00); identidade, guardas, parágrafos da ementa, assunto,
+  reescrita da trilha. 15 testes.
+- Pipeline: `auli-scraper-mg acordaos-materias` (uma vez por mês) e `auli-scraper-mg acordaos` →
+  `scripts/build-packs.sh mg acordaos`, sem sinopse. No registry, a `mg` ganha `acordaos` (`tribunal = "CCMG"`)
+  quando os packs estiverem prontos.

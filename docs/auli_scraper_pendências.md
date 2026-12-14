@@ -29,6 +29,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
+| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | aprovadas e implementadas (13/12); aguarda a 1ª coleta, que roda o mantenedor |
 
 ---
 
@@ -614,3 +615,21 @@ GETs) e os 3 do paradigital (3 GETs): **130 serviços**, público único "Servi�
 15 que o site lista no bundle, não as 17 do estudo ("CADIN" e "Consulta Protocolo" são serviços; "Consulta" é índice):
 127 do `pis` + 3. [ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md) §6.
 
+## 23. MG — consultas e acórdãos do CC/MG (D-MGCON-1..8, D-CCMG-1..10) (aberta — 2026-12-13)
+
+_Aberta em 13/12/2026, no estudo [ESTUDO-MG-Consultas-Acordaos.md](ESTUDO-MG-Consultas-Acordaos.md)._
+
+As Consultas de Contribuinte da DOLT/SUTRI de 2020 em diante (**1.195**) saem do índice do LegisFácil
+(`POST /api/legisfacil/find-all`); os acórdãos do CC/MG de 2020 em diante (**6.884**, quatro colegiados) saem do
+Diário Eletrônico do CC/MG, com a trilha da consulta por matéria. O host `ccmg.fazenda.mg.gov.br` está fora do ar para
+todos e não faz falta.
+
+**Decisão (mantenedor, 13/12/2026): D-MGCON-1..8 e D-CCMG-1..10 aprovadas como propostas.** Implementadas no mesmo
+dia: `auli-scraper-mg consultas`, `acordaos` e `acordaos-materias`, com os refinamentos do estudo §10 (o bloco
+"DISPOSITIVOS INTERPRETADOS" no corpo das consultas, o voto vencido no corpo dos acórdãos, as 293 datas do Diário sem
+decisão). `docs/REGISTRO-scrapers.md#mg-consultas` e `#mg-acordaos`.
+
+**Próximo passo.** A 1ª coleta, que roda o mantenedor (o modo automático do Claude Code barra a coleta de rede), na
+ordem do estudo §10: `consultas` (~25 min), a sinopse, `acordaos-materias` (~1 h 45 min), `acordaos` (~3 a 4 h) e os
+dois `build-packs`. Depois, num PR à parte, o registry (D-MGCON-8, D-CCMG-4), os prompts `mg-consultas.txt` e
+`mg-acordaos.txt`, o frontend, o MCP e os manuais, com as contagens reais. A `acordaos-materias` roda uma vez por mês.

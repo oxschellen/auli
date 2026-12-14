@@ -1,6 +1,7 @@
 # ESTUDO — Consultas de Contribuinte da SEF-MG e acórdãos do CCMG (coleções `consultas` e `acordaos` da entidade `mg`)
 
-**Data:** 2026-12-13. **Estado:** estudo, sem código. As decisões do §1 são propostas e aguardam o mantenedor.
+**Data:** 2026-12-13. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 13/12/2026 e estão
+implementadas no `auli-scraper-mg` (§10), que aguarda a 1ª coleta.
 **Órgãos:** a DOLT/SUTRI (Diretoria de Orientação e Legislação Tributária, da Superintendência de Tributação)
 responde às consultas. O CCMG (Conselho de Contribuintes do Estado de Minas Gerais) julga o contencioso
 administrativo e faz em MG o papel do TARF no RS, do TAT em SC, do CCRF no PR e do TIT em SP.
@@ -57,7 +58,7 @@ A comparação foi contra a coleta de 02/11. O snapshot das FAQs de 07/11 é só
 - **Como foi feito:** só GETs, com nome de cliente genérico e 1 s entre eles. Nada foi gravado em `data/` nem no
   cache.
 
-## 1. Decisões (propostas)
+## 1. Decisões (aprovadas em 13/12/2026)
 
 "Medição" quer dizer que a proposta saiu dos números do estudo. "User" quer dizer que a escolha é do mantenedor.
 
@@ -408,3 +409,59 @@ São páginas estáticas no `www`, montadas pelo CC/MG a partir de 01/01/2010 (h
   O Ementário depende do host `ccmg.`, que está fora do ar.
 - **A Central de downloads** (consolidações em Word do RICMS, da Lei 6.763, do RPTA, do IPVA e do ITCD, de 2021 a
   2023) e a **Legislação Recente** (índice mensal de normas) são legislação.
+
+## 10. Implementação (13/12)
+
+Três subcomandos novos do `auli-scraper-mg`: `consultas` (`consultas.rs`), `acordaos` (`acordaos.rs`) e
+`acordaos-materias` (`materias.rs`). Os três usam o AuliBot das FAQs, 1 s antes de cada requisição, uma de cada vez,
+3 tentativas (`rede.rs`). O que a implementação acrescentou ou mudou em relação ao §1 e ao §7:
+
+1. **O corpo das consultas vai além da data** (D-MGCON-6). Em 5 das 6 consultas em PDF da amostra, depois das
+   assinaturas vem a lista "DISPOSITIVOS INTERPRETADOS:", e a 071/2022 traz a nota "(*) Consulta reformulada…". O
+   estudo não tinha visto esse bloco. O corpo vai do título à data e, sem as assinaturas, retoma nesse bloco e vai até o
+   fim.
+2. **O corpo dos acórdãos leva o voto vencido** (D-CCMG-6). Em 3 dos 14 acórdãos da amostra, depois das assinaturas o
+   cabeçalho se repete e vem "Voto proferido pela Conselheira…", até uma 2ª "Sala das Sessões". Ele entra no corpo, sem
+   o cabeçalho repetido nem as assinaturas.
+3. **A comparação da D-MGCON-3 olha a ementa e o texto de "EXPOSIÇÃO:" à data**, só letras e números. O cabeçalho
+   fica de fora, porque o PDF tem os campos de regime e CNAE e o HTML não.
+4. **Cabeçalho e rodapé das consultas por lista fechada**, não pela posição como no RJ (§7.1). Saem as quatro linhas
+   do topo da página (com a variante "Secretaria de Estado de Fazenda de Minas Gerais" da 149/2023) e o rodapé "N/M",
+   com ou sem o nome da consulente na mesma linha ou na de cima, desde que M seja o número de páginas com texto.
+5. **293 das 774 datas do Diário não têm decisão.** A página diz `resultadoDecisao` "no" e "Nenhuma decisão encontrada
+   para este dia." (§5.6 não contava esse caso). A guarda aceita "yes" com a linha de cabeçalho antes das decisões, ou
+   "no" com esse aviso; o resto é erro.
+6. **Os anos do LegisFácil vão de 2020 até o 1º ano sem nenhuma consulta**, sem relógio. 2020 vazio é erro. O total
+   de cada ano fica em `data/mg/raw/consultas-indice.json`, e um ano que encolhe é erro.
+7. **Documento sem as marcas não para a rodada.** A consulta sem EXPOSIÇÃO, RESPOSTA ou data, e o acórdão sem
+   "Acórdão:", EMENTA, DECISÃO ou "Sala das Sessões", ficam fora e são listados no fim. Falha de rede ou de PDF deixa
+   o código de saída ≠ 0, depois de gravar o que veio. 5 falhas seguidas param a rodada.
+8. **O índice do Diário fica em `data/mg/raw/acordaos-diario.json`** (data → links). A rodada relê as datas novas e
+   as 5 últimas já vistas e para com erro se uma data relida perdeu acórdãos. O `--usecache` lê esse índice e os
+   textos do cache, sem rede.
+9. **A árvore por matéria fica em `data/mg/raw/acordaos-materias.json`.** O `acordaos-materias` não tem `--usecache`:
+   vai sempre à rede. Uma página da árvore sem filhos nem acórdãos é erro, e nada é gravado. Na trilha, o mesmo
+   tópico não se repete num acórdão. A reescrita só toca o `.md` cuja trilha mudou; o acórdão que saiu da árvore perde
+   a trilha.
+10. **UA:** o AuliBot não foi testado nos três hosts (§7.6), pelo motivo do início deste estudo. A 1ª coleta é o
+    teste.
+
+**Testado** (sem gravar em `data/`): as 774 datas do Diário de 13/12 dão os 6.884 acórdãos da tabela do §5.1, ano a
+ano e câmara a câmara, 0 links em `http` e todos na pasta do ano do número; as 873 páginas da árvore dão 6.867
+classificados, na distribuição do §5.7; os 14 acórdãos e as 10 consultas da amostra são lidos sem sobra de cabeçalho,
+rodapé ou assinatura. 24 testes novos, com fixtures sintéticas (nomes inventados, CPF 000.000.000-00). Cada guarda
+foi conferida por mutação: com o defeito de volta, um teste falha.
+
+**A 1ª coleta** roda o mantenedor, com o binário de release:
+
+```bash
+cd auli-server && cargo build --release -p auli-scraper-mg
+./target/release/auli-scraper-mg consultas            # ~1.200 downloads, ~25 min
+set -a; . ../.env; set +a; ./target/release/auli-collections mg sinopse
+./target/release/auli-scraper-mg acordaos-materias    # ~870 páginas, ~1 h 45 min
+./target/release/auli-scraper-mg acordaos             # 774 datas (~1 h) + 6.884 PDFs (~2 a 3 h)
+cd .. && scripts/build-packs.sh mg consultas && scripts/build-packs.sh mg acordaos
+```
+
+Depois dos packs, a `mg` ganha `consultas` e `acordaos` no `config/registry.toml` (D-MGCON-8, D-CCMG-4), com os dois
+prompts, e `node scripts/tools/gen-frontend-entities.mjs`, num PR à parte, como o do RJ.

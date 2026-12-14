@@ -1,19 +1,26 @@
 // auli-scraper-mg — scraper da SEF-MG (serviços, portal ServiceNow CSM, API JSON — e as FAQs do
-// Portal SPED MG, outro host, HTML estático). Sem headless Chrome.
+// Portal SPED MG, outro host, HTML estático; as Consultas de Contribuinte, pelo índice do LegisFácil;
+// os acórdãos do CCMG, pelo Diário Eletrônico do CC/MG). Sem headless Chrome.
 //
 // Conhece UMA entidade ("mg"); não lê o registry. Grava os snapshots de serviços (v3) e de FAQs; a
-// derivação dos artefatos é o `auli-collections mg`.
+// derivação dos artefatos é o `auli-collections mg`. As consultas e os acórdãos vão direto para a
+// árvore `data/mg/docs/<coleção>/`, sem snapshot (docs/ESTUDO-MG-Consultas-Acordaos.md).
 
+mod acordaos;
+mod consultas;
 mod csm;
 mod faqs;
+mod materias;
 mod mg;
+mod rede;
 
 /// A entidade que este scraper conhece (D-F2.1 — um crate binário por entidade).
 pub const ENTITY: &str = "mg";
 const DATA_DIR: &str = "../data/mg/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-mg [--usecache] servicos|faqs|all   (omitido -> servicos)
+    // CLI: auli-scraper-mg [--usecache] servicos|faqs|all|consultas|acordaos|acordaos-materias
+    //      (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -35,9 +42,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
+        // Consultas de Contribuinte (D-MGCON-1..8): grava a árvore `docs/consultas/` e retorna, sem
+        // snapshot. Fora do `all`, como nos outros estados.
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
+        // Acórdãos do CCMG pelo Diário Eletrônico do CC/MG (D-CCMG-1..10): grava a árvore
+        // `docs/acordaos/` e retorna, sem snapshot. Opt-in, como `consultas`.
+        "acordaos" => {
+            acordaos::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
+        // A trilha dos acórdãos pela consulta por matéria (D-CCMG-9): a árvore inteira, uma vez por
+        // mês; reescreve a trilha dos `.md`. Sempre ao vivo: as ~872 páginas não ficam em cache.
+        "acordaos-materias" => {
+            if use_cache {
+                return Err(
+                    "acordaos-materias não tem --usecache: a árvore vai sempre à rede".into(),
+                );
+            }
+            materias::run(DATA_DIR)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas | acordaos | \
+                 acordaos-materias",
                 other
             )
             .into());
