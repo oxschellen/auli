@@ -28,8 +28,8 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 
 ## O que o acervo é, em qualquer um deles
 
-12.216 consultas formais — pareceres e consultas tributárias — de cinco secretarias estaduais da
-fazenda — SEFAZ-SP, SEFA-PR, SEF-SC, SEFAZ-RJ e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
+13.410 consultas formais — pareceres e consultas tributárias — de seis secretarias estaduais da
+fazenda — SEFAZ-SP, SEFA-PR, SEF-SC, SEF-MG, SEFAZ-RJ e SEFAZ-RS. Documentos públicos, cada resultado com o link da fonte oficial, que
 prevalece sobre a cópia.
 
 Sete ferramentas: `listar_entidades` (o que cada UF tem), `buscar_consultas` (busca por assunto,
@@ -42,7 +42,7 @@ A divisão entre as três de conteúdo é a que o assistente precisa entender pa
 **legislação** diz o que a norma determina; as **consultas** dizem como a Receita interpreta a norma
 num caso concreto; os **serviços/FAQs** dizem como fazer a coisa no portal.
 
-As **consultas** são a interpretação da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte; os **acórdãos** são as decisões dos tribunais administrativos — o TARF no RS, o TAT em SC, o CCRF no PR e o TIT em SP — em recursos de contribuintes, caso a caso, que não valem como norma geral. São 4.713 acórdãos do RS, 3.599 de SC, 2.594 do PR e 13.760 de SP, de 2020 em diante.
+As **consultas** são a interpretação da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte; os **acórdãos** são as decisões dos tribunais administrativos — o TARF no RS, o TAT em SC, o CCRF no PR, o TIT em SP e o CCMG em MG — em recursos de contribuintes, caso a caso, que não valem como norma geral. São 4.713 acórdãos do RS, 3.599 de SC, 2.594 do PR, 13.760 de SP e 6.879 de MG, de 2020 em diante.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 
