@@ -138,7 +138,7 @@ Duas dicas que mudam muito o resultado:
 **Consultas só dos seis estados da tabela.** Se você pedir uma consulta da Bahia, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
-secretarias; as perguntas frequentes e a legislação, hoje, só no Rio Grande do Sul. Pergunte
+secretarias; as perguntas frequentes, na maioria delas; a legislação, hoje, só no Rio Grande do Sul. Pergunte
 *"quais estados têm acervo no Auli, e o que cada um tem?"* — o ChatGPT consulta isso na hora, em vez
 de você conferir numa lista que envelhece.
 
