@@ -107,12 +107,11 @@ struct Pagina {
 #[derive(Deserialize)]
 struct DocIndice {
     url: String,
-    year: String,
+    /// Número e booleano no índice de 13/12/2026; outro tipo é erro de leitura da página.
+    year: u32,
     #[serde(default)]
     category: String,
-    /// `"False"` no índice de 13/12/2026; aceita também booleano.
-    #[serde(default)]
-    restrict: serde_json::Value,
+    restrict: bool,
 }
 
 #[derive(Default)]
@@ -293,15 +292,10 @@ fn registros(docs: &[DocIndice], ano: u32) -> Result<(Vec<Registro>, usize)> {
         if d.category != FONTE {
             bail!("{}: categoria {:?}, não {FONTE:?}", d.url, d.category);
         }
-        if d.year.trim().parse::<u32>().ok() != Some(ano) {
-            bail!("{}: ano {:?} no índice de {ano}", d.url, d.year);
+        if d.year != ano {
+            bail!("{}: ano {} no índice de {ano}", d.url, d.year);
         }
-        let restrito = match &d.restrict {
-            serde_json::Value::Bool(b) => *b,
-            serde_json::Value::String(s) => s.eq_ignore_ascii_case("true"),
-            _ => false,
-        };
-        if restrito {
+        if d.restrict {
             restritos += 1;
             continue;
         }
