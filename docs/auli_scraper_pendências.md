@@ -29,7 +29,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | aprovadas e implementadas (13/12); aguarda a 1ª coleta, que roda o mantenedor |
+| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | aprovadas e implementadas (13/12, PR #269); aguarda o merge e a 1ª coleta, que roda o mantenedor |
 
 ---
 
@@ -627,7 +627,7 @@ todos e não faz falta.
 **Decisão (mantenedor, 13/12/2026): D-MGCON-1..8 e D-CCMG-1..10 aprovadas como propostas.** Implementadas no mesmo
 dia: `auli-scraper-mg consultas`, `acordaos` e `acordaos-materias`, com os refinamentos do estudo §10 (o bloco
 "DISPOSITIVOS INTERPRETADOS" no corpo das consultas, o voto vencido no corpo dos acórdãos, as 293 datas do Diário sem
-decisão). `docs/REGISTRO-scrapers.md#mg-consultas` e `#mg-acordaos`.
+decisão). PR #269. `docs/REGISTRO-scrapers.md#mg-consultas` e `#mg-acordaos`.
 
 **Próximo passo.** A 1ª coleta, que roda o mantenedor (o modo automático do Claude Code barra a coleta de rede), na
 ordem do estudo §10: `consultas` (~25 min), a sinopse, `acordaos-materias` (~1 h 45 min), `acordaos` (~3 a 4 h) e os
