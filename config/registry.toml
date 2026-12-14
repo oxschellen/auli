@@ -134,7 +134,14 @@ name = "SEF-MG"
 uf = "MG"
 state = "Minas Gerais"
 prompt = "prompts/mg.txt"
-collections = ["servicos", "faqs"]
+prompt_consultas = "prompts/mg-consultas.txt"
+rotulo_consulta = "Consulta de Contribuinte"
+# Os acórdãos do CCMG vivem na coleção `acordaos`, com o tribunal desta entidade (D-CCMG-1..10,
+# docs/ESTUDO-MG-Consultas-Acordaos.md). A árvore vem do `auli-scraper-mg acordaos`.
+tribunal = "CCMG"
+tribunal_nome = "Conselho de Contribuintes do Estado de Minas Gerais"
+prompt_acordaos = "prompts/mg-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "pe"

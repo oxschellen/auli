@@ -65,8 +65,8 @@ export const ENTITIES: Entity[] = [
     name: "SEF-MG",
     uf: "MG",
     state: "Minas Gerais",
-    collections: ["servicos", "faqs"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "consultas", "acordaos"],
+    tribunal: { sigla: "CCMG", nome: "Conselho de Contribuintes do Estado de Minas Gerais" },
   },
   {
     id: "pe",

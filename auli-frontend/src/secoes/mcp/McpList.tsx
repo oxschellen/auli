@@ -87,7 +87,8 @@ const FERRAMENTAS: Ferramenta[] = [
     oQueFaz: (
       <>
         Quais estados têm acervo e o que cada um tem (consultas formais, acórdãos do TARF/RS, do
-        TAT/SC, do CCRF/PR e do TIT/SP, legislação, serviços, FAQs), com os totais. Sem parâmetros.
+        TAT/SC, do CCRF/PR, do TIT/SP e do CCMG/MG, legislação, serviços, FAQs), com os totais. Sem
+        parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),
@@ -135,9 +136,9 @@ const FERRAMENTAS: Ferramenta[] = [
     oQueFaz: (
       <>
         Busca por sentido nos <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no
-        RS, TAT em SC, CCRF no PR, TIT em SP): decisões caso a caso, que não valem como norma geral.
-        Devolve número, assunto, resumo e link, sem o corpo. Parâmetros: <Text as="code">uf</Text>,{" "}
-        <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
+        RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG): decisões caso a caso, que não valem como
+        norma geral. Devolve número, assunto, resumo e link, sem o corpo. Parâmetros:{" "}
+        <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
       </>
     ),
     exemplo: frase("O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"),
@@ -246,10 +247,11 @@ export function McpList() {
                 guarda as consultas formais respondidas de cada estado, que só no RS se chamam
                 pareceres. A coleção dos acórdãos, que se chamava <Text as="code">tarf</Text>,
                 passou a se chamar <Text as="code">acordaos</Text>, porque hoje guarda os do TARF
-                (RS), os do TAT (SC), os do CCRF (PR) e os do TIT (SP); para eles, use{" "}
-                <Text as="code">buscar_acordaos</Text> e <Text as="code">obter_acordao</Text>. Os
-                nomes antigos — as duas ferramentas, <Text as="code">{`colecao: "pareceres"`}</Text>{" "}
-                e <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
+                (RS), os do TAT (SC), os do CCRF (PR), os do TIT (SP) e os do CCMG (MG); para eles,
+                use <Text as="code">buscar_acordaos</Text> e <Text as="code">obter_acordao</Text>.
+                Os nomes antigos — as duas ferramentas,{" "}
+                <Text as="code">{`colecao: "pareceres"`}</Text> e{" "}
+                <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
                 resultado <Text as="strong">até {PRAZO_APELIDOS}</Text>, e cada chamada com eles
                 recebe um aviso da troca. Depois dessa data, serão recusados. Se você os escreveu
                 nas instruções ou na configuração do seu assistente, troque pelos novos. Quem só
