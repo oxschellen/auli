@@ -1,7 +1,7 @@
 # ESTUDO — Consultas de Contribuinte da SEF-MG e acórdãos do CCMG (coleções `consultas` e `acordaos` da entidade `mg`)
 
 **Data:** 2026-12-13. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 13/12/2026 e estão
-implementadas no `auli-scraper-mg` (§10), que aguarda a 1ª coleta.
+implementadas no `auli-scraper-mg` (§10). A 1ª coleta rodou em 14/12/2026 (§11).
 **Órgãos:** a DOLT/SUTRI (Diretoria de Orientação e Legislação Tributária, da Superintendência de Tributação)
 responde às consultas. O CCMG (Conselho de Contribuintes do Estado de Minas Gerais) julga o contencioso
 administrativo e faz em MG o papel do TARF no RS, do TAT em SC, do CCRF no PR e do TIT em SP.
@@ -482,3 +482,54 @@ cd .. && scripts/build-packs.sh mg consultas && scripts/build-packs.sh mg acorda
 
 Depois dos packs, a `mg` ganha `consultas` e `acordaos` no `config/registry.toml` (D-MGCON-8, D-CCMG-4), com os dois
 prompts, e `node scripts/tools/gen-frontend-entities.mjs`, num PR à parte, como o do RJ.
+
+## 11. 1ª coleta (14/12)
+
+Rodada pelo Claude, a pedido do mantenedor, com o binário de release do `main` (`6981604`): AuliBot, 1 s antes de
+cada requisição, uma de cada vez. O AuliBot passou nos três hosts, sem bloqueio (o teste que o §10, item 10, deixou
+para a coleta).
+
+| Passo | Tempo | Resultado |
+| --- | --- | --- |
+| `consultas` | 1 h 10 min | 1.195 no índice; 1.180 `.md`, 12 fora, 3 falhas |
+| `auli-collections mg sinopse` | ~55 min | 1.180 de 1.180 (4 falhas de validação na 1ª passada, refeitas na 2ª) |
+| `acordaos-materias` | 1 h 28 min | 873 páginas, 20.375 classificados, 6.867 de 2020 em diante (como no §5.7) |
+| `acordaos` | 3 h 42 min (20 min de datas, o resto em PDFs) | 774 datas, 6.884 acórdãos (como no §5.1); 6.869 `.md`, 15 fora, 0 falhas |
+
+### 11.1 Consultas: 15 de fora na 1ª rodada, 1 depois da correção
+
+- **12 fora, por grafias da fonte**: a linha da data sem o 2º "de" ("27 de janeiro 2020.", em 6 consultas) ou com
+  "de" depois da vírgula ("SUTRI/SEF, de 8 de julho de 2021.", na 125/2021); "XPOSIÇÃO:" (121/2020, 108/2023) e "ESPOSTA:"
+  (084/2023), que o HTML publica assim, sem a 1ª letra; o título sem "Nº" (018/2021). E a 166/2025, cujo arquivo traz
+  a consulta 182/2024: essa fica fora, porque o defeito é da fonte.
+- **3 falhas, por reformulação declarada no texto** (049/2022, 064/2023, 032/2024): dois arquivos do mesmo número
+  com textos diferentes, um deles com "Reformulada para…" ou "(*) Consulta reformulada" e data posterior. O §4.3
+  só previa a reformulação pelo nome do arquivo ("Reformulacao"). Agora ela vence também pelo texto.
+- Com o parser corrigido (PR seguinte), o `--usecache` numa cópia dos dados dá **1.194 de 1.195**; só a 166/2025
+  fica fora.
+
+### 11.2 Acórdãos: 15 de fora na 1ª rodada, 5 depois da correção
+
+- **4 anulados**, que continuam fora: o PDF virou o aviso da anulação ("Acórdão anulado por decisão…"), sem ementa
+  (23.526/20/3ª, 23.819/21/3ª, 23.856/24/2ª e 24.241/26/2ª).
+- **1 PDF com duas camadas de texto sobrepostas** na 1ª página (22.693/21/2ª), que continua fora.
+- **10 por grafias e formas da fonte**: "MENTA" (24.174/22/3ª); o título da decisão escrito "Decisão"
+  (22.569/21/2ª, 25.173/25/3ª) ou "DECISÃO/" (24.257/22/1ª), ou ausente (24.379/22/3ª, 24.420/23/1ª); o "Presidente"
+  da assinatura na linha da "Sala das Sessões" (23.565/20/1ª); o PDF que acaba na decisão, com as iniciais e sem a
+  "Sala das Sessões" (22.751/21/2ª, 6.053/26/CE); o cabeçalho "24.267/0026/2ª".
+- **A correção**: a decisão passa a ser o "ACORDA a <colegiado>" (presente nos 6.869 aceitos), não o título; sem a
+  "Sala das Sessões", o corpo vai até o fim do texto; "MENTA", o "Presidente" e o ano com 4 algarismos são aceitos.
+  O `--usecache` numa cópia dá **6.879**; só os 5 acima ficam fora.
+- **O acervo (6.879)**: 1ª Câmara 1.917, 2ª 1.945, 3ª 2.198, Câmara Especial 819. Por ano: 2020 599, 2021 1.417,
+  2022 1.104, 2023 1.056, 2024 1.027, 2025 971, 2026 705. Com trilha, 6.863 (16 sem); 3.391 (49%) em mais de um
+  tópico. Com voto vencido, 1.104.
+- **O resultado, nas palavras dos acórdãos** (para o prompt `mg-acordaos.txt`): nas Câmaras, "Lançamento procedente",
+  "parcialmente procedente" ou "improcedente", e também "Impugnação improcedente", "Reclamação deferida/indeferida",
+  "Decadência reconhecida" e "Pedido de Retificação provido". Na Câmara Especial, o Recurso de Revisão é "conhecido"
+  ou "não conhecido" e, conhecido, "provido", "parcialmente provido" ou "não provido". Em 483 dos 819 da CE ao menos
+  um recurso não é conhecido, e 478 deles pela divergência jurisprudencial não comprovada. "Pelo voto de qualidade"
+  (o do Presidente) aparece em 535 ementas.
+- **Pendente, de forma**: quando a linha do resultado quebra antes do "Decisão…" ("Lançamento parcialmente
+  procedente. Improcedente a impugnação relativa à" / "exclusão do Simples Nacional. Decisões unânimes."), ela fica
+  no parágrafo do último tema, no `## resumo`. São cerca de 385 dos 6.869. O texto está inteiro; só o parágrafo não
+  se separa.

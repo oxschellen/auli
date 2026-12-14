@@ -148,6 +148,8 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// - **`<seq>/<ano>`** — SP (`RESPOSTA À CONSULTA TRIBUTÁRIA 1000/2012`), PR (`CONSULTA Nº 1/2007`),
 ///   SC (`CONSULTA COPAT nº 0001/11`), RJ (`Consulta Tributária nº 001/26`; o sufixo de letra vem
 ///   depois do ano, `001/23A`, ou colado na sequência, `023A/21`). Ano de 4 ou 2 dígitos.
+/// - **`<seq>/<AA>/<câmara>`** — os acórdãos do CCMG (`Acórdão 25.293/26/1ª`, `6.090/26/CE`): a
+///   câmara (`1ª`, `2ª`, `3ª` ou `CE`) sai, e o ponto de milhar da sequência também.
 /// - **`<AA><NNN>` colado** — RS (`PARECER Nº 99028` = 1999 nº 028; `PARECER Nº 00070` = 2000 nº
 ///   070). Exige os 5 dígitos zero-padded: com menos, não há como distinguir ano+sequência de uma
 ///   sequência solta, e chutar seria pior que mandar para o fim.
@@ -164,12 +166,19 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 fn chave_cronologica(numero: &str) -> Option<(i32, u32)> {
     // `<seq>/<ano>`: a barra é o separador em SP/PR/SC/RJ. `rsplit_once` para o caso de haver outra
     // barra antes (nenhum acervo tem hoje, mas o ano é sempre o último campo). No RJ o sufixo de
-    // letra pode vir colado na sequência (`023A/21`): uma maiúscula no fim dela sai.
+    // letra pode vir colado na sequência (`023A/21`): uma maiúscula no fim dela sai. No CCMG a
+    // câmara vem depois do ano (`25.293/26/1ª`, `6.090/26/CE`) e sai antes, e o ponto de milhar da
+    // sequência também.
+    let numero = numero
+        .rsplit_once('/')
+        .filter(|(_, c)| matches!(*c, "1ª" | "2ª" | "3ª" | "CE"))
+        .map_or(numero, |(n, _)| n);
     if let Some((antes, depois)) = numero.rsplit_once('/') {
         let (ano_bruto, digitos) = digitos_iniciais(depois)?;
+        let antes = antes.replace('.', "");
         let seq = antes
             .strip_suffix(|c: char| c.is_ascii_uppercase())
-            .unwrap_or(antes);
+            .unwrap_or(&antes);
         return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(seq)?.0));
     }
     // TAT/SC: `AA70NNNNNNNNN`, 13 dígitos com o `70` fixo.
@@ -300,6 +309,17 @@ mod tests {
             ("ACÓRDÃO 2670000035874", (2026, 35874)),
             ("ACÓRDÃO 1970000035114", (2019, 35114)),
             ("ACÓRDÃO 1270000059023", (2012, 59023)),
+            // CCMG/MG: `<seq>/<AA>/<câmara>`, a sequência com ponto de milhar.
+            ("Acórdão 25.293/26/1ª", (2026, 25293)),
+            ("Acórdão 22.482/20/2ª", (2020, 22482)),
+            ("Acórdão 23.947/21/3ª", (2021, 23947)),
+            ("Acórdão 6.090/26/CE", (2026, 6090)),
+            ("Acórdão 999/20/CE", (2020, 999)),
+            // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
+            (
+                "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",
+                (2023, 9),
+            ),
         ];
         for (numero, esperada) in casos {
             assert_eq!(chave_cronologica(numero), Some(esperada), "{numero}");

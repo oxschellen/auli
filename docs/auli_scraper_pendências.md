@@ -29,7 +29,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | aprovadas e implementadas (13/12, PR #269); aguarda o merge e a 1ª coleta, que roda o mantenedor |
+| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | implementadas (13/12, PR #269); 1ª coleta em 14/12 (1.194 consultas e 6.879 acórdãos com as grafias corrigidas no PR do registry); aguarda o merge desse PR |
 
 ---
 
@@ -629,7 +629,15 @@ dia: `auli-scraper-mg consultas`, `acordaos` e `acordaos-materias`, com os refin
 "DISPOSITIVOS INTERPRETADOS" no corpo das consultas, o voto vencido no corpo dos acórdãos, as 293 datas do Diário sem
 decisão). PR #269. `docs/REGISTRO-scrapers.md#mg-consultas` e `#mg-acordaos`.
 
-**Próximo passo.** A 1ª coleta, que roda o mantenedor (o modo automático do Claude Code barra a coleta de rede), na
-ordem do estudo §10: `consultas` (~25 min), a sinopse, `acordaos-materias` (~1 h 45 min), `acordaos` (~3 a 4 h) e os
-dois `build-packs`. Depois, num PR à parte, o registry (D-MGCON-8, D-CCMG-4), os prompts `mg-consultas.txt` e
-`mg-acordaos.txt`, o frontend, o MCP e os manuais, com as contagens reais. A `acordaos-materias` roda uma vez por mês.
+**1ª coleta (14/12/2026).** Rodou o Claude, a pedido do mantenedor, na ordem do estudo §10: `consultas` (1 h 10
+min), a sinopse (~55 min), `acordaos-materias` (1 h 28 min), `acordaos` (3 h 42 min) e os dois `build-packs`. A 1ª
+rodada deu 1.180 consultas e 6.869 acórdãos; as grafias da fonte que ela revelou (a data, "XPOSIÇÃO", "MENTA", o
+título da decisão, a "Sala das Sessões") e a reformulação que só o texto declara estão corrigidas no PR do registry,
+e pelo cache dão 1.194 e 6.879. Ficam fora a 166/2025 (o arquivo traz a 182/2024), 4 acórdãos anulados e 1 PDF com
+texto sobreposto (estudo §11).
+
+**Próximo passo.** O PR do registry (D-MGCON-8, D-CCMG-4), com os prompts `mg-consultas.txt` e `mg-acordaos.txt`, o
+frontend, o MCP e os manuais. Depois do merge: `auli-scraper-mg consultas` e `acordaos` (entram as 14 e os 10), a
+sinopse das 14, os dois `build-packs` e o restart. A `acordaos-materias` roda uma vez por mês. Fica uma pendência
+de forma: o resultado da ementa que quebra linha antes do "Decisão…" não vira parágrafo próprio no resumo (~385
+acórdãos, estudo §11.2).

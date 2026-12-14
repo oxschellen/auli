@@ -269,14 +269,16 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   diante pelo índice do LegisFácil (`POST legisfacil.fazenda.mg.gov.br/api/legisfacil/find-all`, um ano por vez,
   sempre à rede; 1.195 em 13/12/2026), o arquivo em `www.fazenda.mg.gov.br` (HTML Windows-1252 até 2023, PDF pelo
   `pdftotext` depois). Número e ano pelo nome do arquivo; dois arquivos do mesmo número = o mesmo texto ou erro; a
-  reformulação vence. `ementa` = o parágrafo depois dos campos; corpo = do título à data da DOLT/SUTRI, mais a lista
-  "DISPOSITIVOS INTERPRETADOS" e as notas "(*)". Incremental pelo `.md`, texto extraído em cache. 9 testes.
+  reformulação vence, pelo nome do arquivo ou pelo texto. `ementa` = o parágrafo depois dos campos; corpo = do título à
+  data da DOLT/SUTRI, mais a lista "DISPOSITIVOS INTERPRETADOS" e as notas "(*)". Incremental pelo `.md`, texto
+  extraído em cache. 1.194 consultas (14/12/2026), 10 testes.
   `docs/REGISTRO-scrapers.md#mg-consultas`.
 - **Acórdãos do CC/MG** (`auli-scraper-mg acordaos`, `acordaos.rs`, D-CCMG-1..10): a lista pelo Diário Eletrônico
   (calendário + um POST por data, 2020+; 6.884 em 13/12/2026), o índice do Diário guardado em
   `data/mg/raw/acordaos-diario.json` e relido só nas datas novas e nas 5 últimas. Identidade pelo nome do PDF
   (`<número><aa><câmara>.pdf`, 1ª/2ª/3ª/CE). `ementa` = a EMENTA inteira em parágrafos; assunto = o tema em
-  maiúsculas; corpo = do "Acórdão:" à "Sala das Sessões" e o voto vencido. 11 testes.
+  maiúsculas; corpo = do "Acórdão:" à "Sala das Sessões" (ou ao fim, sem ela) e o voto vencido; a decisão é o
+  "ACORDA a <colegiado>". 6.879 acórdãos (14/12/2026), 12 testes.
   `docs/REGISTRO-scrapers.md#mg-acordaos`.
 - **Trilha das matérias** (`auli-scraper-mg acordaos-materias`, `materias.rs`, D-CCMG-9): a consulta por matéria do
   CC/MG (`…/acordaos/materia/materias.html` → `tit` → `subtit` → `topico`, ~870 páginas) dá a trilha

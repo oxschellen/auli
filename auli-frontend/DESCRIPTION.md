@@ -569,7 +569,7 @@ plain links:
 | `<id>/<id>-servicos-*.json` | Serviços | JSON per audience |
 | `<id>/<id>-faqs-tree.json` | FAQs | JSON tree |
 | `<id>/<id>-consultas-index.json` | Consultas Formais | JSON list |
-| `<id>/<id>-acordaos-index.json` | Acórdãos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP) | JSON list |
+| `<id>/<id>-acordaos-index.json` | Acórdãos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG) | JSON list |
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
 | `<id>/<id>-portal-notas.txt` | Notas | plain text |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |
