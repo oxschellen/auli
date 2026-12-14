@@ -7,25 +7,31 @@ administrativo e faz em MG o papel do TARF no RS, do TAT em SC, do CCRF no PR e 
 **Hoje a `mg` tem** `servicos` (153) e `faqs` (310), sem consultas nem acórdãos. Antes do estudo, as duas coleções
 foram conferidas contra o portal (§0).
 
-**Como foi feito:** cerca de 200 requisições em 13/12/2026, com 1 s entre elas e um nome de cliente genérico
-(`estudo-probe/1.0`). O AuliBot não foi testado nestes hosts, porque o UA dele leva um e-mail que a sessão do Claude não
-envia. Uma amostra de 14 acórdãos e 10 consultas foi baixada e lida com o `pdftotext`. Nada foi gravado em `data/`.
+**Como foi feito:** cerca de 1.950 requisições em 13/12/2026, sempre uma de cada vez por host, com 1 s entre elas e
+um nome de cliente genérico (`estudo-probe/1.0`). A maior parte foi a varredura do Diário Eletrônico do CC/MG (774
+datas) e a da consulta por matéria (872 páginas), as duas no §5.6 e no §5.7. O AuliBot não foi testado nestes hosts,
+porque o UA dele leva um e-mail que a sessão do Claude não envia. Uma amostra de 14 acórdãos e 10 consultas foi
+baixada e lida com o `pdftotext`. Nada foi gravado em `data/`.
 
-> **TL;DR: as duas coleções saem do mesmo índice, público e sem login, que é a busca do LegisFácil.**
+> **TL;DR: as consultas saem da busca do LegisFácil, e os acórdãos saem do Diário Eletrônico do CC/MG.**
 >
-> - **O índice:** o `legisfacil.fazenda.mg.gov.br` (Next.js) tem uma API JSON, `POST /api/legisfacil/find-all`, que
->   lista por fonte e por ano o que o portal publica, com título, URL e ano, em páginas de até 500 itens e sem sessão.
->   Para as consultas, é a única lista que existe. As pastas do OpenCms não têm índice, e desde 2024 o nome do
->   arquivo traz o nome do consulente, então não dá para adivinhá-lo.
+> - **Consultas:** o `legisfacil.fazenda.mg.gov.br` (Next.js) tem uma API JSON, `POST /api/legisfacil/find-all`,
+>   que lista por fonte e por ano o que o portal publica, com título, URL e ano, em páginas de até 500 itens e sem
+>   sessão. É a única lista das consultas: as pastas do OpenCms não têm índice, desde 2024 o nome do arquivo traz o
+>   nome do consulente (então não dá para adivinhá-lo) e as consultas não passam pelo Diário Eletrônico.
 > - **Consultas de Contribuinte de 2020 em diante:** 1.199 registros, que são **1.195 consultas**: 681 em HTML (até
 >   2023) e 518 em PDF (desde 2022). As 379 lacunas da numeração são números que não foram publicados (20 de 20
 >   conferidos). Os dois formatos dão texto limpo. O molde é o do RJ: índice, documento e sinopse do LLM.
-> - **Acórdãos do CCMG de 2020 em diante:** 6.878 registros, que são **6.875 acórdãos** de quatro colegiados (1ª, 2ª
->   e 3ª Câmaras e Câmara Especial). São PDFs do Word com texto e ementa. A numeração é contínua por câmara. Em
->   2026 o índice deixa de fora parte do que está publicado (3 de 8 lacunas testadas existem no portal), e a correção
->   é sondar as lacunas pela URL, que é previsível. O molde é o do CCRF/TIT: `## resumo` = ementa, sem LLM.
-> - **A lista oficial dos acórdãos** (`ccmg.fazenda.mg.gov.br`, chamada pelas páginas "por ano e câmara" e "por
->   data") derruba a conexão de quem não é navegador logo depois do GET. Não foi contornada e não faz falta.
+> - **Acórdãos do CCMG de 2020 em diante: 6.884**, de quatro colegiados (1ª, 2ª e 3ª Câmaras e Câmara Especial). São
+>   PDFs do Word com texto e ementa, e o molde é o do CCRF/TIT: `## resumo` = ementa, sem LLM.
+> - **O índice dos acórdãos é o Diário Eletrônico do CC/MG** (`diarioeletronicoccmg.fazenda.mg.gov.br`), que é a
+>   publicação oficial. Um GET dá as datas de disponibilização e um POST por data dá os acórdãos do dia, com o link
+>   do PDF. De 2020 a 2025 ele bate acórdão por acórdão com o LegisFácil (6.178 = 6.178). Em 2026 ele tem os 26 que
+>   o LegisFácil perdeu, e o LegisFácil tem 17 PDFs que ainda não saíram no Diário.
+> - **A consulta por matéria** (páginas estáticas do `www`) classifica 6.867 dos 6.884 acórdãos numa árvore
+>   matéria → subtítulo → tópico, com o resultado do julgamento. É a candidata a `trilha` (D-CCMG-9).
+> - **A lista do `ccmg.fazenda.mg.gov.br`** (páginas "por ano e câmara", "por data" e Ementário) está fora do ar
+>   para todos: não carrega nem no navegador do mantenedor. Não faz falta.
 > - **Dado pessoal novo na frota:** desde 2024, o título e o nome do arquivo da consulta trazem o nome do
 >   consulente, e cerca de 2% são pessoas físicas. A proposta é um título sem o nome (D-MGCON-5).
 
@@ -72,23 +78,29 @@ A comparação foi contra a coleta de 02/11. O snapshot das FAQs de 07/11 é só
 
 | ID | Proposta | Base |
 | --- | --- | --- |
-| **D-CCMG-1** | **Fonte = o índice do LegisFácil** (fonte "Acórdão", termo "acórdão", POST por ano, página de 500) **mais uma sondagem no `www`**: dos números que faltam dentro da faixa de cada câmara e de alguns acima do maior. A URL é previsível. A lista oficial do `ccmg.fazenda.mg.gov.br` fica de fora (§2). | medição |
-| **D-CCMG-2** | **Recorte: 2020 em diante** (6.875 acórdãos), o mesmo corte do TARF, do TAT, do CCRF e do TIT. | user |
+| **D-CCMG-1** | **Fonte = o Diário Eletrônico do CC/MG** (§5.6): o calendário de datas (1 GET) e as decisões de cada data (1 POST), com o PDF no `www`. Na 1ª rodada são as 774 datas de 2020 em diante (cerca de 1 h). Depois, por rodada, o calendário e as datas novas, mais as 5 últimas já vistas, porque um acórdão pode ser republicado (1 em 713 em 2026). O LegisFácil com a sondagem das lacunas, que daria o mesmo resultado, fica como plano B (§8). | medição |
+| **D-CCMG-2** | **Recorte: 2020 em diante** (6.884 acórdãos no Diário em 13/12/2026), o mesmo corte do TARF, do TAT, do CCRF e do TIT. | user |
 | **D-CCMG-3** | **Colegiados: os quatro**, ou seja, a 1ª, a 2ª e a 3ª Câmaras e a Câmara Especial (CE, que julga o Recurso de Revisão). | user |
 | **D-CCMG-4** | Coleção `acordaos`, sem `Kind` novo, com `tribunal = "CCMG"`, `tribunal_nome = "Conselho de Contribuintes do Estado de Minas Gerais"` e `prompt_acordaos = "prompts/mg-acordaos.txt"`, como D-TAT-4, D-CCRF-4 e D-TIT-5. | user |
 | **D-CCMG-5** | **Identidade = (número, ano em 2 dígitos, câmara)**, tirados do nome do arquivo. Título como o PDF escreve: `Acórdão 25.293/26/1ª`, `Acórdão 6.090/26/CE`. As 3 cópias que estão em duas pastas de ano viram um documento, com o link da pasta do ano do número (§5.3). | user |
 | **D-CCMG-6** | `## resumo` = a ementa inteira, sem LLM (D-CCRF-6, D-TAT-6, D-TIT-8). O `ementa` do cabeçalho (o assunto) = o trecho em caixa alta da ementa até o 1º ponto. `## corpo` = do cabeçalho do acórdão até a data da "Sala das Sessões", sem as assinaturas e sem o cabeçalho e o rodapé que se repetem em cada página. | user |
 | **D-CCMG-7** | **O cache guarda o texto extraído, não o PDF** (D-TIT-9): cerca de 2,4 GB de PDF contra cerca de 160 MB de texto. | user |
-| **D-CCMG-8** | **`link` = a URL do PDF no `www`**, a que o índice publica. O servidor redireciona para `/export/sites/fazenda/…`, mas o link fica com a URL publicada. | medição |
+| **D-CCMG-8** | **`link` = a URL do PDF no `www`**, a que o Diário publica, mas em `https`: as 9.109 linhas do Diário trazem `http://`, e o LegisFácil já usa `https://`. O servidor redireciona para `/export/sites/fazenda/…`, mas o link fica com a URL publicada. | medição |
+| **D-CCMG-9** | **`trilha` = a classificação da consulta por matéria** (§5.7), no formato `Matéria > Subtítulo > Tópico`. É uma novidade nos acórdãos, que até aqui têm trilha vazia. 49% dos acórdãos de 2020+ (3.392 de 6.867) estão em mais de um tópico, e a proposta é levar todos, separados por ` · `, na ordem da árvore. Os 17 sem classificação ficam com trilha vazia. A árvore são 872 páginas, cerca de 1 h 45 min por rodada, e não tem como saber o que mudou: ela entra no subcomando à parte `acordaos-materias`, para rodar uma vez por mês, e cada rodada reescreve a trilha dos `.md`. | user |
+| **D-CCMG-10** | **Acórdão que ainda não saiu no Diário fica de fora**, mesmo com o PDF no `www`. Hoje são 17, que o LegisFácil já indexa. O PDF deles ainda não tem o carimbo "Disponibilizado no Diário Eletrônico em …", então deve ser trocado quando sair. Entram na rodada em que forem publicados. | medição |
 
 ## 2. Fontes avaliadas
 
 | Fonte | Veredito | Por quê |
 | --- | --- | --- |
-| **API do LegisFácil**, `legisfacil.fazenda.mg.gov.br/api/legisfacil/find-all` | **escolhida (para as duas)** | Lista o que o portal publica, por fonte e por ano, com a URL do documento, e responde sem login. É o que as páginas do portal mandam usar ("Para ter acesso a uma consulta específica… selecionar a fonte 'Consulta de Contribuinte'"). Está em dia: a consulta de número mais alto, a 175/2026, é de 26/11/2026, e a amostra de acórdãos vai até um disponibilizado em 06/11/2026. |
+| **API do LegisFácil**, `legisfacil.fazenda.mg.gov.br/api/legisfacil/find-all` | **escolhida para as consultas; plano B dos acórdãos** | Lista o que o portal publica, por fonte e por ano, com a URL do documento, e responde sem login. É o que as páginas do portal mandam usar ("Para ter acesso a uma consulta específica… selecionar a fonte 'Consulta de Contribuinte'"). Está em dia: a consulta de número mais alto, a 175/2026, é de 26/11/2026. Nos acórdãos, indexa o PDF quando ele chega ao `www`, antes do Diário (17 hoje), e em 2026 perdeu 26 que estão publicados (§5.2). |
+| **Diário Eletrônico do CC/MG**, `diarioeletronicoccmg.fazenda.mg.gov.br/opendiario/` | **escolhida para os acórdãos** | É onde o CC/MG publica as decisões (Decreto 46.185/2013 e Resolução 4.632/2014, Anexo Único, item 2.3), e a data dele é a que conta prazo. O calendário e a lista do dia respondem sem login nem sessão. De 2020 a 2025 bate acórdão por acórdão com o LegisFácil, e em 2026 tem os 26 que o LegisFácil perdeu (§5.6). |
+| "Pesquisar Decisões" do mesmo Diário (`consultar_decisoes_resultado.jsp`, por período) | não precisa | Devolve 5 linhas por página, e a página seguinte depende da sessão (novembro/2026: 88 resultados em 18 páginas). A lista por data dá o mesmo em 1 pedido por dia. |
+| Diário Eletrônico geral, `diarioeletronico.fazenda.mg.gov.br/opendiariogeral/` (pasta SUTRI) | sem consultas | A SUTRI publica ali editais de regime especial (153 com "edital"), e a busca por "consulta" na pasta dela dá 0. A "reformulação de ofício de consulta" do item 6.3 do Anexo não aparece. |
 | Páginas do OpenCms (`…/legislacao_tributaria/consultas_contribuintes/` e as pastas de ano) | sem índice | A página só remete ao LegisFácil. A pasta `…/2025/` dá 404, e desde 2024 o nome do arquivo traz o consulente, então não se adivinha. |
-| **Lista oficial do CCMG**, `ccmg.fazenda.mg.gov.br/ac?ano=&camara=` (por ano e câmara) e `/ad?ano=&mes=` (por data de disponibilização) | **descartada** | É o XHR das páginas do `www`. O TLS fecha normalmente, mas a conexão leva reset logo depois do GET para o Python e para o curl. Não foi testada com cabeçalhos de navegador, porque isso seria contornar o filtro. Daria a lista oficial com uma decisão no molde da D-RJ-WAF (Chromium), mas o LegisFácil, com a sondagem, já cobre. |
-| Consulta por matéria (`…/acordaos/materia/…`) | não precisa | É um índice temático de tópicos, não uma lista completa. |
+| **Lista do CCMG**, `ccmg.fazenda.mg.gov.br/ac?ano=&camara=` (por ano e câmara) e `/ad?ano=&mes=` (por data de disponibilização) | **fora do ar** | É o XHR das páginas "por ano e câmara", "por data de disponibilização" e do Ementário no `www`. A conexão leva reset logo depois do GET para o Python, o curl e o Chromium headless. Com o UA de navegador (molde D-RJ-WAF, autorizado para 1 teste), a lista fica em "Carregando" nas 28 páginas, e no navegador do mantenedor também não carrega. Então não é filtro de robô: o serviço está fora para todos. O Diário dá a mesma lista. |
+| "Consulta por palavra chave" (`…/acordaos/consulta-por-palavra-chave`) | fora do ar | Redireciona (307) para `http://www6.fazenda.mg.gov.br/sifweb/`, que não resolve no DNS. |
+| **Consulta por matéria** (`…/acordaos/materia/tit<N>.html` → `<N>/subtit<M>.html` → `<N>/<M>/topico<K>.html`) | **escolhida para a `trilha`** | HTML estático no `www`, sem XHR. 47 matérias, 287 subtítulos e 538 tópicos, que classificam 6.867 dos 6.884 acórdãos de 2020+, com rito, data, resultado e vídeo da sessão (§5.7). Não serve de índice: chega depois do Diário (2 dos 706 de 2026 ainda sem tópico). |
 | SIARE | fora | É o protocolo da consulta, com login. |
 | Sites de terceiros (LegisWeb e outros) | descartados | Não são fonte oficial. |
 
@@ -111,12 +123,23 @@ A comparação foi contra a coleta de 02/11. O snapshot das FAQs de 07/11 é só
   - **O termo:** a busca é textual. "consulta" e "acórdão" pegam tudo: com um 2º termo ("resposta" e "ementa"), os
     totais por ano são os mesmos nas consultas (7 de 7 anos) e, nos acórdãos, ficam 1 abaixo em 3 anos.
   - O bundle também tem login (next-auth), histórico e um chat (`/api/chat/question`). Nada disso foi usado.
-- **`ccmg.fazenda.mg.gov.br`:** dá reset depois do GET (§2).
+- **`diarioeletronicoccmg.fazenda.mg.gov.br`:** OpenCms com módulo JSP próprio (jQuery 1.8, "Versão 0.28"). O
+  `http://` redireciona para `https://…/opendiario/`. Duas rotas, sem cookie nem sessão:
+  - `GET /opendiario/opencms/system/modules/br.gov.mg.sef.diarioeletronico/elements/carregaCalendario.jsp` devolve
+    um JSON `{"data1": "06-03-2014", …}` com as 1.642 datas que têm disponibilização (até 11/12/2026).
+  - `POST …/elements/consultar_pubdia_resultado_Decisao.jsp`, formulário `date=dd/mm/aaaa&tipo=decisao`, devolve a
+    tabela HTML do dia, sem paginação. Cada linha traz PTA, data do julgamento, rito (SU/OR), o acórdão com o link
+    do PDF, autuado e recorrente com CPF, CNPJ ou IE, procurador, câmara e o Comunicado ou a Intimação que o
+    publicou. A 1ª linha é o cabeçalho.
+  - Cada resposta levou de 0,5 a 5 s. As 774 datas de 2020 em diante saíram sem nenhuma falha.
+- **`ccmg.fazenda.mg.gov.br`:** fora do ar para todos (§2).
 - **Custo de uma rodada:**
   - **Consultas:** o índice são 7 POSTs. A 1ª rodada são cerca de 1.195 GETs (uns 25 min); as seguintes são o
     índice e as consultas inéditas, umas 15 por mês.
-  - **Acórdãos:** o índice são cerca de 16 POSTs, a 1ª rodada são cerca de 6.875 PDFs de 347 KB em média (2 a 3 h
-    com a cortesia) e a sondagem são umas 60 URLs. Depois, por rodada, o índice, os acórdãos inéditos e a sondagem.
+  - **Acórdãos:** na 1ª rodada, o índice são 775 pedidos ao Diário (cerca de 1 h) e os PDFs são cerca de 6.884, de
+    347 KB em média (2 a 3 h com a cortesia). Depois, por rodada, o calendário, as datas novas mais as 5 últimas e os
+    acórdãos inéditos: cerca de 2 datas e de 15 a 30 acórdãos por semana. A árvore por matéria (D-CCMG-9) são 872 páginas
+    à parte, de 18 KB a 1,1 MB e de 5 a 8 s cada (cerca de 1 h 45 min).
 
 ## 4. Consultas de Contribuinte
 
@@ -198,9 +221,9 @@ Divisão de Orientação Tributária/DOLT/SUTRI, 26 de novembro de 2026.   (PDF)
 
 ## 5. Acórdãos do CCMG
 
-### 5.1 O acervo (índice de 13/12/2026)
+### 5.1 O acervo (Diário de 13/12/2026)
 
-Acórdãos distintos, pelo ano do próprio número (o `aa` de `25.293/26/1ª`), já sem as 3 cópias do §5.3:
+Acórdãos distintos disponibilizados no Diário Eletrônico, pelo ano do próprio número (o `aa` de `25.293/26/1ª`):
 
 | Ano | 1ª Câmara | 2ª Câmara | 3ª Câmara | Câmara Especial | Total |
 | --- | --- | --- | --- | --- | --- |
@@ -210,31 +233,36 @@ Acórdãos distintos, pelo ano do próprio número (o `aa` de `25.293/26/1ª`), 
 | 2023 | 307 | 279 | 367 | 103 | 1.056 |
 | 2024 | 295 | 248 | 342 | 143 | 1.028 |
 | 2025 | 287 | 251 | 325 | 108 | 971 |
-| 2026 | 224 | 177 | 202 | 94 | 697 |
-| **Total** | **1.920** | **1.942** | **2.199** | **814** | **6.875** |
+| 2026 | 221 | 183 | 203 | 99 | 706 |
+| **Total** | **1.917** | **1.948** | **2.200** | **819** | **6.884** |
 
-Pelo ano do índice (o campo `year`, que é a pasta), são 6.878 registros: 601 em 2020, 1.105 em 2022 e 1.029 em
-2024.
+De 2020 a 2025, o índice do LegisFácil tem os mesmos números, acórdão por acórdão. Em 2026 ele tem 697: 680 em
+comum, 17 que o Diário ainda não publicou (D-CCMG-10) e 26 a menos (§5.2). Pelo campo `year` do LegisFácil, que é a
+pasta, são 6.878 registros, porque 3 PDFs estão em duas pastas (§5.3).
 
-O 2020 baixo não é falha do índice: a numeração de cada câmara é contínua nesse ano (§5.2).
+Nenhum acórdão de número /19 foi disponibilizado em 2020. O 2020 baixo (74 datas no Diário, contra 125 a 129 nos
+anos seguintes) não é falha do índice: a numeração de cada câmara é contínua nesse ano (§5.2).
 
 ### 5.2 Numeração e completude
 
 - **A URL é previsível:** `…/conselho_contribuintes/acordaos/<AAAA>/<1|2|3|s>/<número><aa><1|2|3|ce>.pdf`. Por
-  exemplo, a 25.293/26/1ª fica em `2026/1/25293261.pdf` e a 6.090/26/CE em `2026/s/609026ce.pdf`. Os 6.878 registros
-  seguem esse padrão. Em 3 deles a pasta não é a do ano do número (§5.3).
+  exemplo, a 25.293/26/1ª fica em `2026/1/25293261.pdf` e a 6.090/26/CE em `2026/s/609026ce.pdf`. As 9.109 linhas
+  do Diário e os 6.878 registros do LegisFácil seguem esse padrão.
 - **A numeração é contínua por câmara, inclusive de um ano para o outro.** De 2020 a 2025 falta um número só, o
-  23.555/23/2ª. Em 2026 as faixas são: 1ª, de 25.182 a 25.421; 2ª, de 24.116 a 24.307; 3ª, de 25.464 a 25.684; CE, de 6.023 a
-  6.123.
-- **Em 2026 faltam 57 números dentro das faixas.** Dos 8 testados no portal, 3 estão publicados e não aparecem no
-  índice sob nenhum ano, e 5 dão 404, ou seja, ainda não foram publicados. Acima do maior número de cada câmara, os 4
-  testados dão 404. O índice, portanto, atrasa ou perde parte do que está publicado, e a sondagem das lacunas
-  (D-CCMG-1) resolve.
+  23.555/23/2ª, que dá 404 no `www` e não está no Diário: não foi publicado.
+- **Em 2026, no Diário,** as faixas são: 1ª, de 25.182 a 25.405; 2ª, de 24.116 a 24.305; 3ª, de 25.464 a 25.684;
+  CE, de 6.023 a 6.123. Dentro delas faltam 30 números: 17 já estão no `www` e no LegisFácil, sem o carimbo do
+  Diário (D-CCMG-10), e o resto dá 404.
+- **O LegisFácil perdeu 26 acórdãos de 2026** que estão no Diário e no `www`: 7 da 1ª, 8 da 2ª, 5 da 3ª e 6 da
+  CE. A sondagem das lacunas do índice no `www` (78 URLs: as lacunas de 2026, o 23.555/23/2ª e 5 números acima do
+  maior de cada câmara) achou exatamente esses 26, e o Diário não tem nenhum outro. Acima do maior número, 20 de
+  20 dão 404.
 
 ### 5.3 O mesmo acórdão em duas pastas
 
 Três PDFs estão em duas pastas de ano, com o mesmo nome de arquivo: o 24.073/22/1ª (pastas 2020 e 2022), o
-23.337/23/2ª (2022 e 2023) e o 23.613/23/2ª (2023 e 2024). Por isso são 6.878 registros e 6.875 acórdãos.
+23.337/23/2ª (2022 e 2023) e o 23.613/23/2ª (2023 e 2024). Por isso o LegisFácil tem 6.878 registros. O Diário e a
+consulta por matéria apontam a pasta do ano do número nos três (2022, 2023 e 2023), o critério da D-CCMG-5.
 
 ### 5.4 O documento
 
@@ -268,6 +296,46 @@ O cabeçalho dá nome às partes, com IE e, quando é pessoa física, CPF, e tam
 amostra citam um CPF. É o caso do TARF (183 acórdãos com CPF), do TAT e do TIT: o acervo fica como publicado e o
 `auli-anon` anonimiza no caminho até o LLM.
 
+### 5.6 O Diário Eletrônico do CC/MG
+
+O Decreto 46.185/2013 criou o Diário Eletrônico da SEF-MG, e a Resolução 4.632/2014 (Anexo Único, item 2.3) põe nele
+as "decisões da Câmara Especial e das Câmaras de Julgamento". A página do Diário no índice de Legislação Tributária
+só traz essas duas normas. O link para o Diário do CC/MG está na home do Conselho
+(`/secretaria/conselho_contribuintes/`).
+
+- **Calendário:** 1.642 datas de 06/03/2014 a 11/12/2026, das quais 774 são de 2020 em diante (74, 129, 125, 125,
+  110, 112 e 99 por ano).
+- **As 774 datas de 2020 em diante** deram 9.109 linhas e 6.884 acórdãos distintos, sem nenhuma linha sem PDF. Um
+  acórdão aparece em mais de uma linha quando há mais de uma parte ou coobrigado (até 12 linhas no mesmo dia). Em
+  2026, só 1 de 713 saiu em duas datas (o 24.153/26/2ª, em 17/07 e 22/07).
+- **O tipo de publicação**, em 2026: 699 linhas de Comunicado e 261 de Intimação. O rito: 625 SU e 335 OR.
+- **A data da linha é a data de disponibilização**, a mesma do carimbo no rodapé do PDF e a da consulta por
+  matéria (12.674 de 12.674 linhas). Pelo art. 3º do Decreto, a publicação é o 1º dia útil seguinte.
+- **O link do PDF** é `http://www.fazenda.mg.gov.br/secretaria/conselho_contribuintes/acordaos/…` (D-CCMG-8).
+- **Dados pessoais:** a tabela traz nome e CPF de pessoa física, como o cabeçalho do PDF. O scraper só lê o número,
+  o link, a data, o rito e a câmara.
+- **O mesmo Diário** tem as Pautas e os Atos da Presidência (`consultar_pubdia_resultado_Pauta.jsp` e `…_Ato.jsp`),
+  fora do escopo.
+
+### 5.7 A consulta por matéria
+
+São páginas estáticas no `www`, montadas pelo CC/MG a partir de 01/01/2010 (há outra árvore até 31/12/2009):
+
+- **47 matérias** (ALÍQUOTA DE ICMS, BASE DE CÁLCULO, IPVA, ITCD - CAUSA MORTIS, MERCADORIA - SAÍDA DESACOBERTADA…),
+  **287 subtítulos** e **538 tópicos**, com `[OUTROS]` em vários níveis. Uma rodada são 872 páginas, sem falha, de
+  18 KB a 1,1 MB (mediana de 22 KB).
+- **Cada linha** traz o acórdão com o link do PDF e o link do vídeo da sessão no YouTube, no minuto do julgamento
+  (6.865 de 6.867), mais rito (S/O), data de disponibilização, resultado, pedido de retificação e reforma, e o
+  acórdão da CE que reviu a decisão, com a reforma (1.677 linhas).
+- **Cobertura de 2020 em diante:** 6.867 dos 6.884 acórdãos do Diário (99,8%), e nenhum fora dele. Ficam sem tópico
+  1 de 2020, 2 de 2021, 6 de 2023, 4 de 2024, 2 de 2025 e 2 de 2026.
+- **Mais de um tópico:** 3.475 acórdãos têm uma classificação, 1.666 têm duas, 1.210 têm três e 516 têm de quatro a
+  onze. São 12.674 linhas no total, das quais 870 caem em `[OUTROS]`. A trilha tem 3 níveis em 10.058 linhas e 2 em
+  2.616 (subtítulo sem tópico).
+- **Resultado:** 166 fórmulas. As mais comuns são "Lançamento procedente. Decisão unânime." (4.590 linhas),
+  "Lançamento parcialmente procedente. Decisão unânime." (1.771) e "Impugnação improcedente. Decisão unânime." (707).
+  Não entra no `.md` (o resultado já está na ementa).
+
 ## 6. Encaixe no Auli
 
 - **Consultas:** um `.md` por consulta em `data/mg/docs/consultas/` (o nome é o slug do título, como nos outros estados), com `titulo` = o número (D-MGCON-5), trilha vazia, `ementa`, `link`,
@@ -275,24 +343,32 @@ amostra citam um CPF. É o caso do TARF (183 acórdãos com CPF), do TAT e do TI
   sinopse` e depois `scripts/build-packs.sh mg consultas`. No registry, a `mg` ganha `consultas` com o rótulo e o
   prompt da D-MGCON-8.
 - **Acórdãos:** um `.md` por acórdão em `data/mg/docs/acordaos/` (o nome é o slug do título), mais a
-  árvore câmara → ano, como a do CCRF. O pipeline é `auli-scraper-mg acordaos` e depois `scripts/build-packs.sh mg
-  acordaos`, sem sinopse. No registry, entram os campos da D-CCMG-4.
-- **Um crate só:** o `auli-scraper-mg` ganha dois subcomandos, ao lado de `servicos`, `faqs` e `all`.
+  árvore câmara → ano, como a do CCRF, e a `trilha` da consulta por matéria (D-CCMG-9). O pipeline é
+  `auli-scraper-mg acordaos` e depois `scripts/build-packs.sh mg acordaos`, sem sinopse. A trilha vem do
+  `auli-scraper-mg acordaos-materias`, uma vez por mês, seguido do mesmo `build-packs`. No registry, entram os campos
+  da D-CCMG-4.
+- **Um crate só:** o `auli-scraper-mg` ganha três subcomandos (`consultas`, `acordaos` e `acordaos-materias`), ao
+  lado de `servicos`, `faqs` e `all`.
 
 ## 7. Plano
 
 1. **`consultas.rs`**, no molde do `auli-scraper-rj/src/consultas.rs`: o PDF pelo `kit::pdf::extrair`, sem as linhas
    que se repetem na mesma posição em metade das páginas ou mais; o HTML decodificado como Windows-1252 e passado
    pelo `kit::html::html_para_texto`.
-2. **`acordaos.rs`**, no molde do CCRF e do TIT: índice, sondagem das lacunas, PDF convertido em texto e cache do
-   texto (D-CCMG-7).
+2. **`acordaos.rs`**, no molde do CCRF e do TIT, com o índice do Diário (D-CCMG-1): o calendário, as decisões de
+   cada data (a tabela HTML lida pelo `scraper`, só as colunas do acórdão), o PDF convertido em texto e o cache do
+   texto (D-CCMG-7). O `materias.rs` percorre a árvore tit → subtit → tópico e grava a trilha (D-CCMG-9).
 3. **Guardas** (todas antes de gravar):
    - o total de um ano caiu em relação à rodada anterior (o índice não encolhe), ou a API devolveu 400 ou 0;
+   - o calendário do Diário veio vazio ou sem a última data já vista, ou uma data do calendário veio sem a tabela
+     (nem a linha de cabeçalho);
+   - a árvore por matéria classificou menos acórdãos que na rodada anterior: a trilha não é reescrita;
    - o número não saiu da URL;
    - dois arquivos do mesmo número com textos diferentes (D-MGCON-3);
    - registro com `restrict: true` fica fora e é contado (hoje são 0);
    - documento sem as marcas (EXPOSIÇÃO e RESPOSTA, ou EMENTA e DECISÃO) é listado e fica fora.
-4. **Fixtures:** uma consulta em HTML, uma em PDF, um acórdão de câmara, um da CE e uma resposta JSON do `find-all`.
+4. **Fixtures:** uma consulta em HTML, uma em PDF, um acórdão de câmara, um da CE, uma resposta JSON do `find-all`,
+   o calendário e um dia do Diário (com os CPFs trocados) e um tópico da consulta por matéria.
 5. **Rodadas incrementais** com o índice sempre da rede, que é a lição do SC #248 e do SP/PR #251. Só o documento
    inédito é baixado.
 6. **UA:** o AuliBot (D-FROTA-UA), testado no 1º GET de cada host. O estudo usou um nome genérico (ver o início deste estudo).
@@ -301,15 +377,17 @@ amostra citam um CPF. É o caso do TARF (183 acórdãos com CPF), do TAT e do TI
 ## 8. Riscos e pendências
 
 - **A API do LegisFácil é interna** e não tem documentação: um redesenho do front pode mudar a rota ou o corpo. As
-  guardas do §7 param a rodada. Para os acórdãos há plano B, que é sondar a faixa inteira de cada câmara (a numeração
-  é contínua), pagando os 404. Para as consultas não há plano B.
-- **O índice dos acórdãos perde parte do publicado em 2026** (§5.2). A sondagem cobre, desde que a URL continue
-  previsível.
+  guardas do §7 param a rodada. Para as consultas não há plano B.
+- **O Diário do CC/MG é uma aplicação antiga** (jQuery 1.8, "Versão 0.28"), mas publica desde 2014 e é a fonte
+  oficial. Se ele mudar, o plano B dos acórdãos é o LegisFácil com a sondagem das lacunas (que em 13/12/2026 deu o
+  mesmo resultado, §5.2) e, em último caso, sondar a faixa inteira de cada câmara, pagando os 404.
+- **A consulta por matéria chega depois do Diário** (2 dos 706 de 2026 ainda sem tópico) e é montada à mão. A
+  trilha de um acórdão novo pode ficar vazia até a rodada mensal seguinte.
 - **As consultas de 2024 em diante não se conferem fora do índice** (§4.2).
 - **Reformulações:** o índice não marca a reformulação a não ser pelo nome do arquivo ("Reformulacao"). Uma
   reformulação nomeada de outro jeito entraria como duplicata, e a guarda da D-MGCON-3 a pegaria.
-- **O host `ccmg.`:** se a SEF-MG mover os PDFs dos acórdãos para lá, a coleta para, e fica a decisão do molde
-  D-RJ-WAF.
+- **O host `ccmg.`:** está fora do ar para todos desde, pelo menos, 13/12/2026. Se voltar e a SEF-MG mover os PDFs
+  para lá, vale testar de novo antes de qualquer decisão no molde D-RJ-WAF.
 
 ## 9. Achados laterais (fora do escopo)
 
@@ -321,3 +399,12 @@ amostra citam um CPF. É o caso do TARF (183 acórdãos com CPF), do TAT e do TI
 - **O catálogo de serviços** já tem "Consultas e Orientações da Legislação do ICMS" e a categoria "Consulta de
   Contribuinte" (2 itens), que explicam como formular uma consulta. Não mudam nada aqui.
 - **Cortesia abaixo de 1 s nos scrapers de serviços** da frota (§0).
+- **73 perguntas frequentes fora da coleção `faqs` do MG**, em quatro páginas estáticas do `www` que o
+  [ESTUDO-MG-Faqs.md](faqs/ESTUDO-MG-Faqs.md) não viu ("sem FAQ central"): a do CCMG
+  (`/secretaria/conselho_contribuintes/servicos/duvidas_frequentes.html`, 39 perguntas sobre o contencioso), a do
+  IPVA (`/empresas/legislacao_tributaria/ipva/duvidas_frequentes/`, 13) e as duas do RICMS (`…/ricms/
+  duvidas_frequentes/icms_geral.html`, 10, e `icms_isencao.html`, 11). São candidatas a uma fase 2 das FAQs do MG.
+- **O resto do CC/MG** (Súmulas, Pautas, Atas, Resultados, Ementário e o Diário das Pautas e dos Atos) fica fora.
+  O Ementário depende do host `ccmg.`, que está fora do ar.
+- **A Central de downloads** (consolidações em Word do RICMS, da Lei 6.763, do RPTA, do IPVA e do ITCD, de 2021 a
+  2023) e a **Legislação Recente** (índice mensal de normas) são legislação.
