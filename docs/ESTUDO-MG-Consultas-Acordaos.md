@@ -529,7 +529,14 @@ para a coleta).
   ou "não conhecido" e, conhecido, "provido", "parcialmente provido" ou "não provido". Em 483 dos 819 da CE ao menos
   um recurso não é conhecido, e 478 deles pela divergência jurisprudencial não comprovada. "Pelo voto de qualidade"
   (o do Presidente) aparece em 535 ementas.
-- **Pendente, de forma**: quando a linha do resultado quebra antes do "Decisão…" ("Lançamento parcialmente
-  procedente. Improcedente a impugnação relativa à" / "exclusão do Simples Nacional. Decisões unânimes."), ela fica
-  no parágrafo do último tema, no `## resumo`. São cerca de 385 dos 6.869. O texto está inteiro; só o parágrafo não
-  se separa.
+- **O resultado grudado no último tema (corrigido em 14/12)**: quando a linha do resultado quebrava antes do
+  "Decisão…" ("Lançamento parcialmente procedente. Improcedente a impugnação relativa à" / "exclusão do Simples
+  Nacional. Decisões unânimes."), ou o tema de cima vinha sem ponto final ("…da Lei nº 6.763/75" / "Lançamento
+  procedente. Decisão unânime."), o resultado ficava no parágrafo do último tema, no `## resumo`: 390 dos 6.879.
+  Agora a linha que abre com a fórmula do resultado começa o parágrafo, se a decisão estiver nela ou na de baixo, e
+  o plural "Decisões" conta. Uma simulação em Python da divisão em parágrafos, que reproduz os 6.879 resumos de
+  antes, escolheu a regra: olhar a linha de baixo para qualquer linha partia temas no meio ("Correta a exigência da
+  penalidade…" virava parágrafo), e dispensar o ponto para qualquer linha em maiúscula partia "…à exclusão do" /
+  "Simples Nacional.". Com a fórmula, todo corte novo começa num resultado, nenhum corte antigo some, e 462 resumos
+  mudam só em parágrafos. Restam 8 grudados: em 6, o resultado começa no meio da linha ("6.763/75. Lançamento
+  procedente. Decisão"); em 2, ocupa três linhas ("Recurso inominado conhecido e parcialmente provido, nos termos…").

@@ -278,7 +278,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   `data/mg/raw/acordaos-diario.json` e relido só nas datas novas e nas 5 últimas. Identidade pelo nome do PDF
   (`<número><aa><câmara>.pdf`, 1ª/2ª/3ª/CE). `ementa` = a EMENTA inteira em parágrafos; assunto = o tema em
   maiúsculas; corpo = do "Acórdão:" à "Sala das Sessões" (ou ao fim, sem ela) e o voto vencido; a decisão é o
-  "ACORDA a <colegiado>". 6.879 acórdãos (14/12/2026), 12 testes.
+  "ACORDA a <colegiado>"; o resultado da ementa é parágrafo próprio. 6.879 acórdãos (14/12/2026), 13 testes.
   `docs/REGISTRO-scrapers.md#mg-acordaos`.
 - **Trilha das matérias** (`auli-scraper-mg acordaos-materias`, `materias.rs`, D-CCMG-9): a consulta por matéria do
   CC/MG (`…/acordaos/materia/materias.html` → `tit` → `subtit` → `topico`, ~870 páginas) dá a trilha
