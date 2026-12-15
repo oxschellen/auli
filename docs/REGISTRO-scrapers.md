@@ -3458,6 +3458,10 @@ assuntos do índice, separados por ` · ` (D-PECON-8).
 3. **A impressão do navegador em cada página** (data e hora, "SEI/GOVPE - <nº> - SEFAZ - <tipo>", a URL do SEI e
    "n/m") e o bloco de assinatura eletrônica do SEI saem do corpo. As ligaduras do PDF ("ﬁ", "ﬂ") viram letras.
 4. **O título do documento tem de bater** com o número e o ano do nome do arquivo ("Nº 01/2022", "N° 39/2026").
+5. **As marcas têm grafias da fonte** (1ª coleta, 15/12): "DO RELATÓRIO", "1. RELATÓRIO" ou nenhum título (o cabeçalho
+   acaba no 1º parágrafo numerado); "DA RESPOSTA", e "CONCLUSÃO" ou "3. CONCLUSÃO" quando não há resposta; a ementa
+   sem o rótulo "EMENTA:", do último campo do cabeçalho até "A Diretoria de Legislação", em caixa alta e sem outro
+   rótulo no meio. Eram 7 das 9 fora da 1ª rodada.
 
 ## Guardas e transporte
 
@@ -3465,17 +3469,22 @@ assuntos do índice, separados por ` · ` (D-PECON-8).
   série com menos links que na rodada anterior (`data/pe/raw/consultas-indice.json`); resolução de mérito sem link;
   arquivo do índice sem seção no texto; menos de 300 resoluções.
 - Fora e listado no fim: documento sem o RELATÓRIO, a RESPOSTA (no despacho, o INTEIRO TEOR), a EMENTA ou as
-  assinaturas depois da última seção, com o número de outra resolução, ou que diz "resolve não acolher".
+  assinaturas depois da última seção, com o número de outra resolução, ou que diz "resolve não acolher" ou "decide
+  arquivar" (o arquivamento a pedido); PDF escaneado, sem texto.
 - **Incremental:** o PDF consolidado vai sempre à rede (a lição do SC #248); a resolução com `.md` nem baixa o
   arquivo. O texto extraído fica em `data/pe/raw/cache/consultas/texto/<slug>.txt`. O `--usecache` lê o índice e os
   textos do cache, sem rede.
 - AuliBot (o UA das FAQs), 1 s antes de cada requisição, 4 tentativas (15, 30 e 45 s, pelas rajadas de 502/504 do
   host); 5 falhas seguidas param a rodada; falha deixa o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: o texto e os links do PDF consolidado reduzidos, o índice por assunto em faixas, uma resolução de 2022, uma
-  de 2026 e o despacho (nomes inventados, CNPJ 00.000.000/0000-00); seções, guardas, leitura. 9 testes, e 2 no kit
-  (`texto_em_faixas`, `links`). Validado no PDF consolidado real de 10/12 e em 4 resoluções reais (estudo §10).
+  de 2026 e o despacho (nomes inventados, CNPJ 00.000.000/0000-00); seções, guardas, leitura, as grafias da
+  armadilha 5. 10 testes, e 2 no kit (`texto_em_faixas`, `links`). Validado no PDF consolidado real de 10/12 e em 4
+  resoluções reais (estudo §10).
+- **1ª coleta (15/12):** 9 min, 590 arquivos, 329 de mérito (328 resoluções e o despacho); 320 `.md` e 9 fora; com
+  as grafias da armadilha 5, **327** pelo cache, sem rede. Fora a RC 131/2022 (arquivamento) e a 147/2022
+  (escaneada). Sinopse 320/320 em ~12 min e 7/7 depois, sem falha. Estudo §11.
 - Pipeline: `auli-scraper-pe consultas` → `auli-collections pe sinopse` → `scripts/build-packs.sh pe consultas`. No
-  registry, a `pe` ganha `consultas` quando os packs estiverem prontos.
+  registry, a `pe` tem `consultas` (`rotulo_consulta = "Resolução de Consulta"`, `prompts/pe-consultas.txt`).
 
 ---
 
@@ -3496,7 +3505,8 @@ Cinco bibliotecas de documentos do SharePoint 2013, lidas pela view `Forms/AllIt
 entra), `AcórdaosInteiroTeor_a_partir_2021/Acrdos de Turmas` e `…/Acrdos do Pleno`,
 `AcordaosInteiroTeor_a_partir_2025/acordaos_do_turma_2025` e `…/acordaos_do_pleno_2025`. A coluna de agrupamento
 dá o colegiado e o ano ("Turma 1/2025", "2026" no Pleno, "Pleno/2020"); "1ª Inst.2020" fica fora (D-TATE-3). O PDF,
-pelo `pdftotext`; o escaneado (2020 e o 1º semestre de 2021), pelo Ementário do TATE de 2013–2024 (dois PDFs).
+pelo `pdftotext`; o escaneado (quase todo de 2020 e 2021, alguns até 2024), pelo Ementário do TATE de 2013–2024
+(dois PDFs).
 
 Título `Acórdão 1ª TJ nº 0084/2025`, `Acórdão Pleno nº 0001-A/2025` (D-TATE-5), com o número em 4 algarismos e sem a
 cadeira. `ementa` = o trecho em caixa alta do começo da ementa; `## resumo` = a ementa com o dispositivo, sem LLM
@@ -3520,8 +3530,23 @@ a URL do PDF na biblioteca.
    parágrafo é de outro acórdão fica fora e é listado.
 5. **A página do SEI impressa pelo navegador** (data, hora, "SEI/GOVPE", URL, "n/m") sai, e a quebra dessas páginas
    não corta o parágrafo. Saem também o "Página N de M" e o endereço da SEFAZ no rodapé, com o CEP.
-6. **O Ementário das Turmas não tem a data do julgamento até 2021.** O verbete vai até a 1ª linha terminada em ponto
-   depois do "ACORDA". O número aparece como "ACÓRDÃO DA 1ª TJ 0001/2021", "2° TJ", "Nª" ou sem "Nº".
+6. **O Ementário das Turmas não tem a data do julgamento até 2021.** O verbete vai do "ACORDA" (sem ele, do
+   "decide") até a 1ª linha terminada em ponto ou o ponto antes do "Recife, <data>" da assinatura. O número aparece
+   como "ACÓRDÃO DA 1ª TJ 0001/2021", "2° TJ", "Nª" ou sem "Nº".
+7. **O número e o rótulo têm grafias da fonte** (1ª coleta, 15/12): a publicação conjunta com "Nº" sem o "S" (2ª TJ
+   0148–0170/2024); o sufixo com sublinhado ("0009_A"); o rótulo espaçado ("E M E N TA :"), que sem a grafia levava o
+   parse a outro "EMENTA:" do texto (em 12 de 15, o da decisão de 1ª instância citada no relatório), e o acórdão
+   saía com a ementa errada.
+8. **O e-Fisco imprime markup no "Conteúdo do Acórdão":** a marca `&lt;style…&gt;` escapada, o resto do CSS do Word
+   (`mso-…"="">`) e entidades escapadas duas vezes. Sai antes do parse.
+9. **A ementa em caixa alta pode ser só o rótulo do tributo ou o número do item** ("ICMS.", "1."): com menos de 15
+   letras, a `ementa` são as primeiras frases do resumo (até 300 caracteres). O número do item com espaço
+   ("PROVIMENTO. 1 .") sai.
+10. **O grupo da view é digitado à mão:** "tURMA 1/2021" (1ª TJ 0047 e 0048/2021). A Turma casa sem caixa; a linha
+    com um grupo que a biblioteca não usa fica fora e é listada (⤫), e só a 1ª instância sai sem lista.
+11. **Fora, listados a cada rodada** (1ª coleta): 3 PDFs iguais ao do acórdão vizinho (2ª TJ 0082/2021, 0155/2022,
+    0279/2023), 10 PDFs só com o relatório e o voto, sem a ementa publicada (o Pleno 0001–0007, 0010 e 0012/2022 e a
+    1ª TJ 0058/2022; os 10 estão no Ementário), e 14 escaneados sem a ementa no Ementário.
 
 ## Guardas e transporte
 
@@ -3529,7 +3554,7 @@ a URL do PDF na biblioteca.
   uma biblioteca com mais de 1.000 páginas; menos de 3.800 acórdãos.
 - Fora e listados no fim: nome sem número; PDF sem as marcas ("Conteúdo do Acórdão" ou o parágrafo do DOE), com a
   ementa vazia ou cujo parágrafo é de outro acórdão; PDF com menos de 500 letras e algarismos (escaneado) fora do
-  Ementário. Falha (código ≠ 0): dois arquivos da mesma identidade sem regra que decida, falha de rede ou de PDF.
+  Ementário; linha da view com um grupo fora do padrão da biblioteca. Falha (código ≠ 0): dois arquivos da mesma identidade sem regra que decida, falha de rede ou de PDF.
 - **Incremental:** a lista das bibliotecas fica em `data/pe/raw/acordaos-bibliotecas.json`, com a data de modificação
   mais recente de cada uma; a rodada lê a view só até a 1ª página mais velha que ela, e a lista só cresce. O acórdão
   com `.md` nem baixa o PDF. O texto extraído fica em `data/pe/raw/cache/acordaos/texto/<slug>.txt` (D-TATE-9), e o
@@ -3538,7 +3563,10 @@ a URL do PDF na biblioteca.
 - AuliBot, 1 s antes de cada requisição, 4 tentativas (15, 30 e 45 s); 5 falhas seguidas param a rodada.
 - Testes: uma página da view, um acórdão do e-Fisco, dois do DOE (com e sem o rótulo EMENTA), um trecho do Ementário
   (nomes inventados, CPF 000.000.000-00); identidade, republicação, cópias, publicação conjunta, página impressa,
-  ementa curta. 11 testes no `acordaos.rs`, 2 no `biblioteca.rs`. Validado em 62 acórdãos reais e nas listas
-  completas do estudo (3.955, sem conflito de identidade) (estudo §10).
-- Pipeline: `auli-scraper-pe acordaos` → `scripts/build-packs.sh pe acordaos`, sem sinopse. No registry, a `pe`
-  ganha `acordaos` (`tribunal = "TATE"`) quando os packs estiverem prontos.
+  ementa curta, as grafias e o markup das armadilhas 7–10. 15 testes no `acordaos.rs`, 2 no `biblioteca.rs`. Validado
+  em 62 acórdãos reais e nas listas completas do estudo (3.955, sem conflito de identidade) (estudo §10).
+- **1ª coleta (15/12):** a lista em ~13 min (298 páginas), os PDFs em ~2 h 15 min: 3.891 `.md` de 3.953, 62 fora, sem
+  falha; com as grafias das armadilhas 7–9, **3.926** pelo cache, sem rede (182 `.md` reescritos), e 27 fora
+  (armadilha 11). A 2ª rodada, com o "tURMA", trouxe os 2 de 2021: **3.928** `.md` dos 3.955 da lista. Estudo §11.
+- Pipeline: `auli-scraper-pe acordaos` → `scripts/build-packs.sh pe acordaos`, sem sinopse. No registry, a `pe` tem
+  `acordaos` (`tribunal = "TATE"`, `prompts/pe-acordaos.txt`).

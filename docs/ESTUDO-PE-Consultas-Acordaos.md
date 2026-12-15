@@ -1,7 +1,7 @@
 # ESTUDO — Resoluções de Consulta da SEFAZ-PE e acórdãos do TATE (coleções `consultas` e `acordaos` da entidade `pe`)
 
 **Data:** 2026-12-14. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 14/12/2026 e estão
-implementadas no `auli-scraper-pe` (§10), que aguarda o merge e a 1ª coleta.
+implementadas no `auli-scraper-pe` (§10, PR #272). A 1ª coleta rodou em 15/12/2026 (§11).
 **Órgãos:** a DLO (Diretoria de Legislação e Orientação Tributárias) responde às consultas; a resolução mais antiga
 que o site publica é de janeiro de 2022. O TATE (Tribunal Administrativo Tributário do Estado), dentro do CATE
 (Contencioso Administrativo-Tributário do Estado), julga o contencioso administrativo e faz em PE o papel do TARF no
@@ -542,3 +542,85 @@ cd .. && scripts/build-packs.sh pe consultas && scripts/build-packs.sh pe acorda
 Depois dos packs, a `pe` ganha `consultas` e `acordaos` no `config/registry.toml` (D-PECON-9, D-TATE-4), com os dois
 prompts, e `node scripts/tools/gen-frontend-entities.mjs`, num PR à parte, como o do MG. Nesse PR entra também a chave
 de ordem do índice para os títulos com "-A" (§5.2), que hoje ordenariam fora do lugar.
+
+## 11. 1ª coleta (15/12)
+
+Rodada pelo Claude, a pedido do mantenedor, com o binário de release do `main` (`93ed8e0`): AuliBot, 1 s antes de
+cada requisição. O AuliBot passou nos endereços novos, sem bloqueio (o teste do §10, item 13). Por alguns minutos,
+entre 06:58 e 07:02, a coleta das consultas e a dos acórdãos rodaram juntas, com duas requisições ao mesmo host ao
+mesmo tempo; dali em diante, uma de cada vez. O host respondeu 502 ou 504 na 1ª tentativa de 1 PDF das consultas e
+de 42 dos acórdãos (6 na 2ª também); todos vieram na tentativa seguinte.
+
+| Passo | Tempo | Resultado |
+| --- | --- | --- |
+| `consultas` | 9 min | 590 arquivos, 329 de mérito (328 resoluções e o despacho), 260 não acolhimentos fora; 320 `.md`, 9 fora, 0 falhas |
+| `auli-collections pe sinopse` | ~12 min | 320 de 320, sem falha (a RC 46/2024 com o corpo cortado em 24.000 caracteres para o LLM) |
+| `acordaos` | 2 h 29 min (13 min de view, o resto em PDFs) | 298 páginas da view, 3.953 acórdãos na lista; 3.891 `.md`, 62 fora, 0 falhas |
+
+### 11.1 Consultas: 9 de fora na 1ª rodada, 2 depois da correção
+
+- **7 por grafias da fonte**: o título do relatório "DO RELATÓRIO" (28/2022), "1. RELATÓRIO" (66 e 69/2022) ou
+  nenhum (25/2026), com o cabeçalho acabando no 1º parágrafo numerado; "DA RESPOSTA" (71/2022), e "CONCLUSÃO"
+  (11/2024) ou "3. CONCLUSÃO" (66 e 69/2022) no lugar da resposta; a ementa sem o rótulo "EMENTA:" (36/2023), que
+  passa a ser o trecho em caixa alta do último campo do cabeçalho até "A Diretoria de Legislação".
+- **2 que continuam fora**: a 131/2022, um arquivamento a pedido ("decide arquivar", sem relatório nem resposta), e a
+  147/2022, escaneada, sem texto. Os 320 `.md` da 1ª rodada saem iguais.
+- Com o parser corrigido, o `--usecache` dá **327 de 329**; a sinopse dos 7 novos, 7 de 7.
+
+### 11.2 Acórdãos: 64 de fora na 1ª rodada, 27 depois da correção
+
+- **A lista** tem 3.953 dos 3.955 do §5.2: as 4.998 linhas da biblioteca de 2015–2020 dão 65 de 2020, e as quatro de
+  2021 em diante, 1.888, 917, 829 e 265 (5 cópias e 4 originais republicados saem, e "OBSERVAÇÃO ACÓRDÃOS 128 e 129
+  PLENO" fica fora da lista). Os 2 que faltavam (1ª TJ 0047 e 0048/2021) têm o grupo "tURMA 1/2021" na view, com o
+  Caps Lock trocado, e a linha saía sem aviso. A Turma passou a casar sem caixa, e a linha de grupo fora do padrão é
+  listada (⤫). A 2ª rodada, que relê só a biblioteca das Turmas de 2021, trouxe os dois, pelo Ementário (eram escaneados): a lista fecha nos **3.955**, e a árvore tem **3.928** `.md`, com os mesmos 27 fora. Nenhum acórdão novo foi publicado entre as duas rodadas. O `build-packs` reaproveitou os 3.926 vetores e vetorizou os 2.
+- **35 por grafias e formas da fonte**, que entram com o parser corrigido:
+  - a publicação conjunta com "Nº" sem o "S" ("ACÓRDÃOS DA 2ª TJ Nº 148, 149…"): os 22 da 2ª TJ 0148–0170/2024,
+    menos a 0153;
+  - o sufixo com sublinhado ("0009_A/2025");
+  - o rótulo espaçado ("E M E N TA :", "E ME NT A:"), em 8 (o Pleno 0238/2021, a 3ª TJ 0065/2022, 0053, 0058, 0084
+    e 0090/2023, a 1ª TJ 0135/2023 e a 2ª TJ 0269/2023);
+  - 4 escaneados cujo verbete no Ementário não tem "ACORDA" nem a data, e acaba no "decide" ou no ponto antes do
+    "Recife, <data>" da assinatura (2ª TJ 013 e 014/2020, 4ª TJ 0001/2020, 2ª TJ 0046/2021). O Ementário passa de
+    6.949 para 6.963 verbetes com ementa.
+- **27 que continuam fora**, listados a cada rodada:
+  - 3 PDFs iguais ao do acórdão vizinho: a 2ª TJ 0082/2021 traz a 0081, a 0155/2022 traz a 0154, a 0279/2023 traz
+    a 0280;
+  - 10 PDFs com texto, mas só com o relatório e o voto, sem a ementa publicada: o Pleno 0001–0007, 0010 e 0012/2022
+    e a 1ª TJ 0058/2022. Os 10 estão no Ementário. No Pleno 0001 e 0006/2022 o motivo listado engana ("o texto é do
+    acórdão 0019/2016", "158/2018"): o voto cita acórdãos antigos, e o parser os toma pelo número do documento;
+  - 14 escaneados sem a ementa no Ementário: a 3ª TJ 0028 e 0056–0059/2021, o Pleno 0073 e 0131/2021, a 3ª TJ
+    0106, 0130, 0131, 0147, 0148, 0149 e 0167/2022. A 3ª TJ 0130/2022 está no Ementário, mas o dispositivo dela não
+    tem "ACORDA" nem "decide" ("nega provimento").
+- **O que mudou nos 3.891 da 1ª rodada**: o `--usecache` reescreveu 182 `.md`. Em 114, a `ementa` mudou:
+  - **errada, em 16**: em 15, com o rótulo espaçado no lugar do "EMENTA:", o parse ia ao próximo "EMENTA:" do texto,
+    em 12 deles o da decisão de 1ª instância citada no relatório (a 3ª TJ 0100/2021 saía com a ementa da decisão
+    recorrida, "ICMS – AUTO DE INFRAÇÃO – OMISSÃO DE SAÍDA – …", no lugar da sua, "ICMS. PRESUNÇÃO DE OMISSÃO DE
+    SAÍDAS. PASSIVO FICTÍCIO. …"); e 1 (a 2ª TJ 0002-A/2025) saía com a linha da prolatora da decisão recorrida;
+  - **o rótulo espaçado dentro da ementa, em 36** ("E M E NTA: RECURSO ORDINÁRIO…");
+  - **o markup do e-Fisco, em 11**: a marca `&lt;style…&gt;` escapada, o resto do CSS do Word (`mso-…"="">`) e
+    entidades escapadas duas vezes (`&amp;quot;`). Na árvore toda, sobra um `mso-fareast-language:pt-` cortado no
+    corpo da 1ª TJ 0137/2024;
+  - **curta, em 18**: só o rótulo do tributo ou o número do item ("ICMS.", "1.") vira as primeiras frases do resumo,
+    até 300 caracteres (9 acabam em "…");
+  - **o número do item com espaço no fim, em 29** ("…NEGADO PROVIMENTO. 1 .");
+  - em 4, o mesmo trecho cortado de outro jeito (2 sem o "1 –" do começo).
+  - Nos outros 68, mudam só o resumo ou o corpo: o markup e, em 11 escaneados, o resumo que levava a assinatura
+    ("Recife, <data>", o Presidente) e o cabeçalho do verbete seguinte do Ementário.
+  - Nenhuma ementa fica com menos de 15 letras nem com markup.
+- **O acervo (os 3.926 antes da 2ª rodada; os 2 dela são da 1ª TJ de 2021, escaneados)**: Pleno 1.194; Turmas 2.732 (1ª 944, 2ª 1.225, 3ª 553, 4ª 8, 5ª 2). Por
+  ano: 2020 65, 2021 613, 2022 774, 2023 778, 2024 603, 2025 548, 2026 545. Pelo formato: 2.339 do DOE, 1.159 do
+  e-Fisco e 428 escaneados lidos pelo Ementário (65 de 2020, 320 de 2021, 36 de 2022, 6 de 2023 e 1 de 2024): o escaneado não
+  acaba no 1º semestre de 2021, e são mais que os 270 a 320 da D-TATE-8.
+- **O que os acórdãos dizem** (para o prompt `pe-acordaos.txt`): recurso ordinário em 2.129, reexame necessário em
+  871 e remessa necessária em 247, recurso especial em 704 (no Pleno, pela divergência, e o não conhecimento é
+  comum); "por unanimidade" em 3.744, "por maioria" em 186 e o voto de qualidade em 6; o voto vencido ou divergente
+  aparece no corpo de 35. O Pleno julgava consultas até 2021: 17 acórdãos de 2020 e 110 de 2021 abrem com
+  "CONSULTA"; de 2022 em diante, quem responde é a DLO (D-PECON-10).
+
+### 11.3 O que fica para o mantenedor
+
+- **Os 10 PDFs só com o relatório e o voto** têm a ementa no Ementário. Podem entrar com a ementa do Ementário e o
+  corpo do PDF, como os escaneados (uma extensão da D-TATE-8), ou ficar fora, como hoje.
+- **A RC 147/2022, escaneada,** tem a ementa no PDF consolidado. Pode entrar com essa ementa e um aviso de que o
+  inteiro teor é imagem, ou ficar fora, como hoje.

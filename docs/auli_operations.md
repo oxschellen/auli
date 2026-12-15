@@ -286,7 +286,7 @@ precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 > renomeia o documento. Não quebra nada (a árvore é delete + rebuild), mas o MG "troca" documentos a
 > cada coleta em que isso acontecer — e links salvos por usuários apodrecem rápido lá.
 
-> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG)
+> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG/PE)
 > têm scraper dedicado **e** um passo de **sinopse por LLM** entre o derive e a vetorização. O fluxo é
 > mais longo que o de serviços e tem regras próprias de cota, cache e idempotência: **ver §4.5**.
 
@@ -353,9 +353,9 @@ Duas coleções, **consultas** (que se chamava `pareceres` até 12/12/2026 —
 `docs/ESTUDO-renomear-tarf-acordaos.md`), com o mesmo formato de `.md` e o mesmo caminho de
 vetorização desde ago/2026.
 
-**Consultas formais** — 6 entidades: **rs** (Pareceres), **sc** (Consultas COPAT), **sp**
+**Consultas formais** — 7 entidades: **rs** (Pareceres), **sc** (Consultas COPAT), **sp**
 (Respostas à Consulta Tributária), **pr** (Consultas SEFA), **rj** (Consultas Tributárias), **mg**
-(Consultas de Contribuinte). Cada uma
+(Consultas de Contribuinte), **pe** (Resoluções de Consulta). Cada uma
 tem o seu rótulo no contexto do LLM (`rotulo_consulta` no registry). São **3 passos**: o scraper
 emite a árvore, a sinopse a preenche, o build vetoriza.
 
@@ -367,7 +367,7 @@ scripts/build-packs.sh <id>      → packs/<id>-consultas.json     (embedding; l
                                  → raw/<id>-consultas-index.json (índice leve da tab; idem)
 ```
 
-**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF), **sp** (TIT) e **mg** (CCMG), na mesma coleção `acordaos`,
+**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF), **sp** (TIT), **mg** (CCMG) e **pe** (TATE), na mesma coleção `acordaos`,
 com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
 há sinopse por LLM.
 
@@ -396,6 +396,11 @@ auli-scraper-mg acordaos             → docs/acordaos/<slug>.md      (rede; Di�
                                                                      CC/MG, 2020+, as datas novas;
                                                                      a 1ª vez ~3–4 h)
 scripts/build-packs.sh mg acordaos   → packs/mg-acordaos.json + raw/mg-acordaos-index.json
+
+auli-scraper-pe acordaos             → docs/acordaos/<slug>.md      (rede; bibliotecas de inteiro
+                                                                     teor do TATE, 2020+, as páginas
+                                                                     novas da view; a 1ª vez ~2,5 h)
+scripts/build-packs.sh pe acordaos   → packs/pe-acordaos.json + raw/pe-acordaos-index.json
 ```
 
 O argumento do scraper é o nome da **coleção**, como `faqs` e `consultas`; `tarf` (RS) e `tat` (SC)
@@ -407,7 +412,10 @@ assunto é o cabeçalho dela em caixa alta (`docs/ESTUDO-SC-TAT.md`). No CCRF ta
 inteira, e o assunto é o 1º parágrafo dela (`docs/ESTUDO-PR-CCRF.md`). No TIT é a ementa da grade da
 consulta ou, quando ela traz aviso, do PDF, e o assunto é ela até ~300 caracteres (`docs/ESTUDO-SP-TIT.md`).
 No CCMG é a ementa inteira, e o assunto é a caixa alta do 1º tema; os acórdãos do CCMG são os únicos
-com `trilha`, a matéria da consulta por matéria do CC/MG (`docs/ESTUDO-MG-Consultas-Acordaos.md`). Por isso a coleção **não depende de passo LLM**
+com `trilha`, a matéria da consulta por matéria do CC/MG (`docs/ESTUDO-MG-Consultas-Acordaos.md`). No TATE
+é a ementa com o dispositivo (o "Conteúdo do Acórdão" do e-Fisco ou o parágrafo publicado no DOE; o
+escaneado, pelo Ementário do TATE), e o assunto é a caixa alta do começo dela ou, quando ela é só o
+rótulo do tributo, as primeiras frases (`docs/ESTUDO-PE-Consultas-Acordaos.md`). Por isso a coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/consultas/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.
