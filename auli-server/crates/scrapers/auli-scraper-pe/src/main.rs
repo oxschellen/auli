@@ -13,10 +13,17 @@
 // `User-agent: *` com `Content-Signal: search=yes,ai-train=no,use=reference` e só barra robôs
 // nomeados, não o AuliBot — não é mais restritivo a crawlers genéricos, como esta nota dizia.
 //
-// As FAQs vêm das páginas "Perguntas e Respostas" do IPVA e do ITCMD, no mesmo portal — `faqs.rs`.
+// As FAQs vêm das páginas "Perguntas e Respostas" do IPVA e do ITCMD, no mesmo portal — `faqs.rs`. As Resoluções de
+// Consulta da DLO (`consultas.rs`) e os acórdãos do TATE (`acordaos.rs`) vão direto para a árvore
+// `data/pe/docs/<coleção>/`, sem snapshot (docs/ESTUDO-PE-Consultas-Acordaos.md).
 
+mod acordaos;
+mod biblioteca;
+mod consultas;
 mod faqs;
+mod rede;
 mod scrape;
+mod texto;
 
 /// A entidade que este scraper conhece (D-F2.1 — um crate binário por entidade).
 pub const ENTITY: &str = "pe";
@@ -28,7 +35,7 @@ pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-pe [--usecache] servicos|faqs|all   (omitido -> servicos)
+    // CLI: auli-scraper-pe [--usecache] servicos|faqs|all|consultas|acordaos   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -49,9 +56,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
+        // Resoluções de Consulta da DLO (D-PECON-1..10): grava a árvore `docs/consultas/` e retorna, sem snapshot.
+        // Fora do `all`, como nos outros estados.
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
+        // Acórdãos do TATE pelas bibliotecas de inteiro teor (D-TATE-1..10): grava a árvore `docs/acordaos/` e
+        // retorna, sem snapshot. Opt-in, como `consultas`.
+        "acordaos" => {
+            acordaos::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas | acordaos",
                 other
             )
             .into());

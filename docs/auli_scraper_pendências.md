@@ -30,6 +30,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
+| 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR do scraper); aguarda o merge e a 1ª coleta |
 
 ---
 
@@ -647,3 +648,23 @@ A linha que abre com a fórmula do resultado ("Lançamento parcialmente proceden
 "Recurso de Revisão…") passou a começar o parágrafo; o plural "Decisões" entrou. 462 resumos mudam, só em
 parágrafos (o texto é o mesmo), e restam 8 grudados, com o resultado começando no meio da linha ou ocupando três
 linhas (estudo §11.2).
+
+## 24. PE — Resoluções de Consulta e acórdãos do TATE (D-PECON-1..10, D-TATE-1..10) (aberta — 2026-12-14)
+
+_Aberta em 14/12/2026, no estudo [ESTUDO-PE-Consultas-Acordaos.md](ESTUDO-PE-Consultas-Acordaos.md)._
+
+As Resoluções de Consulta da DLO de mérito (**328**, de 2022 a 2026, e o Despacho DLO nº 001/2024) saem do PDF
+consolidado que o menu do site abre; os acórdãos do TATE de 2020 em diante (**3.955**: Turmas Julgadoras e Pleno)
+saem das cinco bibliotecas de inteiro teor do `www.sefaz.pe.gov.br`, pela view `Forms/AllItems.aspx`. As consultas
+de PE anteriores a 2022 são acórdãos do Pleno e ficam nos acórdãos (D-PECON-10).
+
+**Decisão (mantenedor, 14/12/2026): D-PECON-1..10 e D-TATE-1..10 aprovadas como propostas.** Implementadas no mesmo
+dia: `auli-scraper-pe consultas` e `acordaos`, com os refinamentos do estudo §10 (o índice por assunto lido por faixa
+pelo `kit::pdf::texto_em_faixas`, os links pelo `kit::pdf::links`, as formas novas do parágrafo do DOE, a página do
+SEI impressa, o Ementário das Turmas sem data). `docs/REGISTRO-scrapers.md#pe-consultas` e `#pe-acordaos`.
+
+**Próximo passo.** O merge e a 1ª coleta, na ordem do estudo §10: `consultas` (~15 min), a sinopse, `acordaos`
+(~3 h) e os dois `build-packs`. Depois, num PR à parte, o registry (D-PECON-9, D-TATE-4), os prompts
+`pe-consultas.txt` e `pe-acordaos.txt`, o frontend, o MCP, os manuais e a chave de ordem dos títulos com "-A", com as
+contagens reais. Fica para depois o cabeçalho de página de um formato antigo das Turmas (o timbre e o endereço antigo
+do TATE), que a amostra mostrou em 1 de 62 acórdãos.
