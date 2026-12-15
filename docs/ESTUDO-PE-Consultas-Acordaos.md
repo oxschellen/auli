@@ -1,6 +1,7 @@
 # ESTUDO — Resoluções de Consulta da SEFAZ-PE e acórdãos do TATE (coleções `consultas` e `acordaos` da entidade `pe`)
 
-**Data:** 2026-12-14. **Estado:** proposta. As decisões do §1 aguardam o mantenedor, e nada foi implementado.
+**Data:** 2026-12-14. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 14/12/2026 e estão
+implementadas no `auli-scraper-pe` (§10), que aguarda o merge e a 1ª coleta.
 **Órgãos:** a DLO (Diretoria de Legislação e Orientação Tributárias) responde às consultas; a resolução mais antiga
 que o site publica é de janeiro de 2022. O TATE (Tribunal Administrativo Tributário do Estado), dentro do CATE
 (Contencioso Administrativo-Tributário do Estado), julga o contencioso administrativo e faz em PE o papel do TARF no
@@ -58,7 +59,7 @@ comparada com os snapshots em produção, ambos de 06/11.
 - **Como foi feito:** a rodada usa o AuliBot do scraper. As sondas avulsas usaram o nome genérico. Nada foi gravado em
   `data/` nem no cache de produção.
 
-## 1. Decisões propostas
+## 1. Decisões (aprovadas em 14/12/2026)
 
 "Medição" quer dizer que a proposta saiu dos números do estudo. "User" quer dizer que a escolha é do mantenedor.
 
@@ -452,3 +453,92 @@ padrão do DOE (§5.5). Os dois arquivos que importam aqui são o do Pleno (2.19
 - **A view `AllItems.aspx` paginada contorna o `_api` bloqueado** em qualquer biblioteca de documentos do site. Vale
   para uma eventual coleção dos Informativos Fiscais.
 
+
+## 10. Implementação (14/12)
+
+Dois subcomandos novos do `auli-scraper-pe`, fora do `all`: `consultas` (`consultas.rs`) e `acordaos`
+(`acordaos.rs`, com a leitura da view das bibliotecas em `biblioteca.rs`). Os dois usam o AuliBot das FAQs, 1 s antes
+de cada requisição, uma de cada vez, e 4 tentativas com 15, 30 e 45 s de espera (`rede.rs`). A limpeza de texto que
+os dois dividem (as ligaduras do PDF, o rodapé de assinatura do SEI, o cabeçalho e o rodapé da impressão do
+navegador) fica em `texto.rs`. O que a implementação acrescentou ou mudou em relação ao §1 e ao §7:
+
+1. **O índice por assunto é lido por faixa, não por coluna da página** (D-PECON-8, §7.1). Cada letra do índice abre
+   um bloco próprio em duas colunas, e o título da letra cruza o meio da página. Lido coluna por coluna, como o
+   `kit::pdf::texto_em_duas_colunas` lê o TAT de SC, o fim da coluna direita de uma letra caía sob o último assunto
+   da letra seguinte: "TRANSFERÊNCIA DE SALDO CREDOR ACUMULADO", por exemplo, ganhava 17 resoluções que não são
+   dele. A função nova `kit::pdf::texto_em_faixas` corta cada página nas linhas que cruzam o meio, lê cada faixa
+   coluna por coluna e junta os pedaços de uma mesma linha, que o poppler às vezes separa ("INSUMOS PARA PRODUÇÃO OU"
+   / "INDUSTRIALIZAÇÃO"). O TAT de SC segue no `texto_em_duas_colunas`, que dá o mesmo texto de antes, byte a byte,
+   nas 1.358 edições do cache. No PDF consolidado de 10/12, o índice dá **152 assuntos** (o §4.5 dizia cerca de 150)
+   para 331 documentos, e nenhuma das 329 entradas de mérito fica sem assunto. Uma leitura independente, pelo
+   `pdftotext -layout`, dá o mesmo mapa, na mesma ordem.
+2. **Os links saem de uma função nova, `kit::pdf::links`** (`pdfinfo -url`): 590 links, 590 arquivos (387 RC, 202
+   CNA e o despacho).
+3. **A ementa do Despacho DLO é o assunto do índice** (D-PECON-4, D-PECON-6): ele não tem "EMENTA:". O corpo vai do
+   título até o fim do INTEIRO TEOR.
+4. **Guardas das consultas, todas antes de baixar:** a contagem de links por ano e série fica em
+   `data/pe/raw/consultas-indice.json`, e um ano que perde links é erro; resolução de mérito sem link, ou arquivo do
+   índice sem seção no texto, é erro; menos de 300 resoluções é erro. A resolução da seção de mérito cujo texto diz
+   "resolve não acolher" fica fora e é listada (D-PECON-3).
+5. **A lista dos acórdãos só cresce** (D-TATE-1). As linhas lidas ficam em `data/pe/raw/acordaos-bibliotecas.json`,
+   com a data de modificação mais recente de cada biblioteca. A 1ª rodada lê as cinco bibliotecas inteiras; as
+   seguintes, pela view ordenada por "Modificado", só até a 1ª página mais velha que essa data. Uma linha que some
+   da view fica no arquivo. Por isso a guarda do §7.3 por colegiado e ano não tem o que pegar, e ficou de fora, assim
+   como a comparação com os contadores da página do TATE. No lugar delas, menos de 3.800 acórdãos é erro, antes de
+   baixar.
+6. **A identidade foi conferida nas listas completas do estudo.** Os nomes de arquivo das quatro bibliotecas de 2021
+   em diante e os 65 de 2020 dão os **3.955 acórdãos da tabela do §5.2**, ano a ano e colegiado a colegiado, sem
+   nenhuma identidade em conflito. As cópias do Pleno de 2026 nas duas bibliotecas viram um documento. Quatro
+   identidades têm original e republicação (2ª TJ 0035/2021, 0007, 0008 e 0041/2022), e entra a republicação.
+7. **A republicação ou a modificação que chega depois da coleta é listada (🔁), não aplicada** (D-TATE-6). O `.md`
+   não muda sozinho; para recolher, apaga-se o `.md` e roda-se de novo.
+8. **O parágrafo do DOE tem mais formas do que a amostra do §5.5 mostrava:**
+   - a publicação conjunta: um PDF com o parágrafo "ACÓRDÃOS DA 2ª TJ NºS 098, 099, 100 e 101/2024" serve aos quatro;
+   - o texto que cita outro acórdão ("ACÓRDÃO DA 3ª TJ Nº 062/2023" dentro de um acórdão do Pleno): o número que vale
+     é o do próprio colegiado, e o PDF cujo parágrafo é de outro acórdão fica fora e é listado;
+   - a data do julgamento antes do rótulo ("EMENTA: (d.j. …). EMENTA:"), que sai do começo do resumo;
+   - a página do SEI impressa pelo navegador, com data, hora e URL em cada página: a impressão sai, e a quebra de
+     página não corta o parágrafo.
+9. **O "Conteúdo do Acórdão" do e-Fisco começa com o rótulo** "EMENTA:" ou "ACÓRDÃO EMENTA:", que sai do resumo.
+   Na `ementa`, o número do item seguinte que vem grudado no fim ("…RECURSO IMPROVIDO. 1.") também sai.
+10. **O corpo** guarda o parágrafo de cabeçalho do DOE, a folha "ACÓRDÃO" do e-Fisco e o nome do relator sob a data.
+    Saem, além do previsto na D-TATE-7, as linhas do endereço da SEFAZ no rodapé, com o CEP. Em 1 dos 62 acórdãos da
+    amostra (3ª TJ 0066/2023), o cabeçalho e o rodapé de cada página (o timbre do governo, a nota do DOE e o endereço
+    antigo do TATE, "Av. Dantas Barreto … Telefone: …") ficam no corpo, 7 vezes.
+11. **O Ementário das Turmas não tem a data do julgamento até 2021** (D-TATE-8). O verbete vai do rótulo da ementa até
+    a 1ª linha terminada em ponto depois do "ACORDA" (o dispositivo). O número aparece em várias grafias ("ACÓRDÃO DA
+    1ª TJ 0001/2021", "2° TJ", "Nª", sem "Nº"), todas aceitas. O Ementário traz 31 acórdãos do Pleno de 2020 e 251 de
+    2021, e 32 das Turmas de 2020 e 358 de 2021, contra 30, 253, 35 e 370 nas bibliotecas. O escaneado que faltar no
+    Ementário fica fora e é listado.
+12. **Documento sem as marcas não para a rodada,** nas duas coleções: fica fora e é listado no fim (⤫). Falha de rede
+    ou de PDF deixa o código de saída ≠ 0, depois de gravar o que veio (❌), e 5 falhas seguidas param a rodada.
+13. **UA:** o AuliBot não foi testado nos endereços novos, pelo motivo do início deste estudo. O scraper o usa no
+    mesmo host desde 06/11, e a 1ª coleta é o teste.
+
+**Testado** (sem gravar em `data/`): o PDF consolidado de 10/12 dá 590 arquivos: 328 resoluções de mérito, o
+despacho e os 261 não acolhimentos, que ficam fora; nenhuma entrada de mérito fica sem assunto. As 4 resoluções da
+amostra (01/2022, 35/2024, 39/2026 e o Despacho DLO 001/2024) saem com ementa, trilha e corpo limpos. Os 62 acórdãos
+da amostra saem com ementa, resumo e corpo: 50 pelo texto e os 12 escaneados pelo Ementário (um deles, o Pleno
+0083/2021, só com o ano da coluna da view, porque o nome do arquivo diz "21016"). Nenhum corpo traz o rodapé de
+validação, a assinatura eletrônica, o "Documento inserido como arquivo", o "Página N de M", a impressão do navegador
+ou ligadura. 26 testes novos (24 no `auli-scraper-pe`, 2 no kit), com fixtures sintéticas (nomes inventados, CNPJ
+00.000.000/0000-00, CPF 000.000.000-00). Cada guarda e cada regra de leitura foi conferida por mutação: com o
+defeito de volta, um teste falha.
+
+**E2E** (14/12, o binário com `--usecache` contra uma cópia de `data/pe/raw` com o PDF consolidado real): o índice dá
+os números do parágrafo acima, a resolução 01/2022 vira um `.md` com `titulo`, `trilha`, `ementa`, `link` e
+`## corpo`, e as 5 seguintes, sem texto no cache, param a rodada com saída 1.
+
+**A 1ª coleta** roda depois do merge, com o binário de release:
+
+```bash
+cd auli-server && cargo build --release -p auli-scraper-pe
+./target/release/auli-scraper-pe consultas      # 1 PDF consolidado + 329 PDFs, ~15 min
+set -a; . ../.env; set +a; ./target/release/auli-collections pe sinopse
+./target/release/auli-scraper-pe acordaos       # ~300 páginas da view (~40 min) + 3.955 PDFs (~2,2 GB, 2 a 3 h)
+cd .. && scripts/build-packs.sh pe consultas && scripts/build-packs.sh pe acordaos
+```
+
+Depois dos packs, a `pe` ganha `consultas` e `acordaos` no `config/registry.toml` (D-PECON-9, D-TATE-4), com os dois
+prompts, e `node scripts/tools/gen-frontend-entities.mjs`, num PR à parte, como o do MG. Nesse PR entra também a chave
+de ordem do índice para os títulos com "-A" (§5.2), que hoje ordenariam fora do lugar.
