@@ -193,11 +193,14 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
                 let b = estado.bibliotecas.entry(caminho.to_string()).or_default();
                 let corte = (!b.corte.is_empty()).then(|| b.corte.clone());
                 let (linhas, paginas) = biblioteca::percorrer(rede, caminho, corte.as_deref())?;
-                let (novos, mudados) = juntar(b, tipo, &linhas);
+                let (novos, mudados, estranhos) = juntar(b, tipo, &linhas);
                 println!(
                     "📚 {caminho}: {paginas} página(s), {} linha(s), {novos} acórdão(s) novo(s) na lista.",
                     linhas.len()
                 );
+                for (nome, motivo) in &estranhos {
+                    eprintln!("  ⤫ {nome}: {motivo}");
+                }
                 mudaram.extend(mudados);
             }
             gravar(&caminho_estado, &estado)?;
@@ -340,16 +343,27 @@ fn gravar(caminho: &Path, estado: &Estado) -> Result<()> {
 }
 
 /// Junta as linhas lidas ao estado da biblioteca: os acórdãos de [`ANO_MINIMO`] em diante entram ou são atualizados,
-/// e o corte avança. Devolve quantos entraram e as URLs já conhecidas cuja data de modificação mudou.
-fn juntar(b: &mut Biblio, tipo: Tipo, linhas: &[Linha]) -> (usize, Vec<String>) {
+/// e o corte avança. Devolve quantos entraram, as URLs já conhecidas cuja data de modificação mudou e as linhas cujo
+/// grupo a biblioteca não usa, que ficam fora e são listadas (a 1ª instância fica fora sem lista, pela D-TATE-3).
+fn juntar(b: &mut Biblio, tipo: Tipo, linhas: &[Linha]) -> (usize, Vec<String>, Vec<Motivo>) {
     let mut novos = 0;
     let mut mudaram = Vec::new();
+    let mut estranhos = Vec::new();
     for l in linhas {
         if l.modificado > b.corte {
             b.corte = l.modificado.clone();
         }
-        if !matches!(classificar(tipo, &l.grupo), Some((_, ano)) if ano >= ANO_MINIMO) {
-            continue;
+        match classificar(tipo, &l.grupo) {
+            Some((_, ano)) if ano >= ANO_MINIMO => {}
+            Some(_) => continue,
+            None => {
+                if !GRUPO_1A_INSTANCIA.is_match(l.grupo.trim()) {
+                    let motivo =
+                        format!("o grupo \"{}\" está fora do padrão da biblioteca", l.grupo);
+                    estranhos.push((l.nome.clone(), motivo));
+                }
+                continue;
+            }
         }
         let novo = Arquivo {
             nome: l.nome.clone(),
@@ -362,11 +376,13 @@ fn juntar(b: &mut Biblio, tipo: Tipo, linhas: &[Linha]) -> (usize, Vec<String>) 
             Some(_) => {}
         }
     }
-    (novos, mudaram)
+    (novos, mudaram, estranhos)
 }
 
+/// "Turma 1/2025", e com o Caps Lock trocado, "tURMA 1/2021".
 static GRUPO_TURMA: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^Turma\s*(\d)\s*/\s*(\d{4})$").unwrap());
+    LazyLock::new(|| Regex::new(r"(?i)^Turma\s*(\d)\s*/\s*(\d{4})$").unwrap());
+static GRUPO_1A_INSTANCIA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^1ª\s*Inst").unwrap());
 static GRUPO_PLENO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^Pleno\s*/\s*(\d{4})$").unwrap());
 static GRUPO_ANO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{4})$").unwrap());
@@ -995,6 +1011,10 @@ mod tests {
             classificar(Tipo::Mista, "Turma 2/2017"),
             Some((Colegiado::Turma(2), 2017))
         );
+        assert_eq!(
+            classificar(Tipo::Turmas, "tURMA 1/2021"),
+            Some((Colegiado::Turma(1), 2021))
+        );
         assert_eq!(classificar(Tipo::Mista, "1ª Inst.2020"), None);
         assert_eq!(classificar(Tipo::Turmas, "2026"), None);
         assert_eq!(classificar(Tipo::Pleno, "Turma 1/2025"), None);
@@ -1003,7 +1023,7 @@ mod tests {
     #[test]
     fn o_estado_junta_as_linhas_avanca_o_corte_e_acusa_a_modificacao() {
         let mut b = Biblio::default();
-        let (novos, mudaram) = juntar(
+        let (novos, mudaram, estranhos) = juntar(
             &mut b,
             Tipo::Mista,
             &[
@@ -1025,12 +1045,26 @@ mod tests {
                     "2023-02-15 11:40",
                     "Turma 2/2017",
                 ),
+                linha(
+                    "u4",
+                    "ACÓRDÃO 1ª TJ Nº 0099_2021(11).pdf",
+                    "2021-06-22 10:58",
+                    "Turma1-2021",
+                ),
             ],
         );
         assert_eq!((novos, mudaram.len()), (1, 0));
+        // O grupo fora do padrão é listado; a 1ª instância e o ano antes de 2020, não.
+        assert_eq!(
+            estranhos,
+            [(
+                "ACÓRDÃO 1ª TJ Nº 0099_2021(11).pdf".to_string(),
+                "o grupo \"Turma1-2021\" está fora do padrão da biblioteca".to_string()
+            )]
+        );
         assert_eq!(b.corte, "2023-02-15 11:40", "o corte conta toda linha lida");
         assert_eq!(b.arquivos.keys().collect::<Vec<_>>(), ["u1"]);
-        let (novos, mudaram) = juntar(
+        let (novos, mudaram, _) = juntar(
             &mut b,
             Tipo::Mista,
             &[linha(
