@@ -181,7 +181,7 @@ pub struct BuscarPareceresArgs {
     #[serde(default)]
     pub top_k: Option<usize>,
     /// Acervo a consultar: "consultas" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
-    /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG —, disponível só onde
+    /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE —, disponível só onde
     /// `listar_entidades` o reporta). Os nomes antigos "pareceres" e "tarf" ainda são aceitos até
     /// 31/03/2027, com um aviso na resposta.
     #[serde(default)]
@@ -461,7 +461,7 @@ impl AuliMcp {
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
         Auli, informando o que cada uma tem e os totais: consultas tributárias respondidas e \
         acórdãos do tribunal administrativo estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em \
-        SP, CCMG em MG (as consultas para `buscar_consultas`/`obter_consulta`, os acórdãos para \
+        SP, CCMG em MG, TATE em PE (as consultas para `buscar_consultas`/`obter_consulta`, os acórdãos para \
         `buscar_acordaos`/`obter_acordao`), legislação (para `buscar_legislacao`), serviços de \
         atendimento e FAQs (para `consultar_servicos_faqs`)."
     )]
@@ -475,7 +475,7 @@ impl AuliMcp {
         interpretação da legislação pela administração tributária, em resposta à dúvida de um \
         contribuinte (os Pareceres no RS, as Respostas à Consulta Tributária em SP, as Consultas \
         COPAT em SC, as Consultas no PR, as Consultas Tributárias no RJ, as Consultas de \
-        Contribuinte em MG). Disponível só nas UFs \
+        Contribuinte em MG, as Resoluções de Consulta em PE). Disponível só nas UFs \
         em que `listar_entidades` reporta consultas. Devolve para cada resultado: número, \
         assunto (ementa), sinopse, link oficial e score de proximidade (menor = mais próximo). \
         NÃO devolve o corpo integral — use `obter_consulta` com o número para lê-lo. Para os \
@@ -525,7 +525,8 @@ impl AuliMcp {
         UF — o TARF (Tribunal Administrativo de Recursos Fiscais) no RS, o TAT (Tribunal \
         Administrativo Tributário) em SC, o CCRF (Conselho de Contribuintes e Recursos Fiscais) \
         no PR, o TIT (Tribunal de Impostos e Taxas) em SP, o CCMG (Conselho de Contribuintes do \
-        Estado de Minas Gerais) em MG —: decisões em recursos de contribuintes, \
+        Estado de Minas Gerais) em MG, o TATE (Tribunal Administrativo Tributário do Estado) em \
+        PE —: decisões em recursos de contribuintes, \
         caso a caso, \
         que não valem como norma geral. Disponível só nas UFs em que `listar_entidades` reporta \
         acórdãos. Devolve para cada resultado: número, assunto (ementa), resumo, link oficial e \
@@ -585,7 +586,8 @@ impl AuliMcp {
 
     #[tool(
         description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
-        de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG), dado o número \
+        de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE), dado o \
+        número \
         exato como \
         devolvido por \
         `buscar_acordaos`. Inclui assunto, resumo e link oficial."

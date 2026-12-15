@@ -73,8 +73,8 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-PE",
     uf: "PE",
     state: "Pernambuco",
-    collections: ["servicos", "faqs"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "consultas", "acordaos"],
+    tribunal: { sigla: "TATE", nome: "Tribunal Administrativo Tributário do Estado de Pernambuco" },
   },
   {
     id: "ba",
