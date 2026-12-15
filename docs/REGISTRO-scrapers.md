@@ -3368,7 +3368,11 @@ em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágraf
    "<número> <página>" e o "Disponibilizado no Diário Eletrônico em … - Cópia WEB" do pé saem do texto.
 5. **A EMENTA é uma sequência de temas.** Cada tema abre com duas palavras em caixa alta depois de um ponto; o
    resultado ("Lançamento procedente. Decisão unânime.") fecha. Um tema quebrado no meio ("…RECOLHIMENTO A" / "MENOR –
-   SUCESSÃO") continua no mesmo parágrafo, porque a linha de cima não termina em ponto.
+   SUCESSÃO") continua no mesmo parágrafo, porque a linha de cima não termina em ponto. O resultado é parágrafo
+   próprio também quando a decisão quebra para a linha de baixo ("…relativa à" / "exclusão do Simples Nacional.
+   Decisões unânimes.") ou o tema de cima vem sem ponto, desde que a linha abra com a fórmula do resultado
+   ("Lançamento parcialmente procedente", "Improcedente a impugnação", "Recurso de Revisão"…): eram 390 grudados na
+   1ª coleta, restam 8 (estudo §11.2).
 6. **O voto vencido** (3 de 14 na amostra) vem depois das assinaturas, com o cabeçalho repetido, de "Voto proferido…"
    até uma 2ª "Sala das Sessões". Entra no corpo.
 7. **O PDF de um link pode ser de outro acórdão:** o "Acórdão:" do cabeçalho tem de bater com o nome do arquivo.
@@ -3402,7 +3406,7 @@ em caixa alta do início da EMENTA; `## resumo` = a EMENTA inteira, em parágraf
   o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: um calendário, um dia com e um sem decisão, um acórdão de câmara (com voto vencido) e um da CE, um tópico
   da consulta por matéria (nomes inventados, CPF 000.000.000-00); identidade, guardas, parágrafos da ementa, assunto,
-  reescrita da trilha, grafias da fonte. 16 testes. E2E contra um servidor local com as 774 datas e as 873 páginas
+  reescrita da trilha, grafias da fonte, o resultado como parágrafo. 17 testes. E2E contra um servidor local com as 774 datas e as 873 páginas
   reais (estudo §10): 6.884 acórdãos, 6.867 classificados, incremental, `--usecache` sem rede, calendário sem a
   última data, árvore quebrada.
 - **1ª coleta (14/12):** a trilha em 1 h 28 min (873 páginas, 6.867 de 2020 em diante); os acórdãos em 3 h 42 min,

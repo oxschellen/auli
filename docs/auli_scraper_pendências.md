@@ -29,7 +29,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | implementadas (13/12, PR #269); 1ª coleta em 14/12 (1.194 consultas e 6.879 acórdãos com as grafias corrigidas no PR do registry); aguarda o merge desse PR |
+| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
 
 ---
 
@@ -615,7 +615,7 @@ GETs) e os 3 do paradigital (3 GETs): **130 serviços**, público único "Servi�
 15 que o site lista no bundle, não as 17 do estudo ("CADIN" e "Consulta Protocolo" são serviços; "Consulta" é índice):
 127 do `pis` + 3. [ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md) §6.
 
-## 23. MG — consultas e acórdãos do CC/MG (D-MGCON-1..8, D-CCMG-1..10) (aberta — 2026-12-13)
+## 23. MG — consultas e acórdãos do CC/MG (D-MGCON-1..8, D-CCMG-1..10) (✅ feita — 2026-12-14)
 
 _Aberta em 13/12/2026, no estudo [ESTUDO-MG-Consultas-Acordaos.md](ESTUDO-MG-Consultas-Acordaos.md)._
 
@@ -636,8 +636,14 @@ título da decisão, a "Sala das Sessões") e a reformulação que só o texto d
 e pelo cache dão 1.194 e 6.879. Ficam fora a 166/2025 (o arquivo traz a 182/2024), 4 acórdãos anulados e 1 PDF com
 texto sobreposto (estudo §11).
 
-**Próximo passo.** O PR do registry (D-MGCON-8, D-CCMG-4), com os prompts `mg-consultas.txt` e `mg-acordaos.txt`, o
-frontend, o MCP e os manuais. Depois do merge: `auli-scraper-mg consultas` e `acordaos` (entram as 14 e os 10), a
-sinopse das 14, os dois `build-packs` e o restart. A `acordaos-materias` roda uma vez por mês. Fica uma pendência
-de forma: o resultado da ementa que quebra linha antes do "Decisão…" não vira parágrafo próprio no resumo (~385
-acórdãos, estudo §11.2).
+**Em produção (14/12/2026).** O PR #270 trouxe o registry (D-MGCON-8, D-CCMG-4), os prompts `mg-consultas.txt` e
+`mg-acordaos.txt`, o frontend, o MCP e as grafias; depois do merge, as 14 consultas e os 10 acórdãos entraram, e a
+API pública, o MCP e o site foram conferidos. Os manuais têm as contagens (`debb0fe`). A `acordaos-materias` roda uma
+vez por mês.
+
+**O resultado da ementa como parágrafo próprio (14/12/2026).** Em 390 acórdãos, o resultado ficava grudado no
+último tema do `## resumo`: a linha quebrava antes do "Decisões unânimes." ou o tema de cima vinha sem ponto final.
+A linha que abre com a fórmula do resultado ("Lançamento parcialmente procedente.", "Improcedente a impugnação…",
+"Recurso de Revisão…") passou a começar o parágrafo; o plural "Decisões" entrou. 462 resumos mudam, só em
+parágrafos (o texto é o mesmo), e restam 8 grudados, com o resultado começando no meio da linha ou ocupando três
+linhas (estudo §11.2).

@@ -479,10 +479,29 @@ static ACORDA: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\bACORDA a (?:[123]ª|Câmara Especial)").unwrap());
 static VOTO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Voto proferido").unwrap());
 /// A linha que fecha a ementa com o resultado: "Lançamento procedente. Decisão unânime.", "Recurso de Revisão
-/// conhecido à unanimidade e não provido pelo voto de qualidade."
+/// conhecido à unanimidade e não provido pelo voto de qualidade.", "… Simples Nacional. Decisões unânimes."
 static RESULTADO_EMENTA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)decisão (?:unânime|por maioria|pelo voto)|à unanimidade|por maioria de votos|pelo voto de qualidade")
-        .unwrap()
+    Regex::new(
+        r"(?i)decis(?:ão|ões) (?:unânimes?|por maioria|pelo voto)|à unanimidade|por maioria de votos|pelo voto de qualidade",
+    )
+    .unwrap()
+});
+/// O começo do resultado, nas fórmulas que o CCMG usa: "Lançamento parcialmente procedente.", "Improcedente a
+/// impugnação relativa à exclusão do Simples Nacional.", "Recurso de Revisão conhecido…", "Decadência não
+/// reconhecida.". A linha que abre assim começa o parágrafo do resultado quando a decisão está nela ou na linha
+/// seguinte (a linha do resultado quebra antes do "Decisões unânimes."), e mesmo sem o ponto final no tema de cima,
+/// que a fonte às vezes esquece.
+static ABRE_RESULTADO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"^(?:Lançamento (?:[Pp]arcialmente )?(?:[Pp]rocedente|[Ii]mprocedente)",
+        r"|Impugnação (?:parcialmente )?(?:procedente|improcedente)",
+        r"|(?:Improcedente|Procedente|Parcialmente procedente) a (?:[Ii]mpugnação|responsabilidade)",
+        r"|Reclamação (?:deferida|indeferida)",
+        r"|Decadência (?:não )?reconhecida",
+        r"|Declarado nulo",
+        r"|(?:Recursos?|Pedidos?) (?:de Revisão|de Retificação|[Ii]nominados?|da Câmara)\b)",
+    ))
+    .unwrap()
 });
 
 /// O acórdão (D-CCMG-6). `Err(motivo)` quando o PDF não tem texto, não é o acórdão do link, ou falta uma marca: o
@@ -581,16 +600,24 @@ fn sem_cabecalho_e_rodape(bruto: &str) -> Vec<String> {
 
 /// A ementa em parágrafos. O PDF não separa os temas por linha em branco: um tema novo começa na linha depois de um
 /// ponto final que abre com duas palavras em caixa alta ("MERCADORIA – SAÍDA…"), e a linha do resultado ("Lançamento
-/// procedente. Decisão unânime.") também começa um parágrafo.
+/// procedente. Decisão unânime.") também começa um parágrafo, inclusive quando a decisão quebra para a linha de
+/// baixo ou o tema de cima não tem ponto final ([`ABRE_RESULTADO`]).
 fn paragrafos(linhas: &[String]) -> Vec<String> {
+    let linhas: Vec<&String> = linhas.iter().filter(|l| !l.is_empty()).collect();
     let mut out: Vec<String> = Vec::new();
-    for l in linhas.iter().filter(|l| !l.is_empty()) {
+    for (i, l) in linhas.iter().enumerate() {
+        let resultado = RESULTADO_EMENTA.is_match(l);
+        let abre_resultado = ABRE_RESULTADO.is_match(l)
+            && (resultado
+                || linhas
+                    .get(i + 1)
+                    .is_some_and(|prox| RESULTADO_EMENTA.is_match(&format!("{l} {prox}"))));
         match out.last_mut() {
-            Some(p) if !(p.ends_with('.') && (abre_tema(l) || RESULTADO_EMENTA.is_match(l))) => {
+            Some(p) if !((p.ends_with('.') && (abre_tema(l) || resultado)) || abre_resultado) => {
                 p.push(' ');
                 p.push_str(l);
             }
-            _ => out.push(l.clone()),
+            _ => out.push((*l).clone()),
         }
     }
     out
@@ -1002,6 +1029,65 @@ mod tests {
                  do art. 56 da Lei nº 6.763/75. Mantida a decisão. RICMS/02. Exigências mantidas.",
                 "CRÉDITO DE ICMS - APROVEITAMENTO INDEVIDO. Infração caracterizada.",
                 "Decadência não reconhecida. Decisão unânime.",
+            ]
+        );
+    }
+
+    #[test]
+    fn o_resultado_e_um_paragrafo_mesmo_quebrado_ou_sem_o_ponto_do_tema() {
+        let l = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        // A decisão só vem na linha seguinte, e no plural.
+        assert_eq!(
+            paragrafos(&l(&[
+                "SIMPLES NACIONAL - EXCLUSÃO. Correta a exclusão do regime, nos termos da",
+                "Lei Complementar nº 123/06.",
+                "Lançamento parcialmente procedente. Improcedente a impugnação relativa à",
+                "exclusão do Simples Nacional. Decisões unânimes.",
+            ])),
+            [
+                "SIMPLES NACIONAL - EXCLUSÃO. Correta a exclusão do regime, nos termos da Lei Complementar nº 123/06.",
+                "Lançamento parcialmente procedente. Improcedente a impugnação relativa à exclusão do Simples \
+                 Nacional. Decisões unânimes.",
+            ]
+        );
+        // O tema de cima sem o ponto final.
+        assert_eq!(
+            paragrafos(&l(&[
+                "ICMS - FALTA DE RECOLHIMENTO. Corretas as exigências da Lei nº 6.763/75",
+                "Lançamento procedente. Decisão unânime.",
+            ])),
+            [
+                "ICMS - FALTA DE RECOLHIMENTO. Corretas as exigências da Lei nº 6.763/75",
+                "Lançamento procedente. Decisão unânime.",
+            ]
+        );
+        assert_eq!(
+            paragrafos(&l(&[
+                "RESPONSABILIDADE TRIBUTÁRIA - SÓCIO. Correta a eleição.",
+                "Procedente a responsabilidade tributária imputada aos Coobrigados. Decisão",
+                "unânime.",
+            ])),
+            [
+                "RESPONSABILIDADE TRIBUTÁRIA - SÓCIO. Correta a eleição.",
+                "Procedente a responsabilidade tributária imputada aos Coobrigados. Decisão unânime.",
+            ]
+        );
+        // A linha seguinte só conta para quem abre com a fórmula do resultado: a frase do tema fica no tema.
+        assert_eq!(
+            paragrafos(&l(&[
+                "ITCD - DOAÇÃO. Falta de entrega da declaração.",
+                "Correta a exigência da penalidade do art. 25 da citada lei.",
+                "Lançamento procedente. Decisão unânime.",
+                "RESTITUIÇÃO - TAXA. Pedido de restituição.",
+                "Contudo, não há elementos nos autos. Impugnação improcedente. Decisão",
+                "unânime.",
+            ])),
+            [
+                "ITCD - DOAÇÃO. Falta de entrega da declaração. Correta a exigência da penalidade do art. 25 da \
+                 citada lei.",
+                "Lançamento procedente. Decisão unânime.",
+                "RESTITUIÇÃO - TAXA. Pedido de restituição. Contudo, não há elementos nos autos. Impugnação \
+                 improcedente. Decisão unânime.",
             ]
         );
     }
