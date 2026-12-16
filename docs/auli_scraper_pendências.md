@@ -30,7 +30,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
-| 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR #272); aguarda o merge e a 1ª coleta |
+| 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR #272); 1ª coleta feita (15/12): 327 consultas e 3.928 acórdãos, com os packs prontos; o registry e as grafias da coleta aguardam o merge do PR do registry |
 
 ---
 
@@ -663,8 +663,18 @@ dia: `auli-scraper-pe consultas` e `acordaos`, com os refinamentos do estudo §1
 pelo `kit::pdf::texto_em_faixas`, os links pelo `kit::pdf::links`, as formas novas do parágrafo do DOE, a página do
 SEI impressa, o Ementário das Turmas sem data). PR #272. `docs/REGISTRO-scrapers.md#pe-consultas` e `#pe-acordaos`.
 
-**Próximo passo.** O merge e a 1ª coleta, na ordem do estudo §10: `consultas` (~15 min), a sinopse, `acordaos`
-(~3 h) e os dois `build-packs`. Depois, num PR à parte, o registry (D-PECON-9, D-TATE-4), os prompts
-`pe-consultas.txt` e `pe-acordaos.txt`, o frontend, o MCP, os manuais e a chave de ordem dos títulos com "-A", com as
-contagens reais. Fica para depois o cabeçalho de página de um formato antigo das Turmas (o timbre e o endereço antigo
-do TATE), que a amostra mostrou em 1 de 62 acórdãos.
+**1ª coleta (15/12/2026).** Rodou o Claude, a pedido do mantenedor, na ordem do estudo §10: `consultas` (9 min), a
+sinopse (~12 min), `acordaos` (2 h 29 min) e os dois `build-packs`. A 1ª rodada deu 320 consultas e 3.891 acórdãos.
+As grafias da fonte que ela revelou ("DO RELATÓRIO", "CONCLUSÃO", a ementa sem rótulo; "Nº" sem o "S", "0009_A", o
+rótulo "E M E N TA :", o markup do e-Fisco, o Ementário sem data, o grupo "tURMA 1/2021") estão corrigidas no PR do
+registry e, pelo cache e por uma 2ª rodada só das Turmas de 2021, dão **327** consultas e **3.928** acórdãos, com os packs prontos. O
+rótulo espaçado levava 15 acórdãos a outro "EMENTA:" do texto (em 12, o da decisão de 1ª instância citada no
+relatório): saíam com a ementa errada. Ficam fora 2 consultas (o arquivamento 131/2022 e a 147/2022, escaneada) e 27 acórdãos: 3 PDFs iguais ao do
+vizinho, 10 só com o relatório e o voto e 14 escaneados sem a ementa no Ementário (estudo §11).
+
+**Próximo passo.** O merge do PR do registry (D-PECON-9, D-TATE-4), que traz os prompts `pe-consultas.txt` e
+`pe-acordaos.txt`, o frontend, o MCP, a chave de ordem dos títulos com "-A" e as grafias; depois, os manuais com as
+contagens. Em aberto, para o mantenedor (estudo §11): os 10 PDFs só com o relatório e o voto entram com a ementa do
+Ementário e o corpo do PDF? A RC 147/2022, escaneada, entra com a ementa do PDF consolidado e um aviso? Fica para
+depois o cabeçalho de página de um formato antigo das Turmas (o timbre e o endereço antigo do TATE), que a amostra
+mostrou em 1 de 62 acórdãos.

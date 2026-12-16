@@ -149,7 +149,14 @@ name = "SEFAZ-PE"
 uf = "PE"
 state = "Pernambuco"
 prompt = "prompts/pe.txt"
-collections = ["servicos", "faqs"]
+prompt_consultas = "prompts/pe-consultas.txt"
+rotulo_consulta = "Resolução de Consulta"
+# Os acórdãos do TATE vivem na coleção `acordaos`, com o tribunal desta entidade (D-TATE-1..10,
+# docs/ESTUDO-PE-Consultas-Acordaos.md). A árvore vem do `auli-scraper-pe acordaos`.
+tribunal = "TATE"
+tribunal_nome = "Tribunal Administrativo Tributário do Estado de Pernambuco"
+prompt_acordaos = "prompts/pe-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "ba"

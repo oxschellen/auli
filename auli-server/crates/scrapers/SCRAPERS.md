@@ -308,13 +308,14 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   pelo índice por assunto, lido por faixa (`kit::pdf::texto_em_faixas`). Entram as de mérito (328 de 2022–2026 em
   10/12/2026) e o Despacho DLO nº 001/2024; os não acolhimentos ficam fora. O inteiro teor é o PDF do SEI impresso
   pelo navegador, sem a impressão nem as assinaturas. Guarda: um ano que perde links = erro
-  (`data/pe/raw/consultas-indice.json`). 9 testes. `docs/REGISTRO-scrapers.md#pe-consultas`.
+  (`data/pe/raw/consultas-indice.json`). 327 resoluções (15/12/2026), 10 testes. `docs/REGISTRO-scrapers.md#pe-consultas`.
 - **Acórdãos do TATE** (`auli-scraper-pe acordaos`, `acordaos.rs` e `biblioteca.rs`, D-TATE-1..10): as cinco
   bibliotecas de inteiro teor pela view `Forms/AllItems.aspx` (a `_api` dá 403), ordenada por "Modificado"; a lista
   fica em `data/pe/raw/acordaos-bibliotecas.json` e a rodada seguinte lê só as páginas novas. Turmas e Pleno de 2020
   em diante (3.955 em 14/12/2026); identidade (colegiado, número, "-A", ano), a republicação vence. Resumo = a ementa
-  com o dispositivo, sem LLM: o "Conteúdo do Acórdão" do e-Fisco ou o parágrafo do DOE; o escaneado entra pelo
-  Ementário do TATE. 13 testes. `docs/REGISTRO-scrapers.md#pe-acordaos`.
+  com o dispositivo, sem LLM: o "Conteúdo do Acórdão" do e-Fisco (sem o markup que ele imprime) ou o parágrafo do
+  DOE; o escaneado entra pelo Ementário do TATE. 3.928 acórdãos (15/12/2026; 27 fora, listados), 17 testes.
+  `docs/REGISTRO-scrapers.md#pe-acordaos`.
 
 ### ba — SEFAZ-BA (Bahia)
 

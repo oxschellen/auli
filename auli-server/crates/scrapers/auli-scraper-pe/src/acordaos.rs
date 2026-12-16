@@ -19,9 +19,10 @@
 //!
 //! DOCUMENTO (D-TATE-7, D-TATE-10) — `## resumo` = a ementa com o dispositivo, sem LLM: no dossiê do e-Fisco, o
 //! "Conteúdo do Acórdão"; no padrão do DOE, da ementa (depois do "EMENTA:" ou, sem ele, do relator) até a data do
-//! julgamento ("(d.j. 24.09.24)") ou o fim do parágrafo. `ementa` = o trecho em caixa alta do começo do resumo.
-//! `## corpo` = o texto do PDF sem as folhas de rosto do e-Fisco ("Documento inserido como arquivo…"), sem as
-//! assinaturas eletrônicas e sem o rodapé de validação. `link` = a URL do PDF na biblioteca.
+//! julgamento ("(d.j. 24.09.24)") ou o fim do parágrafo. `ementa` = o trecho em caixa alta do começo do resumo, ou as
+//! primeiras frases, quando ele é só o rótulo do tributo ("ICMS."). `## corpo` = o texto do PDF sem as folhas de rosto
+//! do e-Fisco ("Documento inserido como arquivo…"), sem as assinaturas eletrônicas, sem o rodapé de validação e sem o
+//! markup que o e-Fisco imprime ("&lt;style…&gt;"). `link` = a URL do PDF na biblioteca.
 //!
 //! ESCANEADOS (D-TATE-8) — o PDF sem texto (2020 inteiro e o 1º semestre de 2021) entra com a ementa e o dispositivo
 //! do Ementário do TATE de 2013–2024 (dois PDFs, lidos uma vez e guardados como texto), e o corpo avisa que o inteiro
@@ -40,7 +41,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::{clean, pdf};
+use auli_scraper_kit::{clean, decode_entities, pdf};
 
 use crate::biblioteca::{self, HOST, Linha};
 use crate::rede::{Rede, codificar};
@@ -192,11 +193,14 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
                 let b = estado.bibliotecas.entry(caminho.to_string()).or_default();
                 let corte = (!b.corte.is_empty()).then(|| b.corte.clone());
                 let (linhas, paginas) = biblioteca::percorrer(rede, caminho, corte.as_deref())?;
-                let (novos, mudados) = juntar(b, tipo, &linhas);
+                let (novos, mudados, estranhos) = juntar(b, tipo, &linhas);
                 println!(
                     "📚 {caminho}: {paginas} página(s), {} linha(s), {novos} acórdão(s) novo(s) na lista.",
                     linhas.len()
                 );
+                for (nome, motivo) in &estranhos {
+                    eprintln!("  ⤫ {nome}: {motivo}");
+                }
                 mudaram.extend(mudados);
             }
             gravar(&caminho_estado, &estado)?;
@@ -339,16 +343,27 @@ fn gravar(caminho: &Path, estado: &Estado) -> Result<()> {
 }
 
 /// Junta as linhas lidas ao estado da biblioteca: os acórdãos de [`ANO_MINIMO`] em diante entram ou são atualizados,
-/// e o corte avança. Devolve quantos entraram e as URLs já conhecidas cuja data de modificação mudou.
-fn juntar(b: &mut Biblio, tipo: Tipo, linhas: &[Linha]) -> (usize, Vec<String>) {
+/// e o corte avança. Devolve quantos entraram, as URLs já conhecidas cuja data de modificação mudou e as linhas cujo
+/// grupo a biblioteca não usa, que ficam fora e são listadas (a 1ª instância fica fora sem lista, pela D-TATE-3).
+fn juntar(b: &mut Biblio, tipo: Tipo, linhas: &[Linha]) -> (usize, Vec<String>, Vec<Motivo>) {
     let mut novos = 0;
     let mut mudaram = Vec::new();
+    let mut estranhos = Vec::new();
     for l in linhas {
         if l.modificado > b.corte {
             b.corte = l.modificado.clone();
         }
-        if !matches!(classificar(tipo, &l.grupo), Some((_, ano)) if ano >= ANO_MINIMO) {
-            continue;
+        match classificar(tipo, &l.grupo) {
+            Some((_, ano)) if ano >= ANO_MINIMO => {}
+            Some(_) => continue,
+            None => {
+                if !GRUPO_1A_INSTANCIA.is_match(l.grupo.trim()) {
+                    let motivo =
+                        format!("o grupo \"{}\" está fora do padrão da biblioteca", l.grupo);
+                    estranhos.push((l.nome.clone(), motivo));
+                }
+                continue;
+            }
         }
         let novo = Arquivo {
             nome: l.nome.clone(),
@@ -361,11 +376,13 @@ fn juntar(b: &mut Biblio, tipo: Tipo, linhas: &[Linha]) -> (usize, Vec<String>) 
             Some(_) => {}
         }
     }
-    (novos, mudaram)
+    (novos, mudaram, estranhos)
 }
 
+/// "Turma 1/2025", e com o Caps Lock trocado, "tURMA 1/2021".
 static GRUPO_TURMA: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^Turma\s*(\d)\s*/\s*(\d{4})$").unwrap());
+    LazyLock::new(|| Regex::new(r"(?i)^Turma\s*(\d)\s*/\s*(\d{4})$").unwrap());
+static GRUPO_1A_INSTANCIA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^1ª\s*Inst").unwrap());
 static GRUPO_PLENO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^Pleno\s*/\s*(\d{4})$").unwrap());
 static GRUPO_ANO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{4})$").unwrap());
@@ -519,18 +536,19 @@ static CONTEUDO: LazyLock<Regex> =
 static RECIFE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^Recife\s*,\s*\d").unwrap());
 /// "ACÓRDÃO 1ª TJ Nº 0084/2025(05)", "ACÓRDÃO PLENO Nº0252/2021(08)", "ACÓRDÃO 2ª TJ Nº 0001-A/2025(06)", e as
 /// grafias do Ementário de 2020–2021: "ACÓRDÃO DA 1ª TJ 0001/2021(09)", "ACÓRDÃO 4ª TJ Nª 0001/2021(02)",
-/// "ACÓRDÃO DA 2° TJ N° 0016/2021(13)", "ACÓRDÃO PLENO 0008/2020(01)".
+/// "ACÓRDÃO DA 2° TJ N° 0016/2021(13)", "ACÓRDÃO PLENO 0008/2020(01)". O sufixo vem também com sublinhado
+/// ("0009_A/2025").
 static NUMERO_TEXTO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)AC[ÓO]RD[ÃA]O\s+(?:DA\s+)?(PLENO|(\d)\s*[ª°º]\s*T\.?\s*J\.?)\s*(?:N\s*[º°oª]?\.?\s*)?(\d{1,4})\s*(-?\s*A\b)?\s*/\s*(\d{4})",
+        r"(?i)AC[ÓO]RD[ÃA]O\s+(?:DA\s+)?(PLENO|(\d)\s*[ª°º]\s*T\.?\s*J\.?)\s*(?:N\s*[º°oª]?\.?\s*)?(\d{1,4})\s*([-_]?\s*A\b)?\s*/\s*(\d{4})",
     )
     .unwrap()
 });
 /// A publicação conjunta, com os números na lista: "ACÓRDÃOS 1ª TJ NºS 098/2024(06); 099/2024(06); … E
-/// 108/2024(06)".
+/// 108/2024(06)", e sem o "S": "ACÓRDÃOS 2ª TJ Nº 0148/2024(02); 0149/2024(02); …".
 static NUMEROS_TEXTO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)AC[ÓO]RD[ÃA]OS\s+(?:DA\s+)?(PLENO|(\d)\s*[ª°º]\s*T\.?\s*J\.?)\s*N\s*[º°o]?\s*S\.?\s*((?:\d{1,4}\s*(?:-?\s*A\b)?\s*/\s*\d{4}\s*(?:\(\d{1,2}\))?\s*(?:[;,]|\bE\b)?\s*)+)",
+        r"(?i)AC[ÓO]RD[ÃA]OS\s+(?:DA\s+)?(PLENO|(\d)\s*[ª°º]\s*T\.?\s*J\.?)\s*N\s*[º°o]?\s*S?\.?\s*((?:\d{1,4}\s*(?:-?\s*A\b)?\s*/\s*\d{4}\s*(?:\(\d{1,2}\))?\s*(?:[;,]|\bE\b)?\s*)+)",
     )
     .unwrap()
 });
@@ -546,19 +564,51 @@ static ROTULO_INICIAL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(?:AC[ÓO]RD[ÃA]O\s+)?EMENT\s?A\s*[:.]\s*").unwrap());
 /// O dispositivo: "ACORDA, por unanimidade…", "acordam os membros…".
 static ACORDA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bACORDA").unwrap());
-/// O rótulo da ementa, com as grafias da fonte ("EMENT A:", "EMENTA.").
+/// O dispositivo do Ementário sem o "ACORDA": "decide a 2ª. Turma Julgadora, por maioria de votos, julgar…".
+static DECIDE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bdecide\b").unwrap());
+/// O fim do dispositivo do Ementário sem a data: a linha terminada em ponto, ou o ponto antes do "Recife, <data>" da
+/// assinatura ("…declarar NULO o auto de infração.Recife, 18 de março de 2020.").
+static FIM_DISPOSITIVO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\.(?:\n|\s*Recife\b)").unwrap());
+/// O rótulo da ementa, com as grafias da fonte ("EMENT A:", "E M E NTA:", "EMENTA.").
 static ROTULO_EMENTA: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\bEMENT\s?A\s*[:.]\s*").unwrap());
+    LazyLock::new(|| Regex::new(r"\bE\s?M\s?E\s?N\s?T\s?A\s*[:.]\s*").unwrap());
 static RELATOR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bRELATOR[A]?\s*:").unwrap());
 static FIM_FRASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.\s+").unwrap());
 /// A data do julgamento que fecha o dispositivo: "(d.j.08.09.25)", "(dj 14.05.2024)", "(dj 15/12/2021)".
 static DATA_JULGAMENTO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\(\s*d\.?\s*j\.?\s*[\d./\s]{6,14}\)\.?").unwrap());
 
+/// A marca de estilo do relatório do e-Fisco, impressa como texto e escapada: "&lt;style fontName=&quot;Arial&quot;
+/// size=&quot;12.0&quot;&gt;", "&lt;/style&gt;", ou cortada no fim da linha ("…relatora. &lt;style").
+static MARCA_ESTILO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)&lt;/?style\b(?:[^&]{0,80}(?:&quot;[^&]{0,80}&quot;[^&]{0,80})*&gt;|[^&\n]*$)")
+        .unwrap()
+});
+/// O resto do atributo de estilo do Word no "Conteúdo do Acórdão", que acaba em `"="">` (ou, escapado,
+/// `&amp;quot;=&amp;quot;&amp;quot;&amp;gt;`): com o CSS do Word, às vezes partido em linhas
+/// ("mso-bidi-font-family:timesnewromanpsmt;mso-font-kerning:0pt"="">EMENTA:"), ou sem ele ("font-size:="" 10pt;"="">",
+/// "bold"="">").
+static RESTO_ESTILO: LazyLock<Regex> = LazyLock::new(|| {
+    const FIM: &str = r#"(?:"\s*=\s*""\s*>|&amp;quot;\s*=\s*&amp;quot;&amp;quot;\s*&amp;gt;)"#;
+    Regex::new(&format!(
+        r#"(?:[\w"=-]+;)?mso-[^>]{{0,400}}?{FIM}|(?:\S*=""\s+)*[^\s"]*{FIM}"#
+    ))
+    .unwrap()
+});
+
+/// O texto sem o markup que o e-Fisco imprime e com as entidades decodificadas, que às vezes vêm escapadas duas
+/// vezes ("NFC-e&amp;apos;s", "&amp;quot;a&amp;quot;").
+fn sem_markup(t: &str) -> String {
+    let t = MARCA_ESTILO.replace_all(t, "");
+    let t = RESTO_ESTILO.replace_all(&t, "");
+    decode_entities(&decode_entities(&t)).replace("&apos;", "'")
+}
+
 /// A ementa, o resumo e o corpo (D-TATE-7). `Err(motivo)` quando o texto não tem nem o "Conteúdo do Acórdão" nem a
 /// ementa do padrão do DOE, ou quando o número no texto é de outro acórdão.
 fn ler(bruto: &str, id: &Id) -> Result<Lido, String> {
-    let linhas = sem_rosto_nem_assinaturas(&sem_ligaduras(bruto));
+    let linhas = sem_rosto_nem_assinaturas(&sem_markup(&sem_ligaduras(bruto)));
     let limpas: Vec<String> = linhas.iter().map(|l| clean(l)).collect();
     let resumo = if let Some(i) = limpas.iter().position(|l| CONTEUDO.is_match(l)) {
         conteudo_efisco(&linhas, &limpas, i)?
@@ -652,8 +702,9 @@ fn colegiado_do_texto(c: &regex::Captures) -> Option<Colegiado> {
 }
 
 /// O trecho em caixa alta do começo da ementa, até o último ponto antes do texto corrido, sem o número do 1º item
-/// ("…RECURSO IMPROVIDO. 1." → "…RECURSO IMPROVIDO."). Se a ementa não abre em caixa alta, a 1ª frase, até 300
-/// caracteres.
+/// ("…RECURSO IMPROVIDO. 1." → "…RECURSO IMPROVIDO."). Se a ementa não abre em caixa alta, ou se o trecho é só o
+/// rótulo do tributo ou o número do item (a ementa em caixa mista de 2020–2022: "ICMS.", "1. ICMS.", "1."), as
+/// [`primeiras_frases`].
 fn ementa_curta(resumo: &str) -> String {
     let palavras: Vec<&str> = resumo
         .split_whitespace()
@@ -664,10 +715,10 @@ fn ementa_curta(resumo: &str) -> String {
         .collect();
     let mut s = palavras.join(" ");
     s.truncate(s.rfind('.').map_or(0, |i| i + 1));
-    // O número do item: depois de espaço ("IMPROVIDO. 1.") ou colado ao ponto ("COBRANÇA.1."), não o de uma lei
-    // ("LEI 10.654.").
+    // O número do item: depois de espaço ("IMPROVIDO. 1.", "PROVIMENTO. 1 .") ou colado ao ponto ("COBRANÇA.1."), não o
+    // de uma lei ("LEI 10.654.").
     loop {
-        let sem_ponto = s.trim_end_matches('.');
+        let sem_ponto = s.trim_end_matches('.').trim_end();
         let Some(i) = sem_ponto.rfind([' ', '.']) else {
             break;
         };
@@ -683,12 +734,45 @@ fn ementa_curta(resumo: &str) -> String {
             antes.trim_end().to_string()
         };
     }
-    if s.chars().filter(|c| c.is_alphabetic()).count() >= 2 {
+    if alfabeticas(&s) >= MIN_LETRAS_EMENTA {
         return s;
     }
-    let frase = resumo.split_inclusive(". ").next().unwrap_or(resumo).trim();
+    primeiras_frases(&ITEM_INICIAL.replace(resumo, ""))
+}
+
+/// Menos letras que isto não é ementa: "Consulta.", a maior das curtas da 1ª coleta, tem 8; "ICMS. RESTITUIÇÃO.", a
+/// menor das boas, 15.
+const MIN_LETRAS_EMENTA: usize = 15;
+/// O número do 1º item no começo do resumo: "1. ", "1 - ".
+static ITEM_INICIAL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\d{1,2}\s*[.)–-]\s+").unwrap());
+
+fn alfabeticas(t: &str) -> usize {
+    t.chars().filter(|c| c.is_alphabetic()).count()
+}
+
+/// As frases do começo do resumo até somar [`MIN_LETRAS_EMENTA`] letras, com até 300 caracteres. A frase acaba no ponto depois de uma
+/// palavra de 4 letras ou mais, seguido de maiúscula ou algarismo: não no "Nr. 393", no "art. 42", no "LC n. 520"
+/// nem no número do item ("2. DESISTÊNCIA").
+fn primeiras_frases(r: &str) -> String {
+    let fim = r
+        .match_indices(". ")
+        .map(|(i, _)| i + 1)
+        .find(|&i| {
+            let palavra = r[..i - 1].rsplit(char::is_whitespace).next().unwrap_or("");
+            alfabeticas(palavra) >= 4
+                && r[i..]
+                    .trim_start()
+                    .starts_with(|c: char| c.is_uppercase() || c.is_ascii_digit())
+                && alfabeticas(&r[..i]) >= MIN_LETRAS_EMENTA
+        })
+        .unwrap_or(r.len());
+    let frase = &r[..fim];
     match frase.char_indices().nth(300) {
-        Some((i, _)) => format!("{}…", &frase[..i]),
+        Some((i, _)) => {
+            let corte = frase[..i].rsplit_once(' ').map_or(&frase[..i], |(a, _)| a);
+            format!("{corte}…")
+        }
         None => frase.to_string(),
     }
 }
@@ -786,8 +870,9 @@ fn ler_ementarios(rede: Option<&Rede>, cache: &Path) -> Result<HashMap<Id, Strin
 /// EMENTA: …"), do rótulo da ementa até a data do julgamento ("(dj.19.02.2020)."). Só abre uma entrada o número
 /// seguido do rótulo da ementa, às vezes com o relator no meio, antes de outro número: o acórdão citado dentro de uma
 /// ementa não abre. Sem a data antes da entrada seguinte (as Turmas de 2020 e 2021 não a publicavam), o dispositivo
-/// acaba na 1ª linha terminada em ponto depois do "ACORDA": a linha seguinte abre a entrada do próximo acórdão
-/// ("REEXAME NECESSÁRIO REF. AI SF…"). Sem o "ACORDA" também, o acórdão fica sem ementa.
+/// acaba na 1ª linha terminada em ponto depois do "ACORDA" (ou, sem ele, do "decide"), ou no ponto antes do "Recife,
+/// <data>" da assinatura: a linha seguinte abre a entrada do próximo acórdão ("REEXAME NECESSÁRIO REF. AI SF…"). Sem o
+/// "ACORDA" e sem o "decide" também ("A 3ª TJ … nega provimento"), o acórdão fica sem ementa.
 fn ementario(texto: &str) -> Vec<(Id, String)> {
     let mut t = sem_ligaduras(texto)
         .lines()
@@ -827,10 +912,15 @@ fn ementario(texto: &str) -> Vec<(Id, String)> {
         {
             Some(data) => data.end(),
             None => {
-                let Some(fim) = ACORDA
-                    .find_at(&t, rotulo.end())
-                    .filter(|a| a.start() < limite)
-                    .and_then(|a| t[a.end()..limite].find(".\n").map(|k| a.end() + k + 1))
+                let dispositivo =
+                    |re: &Regex| re.find_at(&t, rotulo.end()).filter(|a| a.start() < limite);
+                let Some(fim) = dispositivo(&ACORDA)
+                    .or_else(|| dispositivo(&DECIDE))
+                    .and_then(|a| {
+                        FIM_DISPOSITIVO
+                            .find(&t[a.end()..limite])
+                            .map(|m| a.end() + m.start() + 1)
+                    })
                 else {
                     continue;
                 };
@@ -921,6 +1011,10 @@ mod tests {
             classificar(Tipo::Mista, "Turma 2/2017"),
             Some((Colegiado::Turma(2), 2017))
         );
+        assert_eq!(
+            classificar(Tipo::Turmas, "tURMA 1/2021"),
+            Some((Colegiado::Turma(1), 2021))
+        );
         assert_eq!(classificar(Tipo::Mista, "1ª Inst.2020"), None);
         assert_eq!(classificar(Tipo::Turmas, "2026"), None);
         assert_eq!(classificar(Tipo::Pleno, "Turma 1/2025"), None);
@@ -929,7 +1023,7 @@ mod tests {
     #[test]
     fn o_estado_junta_as_linhas_avanca_o_corte_e_acusa_a_modificacao() {
         let mut b = Biblio::default();
-        let (novos, mudaram) = juntar(
+        let (novos, mudaram, estranhos) = juntar(
             &mut b,
             Tipo::Mista,
             &[
@@ -951,12 +1045,26 @@ mod tests {
                     "2023-02-15 11:40",
                     "Turma 2/2017",
                 ),
+                linha(
+                    "u4",
+                    "ACÓRDÃO 1ª TJ Nº 0099_2021(11).pdf",
+                    "2021-06-22 10:58",
+                    "Turma1-2021",
+                ),
             ],
         );
         assert_eq!((novos, mudaram.len()), (1, 0));
+        // O grupo fora do padrão é listado; a 1ª instância e o ano antes de 2020, não.
+        assert_eq!(
+            estranhos,
+            [(
+                "ACÓRDÃO 1ª TJ Nº 0099_2021(11).pdf".to_string(),
+                "o grupo \"Turma1-2021\" está fora do padrão da biblioteca".to_string()
+            )]
+        );
         assert_eq!(b.corte, "2023-02-15 11:40", "o corte conta toda linha lida");
         assert_eq!(b.arquivos.keys().collect::<Vec<_>>(), ["u1"]);
-        let (novos, mudaram) = juntar(
+        let (novos, mudaram, _) = juntar(
             &mut b,
             Tipo::Mista,
             &[linha(
@@ -1280,5 +1388,143 @@ mod tests {
             ementa_curta("CONSULTA. REQUISITOS DA LEI 10.654. Texto corrido."),
             "CONSULTA. REQUISITOS DA LEI 10.654."
         );
+        assert_eq!(
+            ementa_curta("RECURSO ORDINÁRIO. NEGADO PROVIMENTO. 1 . Texto corrido."),
+            "RECURSO ORDINÁRIO. NEGADO PROVIMENTO."
+        );
+    }
+
+    #[test]
+    fn so_o_rotulo_do_tributo_em_caixa_alta_da_as_primeiras_frases() {
+        assert_eq!(
+            ementa_curta("ICMS. Consulta sobre a alíquota do pão de forma. O Pleno do TATE ACORDA"),
+            "ICMS. Consulta sobre a alíquota do pão de forma."
+        );
+        // Sem o número do 1º item; a frase acaba antes do item seguinte.
+        assert_eq!(
+            ementa_curta(
+                "1. Duas formas de intimação na mesma ação fiscal. 1.1. A Lei nº 10.654/91 regula."
+            ),
+            "Duas formas de intimação na mesma ação fiscal."
+        );
+        // Nem a abreviatura nem o número do item acabam a frase.
+        assert_eq!(
+            ementa_curta(
+                "1. DESISTÊNCIA DO RECURSO COM AS REDUÇÕES DA LC n. 520/2023. 2. EXTINÇÃO DO PROCESSO. \
+                 Está comprovado."
+            ),
+            "DESISTÊNCIA DO RECURSO COM AS REDUÇÕES DA LC n. 520/2023. 2. EXTINÇÃO DO PROCESSO."
+        );
+        // Sem fim de frase em 300 caracteres, o corte fica na palavra.
+        let e = ementa_curta(&format!("ICMS. {}fim.", "palavra ".repeat(60)));
+        assert!(e.ends_with(" palavra…") && e.chars().count() <= 301, "{e}");
+    }
+
+    #[test]
+    fn as_grafias_da_1a_coleta_no_numero_e_no_rotulo() {
+        // A publicação conjunta com "Nº", sem o "S"; o 0213/2023 é citado no voto.
+        let sem_s = "RECURSOS ORDINÁRIOS REF. PEDIDOS DE RESTITUIÇÃO. ACÓRDÃOS 2ª TJ Nº 0148/2024(02);\n\
+            0149/2024(02);      0150/2024(02). RELATOR: JULGADOR FULANO DE TAL. EMENTA: RECURSOS ORDINÁRIOS.\n\
+            NULIDADE DAS PUBLICAÇÕES. PROVIMENTO. A 2ª TJ ACORDA, por unanimidade, em dar provimento. (d.j.\n\
+            10.04.24)\n\n\
+            VOTO\n\
+            Como no ACÓRDÃO 2ª TJ Nº 0213/2023(02), dou provimento.\n";
+        let l = ler(sem_s, &id(Colegiado::Turma(2), 149, false, 2024)).unwrap();
+        assert_eq!(
+            l.ementa,
+            "RECURSOS ORDINÁRIOS. NULIDADE DAS PUBLICAÇÕES. PROVIMENTO."
+        );
+        // O sufixo com sublinhado; o 0123/2022 é citado na ementa.
+        let sublinhado = "ACÓRDÃO 2ª TJ Nº 0009_A/2025(04) RELATOR: JULGADOR FULANO DE TAL. EMENTA: REEXAME\n\
+            NECESSÁRIO. PEDIDO DE RESTITUIÇÃO. NEGADO PROVIMENTO. 1. Como no ACÓRDÃO 2ª TJ Nº 0123/2022(14), a base\n\
+            é a efetiva. A 2ª TJ ACORDA, por unanimidade, em negar provimento. (dj 12.03.2025)\n\n";
+        let l = ler(sublinhado, &id(Colegiado::Turma(2), 9, true, 2025)).unwrap();
+        assert_eq!(
+            l.ementa,
+            "REEXAME NECESSÁRIO. PEDIDO DE RESTITUIÇÃO. NEGADO PROVIMENTO."
+        );
+        // O rótulo espaçado; o "EMENTA:" da decisão de 1ª instância, citada no relatório, não é o do acórdão.
+        let espacado = "RECURSO ORDINÁRIO REF. AI SF 2022.000000000001-00. ACÓRDÃO 3ª TJ Nº\n\
+            053/2023(06). RELATOR JULGADOR FULANO DE TAL.\n\
+            E M E N TA : RECURSO ORDINÁRIO. AUTO DE INFRAÇÃO. ICMS-ANTECIPADO. NEGADO PROVIMENTO. 1. A intimação\n\
+            foi válida. A 3ª TJ ACORDA, por unanimidade, em negar provimento. (dj 18.05.2023)\n\n\
+            RELATÓRIO\n\
+            A decisão recorrida (DECISÃO JT nº1308/2022(16). EMENTA: ICMS. AUTO DE INFRAÇÃO. PROCEDÊNCIA.)\n\
+            manteve o lançamento.\n";
+        let l = ler(espacado, &id(Colegiado::Turma(3), 53, false, 2023)).unwrap();
+        assert_eq!(
+            l.ementa,
+            "RECURSO ORDINÁRIO. AUTO DE INFRAÇÃO. ICMS-ANTECIPADO. NEGADO PROVIMENTO."
+        );
+    }
+
+    #[test]
+    fn o_markup_que_o_efisco_imprime_sai_do_texto() {
+        // A marca de estilo escapada e o resto do atributo do Word: inteiro, partido em linhas, sem o CSS, cortado.
+        assert_eq!(
+            sem_markup(
+                "&lt;style size=&quot;14.0&quot;&gt;mso-bidi-font-family:timesnewromanpsmt;mso-font-\n\
+                 kerning:0pt&amp;quot;=&amp;quot;&amp;quot;&amp;gt;EMENTA: RECURSO.&lt;/style&gt; Fim."
+            ),
+            "EMENTA: RECURSO. Fim."
+        );
+        assert_eq!(
+            sem_markup(
+                "CNPJ nº mso-fareast-font-family:calibri;mso-fareast-theme-font:minor-\n\
+                 latin;mso-fareast-language:= \"\" en-us\"= \"\"> 00.000.000/0000-00. Requerente: bold\"=\"\">EMPRESA \
+                 EXEMPLO LTDA."
+            ),
+            "CNPJ nº  00.000.000/0000-00. Requerente: EMPRESA EXEMPLO LTDA."
+        );
+        assert_eq!(
+            sem_markup(
+                "nos termos do voto do relator. font-size:=\"\" 10pt;\"=\"\">\nVencido o relator. &lt;style\n"
+            ),
+            "nos termos do voto do relator. \nVencido o relator. \n"
+        );
+        // As entidades, às vezes escapadas duas vezes.
+        assert_eq!(
+            sem_markup("as NFC-e&amp;apos;s, a alínea &amp;quot;a&amp;quot; e Costa &amp;amp; Cia"),
+            "as NFC-e's, a alínea \"a\" e Costa & Cia"
+        );
+        let efisco = EFISCO.replace(
+            "EMENTA: RECURSO",
+            "&lt;style size=&quot;11.0&quot;&gt;mso-font-kerning:0pt\"=\"\">EMENTA: RECURSO",
+        );
+        let l = ler(&efisco, &id(Colegiado::Turma(1), 46, false, 2025)).unwrap();
+        assert_eq!(
+            l.ementa,
+            "RECURSO ORDINÁRIO. CONFRONTO ENTRE DÉBITOS E CRÉDITOS. SÚMULA Nº 04/TATE. DESPROVIMENTO."
+        );
+    }
+
+    #[test]
+    fn o_ementario_sem_data_acaba_no_recife_da_assinatura_e_no_decide() {
+        let t = "AUTUADA: EMPRESA EXEMPLO LTDA. ACÓRDÃO 4ª TJ Nº 0001/2020(08). RELATOR: JULGADOR\n\
+            FULANO DE TAL. EMENTA: ICMS. PRODEPE. NULIDADE. 1. Não é possível verificar o montante. A 4ª TJ\n\
+            ACORDA, por unanimidade de votos, em declarar\n\
+            NULO o auto de infração.Recife, 18 de março de 2020. Fulano de Tal. Presidente da 4ª TJ\n\
+            TRIBUNAL ADMINISTRATIVO TRIBUTÁRIO DO ESTADO 2ª TJ REUNIÃO DIA 17.03.2020 AI SF\n\
+            2012.000000000001-00. AUTUADA: EMPRESA EXEMPLO LTDA. ACÓRDÃO 2ª TJ Nº 013/2020(10). RELATORA:\n\
+            JULGADORA FULANA DE TAL. EMENTA: 1. ICMS AUTO DE INFRAÇÃO. 2. CRÉDITO FISCAL SOBRE ENERGIA\n\
+            ELÉTRICA. Diante dos fundamentos acima ementados, decide a 2ª. Turma Julgadora, por maioria\n\
+            de votos, julgar procedente em parte o auto de\n\
+            infração.\n\
+            AI SF 2012.000000000002-00. AUTUADA: EMPRESA EXEMPLO LTDA. ACÓRDÃO 2ª TJ Nº 014/2020(10).\n\
+            RELATORA: JULGADORA FULANA DE TAL. EMENTA: ICMS. RESTITUIÇÃO. A 2ª TJ nega provimento ao\n\
+            reexame.\n";
+        let e: HashMap<Id, String> = ementario(t).into_iter().collect();
+        assert_eq!(
+            e[&id(Colegiado::Turma(4), 1, false, 2020)],
+            "ICMS. PRODEPE. NULIDADE. 1. Não é possível verificar o montante. A 4ª TJ ACORDA, por \
+             unanimidade de votos, em declarar NULO o auto de infração."
+        );
+        let decide = &e[&id(Colegiado::Turma(2), 13, false, 2020)];
+        assert!(
+            decide.ends_with("julgar procedente em parte o auto de infração."),
+            "{decide}"
+        );
+        // Sem a data, o "ACORDA" e o "decide", fica sem ementa.
+        assert!(!e.contains_key(&id(Colegiado::Turma(2), 14, false, 2020)));
     }
 }

@@ -484,32 +484,66 @@ static NUMERO_DESP: LazyLock<Regex> = LazyLock::new(|| {
 });
 static EMENTA: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"EMENTA\s*:\s*(.+?)\s*(?:A Diretoria de Legislação|$)").unwrap());
+/// Um campo do cabeçalho com o número no fim ("INSCRIÇÃO ESTADUAL: 0179604-60. ", "OAB/PE Nº 19.334. ", o "RESOLUÇÃO
+/// DE CONSULTA N° 01/2022. " que em 2022 vem depois dos outros): sem o rótulo "EMENTA:" (a RC 36/2023), a ementa vem
+/// depois do último.
+static CAMPO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?:INSCRIÇÃO ESTADUAL|CACEPE|CNPJ|CPF|OAB/[A-Z]{2}|RESOLUÇÃO DE CONSULTA)[^.]*?\d[\d./-]*\d\.\s",
+    )
+    .unwrap()
+});
+/// O título do relatório: "RELATÓRIO", "DO RELATÓRIO" (a RC 28/2022).
+static RELATORIO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:DO\s+)?RELATÓRIO$").unwrap());
+/// Sem ele, o cabeçalho acaba no 1º parágrafo numerado: o título "1. RELATÓRIO" (as RC 66 e 69/2022) ou, sem título
+/// (a RC 25/2026), o "1. A Consulente…".
+static PARAGRAFO_1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^1\s*[.-]\s+\S").unwrap());
+/// O título da resposta: "RESPOSTA", "DA RESPOSTA" (a RC 71/2022). Sem ele, "CONCLUSÃO" (a RC 11/2024) ou "3.
+/// CONCLUSÃO" (as RC 66 e 69/2022).
+static RESPOSTA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:DA\s+)?RESPOSTA$").unwrap());
+static CONCLUSAO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:\d+\.\s*)?CONCLUSÃO$").unwrap());
 
 /// A ementa e o corpo (D-PECON-6). `Err(motivo)` quando falta uma marca (RELATÓRIO e RESPOSTA; no despacho, INTEIRO
 /// TEOR), a EMENTA, o número ou as assinaturas; quando o número é de outra resolução; ou quando o texto é de não
-/// acolhimento.
+/// acolhimento ou de arquivamento.
 fn ler(texto: &str, c: &Consulta) -> Result<Lida, String> {
     let linhas = sem_impressao(&sem_ligaduras(texto));
     let limpas: Vec<String> = linhas.iter().map(|l| clean(l)).collect();
-    let marca = |nome: &str, desde: usize| {
+    let achar = |re: &Regex, desde: usize| {
         limpas[desde..]
             .iter()
-            .position(|l| l == nome)
+            .position(|l| re.is_match(l))
             .map(|i| desde + i)
-            .ok_or(format!("sem \"{nome}\""))
     };
     let inicio = limpas
         .iter()
         .position(|l| !l.is_empty() && !ORGAO.is_match(l))
-        .ok_or("documento vazio")?;
+        .ok_or("sem texto (PDF escaneado)")?;
     let (fim_cabecalho, ultima_secao) = match c.r.serie {
         Serie::Desp => {
-            let i = marca("INTEIRO TEOR", inicio)?;
+            let i = limpas[inicio..]
+                .iter()
+                .position(|l| l == "INTEIRO TEOR")
+                .map(|i| inicio + i)
+                .ok_or("sem \"INTEIRO TEOR\"")?;
             (i, i)
         }
         _ => {
-            let i_rel = marca("RELATÓRIO", inicio)?;
-            (i_rel, marca("RESPOSTA", i_rel)?)
+            let Some(i_rel) = achar(&RELATORIO, inicio).or_else(|| achar(&PARAGRAFO_1, inicio))
+            else {
+                // O arquivamento a pedido (a RC 131/2022) não tem relatório nem resposta.
+                if clean(&limpas[inicio..].join(" ")).contains("decide arquivar") {
+                    return Err(
+                        "o texto é de arquivamento, sem resposta (\"decide arquivar\")".into(),
+                    );
+                }
+                return Err("sem \"RELATÓRIO\"".into());
+            };
+            let i_resp = achar(&RESPOSTA, i_rel)
+                .or_else(|| achar(&CONCLUSAO, i_rel))
+                .ok_or("sem \"RESPOSTA\"")?;
+            (i_rel, i_resp)
         }
     };
     let cabecalho = clean(&limpas[inicio..fim_cabecalho].join(" "));
@@ -529,7 +563,7 @@ fn ler(texto: &str, c: &Consulta) -> Result<Lida, String> {
     let ementa = match (EMENTA.captures(&cabecalho), c.r.serie) {
         (Some(e), _) => e[1].to_string(),
         (None, Serie::Desp) if !c.assuntos.is_empty() => c.assuntos.join(SEPARADOR_TRILHA),
-        (None, _) => return Err("sem \"EMENTA:\" no cabeçalho".into()),
+        (None, _) => ementa_sem_rotulo(&cabecalho).ok_or("sem \"EMENTA:\" no cabeçalho")?,
     };
     // As assinaturas: o nome de quem assina, centralizado e em caixa alta, o "De acordo" ou a assinatura eletrônica.
     let fim = (ultima_secao + 1..linhas.len())
@@ -549,6 +583,15 @@ fn ler(texto: &str, c: &Consulta) -> Result<Lida, String> {
         ementa,
         corpo: sem_brancos_repetidos(&corpo),
     })
+}
+
+/// A ementa sem o rótulo "EMENTA:": do fim do último campo do cabeçalho até "A Diretoria de Legislação…", em caixa
+/// alta e sem outro rótulo de campo no meio (um "REPRESENTANTE: …" depois do último campo com número).
+fn ementa_sem_rotulo(cabecalho: &str) -> Option<String> {
+    let desde = CAMPO.find_iter(cabecalho).last()?.end();
+    let ate = desde + cabecalho[desde..].find("A Diretoria de Legislação")?;
+    let ementa = cabecalho[desde..ate].trim();
+    (caixa_alta(ementa) && !ementa.contains(':')).then(|| ementa.to_string())
 }
 
 /// As linhas do `pdftotext -layout` sem o que o navegador e o SEI imprimem em cada página: o cabeçalho com a data e o
@@ -808,15 +851,81 @@ mod tests {
     }
 
     #[test]
+    fn as_grafias_dos_titulos_e_a_ementa_sem_rotulo_da_1a_coleta() {
+        let c = consulta(rc(2022, 1), &[]);
+        let base = ler(RC_2022, &c).unwrap();
+        // Os títulos das seções como a 1ª coleta os achou: o corpo é o mesmo, com o título como está. O relatório
+        // sem o "1." no 1º parágrafo, para valer o título.
+        let sem_1 = RC_2022.replace("1. A Consulente", "A Consulente");
+        let base_sem_1 = ler(&sem_1, &c).unwrap();
+        for (de, para) in [
+            ("RELATÓRIO", "DO RELATÓRIO"),
+            ("RELATÓRIO", "1. RELATÓRIO"),
+            ("RESPOSTA", "DA RESPOSTA"),
+            ("RESPOSTA", "CONCLUSÃO"),
+            ("RESPOSTA", "3. CONCLUSÃO"),
+            ("DO MÉRITO", "CONCLUSÃO"),
+        ] {
+            let lida = ler(&sem_1.replace(de, para), &c).unwrap();
+            assert_eq!(lida.ementa, base.ementa, "{para}");
+            assert_eq!(
+                lida.corpo,
+                base_sem_1
+                    .corpo
+                    .replace(&format!("\n{de}\n"), &format!("\n{para}\n")),
+                "{para}"
+            );
+        }
+        // Sem o título do relatório, o cabeçalho acaba no 1º parágrafo numerado.
+        let lida = ler(&RC_2022.replace("RELATÓRIO", ""), &c).unwrap();
+        assert_eq!(lida.ementa, base.ementa);
+        assert_eq!(lida.corpo, base.corpo.replace("\nRELATÓRIO\n", "\n\n"));
+        // Sem o rótulo "EMENTA:", a ementa vem depois do último campo, até "A Diretoria de Legislação".
+        let sem_rotulo = RC_2022.replace("EMENTA: ", "");
+        assert_eq!(ler(&sem_rotulo, &c).unwrap().ementa, base.ementa);
+        let representante =
+            sem_rotulo.replace("01/2022. ", "01/2022. REPRESENTANTE: CICRANO DE TAL. ");
+        assert!(ler(&representante, &c).is_err(), "outro campo no meio");
+        assert!(
+            ler(
+                &RC_2026.replace("EMENTA: ", ""),
+                &consulta(rc(2026, 39), &[])
+            )
+            .is_err(),
+            "sem \"A Diretoria de Legislação\""
+        );
+    }
+
+    #[test]
     fn falta_de_marca_numero_de_outra_ou_nao_acolhimento_deixa_fora() {
         let c = consulta(rc(2022, 1), &[]);
         assert_eq!(
             ler(RC_2022, &consulta(rc(2022, 2), &[])).unwrap_err(),
             "o documento é o nº 01/2022"
         );
-        assert!(ler(&RC_2022.replace("RESPOSTA", "CONCLUSÃO"), &c).is_err());
-        assert!(ler(&RC_2022.replace("RELATÓRIO", "HISTÓRICO"), &c).is_err());
+        assert_eq!(
+            ler(&RC_2022.replace("RESPOSTA", "PARECER"), &c).unwrap_err(),
+            "sem \"RESPOSTA\""
+        );
         assert!(ler(&RC_2022.replace("EMENTA:", "ASSUNTO:"), &c).is_err());
+        assert_eq!(
+            ler("\u{c}\u{c}\u{c}", &c).unwrap_err(),
+            "sem texto (PDF escaneado)"
+        );
+        // O arquivamento a pedido não tem relatório nem resposta (a RC 131/2022).
+        let arquivamento = "RESOLUÇÃO DE CONSULTA\n\nRESOLUÇÃO DE CONSULTA N° 01/2022. PROCESSO N° \
+            1500000000.000000/2022-00. CONSULENTE:\nEMPRESA EXEMPLO LTDA. EMENTA: ICMS. DIFERIMENTO. A Diretoria de \
+            Legislação e Orientação Tributárias - DLO decide arquivar este processo,\na pedido da Consulente.\n\n\
+            Recife (GEOT/DLO), 10 de novembro de 2022.\n\n                         FULANO DE TAL\n";
+        assert!(ler(arquivamento, &c).unwrap_err().contains("arquivamento"));
+        assert_eq!(
+            ler(
+                &arquivamento.replace("decide arquivar", "decide manter"),
+                &c
+            )
+            .unwrap_err(),
+            "sem \"RELATÓRIO\""
+        );
         assert!(
             ler(
                 &RC_2022.replace(
