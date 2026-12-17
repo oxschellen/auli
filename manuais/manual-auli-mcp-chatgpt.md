@@ -8,7 +8,7 @@ Depois de configurar, você pergunta em português normal no ChatGPT — *"o que
 Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo de
 consultas formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **13.410 consultas formais** de seis estados:
+Hoje o acervo tem **13.737 consultas formais** de sete estados:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
@@ -18,19 +18,23 @@ Hoje o acervo tem **13.410 consultas formais** de seis estados:
 | Minas Gerais | SEF-MG | 1.194 |
 | Rio de Janeiro | SEFAZ-RJ | 541 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
+| Pernambuco | SEFAZ-PE | 327 |
 
 Além das consultas, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
 (Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, o TAT (Tribunal Administrativo
 Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
-2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, e o CCMG (Conselho de Contribuintes
-do Estado de Minas Gerais) em MG, com 6.879, todos de 2020 em diante. Para consultá-los, peça em
-português mesmo
+2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, o CCMG (Conselho de Contribuintes
+do Estado de Minas Gerais) em MG, com 6.879, e o TATE (Tribunal Administrativo Tributário do Estado
+de Pernambuco) em PE, com 3.928, todos de 2020 em diante. Para consultá-los, peça em português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, o ChatGPT usa `buscar_acordaos`. São
 decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
 publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
 pelo AIIM (o auto de infração), pelo tipo de recurso e pela data de publicação, e alguns trazem só a
 ementa (o inteiro teor fica no PDF da consulta do TIT). O número dos do CCMG termina no colegiado que
 julgou: 1ª, 2ª ou 3ª Câmara de Julgamento, ou CE, a Câmara Especial (ex.: Acórdão 25.293/26/1ª).
+O número dos do TATE traz o colegiado que julgou: o Pleno ou uma das cinco Turmas Julgadoras (ex.:
+Acórdão 3ª TJ nº 0119/2026). Alguns do TATE, quase todos de 2020 a 2022, trazem só a ementa e o
+dispositivo, porque o inteiro teor é imagem escaneada.
 
 > **Mudanças de nome.** Até 12/12/2026 as ferramentas das consultas se chamavam `buscar_pareceres`
 > e `obter_parecer`; hoje são `buscar_consultas` e `obter_consulta`, e os acórdãos têm as suas,
@@ -104,7 +108,7 @@ Numa conversa nova, com o conector ligado, escreva:
 
 > Quais estados têm consultas formais no Auli?
 
-A resposta deve listar os seis estados com as quantidades da tabela acima. Se listou, está
+A resposta deve listar os sete estados com as quantidades da tabela acima. Se listou, está
 funcionando.
 
 ## Como perguntar bem
@@ -135,7 +139,7 @@ Duas dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Consultas só dos seis estados da tabela.** Se você pedir uma consulta da Bahia, não há.
+**Consultas só dos sete estados da tabela.** Se você pedir uma consulta da Bahia, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes, na maioria delas; a legislação, hoje, só no Rio Grande do Sul. Pergunte

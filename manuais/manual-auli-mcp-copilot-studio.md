@@ -20,7 +20,7 @@ Copilot que já usa no Edge.
 | URL | `https://api.auli.com.br/mcp` |
 | Transporte | **Streamable HTTP** — é o único que o Copilot Studio aceita (SSE saiu de cena em 2025) |
 | Autenticação | **Nenhuma**. Não há chave, não há OAuth, não há usuário |
-| Acervo | 13.410 consultas formais (pareceres e consultas tributárias) de SEFAZ-SP (7.455), SEFA-PR (2.072), SEF-SC (1.761), SEF-MG (1.194), SEFAZ-RJ (541) e SEFAZ-RS (387) |
+| Acervo | 13.737 consultas formais (pareceres e consultas tributárias) de SEFAZ-SP (7.455), SEFA-PR (2.072), SEF-SC (1.761), SEF-MG (1.194), SEFAZ-RJ (541), SEFAZ-RS (387) e SEFAZ-PE (327) |
 | Legislação | 509 pares pergunta/resposta do texto da lei, em sete normas — hoje só do RS (tabela abaixo) |
 | Origem dos dados | Documentos públicos das secretarias estaduais da fazenda, com link oficial em cada resultado |
 
@@ -34,7 +34,7 @@ valem até a mesma data):
 | `listar_entidades` | Lista as UFs com acervo e, para cada uma, o que tem indexado (consultas, acórdãos, legislação, serviços, FAQs) e os totais |
 | `buscar_consultas` | Busca semântica nas consultas formais de uma UF (a interpretação da legislação pela Receita, em resposta à dúvida de um contribuinte). Devolve número, ementa, sinopse, link oficial e score — **não** devolve o corpo |
 | `obter_consulta` | Devolve o corpo integral de uma consulta, dado a UF e o número exato devolvido por `buscar_consultas` |
-| `buscar_acordaos` | Busca semântica nos acórdãos do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG): decisões caso a caso, que não valem como norma geral. Mesmo retorno, sem o corpo |
+| `buscar_acordaos` | Busca semântica nos acórdãos do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE): decisões caso a caso, que não valem como norma geral. Mesmo retorno, sem o corpo |
 | `obter_acordao` | Devolve o corpo integral de um acórdão, dado a UF e o número exato devolvido por `buscar_acordaos` |
 | `consultar_servicos_faqs` | Serviços de atendimento e perguntas frequentes de uma UF, num único bloco de texto. Para dúvidas de "como fazer" (guias, cadastros, certidões, parcelamentos) |
 | `buscar_legislacao` | O texto da LEI de uma UF em pares pergunta/resposta, com o dispositivo citado (ex.: "Art. 18-A, § 2º") e o link oficial. Para o que a norma DETERMINA — alíquota, prazo, isenção, obrigação, definição legal |
@@ -92,7 +92,7 @@ O caminho normal, e o mais rápido.
   chama o servidor. Sugestão:
 
   > Acervo de consultas formais (pareceres e consultas tributárias) das secretarias estaduais da fazenda do Brasil
-  > (SP, PR, SC, MG, RJ e RS) e do texto da legislação tributária estadual em pares pergunta/resposta
+  > (SP, PR, SC, MG, RJ, RS e PE) e do texto da legislação tributária estadual em pares pergunta/resposta
   > (RS). Use para perguntas sobre o que a lei estadual determina e sobre o entendimento do fisco
   > estadual em ICMS, ITCMD, IPVA, Simples Nacional e processo tributário administrativo. Cada
   > resultado traz o link do documento oficial. A busca exige a UF.
@@ -104,7 +104,7 @@ O caminho normal, e o mais rápido.
 **6.** Confirme que a **orquestração generativa** está ligada nas configurações do agente.
 
 **7.** Teste no painel lateral: *"Quais estados têm consultas formais no Auli?"* — a resposta
-deve listar as seis UFs com as quantidades da ficha técnica acima.
+deve listar as sete UFs com as quantidades da ficha técnica acima.
 
 ### Publicar para a organização
 
@@ -183,8 +183,8 @@ que o endpoint fala MCP por transporte streamable.
 > **Endereço:** `https://api.auli.com.br/mcp` — **Autenticação:** nenhuma — **Transporte:**
 > streamable HTTP.
 >
-> **O que é:** acervo de consulta a 13.410 consultas formais (pareceres e consultas tributárias) publicadas pelas
-> secretarias estaduais da fazenda de SP, PR, SC, MG, RJ e RS, ao texto da legislação tributária do RS em
+> **O que é:** acervo de consulta a 13.737 consultas formais (pareceres e consultas tributárias) publicadas pelas
+> secretarias estaduais da fazenda de SP, PR, SC, MG, RJ, RS e PE, ao texto da legislação tributária do RS em
 > pares pergunta/resposta e aos serviços de atendimento dos portais. Todo o conteúdo é público e
 > cada resultado devolve o link do documento na fonte oficial.
 >

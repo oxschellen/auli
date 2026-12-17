@@ -9,7 +9,7 @@ Depois de configurar, você pergunta em português normal — *"o que a SEFAZ de
 respondeu sobre crédito de ICMS na energia elétrica?"* — e o Claude consulta o acervo de consultas
 formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **13.410 consultas formais** de seis estados:
+Hoje o acervo tem **13.737 consultas formais** de sete estados:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
@@ -19,19 +19,23 @@ Hoje o acervo tem **13.410 consultas formais** de seis estados:
 | Minas Gerais | SEF-MG | 1.194 |
 | Rio de Janeiro | SEFAZ-RJ | 541 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
+| Pernambuco | SEFAZ-PE | 327 |
 
 Além das consultas, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
 (Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, o TAT (Tribunal Administrativo
 Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
-2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, e o CCMG (Conselho de Contribuintes
-do Estado de Minas Gerais) em MG, com 6.879, todos de 2020 em diante. Para consultá-los, peça em
-português mesmo
+2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, o CCMG (Conselho de Contribuintes
+do Estado de Minas Gerais) em MG, com 6.879, e o TATE (Tribunal Administrativo Tributário do Estado
+de Pernambuco) em PE, com 3.928, todos de 2020 em diante. Para consultá-los, peça em português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, o Claude usa `buscar_acordaos`. São
 decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
 publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
 pelo AIIM (o auto de infração), pelo tipo de recurso e pela data de publicação, e alguns trazem só a
 ementa (o inteiro teor fica no PDF da consulta do TIT). O número dos do CCMG termina no colegiado que
 julgou: 1ª, 2ª ou 3ª Câmara de Julgamento, ou CE, a Câmara Especial (ex.: Acórdão 25.293/26/1ª).
+O número dos do TATE traz o colegiado que julgou: o Pleno ou uma das cinco Turmas Julgadoras (ex.:
+Acórdão 3ª TJ nº 0119/2026). Alguns do TATE, quase todos de 2020 a 2022, trazem só a ementa e o
+dispositivo, porque o inteiro teor é imagem escaneada.
 
 > **Mudanças de nome.** Até 12/12/2026 as ferramentas das consultas se chamavam `buscar_pareceres`
 > e `obter_parecer`; hoje são `buscar_consultas` e `obter_consulta`, e os acórdãos têm as suas,
@@ -102,7 +106,7 @@ Numa conversa nova, com o conector ligado, escreva:
 
 > Quais estados têm consultas formais no Auli?
 
-A resposta deve listar os seis estados com as quantidades da tabela acima. Se listou, está
+A resposta deve listar os sete estados com as quantidades da tabela acima. Se listou, está
 funcionando.
 
 ## As sete ferramentas, e como pedi-las
@@ -119,7 +123,7 @@ ou perguntar qual.
 | `listar_entidades` | Quais estados têm acervo e o que cada um tem, com os totais. Sem parâmetros. | *"Quais estados têm acervo no Auli, e o que cada um tem?"* |
 | `buscar_consultas` | Busca por sentido nas **consultas formais** de uma UF — a resposta da Receita à dúvida de um contribuinte sobre a legislação. Devolve número, assunto, sinopse e link — **sem o corpo**. Aceita `top_k` (1 a 20, padrão 5). | *"Em Santa Catarina, o que já foi respondido sobre crédito de ICMS na energia elétrica?"* Quer mais? *"Traga os 15 mais próximos."* |
 | `obter_consulta` | O texto integral de **uma** consulta, pelo número exato que o `buscar_consultas` devolveu. O Claude só a usa se você pedir o texto completo. | *"Me mostre o texto completo do mais relevante."* — ou *"Abra a íntegra do segundo da lista."* |
-| `buscar_acordaos` | Busca por sentido nos **acórdãos** do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG): decisões caso a caso, que não valem como norma geral. Aceita `top_k`. | *"O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"* |
+| `buscar_acordaos` | Busca por sentido nos **acórdãos** do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE): decisões caso a caso, que não valem como norma geral. Aceita `top_k`. | *"O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"* |
 | `obter_acordao` | O texto integral de **um** acórdão, pelo número exato que o `buscar_acordaos` devolveu. | *"Abra a íntegra do primeiro acórdão."* |
 | `consultar_servicos_faqs` | Para dúvidas de **como fazer**: até 5 serviços e 10 FAQs da UF mais próximos da pergunta, num bloco só. | *"No Rio Grande do Sul, como faço para emitir a segunda via da guia do IPVA?"* |
 | `buscar_legislacao` | Para o que a **lei** diz: pares pergunta/resposta com o dispositivo citado e o link oficial. Disponível só onde `listar_entidades` o reporta. | *"O que a lei do RS exige de uma locadora para pagar a alíquota menor de IPVA?"* |
@@ -157,7 +161,7 @@ Duas dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Consultas só dos seis estados da tabela.** Se você pedir uma consulta da Bahia, não há.
+**Consultas só dos sete estados da tabela.** Se você pedir uma consulta da Bahia, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes, na maioria delas; a legislação, hoje, só no Rio Grande do Sul. Pergunte
