@@ -1,6 +1,6 @@
 //! acordaos — os acórdãos do TATE (Tribunal Administrativo Tributário do Estado de Pernambuco), a segunda instância
 //! administrativa de PE (o par do TARF do RS, do TAT de SC, do CCRF do PR, do TIT de SP e do CCMG de MG). Estudo e
-//! decisões D-TATE-1..10: `docs/ESTUDO-PE-Consultas-Acordaos.md` (§5).
+//! decisões D-TATE-1..11: `docs/ESTUDO-PE-Consultas-Acordaos.md` (§5, §11.3).
 //!
 //! FONTE (D-TATE-1) — as cinco bibliotecas de inteiro teor do site, pela view `Forms/AllItems.aspx` ordenada por
 //! "Modificado" ([`crate::biblioteca`]). As linhas já lidas ficam em `acordaos-bibliotecas.json`, com a data de
@@ -27,6 +27,10 @@
 //! ESCANEADOS (D-TATE-8) — o PDF sem texto (2020 inteiro e o 1º semestre de 2021) entra com a ementa e o dispositivo
 //! do Ementário do TATE de 2013–2024 (dois PDFs, lidos uma vez e guardados como texto), e o corpo avisa que o inteiro
 //! teor está só no PDF. O escaneado fora do Ementário fica de fora e é listado.
+//!
+//! SÓ RELATÓRIO E VOTO (D-TATE-11) — o PDF com texto, mas sem a ementa publicada (o Pleno 0001–0007, 0010 e
+//! 0012/2022 e a 1ª TJ 0058/2022), entra com a ementa e o dispositivo do Ementário, como o escaneado, e o corpo do PDF.
+//! O PDF que traz o número de outro acórdão do colegiado no ano é o do vizinho, trocado, e continua fora.
 //!
 //! INCREMENTAL — "existe ⇒ pula": o acórdão com `.md` nem baixa o PDF. O texto extraído fica em
 //! `cache/acordaos/texto/` (D-TATE-9). O arquivo que a view mostra modificado depois da coleta, ou a republicação que
@@ -97,6 +101,8 @@ const EMENTARIOS: [(&str, &str); 2] = [
 
 const AVISO_ESCANEADO: &str = "O inteiro teor deste acórdão está só no PDF do link, que é imagem escaneada, sem texto. \
      Abaixo, a ementa e o dispositivo publicados no DOE, como o Ementário do TATE de 2013–2024 os reproduz.";
+const AVISO_SEM_EMENTA: &str = "O PDF do link traz só o relatório e o voto, sem a ementa publicada no DOE. A ementa e o \
+     dispositivo do resumo são os do Ementário do TATE de 2013–2024.";
 
 /// O que a coluna de agrupamento da biblioteca diz.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -235,8 +241,8 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     let cache = Path::new(data_dir).join("cache/acordaos");
     let textos = cache.join("texto");
     std::fs::create_dir_all(&textos).with_context(|| format!("criar {}", textos.display()))?;
-    let (mut criados, mut pulados, mut nao_tentados, mut escaneados) =
-        (0usize, 0usize, 0usize, 0usize);
+    let (mut criados, mut pulados, mut nao_tentados, mut escaneados, mut sem_ementa) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
     let mut rever: Vec<(String, String)> = Vec::new();
     let mut fora: Vec<(String, String)> = Vec::new();
     let mut falhas: Vec<(String, String)> = falhas_da_lista;
@@ -274,13 +280,20 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
             }
         };
         let lido = if letras(&t) < MIN_TEXTO {
-            if ementario.is_none() {
-                ementario = Some(ler_ementarios(rede.as_ref(), &cache)?);
-            }
             escaneados += 1;
-            escaneado(&e.id, ementario.as_ref().expect("carregado acima"))
+            escaneado(&e.id, carregado(&mut ementario, rede.as_ref(), &cache)?)
         } else {
-            ler(&t, &e.id)
+            match ler(&t, &e.id) {
+                Err(_) if sem_ementa_publicada(&t, &e.id) => {
+                    sem_ementa += 1;
+                    so_relatorio_e_voto(
+                        &t,
+                        &e.id,
+                        carregado(&mut ementario, rede.as_ref(), &cache)?,
+                    )
+                }
+                lido => lido,
+            }
         };
         match lido {
             Ok(l) => {
@@ -311,8 +324,8 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
         eprintln!("  🔁 {titulo}: {motivo}");
     }
     println!(
-        "✅ árvore {}: {criados} novo(s) ({escaneados} escaneado(s) lido(s) pelo Ementário), {pulados} já existente(s) \
-         (pulados), {} fora (sem as marcas do acórdão), {} falha(s), {} a rever.",
+        "✅ árvore {}: {criados} novo(s) ({escaneados} escaneado(s) e {sem_ementa} só com relatório e voto, lidos pelo \
+         Ementário), {pulados} já existente(s) (pulados), {} fora (sem as marcas do acórdão), {} falha(s), {} a rever.",
         dir.display(),
         fora.len(),
         falhas.len(),
@@ -950,6 +963,64 @@ fn escaneado(id: &Id, ementario: &HashMap<Id, String>) -> Result<Lido, String> {
     })
 }
 
+/// O Ementário, lido na 1ª vez que um acórdão precisa dele.
+fn carregado<'a>(
+    ementario: &'a mut Option<HashMap<Id, String>>,
+    rede: Option<&Rede>,
+    cache: &Path,
+) -> Result<&'a HashMap<Id, String>> {
+    if ementario.is_none() {
+        *ementario = Some(ler_ementarios(rede, cache)?);
+    }
+    Ok(ementario.as_ref().expect("carregado acima"))
+}
+
+/// As linhas do texto como o [`ler`] as limpa.
+fn limpas(bruto: &str) -> Vec<String> {
+    sem_rosto_nem_assinaturas(&sem_markup(&sem_ligaduras(bruto)))
+        .iter()
+        .map(|l| clean(l))
+        .collect()
+}
+
+/// O PDF com texto que não traz a ementa publicada (D-TATE-11): sem o "Conteúdo do Acórdão" do e-Fisco e sem o número
+/// de nenhum acórdão do colegiado no ano, nem o próprio, que abre o parágrafo do DOE, nem o do vizinho, que o PDF
+/// trocado traz (a 2ª TJ 0082/2021 traz a 0081). O voto que cita acórdãos de outros anos (o Pleno 0001/2022 cita o
+/// Pleno 110/2018) não conta.
+fn sem_ementa_publicada(bruto: &str, id: &Id) -> bool {
+    let t = limpas(bruto).join("\n");
+    let do_ano = |c: &regex::Captures, ano: &str| {
+        colegiado_do_texto(c) == Some(id.colegiado) && ano.parse::<u32>().ok() == Some(id.ano)
+    };
+    !t.lines().any(|l| CONTEUDO.is_match(l))
+        && !NUMERO_TEXTO.captures_iter(&t).any(|c| do_ano(&c, &c[5]))
+        && !NUMEROS_TEXTO.captures_iter(&t).any(|c| {
+            NUMERO_DA_LISTA
+                .captures_iter(&c[3])
+                .any(|n| do_ano(&c, &n[2]))
+        })
+}
+
+/// O acórdão que o PDF traz só com o relatório e o voto (D-TATE-11): a ementa e o dispositivo do Ementário, como no
+/// escaneado, e o corpo do PDF, depois do aviso.
+fn so_relatorio_e_voto(
+    bruto: &str,
+    id: &Id,
+    ementario: &HashMap<Id, String>,
+) -> Result<Lido, String> {
+    let resumo = ementario
+        .get(id)
+        .ok_or("só o relatório e o voto, sem a ementa, e fora do Ementário de 2013–2024")?;
+    Ok(Lido {
+        ementa: ementa_curta(resumo),
+        resumo: resumo.clone(),
+        corpo: format!(
+            "{AVISO_SEM_EMENTA}\n\n{}",
+            sem_brancos_repetidos(&limpas(bruto))
+        ),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1496,6 +1567,68 @@ mod tests {
             l.ementa,
             "RECURSO ORDINÁRIO. CONFRONTO ENTRE DÉBITOS E CRÉDITOS. SÚMULA Nº 04/TATE. DESPROVIMENTO."
         );
+    }
+
+    #[test]
+    fn o_pdf_so_com_relatorio_e_voto_entra_pelo_ementario_e_o_do_vizinho_fica_fora() {
+        let e: HashMap<Id, String> = ementario(EMENTARIO).into_iter().collect();
+        let pleno = id(Colegiado::Pleno, 12, false, 2020);
+        // O relatório e o voto, sem a ementa publicada; o voto cita um acórdão do Pleno de outro ano.
+        let so_voto = "                     GOVERNO DO ESTADO DE PERNAMBUCO\n\
+            \x20                         SECRETARIA DA FAZENDA\n\n\
+            PROCESSO TATE Nº: 00.000/19-0\n\
+            RECORRENTE: EMPRESA EXEMPLO LTDA.\n\n\
+            \x20                                    RELATÓRIO\n\n\
+            \x20       Cuida-se de CONSULTA formulada por EMPRESA EXEMPLO LTDA.\n\
+            \x20       É o relatório.\n\
+            \x20       Recife, 19 de fevereiro de 2020.\n\n\
+            \x20                                    VOTO\n\n\
+            \x20       Como decidiu o Pleno: \"ACÓRDÃO PLENO Nº110/2018(05). EMENTA: CONSULTA. NÃO\n\
+            CONHECIMENTO. O Pleno ACORDA, por unanimidade, em não conhecer da consulta\".\n\
+            \x20       Ante o exposto, voto por não conhecer da consulta.\n\n\
+            \x20                                                                     1\n";
+        assert_eq!(
+            ler(so_voto, &pleno).unwrap_err(),
+            "o texto é do acórdão 110/2018"
+        );
+        assert!(sem_ementa_publicada(so_voto, &pleno));
+        let l = so_relatorio_e_voto(so_voto, &pleno, &e).unwrap();
+        assert_eq!(l.resumo, e[&pleno]);
+        assert_eq!(
+            l.ementa,
+            "CONSULTA SOBRE O RECOLHIMENTO DE ICMS-ST. A CONSULTA NÃO ATENDE AOS REQUISITOS DO ARTIGO 57 DA LEI \
+             10.654/91."
+        );
+        assert!(l.corpo.starts_with(AVISO_SEM_EMENTA), "{}", l.corpo);
+        assert!(
+            l.corpo.contains("\n\nRELATÓRIO\n\nCuida-se de CONSULTA"),
+            "{}",
+            l.corpo
+        );
+        assert!(l.corpo.contains("voto por não conhecer da consulta."));
+        // Fora do Ementário, continua fora.
+        let fora = id(Colegiado::Pleno, 99, false, 2020);
+        assert!(sem_ementa_publicada(so_voto, &fora));
+        assert!(so_relatorio_e_voto(so_voto, &fora, &e).is_err());
+        // O PDF do vizinho do mesmo ano (a 2ª TJ 0082/2021 traz a 0081), sozinho ou na publicação conjunta, fica fora.
+        let vizinho = so_voto.replace("Nº110/2018(05)", "Nº 0011/2020(02)");
+        assert!(!sem_ementa_publicada(&vizinho, &pleno));
+        let conjunta = so_voto.replace(
+            "ACÓRDÃO PLENO Nº110/2018(05)",
+            "ACÓRDÃOS PLENO NºS 0010/2020(02); 0011/2020(02)",
+        );
+        assert!(!sem_ementa_publicada(&conjunta, &pleno));
+        // Com a ementa publicada (o parágrafo do DOE, o "Conteúdo do Acórdão" do e-Fisco), não.
+        for numero in [84, 85] {
+            assert!(!sem_ementa_publicada(
+                DOE,
+                &id(Colegiado::Turma(2), numero, false, 2025)
+            ));
+        }
+        assert!(!sem_ementa_publicada(
+            &so_voto.replace("RELATÓRIO", "Conteúdo do Acórdão: RELATÓRIO"),
+            &pleno
+        ));
     }
 
     #[test]

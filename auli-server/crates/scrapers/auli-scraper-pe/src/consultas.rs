@@ -1,5 +1,5 @@
 //! consultas — as Resoluções de Consulta da DLO (Diretoria de Legislação e Orientação Tributárias) da SEFAZ-PE.
-//! Estudo e decisões D-PECON-1..10: `docs/ESTUDO-PE-Consultas-Acordaos.md` (§4).
+//! Estudo e decisões D-PECON-1..11: `docs/ESTUDO-PE-Consultas-Acordaos.md` (§4, §11.3).
 //!
 //! FONTE (D-PECON-1, D-PECON-2) — o PDF consolidado "Resolução de Consultas.pdf", que o menu do site abre e que a DLO
 //! regrava a cada publicação. As anotações de link dão os arquivos (`…/<ano>/RC<NNN>_<ano>.pdf`); o texto dá a seção
@@ -17,6 +17,10 @@
 //! INTEIRO TEOR), sem as assinaturas e sem o cabeçalho e o rodapé que o navegador imprimiu em cada página; `link` = a
 //! URL do PDF da resolução; `trilha` = os assuntos do índice, separados por ` · `. O `## resumo` é a sinopse do
 //! `auli-collections pe sinopse`.
+//!
+//! ESCANEADA (D-PECON-11) — a resolução cujo PDF é imagem, sem texto (a RC 147/2022), entra pela entrada dela no PDF
+//! consolidado: o cabeçalho, a EMENTA e a resposta, como a DLO os publica ali, e a data do DOE. O corpo avisa que o
+//! inteiro teor está só no PDF.
 //!
 //! INCREMENTAL — o PDF consolidado vai sempre à rede (a lição do SC, PR #248); a resolução que já tem `.md` nem baixa
 //! o arquivo. O texto extraído fica em `cache/consultas/texto/`, por arquivo. O `--usecache` lê o índice e os textos
@@ -43,6 +47,11 @@ const ESTADO: &str = "consultas-indice.json";
 const MIN_CONSULTAS: usize = 300;
 const MAX_FALHAS_SEGUIDAS: usize = 5;
 const SEPARADOR_TRILHA: &str = " · ";
+/// Menos letras e algarismos que isto é PDF escaneado: a RC 147/2022 dá 0; a menor com texto, a RC 131/2022, 1.637.
+const MIN_TEXTO: usize = 500;
+const AVISO_ESCANEADA: &str = "O inteiro teor desta resolução está só no PDF do link, que é imagem escaneada, sem \
+     texto. Abaixo, o cabeçalho, a ementa e a resposta como o PDF consolidado \"Resolução de Consultas\" da DLO os \
+     publica.";
 
 /// A série do arquivo: `RC` (Resolução de Consulta), `CNA` (despacho de não acolhimento, desde 2023) e `DESP` (o
 /// despacho especial da DLO).
@@ -152,7 +161,13 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     let mut seguidas = 0;
     let total = pendentes.len();
     for (i, c) in pendentes.into_iter().enumerate() {
-        let lida = texto_do_arquivo(rede.as_ref(), &textos, &c.url).map(|t| ler(&t, c));
+        let lida = texto_do_arquivo(rede.as_ref(), &textos, &c.url).map(|t| {
+            if t.chars().filter(|ch| ch.is_alphanumeric()).count() < MIN_TEXTO {
+                pela_entrada_do_indice(&texto, c)
+            } else {
+                ler(&t, c)
+            }
+        });
         match lida {
             Ok(Ok(lida)) => {
                 seguidas = 0;
@@ -342,18 +357,9 @@ fn secoes(texto: &str) -> (BTreeSet<Ref>, BTreeSet<Ref>) {
             atual = Some(c[1].to_string());
             continue;
         }
-        let (Some(secao), Some(c)) = (&atual, ENTRADA.captures(&l)) else {
+        let (Some(secao), Some(r)) = (&atual, ref_da_entrada(&l)) else {
             continue;
         };
-        let serie = match &c[1] {
-            "DESPACHO DLO" => Serie::Desp,
-            "DESPACHO" => Serie::Cna,
-            _ => Serie::Rc,
-        };
-        let (Ok(numero), Ok(ano)) = (c[2].parse(), c[3].parse()) else {
-            continue;
-        };
-        let r = Ref { ano, serie, numero };
         if secao.starts_with("RESOLUÇ") || secao.starts_with("DESPACHO") {
             merito.insert(r);
         } else if secao == "CONSULTAS NÃO ACOLHIDAS" {
@@ -361,6 +367,58 @@ fn secoes(texto: &str) -> (BTreeSet<Ref>, BTreeSet<Ref>) {
         }
     }
     (merito, nao)
+}
+
+/// A resolução de uma linha que abre entrada no texto do índice.
+fn ref_da_entrada(l: &str) -> Option<Ref> {
+    let c = ENTRADA.captures(l)?;
+    let serie = match &c[1] {
+        "DESPACHO DLO" => Serie::Desp,
+        "DESPACHO" => Serie::Cna,
+        _ => Serie::Rc,
+    };
+    Some(Ref {
+        ano: c[3].parse().ok()?,
+        serie,
+        numero: c[2].parse().ok()?,
+    })
+}
+
+/// O link do fim da entrada, às vezes partido em duas linhas ("Veja o" / "inteiro teor").
+static VEJA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\s*Veja o\s+inteiro teor\s*").unwrap());
+
+/// A resolução escaneada pela entrada dela no PDF consolidado (D-PECON-11): da linha que a abre até a entrada ou a seção
+/// seguinte, sem o "VOLTAR" do alto das páginas. A ementa é a do cabeçalho da entrada, até "A Diretoria de
+/// Legislação…" ou o "Veja o inteiro teor"; o corpo, o aviso e a entrada, com a data do DOE em parágrafo próprio no
+/// lugar do "Veja o inteiro teor".
+fn pela_entrada_do_indice(indice: &str, c: &Consulta) -> Result<Lida, String> {
+    let linhas: Vec<String> = indice.lines().map(clean).collect();
+    let inicio = linhas
+        .iter()
+        .position(|l| ref_da_entrada(l) == Some(c.r))
+        .ok_or("PDF escaneado, sem texto, e sem entrada no PDF consolidado")?;
+    let fim = linhas[inicio + 1..]
+        .iter()
+        .position(|l| ENTRADA.is_match(l) || SECAO.is_match(l))
+        .map_or(linhas.len(), |k| inicio + 1 + k);
+    let entrada: Vec<&str> = linhas[inicio..fim]
+        .iter()
+        .map(String::as_str)
+        .filter(|l| *l != "VOLTAR")
+        .collect();
+    let entrada = clean(&entrada.join(" "));
+    let ementa = EMENTA
+        .captures(VEJA.splitn(&entrada, 2).next().unwrap_or_default())
+        .map(|e| e[1].to_string())
+        .ok_or("PDF escaneado, sem texto, e sem \"EMENTA:\" na entrada do PDF consolidado")?;
+    Ok(Lida {
+        ementa,
+        corpo: format!(
+            "{AVISO_ESCANEADA}\n\n{}",
+            VEJA.replace(&entrada, "\n\n").trim()
+        ),
+    })
 }
 
 static REF_INDICE: LazyLock<Regex> =
@@ -937,6 +995,56 @@ mod tests {
             .unwrap_err()
             .contains("não acolhimento")
         );
+    }
+
+    #[test]
+    fn a_escaneada_entra_pela_entrada_do_indice_ate_a_entrada_ou_a_secao_seguinte() {
+        let l = pela_entrada_do_indice(INDICE_TXT, &consulta(rc(2022, 3), &[])).unwrap();
+        assert_eq!(l.ementa, "ICMS. PRODUTOR RURAL.");
+        assert_eq!(
+            l.corpo,
+            format!(
+                "{AVISO_ESCANEADA}\n\nRESOLUÇÃO DE CONSULTA Nº 03/2022. PROCESSO Nº 1500000000.000006/2022-00. \
+                 CONSULENTE: EMPRESA EXEMPLO SEIS LTDA. EMENTA: ICMS. PRODUTOR RURAL.\n\nPublicada no DOE de \
+                 30.12.2022."
+            )
+        );
+        let l = pela_entrada_do_indice(INDICE_TXT, &consulta(rc(2023, 1), &[])).unwrap();
+        assert!(
+            l.corpo
+                .ends_with("56/2022.\n\nPublicado no DOE de 31.01.2023."),
+            "{}",
+            l.corpo
+        );
+        // A RC 147/2022: a quebra de página com o "VOLTAR" no meio da resposta e o link partido em duas linhas.
+        let indice = "RESOLUÇÃO         DE       CONSULTA        Nº       147/2022.          PROCESSO        Nº\n\
+            1500000000.000008/2021-00 (PRT Nº 2020.000000000000-00) CONSULENTE:\n\
+            EMPRESA EXEMPLO OITO S/A. CACEPE: 0000000-00. REPRESENTANTE: FULANO DE TAL.\n\
+            EMENTA: ICMS. REGIME DE SUBSTITUIÇÃO TRIBUTÁRIA NAS OPERAÇÕES DE IMPORTAÇÃO\n\
+            DO EXTERIOR E TRANSFERÊNCIA. A Diretoria de Legislação e Orientação Tributárias - DLO,\n\
+            no exame do processo acima identificado, responde à consulta nos seguintes termos: 1. O\n\
+            imposto antecipado só é exigível na saída subsequente; 2. Não está correto o entendimento\n\
+            \u{c}                                                                                  VOLTAR\n\
+            da Consulente quanto às transferências. Veja o\n\
+            inteiro teor\n\
+            Publicada no DOE de 08.12.2022.\n\
+            RESOLUÇÃO DE CONSULTA N° 146/2022. PROCESSO N° 1500000000.000009/2021-00. EMENTA: ICMS.\n";
+        let l = pela_entrada_do_indice(indice, &consulta(rc(2022, 147), &[])).unwrap();
+        assert_eq!(
+            l.ementa,
+            "ICMS. REGIME DE SUBSTITUIÇÃO TRIBUTÁRIA NAS OPERAÇÕES DE IMPORTAÇÃO DO EXTERIOR E TRANSFERÊNCIA."
+        );
+        assert!(l.corpo.starts_with(AVISO_ESCANEADA));
+        assert!(
+            l.corpo.ends_with(
+                "o entendimento da Consulente quanto às transferências.\n\nPublicada no DOE de 08.12.2022."
+            ),
+            "{}",
+            l.corpo
+        );
+        assert!(!l.corpo.contains("VOLTAR") && !l.corpo.contains("146/2022"));
+        // Sem entrada no índice, fica fora.
+        assert!(pela_entrada_do_indice(indice, &consulta(rc(2022, 148), &[])).is_err());
     }
 
     #[test]
