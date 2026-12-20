@@ -135,14 +135,15 @@ pipeline. Um clone novo, portanto, **não traz dados** — rode o pipeline para 
 > `rs-conteudo_site_tree.json`) eram versionados até então. O commit que os destrackeia registra
 > uma **deleção**; ao trocar de branch ou mergear, o git os trata como "rastreados e removidos" e
 > **apaga do working tree** — mesmo que `git rm --cached` os tenha preservado no momento da
-> operação. Perda observada na prática nesta migração.
+> operação. Perda observada na prática nesta migração. (O `rs-portal-notas.txt` saiu de uso com as
+> Minhas Notas, D-USR-2.)
 >
 > **Recuperação** (o conteúdo continua no histórico — não houve rewrite):
 >
 > ```bash
 > PRE=<commit-do-merge-que-destrackeou>^
 > mkdir -p data/rs/ref
-> for f in rs-portal-pareceres.txt rs-portal-notas.txt rs-conteudo_site_tree.json; do
+> for f in rs-portal-pareceres.txt rs-conteudo_site_tree.json; do
 >   git show "$PRE:data/rs/ref/$f" > "data/rs/ref/$f"
 > done
 > ```

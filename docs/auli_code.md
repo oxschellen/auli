@@ -701,6 +701,10 @@ Serviços + FAQs e mostra primeiro o que a pessoa escreveu. Estudo em
   o resto de `data/`. Só o `-notas.json` importa; o `-vetores.json` se refaz a partir dele.
 - O código vai sempre no corpo do POST, nunca na URL, e não é gravado em log nem em disco (só o
   SHA-256). O texto da nota usada numa resposta entra no log daquela consulta.
+- **A nota não depende do LLM.** Fora do ar ou pendurado (teto de 40 s, `rag::RESPOSTA_MISTA_MAX`), ele
+  vira um aviso no lugar da resposta mista; a nota aparece do mesmo jeito.
+- O hash de cada vetor inclui o modelo (`EMBED_MODEL_ID`): trocar de embedder refaz os vetores sozinho,
+  na primeira pergunta de cada usuário.
 
 ---
 
@@ -849,9 +853,9 @@ adiciona esse prefixo ao buscar (o consumidor passa o nome "cru"). Nomes crus po
 | Serviços  | `servicos-index.json` (manifesto de abas) + `<filename>.json` por público | [secoes/servicos/ServicosList.tsx](auli-frontend/src/secoes/servicos/ServicosList.tsx)                                                |
 | FAQs      | `faqs-tree.json` (árvore recursiva)                                       | [secoes/faqs/FaqsList.tsx](auli-frontend/src/secoes/faqs/FaqsList.tsx), [faqs.ts](auli-frontend/src/secoes/faqs/faqs.ts) |
 | Consultas Formais | `consultas-index.json`                                            | [secoes/jurisprudencia/ConsultasList.tsx](auli-frontend/src/secoes/jurisprudencia/ConsultasList.tsx)                                            |
-| Notas     | `portal-notas.txt` (texto)                                                | [secoes/notas/NotasList.tsx](auli-frontend/src/secoes/notas/NotasList.tsx)                                                            |
 | Conteúdos | `conteudo_site_tree.json`                                                 | [secoes/conteudos/ConteudosList.tsx](auli-frontend/src/secoes/conteudos/ConteudosList.tsx)                                            |
 
+- A aba **Minhas Notas** não lê arquivo estático: fala com as rotas `/v1/notas/*` (§3.14).
 - A aba **Serviços** lê `servicos-index.json` para montar as abas de público; se ausente,
   usa o fallback hardcoded `getDefaultTipoServicos()` (5 tipos RS) em
   [secoes/servicos/servicos.ts](auli-frontend/src/secoes/servicos/servicos.ts). Agrupa por

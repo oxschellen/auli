@@ -7,7 +7,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use auli_anon::{Anonimizador, TEXTO_FALLBACK_ERRO};
 use auli_contract::{DocumentoPack, Kind, bloco, conteudo_indisponivel};
@@ -54,6 +54,15 @@ pub(crate) const LEG_BAND: f32 = f32::INFINITY;
 /// é a assinatura de "não achei nada próximo", e o acerto ficou em 0,36–0,40. Calibrar com a linha
 /// `nota 1` da seção ADERÊNCIA do log, que registra a distância mesmo quando a nota fica de fora.
 const NOTA_DISTANCIA_MAX: f32 = 0.45;
+
+/// Quanto esperar pela resposta mista. O `auli-llm` repete até três vezes uma chamada de 30 s, e o
+/// navegador desiste aos 70 s: sem este teto, um LLM pendurado levaria a nota embora junto. Com os
+/// 20 s da triagem antes, 40 s cabem no prazo do navegador.
+const RESPOSTA_MISTA_MAX: Duration = Duration::from_secs(40);
+
+/// O texto no lugar da resposta mista quando o LLM não respondeu. A nota aparece acima dele.
+const SEM_RESPOSTA_MISTA: &str =
+    "A Auli não conseguiu comparar a sua nota com o Portal agora. Tente de novo em instantes.";
 
 // Expansão por grafo (só no tipo Consultas): quantas consultas relacionadas por co-citação de
 // dispositivos anexar ao contexto, e o mínimo de dispositivos em comum para uma consulta contar
@@ -457,6 +466,25 @@ async fn nota_mais_proxima(
     .await
 }
 
+/// A resposta do LLM. Sem nota, a falha sobe e vira a resposta, como sempre foi. Com nota (`teto`
+/// presente), **a falha não leva embora o que a pessoa escreveu**: LLM fora do ar ou pendurado vira
+/// um aviso, e a consulta segue — com a nota na tela e o registro no log.
+async fn resposta_ou_aviso(
+    teto: Option<Duration>,
+    chamada: impl Future<Output = Result<String>>,
+) -> Result<String> {
+    let Some(teto) = teto else {
+        return chamada.await;
+    };
+    let falha = match tokio::time::timeout(teto, chamada).await {
+        Ok(Ok(texto)) => return Ok(texto),
+        Ok(Err(e)) => e.to_string(),
+        Err(_) => format!("excedeu o teto de {} s", teto.as_secs()),
+    };
+    warn!("resposta mista indisponível, a nota segue sozinha: {falha}");
+    Ok(SEM_RESPOSTA_MISTA.to_string())
+}
+
 /// O contexto da resposta mista: a nota, num bloco com marcador PRÓPRIO, antes dos documentos
 /// oficiais. Não é um `## documento` porque não é fonte oficial, e não pode entrar na numeração deles.
 ///
@@ -815,7 +843,8 @@ pub async fn exec_all_question(
                 }
             };
             trace!("System instructions with RAG: {}", system_prompt);
-            llm::chat(&system_prompt, entrada_llm).await?
+            let teto = nota.is_some().then_some(RESPOSTA_MISTA_MAX);
+            resposta_ou_aviso(teto, llm::chat(&system_prompt, entrada_llm)).await?
         }
     };
     tempos.llm_ms = t.elapsed().as_millis() as u64;
@@ -1090,13 +1119,15 @@ pub(crate) fn log_question(reg: &RegistroConsulta) -> std::io::Result<Uuid> {
 mod tests {
     use super::{
         FAQ_BAND, FAQ_FLOOR, JUR_BAND, JUR_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO,
-        QueryType, RegistroConsulta, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid, aderencia, bandas,
-        bloco_documento, compor_system_prompt, contexto_com_nota, envolver, fontes_servicos_faqs,
-        format_log_record, log_question, mes_do_log, montar_aderencia, montar_rag_colecao_unica,
-        montar_rag_servicos_faqs, montar_rag_servicos_faqs_sem, rotulos_servicos_faqs,
+        QueryType, RegistroConsulta, SEM_RESPOSTA_MISTA, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid,
+        aderencia, bandas, bloco_documento, compor_system_prompt, contexto_com_nota, envolver,
+        fontes_servicos_faqs, format_log_record, log_question, mes_do_log, montar_aderencia,
+        montar_rag_colecao_unica, montar_rag_servicos_faqs, montar_rag_servicos_faqs_sem,
+        resposta_ou_aviso, rotulos_servicos_faqs,
     };
     use auli_contract::{DocumentoPack, Kind, mddoc};
     use std::path::Path;
+    use std::time::Duration;
 
     fn payload(doc_path: &str) -> String {
         payload_de(
@@ -1152,6 +1183,28 @@ mod tests {
         assert!(p.contains("## nota do analista traz a nota"));
         assert!(!p.contains(MARCADOR_CONTEXTO));
         assert!(p.find("Posso reativar?") < p.find("Lembrete antes de responder"));
+    }
+
+    /// A nota é do usuário e já está na mão: o LLM fora do ar ou pendurado não pode escondê-la.
+    #[tokio::test]
+    async fn com_nota_a_falha_do_llm_vira_aviso_e_sem_nota_ela_sobe() {
+        let teto = Some(Duration::from_millis(20));
+        let fora_do_ar = || async { Err("sem conexão".into()) };
+        assert_eq!(
+            resposta_ou_aviso(teto, fora_do_ar()).await.unwrap(),
+            SEM_RESPOSTA_MISTA
+        );
+        assert_eq!(
+            resposta_ou_aviso(teto, std::future::pending())
+                .await
+                .unwrap(),
+            SEM_RESPOSTA_MISTA,
+            "pendurado"
+        );
+        let mista = resposta_ou_aviso(teto, async { Ok("Confirma.".to_string()) }).await;
+        assert_eq!(mista.unwrap(), "Confirma.");
+
+        assert!(resposta_ou_aviso(None, fora_do_ar()).await.is_err());
     }
 
     #[test]

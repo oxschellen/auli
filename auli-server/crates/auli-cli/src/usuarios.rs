@@ -113,6 +113,12 @@ fn key(nota: &Nota) -> String {
     auli_contract::compose_faq_text_to_embed("", &nota.pergunta, &nota.resposta)
 }
 
+/// Identifica um vetor: o texto que o gerou **e o modelo**. Sem o modelo, trocar de embedder
+/// deixaria o vetor antigo valendo, porque o texto da nota não mudou.
+fn key_hash(modelo: &str, texto: &str) -> String {
+    auli_core::manifest::hash_hex(format!("{modelo}\n{texto}").as_bytes())
+}
+
 impl Usuarios {
     pub fn new(dir: PathBuf, vetorizar: Vetorizar) -> Self {
         Self {
@@ -317,7 +323,7 @@ impl Usuarios {
         let mut mudou = false;
         for nota in notas {
             let texto = key(nota);
-            let hash = auli_core::manifest::hash_hex(texto.as_bytes());
+            let hash = key_hash(auli_core::manifest::EMBED_MODEL_ID, &texto);
             let reaproveitado = atuais
                 .remove(&nota.id)
                 .filter(|r| r.key_hash.as_deref() == Some(hash.as_str()));
@@ -568,6 +574,32 @@ mod tests {
         f.ligado.store(true, Ordering::SeqCst);
         let achada = f.usuarios.buscar("rs", CODIGO, &vetor("ipva")).unwrap();
         assert_eq!(achada.unwrap().0.resposta, "Sim.");
+    }
+
+    /// Vetor de outro modelo mora em outro espaço: a distância até ele não quer dizer nada, e a nota
+    /// sumiria da busca em silêncio. Os packs do acervo são recusados no boot; este se refaz.
+    #[test]
+    fn vetor_de_outro_modelo_e_refeito() {
+        let f = com_usuario();
+        let notas = f
+            .usuarios
+            .salvar("rs", CODIGO, None, "IPVA?", "Sim.")
+            .unwrap();
+        let caminho = f.usuarios.caminho_vetores("rs", &chave(CODIGO).unwrap());
+        let mut dados: CollectionData<String> =
+            vector_store::read_collection_file(&caminho).unwrap();
+        // O que um modelo anterior teria deixado: o hash do mesmo texto, outro vetor.
+        dados.records[0].embedding = vec![0.0, -1.0, 0.0];
+        dados.records[0].key_hash = Some(key_hash("modelo-anterior", &key(&notas[0])));
+        vector_store::write_collection_file(&caminho, &dados).unwrap();
+
+        let (_, d) = f
+            .usuarios
+            .buscar("rs", CODIGO, &vetor("ipva"))
+            .unwrap()
+            .unwrap();
+        assert!(d < 0.05, "{d}");
+        assert_eq!(f.chamadas.load(Ordering::SeqCst), 2, "vetorizou de novo");
     }
 
     #[test]
