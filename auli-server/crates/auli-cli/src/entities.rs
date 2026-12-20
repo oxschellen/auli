@@ -170,7 +170,7 @@ impl EntityConfig {
         }
     }
 
-    // kind ∈ {"servicos", "faqs", "consultas", "acordaos", "notas"} -> "rs-faqs"
+    // kind ∈ {"servicos", "faqs", "consultas", "acordaos"} -> "rs-faqs"
     pub fn collection(&self, kind: &str) -> String {
         format!("{}-{}", self.id, kind)
     }
@@ -357,6 +357,19 @@ fn load_entities() -> HashMap<String, EntityConfig> {
 
     map
 }
+
+/// O prompt da RESPOSTA MISTA (D-USR-\*): compara a nota do usuário com as fontes oficiais. Um só para
+/// todas as entidades. O texto embutido é o próprio arquivo do repositório, então a falta dele em
+/// `config/` não muda a resposta; editá-lo lá vale no próximo reinício, sem recompilar.
+pub static PROMPT_MINHAS_NOTAS: LazyLock<String> = LazyLock::new(|| {
+    load_prompt(
+        &auli_contract::config::config_dir(&data_dir()),
+        "todas",
+        "prompts/minhas-notas.txt",
+        "minhas notas",
+        include_str!("../../../../config/prompts/minhas-notas.txt"),
+    )
+});
 
 // Resolve an entity id. None / empty -> DEFAULT_ENTITY. Unknown id -> Err with a message.
 pub fn get_entity(id: Option<&str>) -> Result<&'static EntityConfig, String> {

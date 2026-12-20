@@ -41,9 +41,17 @@ fn estado_real(data: &str) -> Arc<AppState> {
         std::path::PathBuf::from(data),
     ));
     let anonimizador = Arc::new(auli_anon::Anonimizador::novo().expect("carregar anonimizador"));
+    let usuarios = Arc::new(auli_cli::usuarios::Usuarios::new(
+        std::env::temp_dir().join("auli-users-retrieve-api"),
+        Box::new({
+            let engine = engine.clone();
+            move |t| engine.embed(t).map_err(|e| e.to_string())
+        }),
+    ));
     Arc::new(AppState {
         engine,
         anonimizador,
+        usuarios,
     })
 }
 

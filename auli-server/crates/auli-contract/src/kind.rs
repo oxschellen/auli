@@ -7,8 +7,7 @@
 //! pack de pareceres, um README chamando "tarf" de "tarf").
 //!
 //! O que este enum é: as coleções que têm **árvore `docs/<kind>/` e struct de contrato**. Não é a
-//! tabela de parâmetros de recuperação (`auli_core::corpus`, que também carrega `notas` — um kind de
-//! rota sem fonte nem árvore) nem o vocabulário de rótulos do log. É o degrau que o
+//! tabela de parâmetros de recuperação (`auli_core::corpus`) nem o vocabulário de rótulos do log. É o degrau que o
 //! `docs/auli_code.md` §3.13 descreve: coleção nova = uma variante aqui, e o `match` exaustivo aponta
 //! cada ponto a preencher.
 

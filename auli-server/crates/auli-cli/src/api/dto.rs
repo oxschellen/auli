@@ -15,6 +15,38 @@ pub struct Question {
     // keyword, hence the rename.
     #[serde(default, rename = "type")]
     pub query_type: Option<u8>,
+    // O código do usuário (D-USR-*), para a busca em Minhas Notas. Ausente = usuário padrão. Nunca
+    // vai ao log nem ao stdout: ele ligaria as perguntas registradas a um caderno.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codigo: Option<String>,
+}
+
+// Corpos das rotas de Minhas Notas (D-USR-*). Sem `Debug`, de propósito: carregam o código.
+#[derive(Deserialize)]
+pub struct CodigoReq {
+    pub codigo: String,
+    #[serde(default)]
+    pub entity: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct SalvarNotaReq {
+    pub codigo: String,
+    #[serde(default)]
+    pub entity: Option<String>,
+    /// Ausente = nota nova.
+    #[serde(default)]
+    pub id: Option<String>,
+    pub pergunta: String,
+    pub resposta: String,
+}
+
+#[derive(Deserialize)]
+pub struct ApagarNotaReq {
+    pub codigo: String,
+    #[serde(default)]
+    pub entity: Option<String>,
+    pub id: String,
 }
 
 // Query string for GET data-management routes, e.g. `?entity=rs`.
@@ -44,6 +76,10 @@ pub struct Answer {
     /// sai, e o cliente antigo, que não a conhece, não vê diferença nenhuma.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fontes: Vec<crate::rag::Fonte>,
+    /// A nota do usuário que respondeu a esta pergunta (D-USR-*), como ele a escreveu. A tela a mostra
+    /// ANTES do `answer`, que neste caso é a resposta mista. Ausente = sem nota próxima.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nota: Option<crate::usuarios::Nota>,
 }
 
 /// Corpo do POST /v1/retrieve. `kind` usa o vocabulário único de `corpus::from_kind`.
@@ -52,7 +88,7 @@ pub struct RetrieveRequest {
     pub question: String,
     #[serde(default)]
     pub entity: Option<String>,
-    /// "servicos" | "faqs" | "legislacao" | "consultas" | "acordaos" | "notas". Ausente ⇒
+    /// "servicos" | "faqs" | "legislacao" | "consultas" | "acordaos". Ausente ⇒
     /// "consultas" (o caso do auditor). Os nomes antigos "pareceres" e "tarf" seguem aceitos até
     /// o prazo dos apelidos, com o `aviso` na resposta.
     #[serde(default)]
@@ -62,7 +98,7 @@ pub struct RetrieveRequest {
     pub top_k: Option<usize>,
 }
 
-/// Um hit genérico (servicos/faqs/notas): o texto indexado + a distância cosseno.
+/// Um hit genérico (servicos/faqs/legislacao): o texto indexado + a distância cosseno.
 #[derive(Debug, Serialize)]
 pub struct RetrieveHit {
     pub score: f32,
@@ -212,9 +248,11 @@ mod tests {
             answer: "r".into(),
             log_id: None,
             fontes: vec![],
+            nota: None,
         };
         let json = serde_json::to_value(&a).unwrap();
         assert!(json.get("fontes").is_none(), "{json}");
+        assert!(json.get("nota").is_none(), "{json}");
 
         a.fontes = vec![
             Fonte {

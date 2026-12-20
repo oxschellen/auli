@@ -26,7 +26,7 @@ const KIND_PADRAO: &str = Kind::Consultas.as_str();
 /// (`DocumentoPack`) no pack e são devolvidos decodificados, no vetor `jurisprudencia` da resposta,
 /// que serve consultas e acórdãos.
 ///
-/// Kind fora do [`Kind`] (hoje só `notas`) é `false` — resposta genérica, como sempre foi.
+/// Kind fora do [`Kind`] é `false` — resposta genérica, como sempre foi.
 fn jurisprudencia(kind: &str) -> bool {
     Kind::parse(kind).is_some_and(Kind::exige_resumo)
 }
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn kind_valido_resolve_pelo_vocabulario_do_corpus() {
-        for k in ["servicos", "faqs", "consultas", "acordaos", "notas"] {
+        for k in ["servicos", "faqs", "consultas", "acordaos"] {
             let (kind, _) = validar_kind_top_k(&req(None, Some(k), None)).unwrap();
             assert_eq!(kind, k);
         }
