@@ -40,11 +40,13 @@ O conector expõe hoje o acervo de pareceres e respostas a consultas tributária
 
 ## Privacidade
 
-**A Auli não sabe quem você é.** Não há cadastro, login nem cookie de rastreamento, e o seu endereço IP não é gravado — nada liga uma consulta a uma pessoa, a um local ou a um histórico individual. O navegador guarda as suas preferências (os estados abertos, o tipo de consulta e a posição dos painéis) e a lista **Minhas perguntas** do chat: as perguntas que você enviou e as que marcou como favoritas. Essa lista fica só neste navegador — o servidor recebe cada pergunta para respondê-la, como sempre, mas não recebe a lista nem sabe de quem ela é. Você pode apagar cada pergunta, ou todas as recentes, no próprio painel. Em computador compartilhado, quem usar o mesmo navegador verá essas perguntas.
+**A Auli não sabe quem você é.** Não há cadastro com nome, e-mail ou senha nem cookie de rastreamento, e o seu endereço IP não é gravado — nada liga uma consulta a uma pessoa, a um local ou a um histórico individual. O navegador guarda as suas preferências (os estados abertos, o tipo de consulta e a posição dos painéis) e a lista **Minhas perguntas** do chat: as perguntas que você enviou e as que marcou como favoritas. Essa lista fica só neste navegador — o servidor recebe cada pergunta para respondê-la, como sempre, mas não recebe a lista nem sabe de quem ela é. Você pode apagar cada pergunta, ou todas as recentes, no próprio painel. Em computador compartilhado, quem usar o mesmo navegador verá essas perguntas.
+
+**Minhas Notas:** se você criar um código, as suas Minhas Notas ficam guardadas no servidor da Auli, e este navegador lembra o código até você sair. Quando ajudam a responder uma pergunta, elas são enviadas ao modelo de linguagem **exatamente como você as escreveu**, e ficam no registro daquela consulta. Não inclua nelas dados de contribuintes. O código não pede nome nem e-mail, e não há como recuperá-lo: quem souber o seu código pode ver e alterar as suas notas.
 
 **O que fica registrado:** a pergunta, o horário e os documentos consultados. Serve para auditar a qualidade das respostas e o mascaramento automático descrito abaixo. Como a pergunta é guardada exatamente como você a escreveu, **dados pessoais que você mesmo digitar ficam gravados** — se incluir um CPF ou CNPJ, ele fica no registro. Evite informar dados que não sejam necessários à dúvida.
 
-**O que não sai daqui:** antes de a pergunta ser enviada ao modelo de linguagem que redige a resposta, identificadores como CPF, CNPJ, telefone e e-mail são substituídos automaticamente por marcadores. O provedor do modelo não recebe esses dados. No conector MCP, nenhum modelo externo é chamado — a pergunta não sai do servidor.
+**O que não sai daqui:** antes de a pergunta ser enviada ao modelo de linguagem que redige a resposta, os identificadores escritos nela como CPF, CNPJ, telefone e e-mail são substituídos automaticamente por marcadores. O provedor do modelo não recebe esses dados. A exceção são as suas Minhas Notas, que seguem sem esse mascaramento. No conector MCP, nenhum modelo externo é chamado — a pergunta não sai do servidor.
 
 ## Tecnologia
 

@@ -81,7 +81,7 @@ prompt_triagem = "prompts/rs-triagem.txt"
 # `legislacao` é a coleção dos pares pergunta/resposta sobre o texto das leis, e é o mesmo tipo de
 # interruptor: liga a aba de listagem e a fonte "Legislação" do chat (pack vetorial `rs-legislacao`).
 # É a primeira coleção com árvore em subpastas — uma por lei.
-collections = ["servicos", "faqs", "consultas", "notas", "conteudos", "acordaos", "legislacao"]
+collections = ["servicos", "faqs", "consultas", "conteudos", "acordaos", "legislacao"]
 
 [[entities]]
 id = "sc"

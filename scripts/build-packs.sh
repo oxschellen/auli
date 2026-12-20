@@ -7,7 +7,6 @@
 #
 # Este script, ao final, também deriva de cada árvore com índice leve o `<id>-<colecao>-index.json`
 # que a tab do frontend consome (ver o bloco no fim do arquivo).
-# `notas` ainda não tem fonte struct — o `update` a encontra ausente e simplesmente a pula.
 #
 # Uso:   scripts/build-packs.sh rs                    # rodada completa (como sempre)
 #        scripts/build-packs.sh rs legislacao         # só a coleção legislacao (auli update --kind)

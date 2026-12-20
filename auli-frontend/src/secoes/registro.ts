@@ -55,6 +55,8 @@ export interface Secao {
   collection: Collection | null;
   grupo: Grupo;
   Icone: IconType;
+  /** Só para quem entrou com código (D-USR-*): para o usuário padrão, a seção fica inerte. */
+  exigeCodigo?: true;
 }
 
 /** As seções, agrupadas para a sidebar. `collection: null` = sempre disponível
@@ -115,11 +117,12 @@ export const SECOES: Secao[] = [
   },
   {
     id: "notas",
-    label: "Notas",
+    label: "Minhas Notas",
     Component: NotasList,
-    collection: "notas",
+    collection: null,
     grupo: "acervo",
     Icone: MdOutlineStickyNote2,
+    exigeCodigo: true,
   },
   {
     id: "conteudos",
@@ -218,10 +221,12 @@ export const GRUPOS: { id: Grupo; titulo: string | null }[] = [
 /**
  * As seções como a entidade as vê. Todas continuam VISÍVEIS — a que a entidade não tem fica inerte,
  * não desaparece: some com a seção e o usuário não sabe que ela existe; apagada, ele vê que existe
- * e não vale aqui. 23 das 27 entidades declaram só `servicos`, então isso desativa 4 das 7 na maioria.
+ * e não vale aqui. O mesmo vale para a que exige código, diante do usuário padrão. 23 das 27 entidades declaram só `servicos`, então isso desativa 4 das 7 na maioria.
  */
-export const secoesDe = (entity: Entity) =>
+export const secoesDe = (entity: Entity, temCodigo: boolean) =>
   SECOES.map((s) => ({
     ...s,
-    disabled: s.collection !== null && !hasCollection(entity, s.collection),
+    disabled:
+      (s.collection !== null && !hasCollection(entity, s.collection)) ||
+      (s.exigeCodigo === true && !temCodigo),
   }));

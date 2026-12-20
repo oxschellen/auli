@@ -4,7 +4,7 @@
  * O `downloads.json` é o ÚNICO arquivo global do frontend — todo o resto vive em `/<id>/<id>-*.json`
  * e é escopado à entidade selecionada. Ele é gerado pelo `auli bundle` a partir das mesmas árvores
  * `.md` que alimentam os packs, então é a verdade sobre o que foi empacotado; `entity.collections`
- * não serve aqui, porque declara coleções (notas, conteúdos) que não têm `.md` fonte e portanto
+ * não serve aqui, porque declara coleções (conteúdos) que não têm `.md` fonte e portanto
  * ficam de fora do zip.
  */
 
@@ -48,7 +48,6 @@ const TIPO_LABELS: Record<string, string> = {
   servicos: "Serviços",
   faqs: "FAQs",
   consultas: "Consultas Formais",
-  notas: "Notas",
   conteudos: "Conteúdos",
 };
 

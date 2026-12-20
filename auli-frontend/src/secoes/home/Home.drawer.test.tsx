@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithProvider } from "../../test/render";
 import { EntityProvider } from "../../contexto/EntityContext";
 import { getEntity } from "../../contexto/entities";
+import { esquecerCodigo, guardarCodigo } from "../../contexto/usuario";
 import { Home } from "./Home";
+
+// Minhas Notas busca a lista ao montar; aqui ela nunca chega.
+vi.mock("axios", () => ({
+  default: {
+    post: vi.fn(() => new Promise(() => {})),
+    get: vi.fn(() => new Promise(() => {})),
+    isCancel: vi.fn(() => false),
+  },
+}));
 
 /** O Home exige uma entidade: a da aba de estado em que ele estaria. */
 const RS = getEntity("rs")!;
@@ -79,5 +89,32 @@ describe("grupos da sidebar", () => {
       (aba) => aba.textContent,
     );
     expect(abas.slice(-2)).toEqual(["Conteúdos", "Sobre"]);
+  });
+});
+
+describe("Minhas Notas e o usuário (D-USR-5)", () => {
+  afterEach(() => act(() => esquecerCodigo()));
+
+  it("inerte para o usuário padrão; com código, abre; ao sair, volta ao chat e desmonta", () => {
+    montar();
+    const aba = () => screen.getByRole("tab", { name: "Minhas Notas" });
+    expect(aba()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(aba());
+    expect(screen.getByRole("tabpanel", { name: "Chat" })).toBeInTheDocument();
+
+    act(() => guardarCodigo("1234567890"));
+    fireEvent.click(aba());
+    expect(screen.getByRole("tabpanel", { name: "Minhas Notas" })).toBeInTheDocument();
+    const busca = () => screen.getByPlaceholderText("Pesquisar nas minhas notas...");
+    fireEvent.change(busca(), { target: { value: "termo de quem saiu" } });
+
+    act(() => esquecerCodigo());
+    expect(screen.getByRole("tabpanel", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Pesquisar nas minhas notas...")).toBeNull();
+
+    // Quem entra depois, no mesmo navegador, não herda nada da tela de quem saiu.
+    act(() => guardarCodigo("0987654321"));
+    fireEvent.click(aba());
+    expect(busca()).toHaveValue("");
   });
 });

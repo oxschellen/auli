@@ -38,6 +38,7 @@ export const Messages = ({ messages, setPrompt }: MessagesProps) => {
               natureza={item.natureza}
               logId={item.logId}
               fontes={item.fontes}
+              nota={item.nota}
               tipo={item.tipo}
               duracaoMs={item.duracaoMs}
             />

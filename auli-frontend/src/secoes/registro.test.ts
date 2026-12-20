@@ -21,7 +21,7 @@ describe("registro das seções", () => {
   });
 
   it("todas as seções aparecem; as de coleção que a entidade não tem ficam desativadas", () => {
-    const secoes = secoesDe(so("servicos"));
+    const secoes = secoesDe(so("servicos"), false);
     expect(secoes.map((s) => s.id)).toEqual(SECOES.map((s) => s.id));
     const desativadas = secoes.filter((s) => s.disabled).map((s) => s.id);
     expect(desativadas).toEqual([
@@ -35,11 +35,18 @@ describe("registro das seções", () => {
   });
 
   it("as seções sem coleção valem para qualquer entidade, mesmo sem coleção nenhuma", () => {
-    const sempre = secoesDe(so())
+    const sempre = secoesDe(so(), true)
       .filter((s) => !s.disabled)
       .map((s) => s.id);
     expect(sempre).toEqual(SECOES.filter((s) => s.collection === null).map((s) => s.id));
     expect(sempre).toContain("chat");
     expect(sempre).toContain("about");
+  });
+
+  it("Minhas Notas é só de quem tem código (D-USR-5)", () => {
+    const inerte = (temCodigo: boolean) =>
+      secoesDe(so("servicos"), temCodigo).find((s) => s.id === "notas")?.disabled;
+    expect(inerte(false)).toBe(true);
+    expect(inerte(true)).toBe(false);
   });
 });

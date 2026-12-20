@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import axios from "axios";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithProvider } from "../../test/render";
 import { EntityProvider } from "../../contexto/EntityContext";
 import { getEntity } from "../../contexto/entities";
+import { esquecerCodigo, guardarCodigo } from "../../contexto/usuario";
 import { Chat } from "./Chat";
 import { SIDEBAR_VAR, SIDEBAR_WIDTH } from "../../ui/layout";
 
@@ -161,6 +163,27 @@ describe("a conversa começa vazia", () => {
     fireEvent.click(screen.getByLabelText("Enviar pesquisa"));
     // A consulta deste arquivo nunca responde: o que esvaziou a caixa foi o envio.
     await waitFor(() => expect(caixa).toHaveValue(""));
+  });
+});
+
+describe("o código do usuário na consulta (D-USR-13)", () => {
+  it.each([
+    ["1", "1234567890"],
+    ["2", undefined],
+  ])("tipo %s manda o código %s: as notas só entram em Serviços + FAQs", async (tipo, codigo) => {
+    vi.mocked(axios.post).mockClear();
+    localStorage.setItem("auli.questionType", tipo);
+    act(() => guardarCodigo("1234567890"));
+    montar();
+    fireEvent.change(screen.getByLabelText("Sua pergunta"), {
+      target: { value: "Qual o prazo para pagar o ICMS da empresa?" },
+    });
+    fireEvent.click(screen.getByLabelText("Enviar pesquisa"));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    const corpo = vi.mocked(axios.post).mock.calls[0][1] as { codigo?: string; type: number };
+    expect(corpo.type).toBe(Number(tipo));
+    expect(corpo.codigo).toBe(codigo);
+    act(() => esquecerCodigo());
   });
 });
 
