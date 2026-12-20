@@ -234,7 +234,7 @@ Aplicado sobre o `cba2d84`. A árvore resultante é `ea2a3c3d1b779829053fbaee146
 
 **Não verificado:**
 
-- **A resposta mista real.** Nenhum modelo de linguagem leu o prompt. A da tela era um texto fixo.
+- **A resposta mista com notas reais.** Há quatro exemplos com notas inventadas (§11).
 - **A distância com notas reais.**
 - Os packs reais, os testes marcados como `ignored` (pedem modelo), Safari, iOS, Firefox e leitor de tela.
 
@@ -247,6 +247,16 @@ combinação. Falta definir como ela junta as duas partes sem perder o que veio 
 Para o código funcionar, o patch traz um prompt **provisório**: até três itens, **Confirma**, **Acrescenta**
 e **Diverge**, com a origem de cada afirmação e no máximo 120 palavras. É uma proposta para ver na tela, não
 uma definição. Trocá-lo é editar `config/prompts/minhas-notas.txt` e reiniciar o servidor, sem recompilar.
+
+Decisão de 20/12/2026: o prompt provisório fica por ora, e será refinado depois. Quatro respostas do modelo
+real, com notas inventadas no RS, mostram por onde começar:
+
+| Nota | O que a resposta mista fez |
+| --- | --- |
+| IPVA: isento com 10 anos (errada de propósito) | Certo: apontou a divergência com os 20 anos da FAQ |
+| Simples não entrega GIA | Pôs em **Diverge** o que a FAQ, na verdade, confirma |
+| Documentos para isenção de IPVA de PCD | Disse que o Portal não traz informação, com quatro documentos aplicáveis no contexto |
+| Segunda via de guia de ICMS | Pôs em **Diverge** o que os documentos só não mencionam, e citou por link, sem `[FAQ n]` |
 
 **Observações, sem decisão:**
 
