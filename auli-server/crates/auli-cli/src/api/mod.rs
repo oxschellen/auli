@@ -16,8 +16,12 @@ mod handlers;
 pub mod ratelimit;
 
 use crate::state::AppState;
+use crate::usuarios::Usuarios;
 
-use handlers::{health_handler, list_handler, log_handler, question_handler, retrieve_handler};
+use handlers::{
+    apagar_nota_handler, criar_handler, entrar_handler, health_handler, list_handler,
+    listar_notas_handler, log_handler, question_handler, retrieve_handler, salvar_nota_handler,
+};
 use ratelimit::SharedLimiter;
 
 // Rota pública sem estado: health-check.
@@ -121,6 +125,25 @@ pub fn log_routes(limiter: SharedLimiter) -> Router {
             limiter,
             ratelimit::rate_limit,
         ))
+}
+
+/// Minhas Notas (D-USR-\*). Estado próprio, e não o `AppState`: nada aqui depende dos packs, e é o que
+/// deixa as rotas testáveis sem carregar o modelo.
+///
+/// Limiter PRÓPRIO: no do `/v1/question` (1 req/s por IP), a pergunta de um colega atrás do mesmo
+/// IP impediria outro de salvar uma nota. É também o freio de quem tenta adivinhar códigos.
+pub fn usuario_routes(usuarios: Arc<Usuarios>) -> Router {
+    Router::new()
+        .route("/v1/usuario/criar", post(criar_handler))
+        .route("/v1/usuario/entrar", post(entrar_handler))
+        .route("/v1/notas/listar", post(listar_notas_handler))
+        .route("/v1/notas/salvar", post(salvar_nota_handler))
+        .route("/v1/notas/apagar", post(apagar_nota_handler))
+        .layer(middleware::from_fn_with_state(
+            ratelimit::usuario_rate_limiter(),
+            ratelimit::rate_limit,
+        ))
+        .with_state(usuarios)
 }
 
 // Rota de listagem de dados (somente leitura), genérica por `{kind}`. Pública.

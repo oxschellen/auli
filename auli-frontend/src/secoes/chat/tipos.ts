@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { Fonte } from "../../api/chat";
+import type { Nota } from "../../api/usuario";
 import type { QuestionType } from "./lib/tipoDeConsulta";
 
 /**
@@ -26,6 +27,8 @@ export interface Message {
   logId?: string;
   /** Lista de fontes recuperadas (D-SF-10) — só em respostas de Serviços + FAQs. */
   fontes?: Fonte[];
+  /** A nota do usuário, mostrada antes do texto (D-USR-*) — o `text` é então a resposta mista. */
+  nota?: Nota;
   /** Tipo de consulta que produziu esta resposta (D-UI-9) — a linha de contexto no topo dela. */
   tipo?: QuestionType;
   /** Quanto a resposta levou, medido no navegador do envio à chegada (D-UI-9). */

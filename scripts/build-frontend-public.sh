@@ -17,7 +17,7 @@
 # `entityPath` no frontend, que busca `/<id>/<id>-<file>`):
 #   - data/<id>/raw/*.json   (<id>-servicos-index, <id>-servicos-*, <id>-faqs-tree.json,
 #                             <id>-consultas-index.json — o que a UI busca)
-#   - data/<id>/ref/*        (<id>-portal-notas.txt, <id>-conteudo_site_tree.json)
+#   - data/<id>/ref/*        (<id>-conteudo_site_tree.json)
 # NÃO copia os <id>-portal-servicos.txt/<id>-portal-faqs.txt de raw/ (o filtro `*.json` já os exclui;
 # são grandes, alimentam os packs, a UI não usa) nem os contratos do engine `<id>-{faqs,servicos}.json`
 # (lidos pelo `auli update`, a UI não os busca).

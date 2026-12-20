@@ -1,5 +1,4 @@
-// Per-kind retrieval knobs for the content kinds (servicos, faqs, legislacao, consultas, acordaos,
-// notas).
+// Per-kind retrieval knobs for the content kinds (servicos, faqs, legislacao, consultas, acordaos).
 //
 // The *shape* of the data and how `text_to_embed`/`stored_repr` are derived now live in
 // `auli-contract` (materialized by the scraper). This module only carries what the engine needs at
@@ -48,13 +47,9 @@ pub const ACORDAOS: Collection = Collection {
     kind: "acordaos",
     n_results: 10,
 };
-pub const NOTAS: Collection = Collection {
-    kind: "notas",
-    n_results: 1,
-};
 
-// All six kinds, for callers that iterate (boot-time pack loading in `packs::load_all`).
-pub const ALL: [&Collection; 6] = [&SERVICES, &FAQS, &LEGISLACAO, &CONSULTAS, &ACORDAOS, &NOTAS];
+// All five kinds, for callers that iterate (boot-time pack loading in `packs::load_all`).
+pub const ALL: [&Collection; 5] = [&SERVICES, &FAQS, &LEGISLACAO, &CONSULTAS, &ACORDAOS];
 
 // Resolve a kind name to its Collection. `servicos` is the single vocabulary — the `/v1/{kind}/list`
 // route param, the vector-collection suffix, and the UI/registry label all agree. Unknown -> Err.
@@ -68,9 +63,8 @@ pub fn from_kind(kind: &str) -> std::result::Result<&'static Collection, String>
         // docs/ESTUDO-Pareceres-Rename.md e docs/ESTUDO-renomear-tarf-acordaos.md).
         "consultas" | "pareceres" => Ok(&CONSULTAS),
         "acordaos" | "tarf" => Ok(&ACORDAOS),
-        "notas" => Ok(&NOTAS),
         _ => Err(format!(
-            "Tipo de coleção desconhecido: '{}'. Tipos válidos: servicos, faqs, legislacao, consultas, acordaos, notas.",
+            "Tipo de coleção desconhecido: '{}'. Tipos válidos: servicos, faqs, legislacao, consultas, acordaos.",
             kind
         )),
     }
@@ -87,6 +81,8 @@ mod tests {
         assert_eq!(from_kind("faqs").unwrap().n_results, 10);
         // The old English spelling `services` is no longer a kind.
         assert!(from_kind("services").is_err());
+        // As notas gerais saíram (D-USR-*): nota agora é do usuário, e não é coleção do acervo.
+        assert!(from_kind("notas").is_err());
     }
 
     #[test]

@@ -19,8 +19,7 @@
 //! `servicos` is one vocabulary end-to-end: the pack/kind is `<entity>-servicos`. **A fonte é a
 //! árvore `docs/servicos/*.md` (TAREFA-SERVICOS-MD)**, regenerada a cada
 //! `auli-collections <id> process`; o mesmo vale para `faqs` (TAREFA-FAQS-MD). Entidade sem a
-//! árvore é pulada. `notas` has no struct source yet and is simply absent until modeled as a
-//! contract.
+//! árvore é pulada.
 //!
 //! **`consultas` é a exceção (G5b): a fonte é a árvore `docs/consultas/*.md`, não um JSON.** Os
 //! produtores (scrapers) criam um `.md` por consulta inédita; o passo `auli-collections <id> sinopse`
@@ -161,7 +160,6 @@ pub fn run_update(
             cache_valido,
         )?);
     }
-    // notas: sem fonte struct por ora (autoradas) — ausentes até serem modeladas.
 
     // O mapa do DISCO, uma varredura só, com dois usos: fornecer o hash novo dos kinds que rodaram
     // (a regra central diz que só ELES são recarimbados) e, na rodada parcial, avisar sobre

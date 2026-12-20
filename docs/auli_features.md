@@ -11,7 +11,7 @@ ativo e o que está apenas modelado).
 
 A Auli é um **assistente virtual (RAG) para impostos estaduais** que ajuda o **servidor
 tributário no atendimento ao cidadão**. Em vez de o atendente procurar manualmente serviços,
-perguntas frequentes, consultas formais e notas espalhados pelo portal da Secretaria da Fazenda, ele
+perguntas frequentes e consultas formais espalhados pelo portal da Secretaria da Fazenda, ele
 faz uma pergunta em linguagem natural e recebe uma resposta fundamentada nos conteúdos
 oficiais daquele estado, com os links para aprofundamento.
 
@@ -86,7 +86,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   Nas consultas de Serviços + FAQs, a resposta traz a **lista das fontes consultadas** —
   recolhida, com os mesmos rótulos da citação no texto (`[Serviço 2]`) e o veredito da triagem.
 - **Navegação por abas** (sem recarga de página), em três grupos: **Acervo** (Serviços, FAQs,
-  Consultas Formais, Acórdãos, Notas, Conteúdos, Sobre), **Integrações** (Conectar sua IA, Downloads) e
+  Consultas Formais, Acórdãos, Minhas Notas, Conteúdos, Sobre), **Integrações** (Conectar sua IA, Downloads) e
   o Chat — com o estado de cada aba preservado ao alternar. Aba de coleção que
   a entidade não tem some.
 - **Páginas de referência** por estado, com **busca no cliente**:
@@ -97,7 +97,10 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   - **FAQs** — árvore navegável de perguntas e respostas.
   - **Consultas Formais** e **Acórdãos** — lista pesquisável por número, ementa e resumo, do mais
     recente ao mais antigo, com link para a fonte oficial.
-  - **Notas** e **Conteúdos** — materiais de referência.
+  - **Minhas Notas** — as perguntas e respostas do próprio usuário, por estado, para quem criou um
+    código no ícone do cabeçalho. O chat as procura junto com Serviços + FAQs e mostra primeiro a
+    resposta da pessoa.
+  - **Conteúdos** — materiais de referência.
   - **Downloads** — o acervo de cada estado em `.md`, um arquivo por documento, para apontar a
     própria IA para a pasta.
 - Seções **sem dados** para o estado mostram um aviso amigável de "em breve".
@@ -155,12 +158,11 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 | **FAQs** | Perguntas frequentes oficiais | Chat (fonte Serviços+FAQs) + aba + downloads |
 | **Consultas Formais** | Interpretação da legislação pela Receita Estadual (os Pareceres no RS) | Chat (fonte própria) + aba + MCP + downloads |
 | **Acórdãos TARF / TAT / CCRF / TIT / CCMG / TATE** | Decisões do tribunal administrativo em recursos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE) | Chat (fonte própria) + aba + MCP + downloads |
-| **Notas** | Notas administrativas/tributárias | Aba Notas (referência) |
 | **Conteúdos** | Materiais de referência diversos | Aba Conteúdos (referência) |
 
-Observação de produto: **quatro dos seis tipos alimentam respostas** — serviços e FAQs juntos, no
-atendimento; consultas e acórdãos separadamente, no uso do auditor. **Notas e Conteúdos** seguem só
-como navegação de referência: não têm fonte estruturada e por isso não são indexados.
+Observação de produto: **quatro dos cinco tipos alimentam respostas** — serviços e FAQs juntos, no
+atendimento; consultas e acórdãos separadamente, no uso do auditor. **Conteúdos** segue só como
+navegação de referência: não tem fonte estruturada e por isso não é indexado.
 
 ---
 

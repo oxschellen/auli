@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import { Flex, Box, Text, chakra } from "@chakra-ui/react";
 import { MdMenu, MdClose } from "react-icons/md";
 import { useSelectedEntity } from "../../contexto/EntityContext";
+import { useCodigo } from "../../contexto/usuario";
 import { SIDEBAR_RAIL_WIDTH, SIDEBAR_VAR, SIDEBAR_WIDTH, idDaSidebar } from "../../ui/layout";
 import { Sobreposicao } from "../../ui/Sobreposicao";
 import { secoesDe } from "../registro";
@@ -19,10 +20,13 @@ import {
 export const Home = ({ sidebarAberta = true }: { sidebarAberta?: boolean }) => {
   const entity = useSelectedEntity();
   const largura = sidebarAberta ? SIDEBAR_WIDTH : SIDEBAR_RAIL_WIDTH;
+  const temCodigo = useCodigo() !== null;
   // Visíveis todas, desativadas as que a entidade não tem (ver `secoesDe`).
-  const menuItems: MenuItem[] = useMemo(() => secoesDe(entity), [entity]);
+  const menuItems: MenuItem[] = useMemo(() => secoesDe(entity, temCodigo), [entity, temCodigo]);
 
-  const [selectedId, setSelectedId] = useState("chat");
+  const [escolhida, setEscolhida] = useState("chat");
+  // Quem sai (D-USR-*) com Minhas Notas aberta volta ao chat: a seção ficou inerte.
+  const selectedId = menuItems.some((t) => t.id === escolhida && !t.disabled) ? escolhida : "chat";
   // Painel montado só na primeira ativação e mantido montado depois, para o estado (scroll,
   // busca, histórico do chat) sobreviver à troca — e para não baixar megabytes na carga.
   const [mountedIds, setMountedIds] = useState<Set<string>>(() => new Set([selectedId]));
@@ -32,7 +36,7 @@ export const Home = ({ sidebarAberta = true }: { sidebarAberta?: boolean }) => {
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const selectTab = (id: string) => {
-    setSelectedId(id);
+    setEscolhida(id);
     setMountedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
     setDrawerOpen(false);
   };
@@ -157,7 +161,8 @@ export const Home = ({ sidebarAberta = true }: { sidebarAberta?: boolean }) => {
         {/* Conteúdo — único container de scroll (ver comentário no App.tsx). */}
         <Box flex={1} overflowY="auto">
           {menuItems.map((item) =>
-            mountedIds.has(item.id) ? (
+            // Inerte não fica montada: ao sair, o rascunho de um usuário não pode sobrar para o próximo.
+            mountedIds.has(item.id) && !item.disabled ? (
               <Flex
                 key={item.id}
                 direction="column"

@@ -15,6 +15,8 @@ import { ancora, marcarCitacoes, rotuloDoHref, rotulosCitados } from "./lib/cita
 import { useTipos } from "./lib/textoDosTipos";
 import type { QuestionType } from "./lib/tipoDeConsulta";
 import type { Fonte } from "../../api/chat";
+import type { Nota } from "../../api/usuario";
+import { NotaDoUsuario } from "./NotaDoUsuario";
 
 interface SystemMessageProps {
   /** Id da mensagem: prefixa os ids das fontes (o mesmo rótulo existe em toda resposta) e é o
@@ -27,6 +29,8 @@ interface SystemMessageProps {
   logId?: string;
   /** Lista de fontes recuperadas (D-SF-10); ausente ou vazia = nada é desenhado. */
   fontes?: Fonte[];
+  /** A nota do usuário (D-USR-*): vai no topo, e o texto abaixo é a resposta mista. */
+  nota?: Nota;
   /** Tipo de consulta e duração — a linha de contexto no topo da resposta (D-UI-9). */
   tipo?: QuestionType;
   duracaoMs?: number;
@@ -58,6 +62,7 @@ export const SystemMessage = ({
   natureza = "resposta",
   logId,
   fontes,
+  nota,
   tipo,
   duracaoMs,
 }: SystemMessageProps) => {
@@ -167,6 +172,15 @@ export const SystemMessage = ({
               <Text as="span">respondida em {Math.max(1, Math.round(duracaoMs / 1000))} s</Text>
             )}
           </Flex>
+        )}
+
+        {nota && (
+          <>
+            <NotaDoUsuario nota={nota} />
+            <Text fontSize="12px" fontWeight="700" letterSpacing="0.08em" color="fg.muted">
+              AULI + VOCÊ
+            </Text>
+          </>
         )}
 
         {secoes.antes && <Markdown components={components}>{secoes.antes}</Markdown>}

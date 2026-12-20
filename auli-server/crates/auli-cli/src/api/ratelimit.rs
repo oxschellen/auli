@@ -59,6 +59,14 @@ pub fn mcp_rate_limiter() -> SharedLimiter {
     Arc::new(RateLimiter::keyed(quota))
 }
 
+/// Limiter de Minhas Notas (D-USR-\*): 2 req/s, burst 20. Folgado para um escritório inteiro atrás de
+/// um IP; apertado para quem tenta adivinhar códigos em volume.
+pub fn usuario_rate_limiter() -> SharedLimiter {
+    let quota =
+        Quota::per_second(NonZeroU32::new(2).unwrap()).allow_burst(NonZeroU32::new(20).unwrap());
+    Arc::new(RateLimiter::keyed(quota))
+}
+
 /// Middleware: admit or reject by the caller's IP. Runs **before** the handler, so a rejected
 /// request never reaches the LLM. Returns `429` with a friendly pt-BR body when the bucket is empty.
 pub async fn rate_limit(

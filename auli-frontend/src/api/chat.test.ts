@@ -34,6 +34,19 @@ describe("perguntar", () => {
     expect(post.mock.calls[0][1]).toStrictEqual({ question: "Pergunta", type: 2 });
   });
 
+  it("com código, ele vai no corpo e a nota volta (D-USR-13/14)", async () => {
+    const nota = { id: "n1", pergunta: "P?", resposta: "R.", em: "2026-12-19" };
+    post.mockResolvedValue({ data: { answer: "Mista.", nota } });
+    const r = await perguntar("Pergunta", "rs", 1, "meucodigo10");
+    expect(post.mock.calls[0][1]).toStrictEqual({
+      question: "Pergunta",
+      entity: "rs",
+      type: 1,
+      codigo: "meucodigo10",
+    });
+    expect(r).toMatchObject({ ok: true, texto: "Mista.", nota });
+  });
+
   it("tempo esgotado (requisição abortada)", async () => {
     post.mockRejectedValue(new Error("canceled"));
     isCancel.mockReturnValue(true);

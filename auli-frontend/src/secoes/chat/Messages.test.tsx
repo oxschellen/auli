@@ -32,6 +32,21 @@ describe("Messages", () => {
     ).toBeNull();
   });
 
+  it("a nota do usuário vem antes da resposta mista, como foi escrita (D-USR-14)", () => {
+    const nota = { id: "n1", pergunta: "P?", resposta: "Use **30** dias.", em: "2026-12-19" };
+    renderWithProvider(
+      <Messages
+        messages={[{ id: "1", natureza: "resposta", text: "Confirma a sua nota.", nota }]}
+        setPrompt={vi.fn()}
+      />,
+    );
+    // Texto puro: os asteriscos ficam, em vez de virarem negrito.
+    const minha = screen.getByText("Use **30** dias.");
+    const mista = screen.getByText("Confirma a sua nota.");
+    expect(minha.compareDocumentPosition(mista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("19/12/2026")).toBeInTheDocument();
+  });
+
   it("renders nothing for an empty transcript", () => {
     const { container } = renderWithProvider(<Messages messages={[]} setPrompt={vi.fn()} />);
     // The Flex wrapper renders but has no message children.

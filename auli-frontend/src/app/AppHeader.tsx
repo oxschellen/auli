@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LuPanelLeft } from "react-icons/lu";
 import { ColorModeButton } from "../ui/color-mode";
 import { Tooltip } from "../ui/tooltip";
+import { MenuDoUsuario } from "./MenuDoUsuario";
 import { HEADER_HEIGHT, SIDEBAR_WIDTH, Z } from "../ui/layout";
 
 interface AppHeaderProps {
@@ -16,6 +17,9 @@ interface AppHeaderProps {
   onToggleSidebar?: () => void;
   /** Id da sidebar da aba ativa, para o `aria-controls` do botão. */
   sidebarId?: string;
+  /** O estado da aba ativa. Sem ele (aba no mapa), sem o ícone do usuário: o código nasce com a
+   *  lista de um estado. */
+  entityId?: string;
   /** A faixa de abas de estado, logo depois do logo. */
   children?: ReactNode;
 }
@@ -31,6 +35,7 @@ export const AppHeader = ({
   sidebarAberta,
   onToggleSidebar,
   sidebarId,
+  entityId,
   children,
 }: AppHeaderProps) => {
   const rotuloSidebar = sidebarAberta ? "Recolher a barra lateral" : "Expandir a barra lateral";
@@ -97,7 +102,10 @@ export const AppHeader = ({
           </Flex>
           {children}
         </Flex>
-        <ColorModeButton color="fg" _hover={{ bg: "bg.overlay" }} borderRadius="8px" />
+        <Flex alignItems="center" flexShrink={0}>
+          <ColorModeButton color="fg" _hover={{ bg: "bg.overlay" }} borderRadius="8px" />
+          {entityId && <MenuDoUsuario entityId={entityId} />}
+        </Flex>
       </Flex>
     </Box>
   );

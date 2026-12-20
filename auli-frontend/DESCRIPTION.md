@@ -329,11 +329,15 @@ It is its own component, not `JurisprudenciaList` (D-LEG-13): there the list is
 flat and chronological and each item opens to a summary; here it is a hierarchy
 by law, and the two would share nothing but the search box.
 
-### 6. Notas (`src/secoes/notas/`)
+### 6. Minhas Notas (`src/secoes/notas/`)
 
-[NotasList.tsx](src/secoes/notas/NotasList.tsx) loads the plain text
-`<entity>-portal-notas.txt` and shows it as is, with URLs turned into links via
-[linkify.tsx](src/lib/linkify.tsx).
+[NotasList.tsx](src/secoes/notas/NotasList.tsx) lists the Q&As the user
+wrote for this state, with search and a form to create, edit and delete. Nothing
+static here: it talks to `POST /v1/notas/*` through
+[api/usuario.ts](src/api/usuario.ts), with the user's code in the body. The tab
+is inert for the default user (`exigeCodigo` in `registro.ts`); the code is
+created, entered and left in [app/MenuDoUsuario.tsx](src/app/MenuDoUsuario.tsx),
+in the header, and lives in `localStorage` (`auli.codigo`).
 
 ### 7. Conteúdos (`src/secoes/conteudos/`)
 
@@ -571,7 +575,6 @@ plain links:
 | `<id>/<id>-consultas-index.json` | Consultas Formais | JSON list |
 | `<id>/<id>-acordaos-index.json` | Acórdãos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE) | JSON list |
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
-| `<id>/<id>-portal-notas.txt` | Notas | plain text |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |
 | `<id>/<id>-atualizacoes.json` | "· atualizado em" next to each tab's count | JSON `{collection: "YYYY-MM-DD"}` |
 | `tributum.json`, `tributum-criterios.md`, `tributum/*.pdf` | Tributum (all states) | catalog / markdown / hosted PDFs |

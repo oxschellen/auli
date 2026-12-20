@@ -17,6 +17,8 @@ export const CHAVES = {
   sidebar: "auli.sidebar",
   painelHistorico: "auli.historicoPainel",
   tipoDeConsulta: "auli.questionType",
+  /** O código do usuário (D-USR-*). Ausente = usuário padrão. */
+  codigo: "auli.codigo",
   /** Uma por entidade (D-HIST-1): a pergunta feita no RS não aparece em SP. */
   historico: (entityId: string) => `auli.historico.${entityId}`,
 } as const;
@@ -41,6 +43,17 @@ export function gravarTexto(chave: string, valor: string): void {
     soNaMemoria.delete(chave);
   } catch {
     soNaMemoria.set(chave, valor);
+  }
+  ouvintes.forEach((avisar) => avisar());
+}
+
+/** Apaga o valor: quem lê volta a ver `null`. */
+export function apagarTexto(chave: string): void {
+  soNaMemoria.delete(chave);
+  try {
+    localStorage.removeItem(chave);
+  } catch {
+    // Bloqueado: o valor só podia estar na memória, e de lá já saiu.
   }
   ouvintes.forEach((avisar) => avisar());
 }

@@ -7,7 +7,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use auli_anon::{Anonimizador, TEXTO_FALLBACK_ERRO};
 use auli_contract::{DocumentoPack, Kind, bloco, conteudo_indisponivel};
@@ -18,10 +18,11 @@ use tracing::{debug, error, info, trace, warn};
 use uuid::Uuid;
 
 use crate::config::config;
-use crate::entities::get_entity;
+use crate::entities::{PROMPT_MINHAS_NOTAS, get_entity};
 use crate::error::Result;
 use crate::llm;
 use crate::triagem;
+use crate::usuarios::{Nota, Usuarios};
 use crate::util::run_blocking;
 
 // Per-kind adaptive selection. `score` is a cosine DISTANCE — lower is closer. `floor` is the
@@ -44,6 +45,24 @@ const JUR_FLOOR: usize = 0;
 const JUR_BAND: f32 = f32::INFINITY;
 pub(crate) const LEG_FLOOR: usize = 0;
 pub(crate) const LEG_BAND: f32 = f32::INFINITY;
+
+/// Distância máxima para a nota do usuário contar como resposta à pergunta (D-USR-\*). A busca sempre
+/// acha "a mais próxima", mesmo sem relação nenhuma, e uma nota fora do assunto no topo da resposta
+/// custa mais que nota nenhuma.
+///
+/// **PROVISÓRIO, não medido.** 0,45 sai do `docs/ESTUDO-busca-hibrida.md`, sobre acórdãos: 0,55–0,58
+/// é a assinatura de "não achei nada próximo", e o acerto ficou em 0,36–0,40. Calibrar com a linha
+/// `nota 1` da seção ADERÊNCIA do log, que registra a distância mesmo quando a nota fica de fora.
+const NOTA_DISTANCIA_MAX: f32 = 0.45;
+
+/// Quanto esperar pela resposta mista. O `auli-llm` repete até três vezes uma chamada de 30 s, e o
+/// navegador desiste aos 70 s: sem este teto, um LLM pendurado levaria a nota embora junto. Com os
+/// 20 s da triagem antes, 40 s cabem no prazo do navegador.
+const RESPOSTA_MISTA_MAX: Duration = Duration::from_secs(40);
+
+/// O texto no lugar da resposta mista quando o LLM não respondeu. A nota aparece acima dele.
+const SEM_RESPOSTA_MISTA: &str =
+    "A Auli não conseguiu comparar a sua nota com o Portal agora. Tente de novo em instantes.";
 
 // Expansão por grafo (só no tipo Consultas): quantas consultas relacionadas por co-citação de
 // dispositivos anexar ao contexto, e o mínimo de dispositivos em comum para uma consulta contar
@@ -415,6 +434,66 @@ pub struct RespostaChat {
     pub log_id: Option<Uuid>,
     /// Vazia fora do tipo serviços+FAQs — a lista é só dele por decisão (D-SF-10).
     pub fontes: Vec<Fonte>,
+    /// A nota do usuário que responde à pergunta (D-USR-\*). Com ela, `answer` é a resposta MISTA.
+    pub nota: Option<Nota>,
+}
+
+/// Quem pergunta, quando não é o usuário padrão: o acesso às notas e o código dele. Sem `Debug`, de
+/// propósito — o código não pode aparecer em log nenhum.
+pub struct Usuario {
+    pub usuarios: Arc<Usuarios>,
+    pub codigo: String,
+}
+
+/// A nota mais próxima da pergunta, com a distância. **Nunca derruba a consulta**: código
+/// desconhecido, arquivo ilegível ou embedder fora viram `None`, e a resposta é a de sempre.
+async fn nota_mais_proxima(
+    usuario: Option<Usuario>,
+    entidade: String,
+    embedding: Vec<f32>,
+) -> Result<Option<(Nota, f32)>> {
+    let Some(Usuario { usuarios, codigo }) = usuario else {
+        return Ok(None);
+    };
+    run_blocking(move || {
+        Ok(usuarios
+            .buscar(&entidade, &codigo, &embedding)
+            .unwrap_or_else(|e| {
+                warn!("busca em Minhas Notas ignorada: {e}");
+                None
+            }))
+    })
+    .await
+}
+
+/// A resposta do LLM. Sem nota, a falha sobe e vira a resposta, como sempre foi. Com nota (`teto`
+/// presente), **a falha não leva embora o que a pessoa escreveu**: LLM fora do ar ou pendurado vira
+/// um aviso, e a consulta segue — com a nota na tela e o registro no log.
+async fn resposta_ou_aviso(
+    teto: Option<Duration>,
+    chamada: impl Future<Output = Result<String>>,
+) -> Result<String> {
+    let Some(teto) = teto else {
+        return chamada.await;
+    };
+    let falha = match tokio::time::timeout(teto, chamada).await {
+        Ok(Ok(texto)) => return Ok(texto),
+        Ok(Err(e)) => e.to_string(),
+        Err(_) => format!("excedeu o teto de {} s", teto.as_secs()),
+    };
+    warn!("resposta mista indisponível, a nota segue sozinha: {falha}");
+    Ok(SEM_RESPOSTA_MISTA.to_string())
+}
+
+/// O contexto da resposta mista: a nota, num bloco com marcador PRÓPRIO, antes dos documentos
+/// oficiais. Não é um `## documento` porque não é fonte oficial, e não pode entrar na numeração deles.
+///
+/// A nota vai como foi escrita, sem mascaramento (decisão do mantenedor, 19/12/2026).
+fn contexto_com_nota(nota: &Nota, rag: &str) -> String {
+    format!(
+        "\n## nota do analista\n## pergunta\n{}\n\n## resposta\n{}\n{rag}",
+        nota.pergunta, nota.resposta
+    )
 }
 
 impl RespostaChat {
@@ -462,6 +541,7 @@ pub async fn exec_all_question(
     question: String,
     entity: Option<String>,
     query_type: QueryType,
+    usuario: Option<Usuario>,
 ) -> Result<RespostaChat> {
     debug!("Executando consulta: {}", question);
 
@@ -520,8 +600,11 @@ pub async fn exec_all_question(
     let mut blocos_sf: Option<(Vec<String>, Vec<String>)> = None;
     // A lista de fontes da resposta (D-SF-10): só serviços+faqs a preenchem.
     let mut fontes: Vec<Fonte> = Vec::new();
+    // A nota do usuário (D-USR-*): só serviços+faqs a procura.
+    let mut nota: Option<Nota> = None;
     let rag = match query_type {
         QueryType::ServicosFaqs => {
+            let nota_fut = nota_mais_proxima(usuario, cfg.id.clone(), embedding.clone());
             // Retrieve this entity's servicos + faqs concurrently, both through the engine.
             let svc_fut = retrieve(
                 engine.clone(),
@@ -541,7 +624,7 @@ pub async fn exec_all_question(
                 FAQ_FLOOR,
                 FAQ_BAND,
             );
-            let (svc_hits, faq_hits) = tokio::try_join!(svc_fut, faq_fut)?;
+            let (svc_hits, faq_hits, achada) = tokio::try_join!(svc_fut, faq_fut, nota_fut)?;
             info!(
                 "Foram selecionados {} serviços e {} faqs",
                 svc_hits.len(),
@@ -550,6 +633,11 @@ pub async fn exec_all_question(
 
             itens_aderencia.extend(aderencia("servico", svc_hits.iter().map(|h| Some(h.score))));
             itens_aderencia.extend(aderencia("faq", faq_hits.iter().map(|h| Some(h.score))));
+            if let Some((n, distancia)) = achada {
+                // A distância vai ao log mesmo quando a nota fica de fora: é a base da calibragem.
+                itens_aderencia.extend(aderencia("nota", [Some(distancia)]));
+                nota = (distancia <= NOTA_DISTANCIA_MAX).then_some(n);
+            }
             // Pack v2: o payload é leve, então o bloco de CADA serviço e de CADA faq é montado
             // aqui, lendo a árvore. Antes eles vinham prontos de dentro do pack.
             let svc_docs = blocos(&svc_hits, engine.docs_root(), &cfg.id);
@@ -742,13 +830,21 @@ pub async fn exec_all_question(
             // System prompt = base prompt (per query type) + RAG context, closed with the original
             // delimiter. Com o marcador `{{CONTEXTO}}` no prompt, o que vem depois dele vai DEPOIS
             // do contexto (D-SF-8).
-            let base_prompt = match query_type {
-                QueryType::ServicosFaqs => &cfg.system_prompt,
-                QueryType::ColecaoUnica(kind) => cfg.prompt_de(kind),
+            let system_prompt = match (&nota, query_type) {
+                // Com nota próxima, a resposta é a MISTA: outro prompt, e a nota no contexto.
+                (Some(n), _) => {
+                    compor_system_prompt(&PROMPT_MINHAS_NOTAS, &contexto_com_nota(n, &rag_resposta))
+                }
+                (None, QueryType::ServicosFaqs) => {
+                    compor_system_prompt(&cfg.system_prompt, &rag_resposta)
+                }
+                (None, QueryType::ColecaoUnica(kind)) => {
+                    compor_system_prompt(cfg.prompt_de(kind), &rag_resposta)
+                }
             };
-            let system_prompt = compor_system_prompt(base_prompt, &rag_resposta);
             trace!("System instructions with RAG: {}", system_prompt);
-            llm::chat(&system_prompt, entrada_llm).await?
+            let teto = nota.is_some().then_some(RESPOSTA_MISTA_MAX);
+            resposta_ou_aviso(teto, llm::chat(&system_prompt, entrada_llm)).await?
         }
     };
     tempos.llm_ms = t.elapsed().as_millis() as u64;
@@ -781,6 +877,11 @@ pub async fn exec_all_question(
     // pago. Perder o registro é ruim; perder a resposta que já custou é pior. Agora o erro vai ao
     // tracing e a consulta segue sem `log_id` — que é exatamente o sinal de "não há log para abrir"
     // que o frontend usa para não desenhar o ícone.
+    // Com nota, o registro guarda também o bloco dela: é parte do contexto que produziu a resposta.
+    let rag_do_log = match &nota {
+        Some(n) => contexto_com_nota(n, &rag),
+        None => rag,
+    };
     let log_id = log_question(&RegistroConsulta {
         entidade: &cfg.id,
         tipo: query_type.label(),
@@ -789,7 +890,7 @@ pub async fn exec_all_question(
         answer: Some(&answer),
         aderencia: &montar_aderencia(&itens_aderencia),
         triagem: registro_triagem.as_deref(),
-        rag: &rag,
+        rag: &rag_do_log,
         tempos,
     })
     .inspect_err(|e| warn!("falha ao gravar o log da consulta: {e}"))
@@ -799,6 +900,7 @@ pub async fn exec_all_question(
         answer,
         log_id,
         fontes,
+        nota,
     })
 }
 
@@ -1017,13 +1119,15 @@ pub(crate) fn log_question(reg: &RegistroConsulta) -> std::io::Result<Uuid> {
 mod tests {
     use super::{
         FAQ_BAND, FAQ_FLOOR, JUR_BAND, JUR_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO,
-        QueryType, RegistroConsulta, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid, aderencia, bandas,
-        bloco_documento, compor_system_prompt, envolver, fontes_servicos_faqs, format_log_record,
-        log_question, mes_do_log, montar_aderencia, montar_rag_colecao_unica,
-        montar_rag_servicos_faqs, montar_rag_servicos_faqs_sem, rotulos_servicos_faqs,
+        QueryType, RegistroConsulta, SEM_RESPOSTA_MISTA, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid,
+        aderencia, bandas, bloco_documento, compor_system_prompt, contexto_com_nota, envolver,
+        fontes_servicos_faqs, format_log_record, log_question, mes_do_log, montar_aderencia,
+        montar_rag_colecao_unica, montar_rag_servicos_faqs, montar_rag_servicos_faqs_sem,
+        resposta_ou_aviso, rotulos_servicos_faqs,
     };
     use auli_contract::{DocumentoPack, Kind, mddoc};
     use std::path::Path;
+    use std::time::Duration;
 
     fn payload(doc_path: &str) -> String {
         payload_de(
@@ -1053,6 +1157,54 @@ mod tests {
         let base = "\n'''\n### Regras\n";
         let rag = "\n## documento 1: Serviço\nX\n";
         assert_eq!(compor_system_prompt(base, rag), format!("{base}{rag}'''"),);
+    }
+
+    /// D-USR-*: a nota entra com marcador próprio, antes dos documentos oficiais, e sem mexer neles —
+    /// um `## documento` a mais trocaria a numeração que as citações e a lista de fontes usam.
+    #[test]
+    fn contexto_com_nota_nao_numera_a_nota_nem_altera_os_documentos() {
+        let nota = crate::usuarios::Nota {
+            id: "n1".into(),
+            pergunta: "Posso reativar?".into(),
+            resposta: "Sim, pelo portal.".into(),
+            em: "2026-12-19".into(),
+        };
+        let rag = montar_rag_servicos_faqs(&["SVC".into()], &["FAQ".into()]);
+        let ctx = contexto_com_nota(&nota, &rag);
+        assert!(ctx.ends_with(&rag));
+        assert_eq!(
+            ctx.strip_suffix(rag.as_str()),
+            Some(
+                "\n## nota do analista\n## pergunta\nPosso reativar?\n\n## resposta\nSim, pelo portal.\n"
+            )
+        );
+        // E o prompt da resposta mista fala destes marcadores, e deixa o contexto no lugar dele.
+        let p = compor_system_prompt(&crate::entities::PROMPT_MINHAS_NOTAS, &ctx);
+        assert!(p.contains("## nota do analista traz a nota"));
+        assert!(!p.contains(MARCADOR_CONTEXTO));
+        assert!(p.find("Posso reativar?") < p.find("Lembrete antes de responder"));
+    }
+
+    /// A nota é do usuário e já está na mão: o LLM fora do ar ou pendurado não pode escondê-la.
+    #[tokio::test]
+    async fn com_nota_a_falha_do_llm_vira_aviso_e_sem_nota_ela_sobe() {
+        let teto = Some(Duration::from_millis(20));
+        let fora_do_ar = || async { Err("sem conexão".into()) };
+        assert_eq!(
+            resposta_ou_aviso(teto, fora_do_ar()).await.unwrap(),
+            SEM_RESPOSTA_MISTA
+        );
+        assert_eq!(
+            resposta_ou_aviso(teto, std::future::pending())
+                .await
+                .unwrap(),
+            SEM_RESPOSTA_MISTA,
+            "pendurado"
+        );
+        let mista = resposta_ou_aviso(teto, async { Ok("Confirma.".to_string()) }).await;
+        assert_eq!(mista.unwrap(), "Confirma.");
+
+        assert!(resposta_ou_aviso(None, fora_do_ar()).await.is_err());
     }
 
     #[test]

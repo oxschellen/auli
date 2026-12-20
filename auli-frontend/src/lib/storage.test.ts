@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { CHAVES, gravarTexto, lerTexto, useTextoGravado } from "./storage";
+import { apagarTexto, CHAVES, gravarTexto, lerTexto, useTextoGravado } from "./storage";
 
 // O módulo guarda em memória o que não coube no localStorage, e essa memória vive enquanto o
 // módulo vive (o arquivo de teste inteiro). Cada caso usa a sua chave para não herdar de outro.
@@ -16,6 +16,7 @@ describe("storage", () => {
       sidebar: "auli.sidebar",
       painelHistorico: "auli.historicoPainel",
       tipoDeConsulta: "auli.questionType",
+      codigo: "auli.codigo",
     });
     expect(CHAVES.historico("rs")).toBe("auli.historico.rs");
   });
@@ -32,6 +33,21 @@ describe("storage", () => {
     expect(result.current).toBeNull();
     act(() => gravarTexto("teste.mesma-aba", "novo"));
     expect(result.current).toBe("novo");
+  });
+
+  it("apagar devolve `null` a quem lê, também quando o valor só coube na memória", () => {
+    const { result } = renderHook(() => useTextoGravado("teste.apagada"));
+    act(() => gravarTexto("teste.apagada", "valor"));
+    act(() => apagarTexto("teste.apagada"));
+    expect(result.current).toBeNull();
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("bloqueado");
+    });
+    act(() => gravarTexto("teste.apagada", "na memória"));
+    expect(result.current).toBe("na memória");
+    act(() => apagarTexto("teste.apagada"));
+    expect(result.current).toBeNull();
   });
 
   it("o hook acompanha o que outra janela do navegador grava (evento `storage`)", () => {

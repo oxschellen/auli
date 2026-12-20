@@ -61,6 +61,7 @@ const AppShell = () => {
         sidebarAberta={sidebarAberta}
         onToggleSidebar={entity ? alternarSidebar : undefined}
         sidebarId={entity ? idDaSidebar(entity.id) : undefined}
+        entityId={entity?.id}
       >
         <AbasDeEstado
           abas={abas}

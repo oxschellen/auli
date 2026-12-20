@@ -135,14 +135,15 @@ pipeline. Um clone novo, portanto, **não traz dados** — rode o pipeline para 
 > `rs-conteudo_site_tree.json`) eram versionados até então. O commit que os destrackeia registra
 > uma **deleção**; ao trocar de branch ou mergear, o git os trata como "rastreados e removidos" e
 > **apaga do working tree** — mesmo que `git rm --cached` os tenha preservado no momento da
-> operação. Perda observada na prática nesta migração.
+> operação. Perda observada na prática nesta migração. (O `rs-portal-notas.txt` saiu de uso com as
+> Minhas Notas, D-USR-2.)
 >
 > **Recuperação** (o conteúdo continua no histórico — não houve rewrite):
 >
 > ```bash
 > PRE=<commit-do-merge-que-destrackeou>^
 > mkdir -p data/rs/ref
-> for f in rs-portal-pareceres.txt rs-portal-notas.txt rs-conteudo_site_tree.json; do
+> for f in rs-portal-pareceres.txt rs-conteudo_site_tree.json; do
 >   git show "$PRE:data/rs/ref/$f" > "data/rs/ref/$f"
 > done
 > ```
@@ -250,9 +251,9 @@ for m in sorted(glob.glob('data/*/packs/*.manifest.json')):
 print(t, sum(t.values()))"
 ```
 
-`notas` é autorada (sem scraper) e ainda **não** tem fonte struct no contrato — fica
-**ausente** até ser modelada; o server tolera packs ausentes (sobe com a coleção vazia). `pareceres`
-também é autorado, mas já tem um passo de ingestão do `.txt` de referência (ver nota abaixo). **Só
+As **Minhas Notas** (D-USR-\*, auli_code.md §3.14) não são pack: moram em `data/users/`, gravadas pelo
+próprio `auli server`. **Não se refazem pela coleta: faça backup de `data/users/`.** O server tolera
+packs ausentes (sobe com a coleção vazia). `pareceres` é autorado, mas já tem um passo de ingestão do `.txt` de referência (ver nota abaixo). **Só
 precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 
 > **O que é embedado numa FAQ** (mudou na TAREFA-FAQ-PR, jul/2026): breadcrumb (`origin`) + `P:`
@@ -764,7 +765,7 @@ curl -s localhost:3000/v1/retrieve -H 'Content-Type: application/json' \
   -d '{"question":"crédito de ICMS na aquisição de energia elétrica","entity":"sc","kind":"consultas","top_k":5}' \
   | python3 -m json.tool
 # kind inválido -> 400; entidade inválida -> 404; entidade sem acervo -> 200 com arrays vazios.
-# kinds válidos: servicos | faqs | consultas | acordaos | notas (e `pareceres`/`tarf`, os nomes antigos,
+# kinds válidos: servicos | faqs | consultas | acordaos | legislacao (e `pareceres`/`tarf`, os nomes antigos,
 # aceitos com um campo "aviso" até 31/03/2027). Consultas e acórdãos vêm no vetor `jurisprudencia` da
 # RESPOSTA (até 12/12/2026 ele se chamava `pareceres`, e saiu sem apelido); os demais kinds, em `hits`.
 

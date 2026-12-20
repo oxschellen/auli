@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { perguntar } from "../../../api/chat";
+import { useCodigo } from "../../../contexto/usuario";
 import type { QuestionType } from "../lib/tipoDeConsulta";
 import type { Message } from "../tipos";
 
@@ -24,12 +25,19 @@ const TEXTOS = {
 export function useConversa(entityId: string) {
   const [mensagens, setMensagens] = useState<Message[]>([]);
   const [esperando, setEsperando] = useState(false);
+  const codigo = useCodigo();
   // Trava síncrona: dois Enter seguidos chegam antes de o `esperando` virar estado.
   const emEnvio = useRef(false);
 
   const responder = async (pergunta: string, tipo: QuestionType, idDaEspera: string) => {
     const inicio = Date.now();
-    const r = await perguntar(pergunta, entityId, Number(tipo));
+    // As notas do usuário só são procuradas em Serviços + FAQs: nos outros tipos, o código nem vai.
+    const r = await perguntar(
+      pergunta,
+      entityId,
+      Number(tipo),
+      tipo === "1" ? (codigo ?? undefined) : undefined,
+    );
     const resposta: Message = r.ok
       ? {
           id: crypto.randomUUID(),
@@ -37,6 +45,7 @@ export function useConversa(entityId: string) {
           text: r.texto || TEXTOS.semResposta,
           logId: r.logId,
           fontes: r.fontes,
+          nota: r.nota,
           tipo,
           duracaoMs: Date.now() - inicio,
         }

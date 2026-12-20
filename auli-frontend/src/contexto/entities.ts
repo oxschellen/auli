@@ -8,7 +8,7 @@
  */
 
 /** As abas de coleção que uma entidade pode ter. `chat` está sempre disponível. */
-export type Collection = "acordaos" | "consultas" | "conteudos" | "faqs" | "legislacao" | "notas" | "servicos";
+export type Collection = "acordaos" | "consultas" | "conteudos" | "faqs" | "legislacao" | "servicos";
 
 export interface Entity {
   /** Id estável; também a pasta `public/<id>/` e a chave de tenant no backend. */
@@ -33,7 +33,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-RS",
     uf: "RS",
     state: "Rio Grande do Sul",
-    collections: ["servicos", "faqs", "consultas", "notas", "conteudos", "acordaos", "legislacao"],
+    collections: ["servicos", "faqs", "consultas", "conteudos", "acordaos", "legislacao"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {

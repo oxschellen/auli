@@ -5,7 +5,7 @@ use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 use tracing::debug;
 
 use crate::api::dto::{Answer, Question};
-use crate::rag::{QueryType, RespostaChat, exec_all_question};
+use crate::rag::{QueryType, RespostaChat, Usuario, exec_all_question};
 use crate::state::AppState;
 
 pub async fn question_handler(
@@ -17,6 +17,10 @@ pub async fn question_handler(
     let entity = req.entity;
     let question = req.question;
     let query_type = QueryType::from_code(req.query_type);
+    let usuario = req.codigo.map(|codigo| Usuario {
+        usuarios: state.usuarios.clone(),
+        codigo,
+    });
 
     // A anonimização (pergunta → LLM/log) e a restauração da resposta vivem em `exec_all_question`,
     // onde o `mapping` fica no escopo da requisição. O handler devolve a pergunta ORIGINAL ao front.
@@ -28,6 +32,7 @@ pub async fn question_handler(
         question.clone(),
         entity,
         query_type,
+        usuario,
     )
     .await
     .unwrap_or_else(|e| RespostaChat::so_texto(e.to_string()));
@@ -41,6 +46,7 @@ pub async fn question_handler(
             answer: resposta.answer,
             log_id: resposta.log_id.map(|id| id.to_string()),
             fontes: resposta.fontes,
+            nota: resposta.nota,
         }),
     )
 }

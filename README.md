@@ -4,12 +4,12 @@
 tax-office staff answer citizens by turning a natural-language question into a grounded answer
 built from the _official content_ of a given state's revenue secretariat (Secretaria da Fazenda) —
 services, FAQs, tax-court rulings (_acórdãos_ of the TARF), formal tax rulings (_consultas_ — the
-_pareceres_ of RS, the _respostas à consulta_ of SP, and so on) and administrative notes (_notas_) — with links back to the source.
+_pareceres_ of RS, the _respostas à consulta_ of SP, and so on) — with links back to the source.
 
 The pilot tenant is **SEFAZ-RS** (Rio Grande do Sul); the system is **multi-tenant by state**, so
 one codebase serves many secretariats from isolated data. **All 27 registered states** have their
 service catalog collected; on top of that come the case-law corpora — acórdãos and consultas —,
-plus FAQs, notas, conteúdos and legislação. For the count of the moment, read it off the pack
+plus FAQs, conteúdos and legislação. For the count of the moment, read it off the pack
 manifests: [`docs/auli_operations.md`](docs/auli_operations.md) §4.1 has the one-liner.
 
 - 🌐 Production: [auli.com.br](https://auli.com.br) · API: `https://api.auli.com.br/v1` ·
@@ -185,8 +185,10 @@ A single-page app (no router; **tab navigation**) built with React 19, Vite, and
 - **State selection** with an interactive map of Brazil; choice persisted in `localStorage`.
 - **Chat** against `POST /v1/question` (70 s timeout, friendly errors, copy button, markdown), with
   a **query-type selector**: serviços+FAQs, consultas formais, acórdãos or legislação.
-- **Reference tabs** — Serviços, FAQs, Consultas Formais, Acórdãos, Legislação, Notas, Conteúdos — each reading static files from
+- **Reference tabs** — Serviços, FAQs, Consultas Formais, Acórdãos, Legislação, Conteúdos — each reading static files from
   `public/<id>/`; "coming soon" placeholders for collections a state doesn't have yet.
+- **Minhas Notas** — the user's own Q&As, per state, behind a self-chosen code (no name, no e-mail, no
+  recovery). The chat searches them with serviços+FAQs and shows the user's own answer first.
 - **Downloads** — every state's corpus as a `.zip`, with document counts, size and last-changed
   date from the `bundle` manifest.
 - **MCP** — the connector guides from [`manuais/`](manuais/), rendered inline.
@@ -276,8 +278,7 @@ cp .env.example .env        # then fill in LLM_API_* (LLM endpoint)
 
 Generate the vector packs the server serves (only needed when content or the embedding strategy
 changes) — `build-packs.sh` runs `auli update` over the `.md` trees in `data/<id>/docs/` into
-`data/<id>/packs/`, and derives the case-law indexes the UI reads — consultas and acórdãos (`notas` has
-no struct source yet and is skipped):
+`data/<id>/packs/`, and derives the case-law indexes the UI reads — consultas and acórdãos:
 
 ```bash
 scripts/build-packs.sh rs          # per entity, any of the 27 ids in config/registry.toml
@@ -320,7 +321,6 @@ Required variables panic at startup if missing.
 | **Consultas** | Formal tax rulings (_pareceres_ in RS)         | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS, RJ, MG, PE |
 | **Serviços**  | The secretariat's service catalog, by audience | Chat (RAG) + Serviços tab                       | all 27 states |
 | **FAQs**      | Official frequently-asked questions            | Chat (RAG) + FAQs tab                           | RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA, RJ |
-| **Notas**     | Administrative/tax notes                       | Notas tab (reference)                           | RS |
 | **Conteúdos** | Misc reference materials                       | Conteúdos tab (reference)                       | RS |
 
 Rows are ordered by size, and the order is the point: the TARF alone outweighs every consulta
@@ -329,7 +329,7 @@ combined.
 **Serviços and FAQs** feed the default chat mode. **Consultas and acórdãos** each have their
 own query type and are the corpora exposed over MCP; RS's consultas additionally get **graph expansion
 by co-citation** — rulings citing the same legal provisions as the retrieved ones are surfaced as
-related. **Notas and Conteúdos** remain reference-only navigation.
+related. **Conteúdos** remains reference-only navigation.
 
 ---
 
@@ -340,7 +340,7 @@ related. **Notas and Conteúdos** remain reference-only navigation.
   external assistants. **All 27 registered states have serviços collected**, consultas for seven,
   FAQs for RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, and — for RS — the TARF acórdãos (collection closed 2026-08-09). The backend is open (no
   auth) and database-free — it serves from packs alone.
-- **In progress:** FAQs beyond RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, automated scraping of notas, and a controlled vocabulary for the
+- **In progress:** FAQs beyond RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, and a controlled vocabulary for the
   legal-provision graph.
 
 For the precise active-vs-modeled breakdown (routes, auth flows, cross-repo divergences), see

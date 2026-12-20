@@ -157,7 +157,6 @@ describe("tipoLabel", () => {
     expect(tipoLabel("servicos")).toBe("Serviços");
     expect(tipoLabel("faqs")).toBe("FAQs");
     expect(tipoLabel("consultas")).toBe("Consultas Formais");
-    expect(tipoLabel("notas")).toBe("Notas");
     expect(tipoLabel("conteudos")).toBe("Conteúdos");
     expect(tipoLabel("outra-coisa")).toBe("outra-coisa");
   });

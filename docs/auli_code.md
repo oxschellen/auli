@@ -54,7 +54,7 @@ manual: **`config/`** (catálogo versionado: `registry.toml` + `prompts/`) e **`
 coletado, gitignored), com `data/<id>/{raw, ref, docs, packs}` por estado:
 
 - `raw/` — saída da derivação: contratos, índices e o cache do scraper.
-- `ref/` — conteúdo autorado (notas, conteúdos).
+- `ref/` — conteúdo autorado (conteúdos).
 - `docs/` — **as árvores `.md`, uma por coleção** (`servicos`, `faqs`, `consultas`, `acordaos`, `legislacao`). É a
   FONTE do `auli update` e é lida na query; o manifesto carimba um `docs_hash` sobre ela e o boot
   recusa se divergir.
@@ -153,7 +153,9 @@ O server expõe apenas rotas **públicas** (não há mais auth/JWT, rotas proteg
 | GET    | `/v1/health`      | health check                                                                           |
 | POST   | `/v1/question`    | caminho RAG ativo (o único que chama LLM externo)                                      |
 | POST   | `/v1/retrieve`    | recuperação **pura** (§3.11): embeda local, devolve documentos + score, sem LLM        |
-| GET    | `/v1/{kind}/list` | listagem de uma coleção (leitura); `{kind}` ∈ `servicos \| faqs \| consultas \| notas` (`pareceres` e `tarf`, os nomes antigos, valem até 31/03/2027) |
+| GET    | `/v1/{kind}/list` | listagem de uma coleção (leitura); `{kind}` ∈ `servicos \| faqs \| consultas \| acordaos \| legislacao` (`pareceres` e `tarf`, os nomes antigos, valem até 31/03/2027) |
+| POST   | `/v1/usuario/{criar,entrar}` | o código do usuário (§3.14) |
+| POST   | `/v1/notas/{listar,salvar,apagar}` | Minhas Notas (§3.14) |
 | —      | `/mcp`            | servidor **MCP** (rmcp, streamable HTTP) aninhado por `nest_service` (§3.12)           |
 
 O nome antigo dos acórdãos, `tarf`, segue aceito no `{kind}` da listagem e no `kind` do
@@ -222,8 +224,8 @@ Acionado por `POST /v1/question`. Assinatura:
 
 **As CINCO coleções alimentam respostas.** `servicos` e `faqs` juntas (o chat de atendimento),
 `consultas`, `acordaos` e `legislacao` separadamente — uma coleção por consulta, cada uma com o próprio
-prompt de sistema. Só `notas` fica de fora: tem rota de listagem, mas não tem fonte struct nem
-pack — ver §3.13.
+prompt de sistema. As Minhas Notas do usuário não são
+coleção: entram ao lado de `servicos` + `faqs` quando a pergunta traz um código — ver §3.14.
 
 ### 3.4.1 Serviços + FAQs: alternativas, não peças — as decisões (D-SF-\*)
 
@@ -667,6 +669,45 @@ corrigem — é a sequência que conta a história.
 | **D-LEG-17** | Para **lei estadual do RS**, o ref sai da página da SEFAZ (`legislacao.sefaz.rs.gov.br/Site/DocumentView.aspx?inpKey=N`), não de compilação de terceiro. Onde as duas divergirem, **prevalece a SEFAZ**, inclusive contra o texto que originou os pares | Decisão de 20/08/2026, tomada com os dois textos do IPVA na mesa. Não é preferência por autoridade: é que essa página **elimina a etapa de leitura**. A compilação da AL-RS marca a redação superada com tachado, que a camada de texto do PDF não preserva — separar vigente de revogado exigiu olhar as IMAGENS das páginas. A da SEFAZ serve só o vigente, num `<div class="struct <tipo>_container">` por dispositivo, com o tipo na classe, o rótulo no `identificador` e a atribuição de alteração no `reference`: extração determinística, sem heurística e sem olho humano. **Medido na troca**: dos 112 dispositivos da Lei 8.115, 110 conferiam palavra a palavra; os dois que não eram erros do lado do PDF — o art. 1º na redação de 1985 (sem a sigla, com a Lei 8.494/87 rebaixada a "Vide") e o art. 4º, § 7º parafraseado. E a SEFAZ trouxe o que o PDF não tinha: a inconstitucionalidade da parte final do art. 12 (Representação 1.342-1/RS, STF, 17/12/1986). Vale também que é a MESMA página que os `link` dos pares apontam — o usuário que clica lê o texto de onde o ref saiu. **Ressalva de robots**: o host declara `Disallow: /`, e o acesso se apoia na autorização da própria SEFAZ-RS que o `auli-scraper-rs` documenta, com UA institucional `AuliBot`. Sem isso, a decisão não vale. |
 | **D-LEG-17a** | Divergência entre o ref e um par **não** se resolve reescrevendo o par junto com o ref: o ref é trocado, a divergência fica anotada, e o par volta para revisão de conteúdo | Emenda imediata do D-LEG-17, do mesmo dia. Trocar a fonte é operação determinística e verificável; reescrever um par é autoria. Misturar as duas num movimento só faria a correção de conteúdo entrar sem revisão, escondida atrás de um commit de "atualização de fonte". Caso corrente: o par da repartição da receita do IPVA descreve como vigente a parte do art. 12 que o STF derrubou. |
 
+### 3.14 Minhas Notas — as decisões (D-USR-\*)
+
+As perguntas e respostas que o próprio usuário escreve, por estado. O chat as procura junto com
+Serviços + FAQs e mostra primeiro o que a pessoa escreveu. Estudo em
+[Estudo-users.md](Estudo-users.md). O código mora em `auli-cli/src/usuarios.rs`.
+
+| | Decisão |
+| --- | --- |
+| **D-USR-1** | A aba chama-se **Minhas Notas**, no lugar que era de Notas no menu |
+| **D-USR-2** | Não há mais notas gerais: a coleção `notas` saiu do registry e do `KINDS` |
+| **D-USR-3** | É uma lista de perguntas e respostas inseridas pelo usuário, identificado por um código |
+| **D-USR-4** | Depende da entidade: cada estado tem a sua lista |
+| **D-USR-5** | Quem não tem código é o usuário padrão, sem acesso a Minhas Notas na interface |
+| **D-USR-6** | O ícone do usuário, no cabeçalho, abre o menu de ingresso, que tem também a opção de sair |
+| **D-USR-7** | O código é escolhido pela pessoa: só letras e números, de 10 a 12 posições. Os óbvios são aceitos |
+| **D-USR-8** | Na criação, se o código já existir, o Auli apenas recusa |
+| **D-USR-9** | Um aviso pede um código seguro e anotado, porque não há como recuperá-lo |
+| **D-USR-10** | Quem entra não precisa gravar nenhuma nota |
+| **D-USR-11** | As notas entram por formulário e são vetorizadas ao salvar, no próprio `auli server` |
+| **D-USR-12** | Dois arquivos por usuário, `<id>-<hash do código>-{notas,vetores}.json`, em `data/users/` |
+| **D-USR-13** | As notas são pesquisadas por RAG junto com Serviços + FAQs |
+| **D-USR-14** | A tela mostra primeiro a nota, como foi escrita; depois, na mesma consulta, uma resposta mista breve |
+| **D-USR-15** | Minhas Notas não passam por mascaramento |
+
+**Em aberto:** como a resposta mista junta a nota com a fonte oficial. O prompt
+`config/prompts/minhas-notas.txt` é provisório. A distância máxima para uma nota contar como próxima
+(`rag::NOTA_DISTANCIA_MAX`) também, até ser medida com perguntas reais.
+
+- `data/users/` guarda dado que **não se refaz pela coleta**: entra no backup e não pode ser apagada com
+  o resto de `data/`. Só o `-notas.json` importa; o `-vetores.json` se refaz a partir dele.
+- O código vai sempre no corpo do POST, nunca na URL, e não é gravado em log nem em disco (só o
+  SHA-256). O texto da nota usada numa resposta entra no log daquela consulta.
+- **A nota não depende do LLM.** Fora do ar ou pendurado (teto de 40 s, `rag::RESPOSTA_MISTA_MAX`), ele
+  vira um aviso no lugar da resposta mista; a nota aparece do mesmo jeito.
+- O hash de cada vetor inclui o modelo (`EMBED_MODEL_ID`): trocar de embedder refaz os vetores sozinho,
+  na primeira pergunta de cada usuário.
+
+---
+
 ## 4. auli-frontend (React + TypeScript)
 
 ### 4.1 Manifesto e stack
@@ -705,11 +746,11 @@ A versão exibida e um `__BUILD_ID__` para cache-busting são injetados em build
 - **Registro de entidades (frontend).** [contexto/entities.ts](auli-frontend/src/contexto/entities.ts) é
   **gerado** de `config/registry.toml` por [scripts/tools/gen-frontend-entities.mjs](scripts/tools/gen-frontend-entities.mjs)
   (guardado por `scripts/tools/check-registry-sync.sh`), com **nove** entidades:
-  - `rs` = SEFAZ-RS, coleções `["servicos","faqs","pareceres","notas","conteudos"]`.
+  - `rs` = SEFAZ-RS, coleções `["servicos","faqs","pareceres","conteudos"]`.
   - `sc`/`sp`/`pr`/`mg`/`pe`/`ba`/`rj`/`ce` — coleções `["servicos"]`.
     `hasCollection(entity, collection)` dirige os estados "em breve".
 - **Abas** ([secoes/home/Home.tsx](auli-frontend/src/secoes/home/Home.tsx)): Chat, Serviços,
-  FAQs, Pareceres, Notas, Conteúdos, Sobre. Implementam o padrão WAI-ARIA de tabs (roving
+  FAQs, Pareceres, Minhas Notas, Conteúdos, Sobre. Implementam o padrão WAI-ARIA de tabs (roving
   tabindex, navegação por setas). Cada aba é montada na primeira ativação e mantida montada
   (preserva rolagem/busca/histórico).
 
@@ -812,14 +853,14 @@ adiciona esse prefixo ao buscar (o consumidor passa o nome "cru"). Nomes crus po
 | Serviços  | `servicos-index.json` (manifesto de abas) + `<filename>.json` por público | [secoes/servicos/ServicosList.tsx](auli-frontend/src/secoes/servicos/ServicosList.tsx)                                                |
 | FAQs      | `faqs-tree.json` (árvore recursiva)                                       | [secoes/faqs/FaqsList.tsx](auli-frontend/src/secoes/faqs/FaqsList.tsx), [faqs.ts](auli-frontend/src/secoes/faqs/faqs.ts) |
 | Consultas Formais | `consultas-index.json`                                            | [secoes/jurisprudencia/ConsultasList.tsx](auli-frontend/src/secoes/jurisprudencia/ConsultasList.tsx)                                            |
-| Notas     | `portal-notas.txt` (texto)                                                | [secoes/notas/NotasList.tsx](auli-frontend/src/secoes/notas/NotasList.tsx)                                                            |
 | Conteúdos | `conteudo_site_tree.json`                                                 | [secoes/conteudos/ConteudosList.tsx](auli-frontend/src/secoes/conteudos/ConteudosList.tsx)                                            |
 
+- A aba **Minhas Notas** não lê arquivo estático: fala com as rotas `/v1/notas/*` (§3.14).
 - A aba **Serviços** lê `servicos-index.json` para montar as abas de público; se ausente,
   usa o fallback hardcoded `getDefaultTipoServicos()` (5 tipos RS) em
   [secoes/servicos/servicos.ts](auli-frontend/src/secoes/servicos/servicos.ts). Agrupa por
   `classe` em acordeões e busca por `titulo`.
-- Pareceres/Notas usam `editLinks` ([lib/linkify.tsx](auli-frontend/src/lib/linkify.tsx))
+- Pareceres e Minhas Notas usam `editLinks` ([lib/linkify.tsx](auli-frontend/src/lib/linkify.tsx))
   para transformar links no texto.
 - Quando a entidade não tem a coleção (`hasCollection` falso), renderiza
   [ui/CollectionEmpty.tsx](auli-frontend/src/ui/CollectionEmpty.tsx) ("em breve").
@@ -828,7 +869,7 @@ adiciona esse prefixo ao buscar (o consumidor passa o nome "cru"). Nomes crus po
 [scripts/build-frontend-public.sh](scripts/build-frontend-public.sh) — que aceita um `<id>` opcional
 para regenerar **só uma** entidade — a partir de `data/<id>/{raw,ref}/`, prefixando cada arquivo com
 `<id>-`): [public/rs/](auli-frontend/public/rs/) tem `rs-faqs-tree.json`, `rs-conteudo_site_tree.json`,
-`rs-servicos-*.json`, `rs-servicos-index.json`, `rs-portal-notas.txt`, `rs-portal-pareceres.txt`.
+`rs-servicos-*.json`, `rs-servicos-index.json`, `rs-portal-pareceres.txt`.
 `public/{sc,sp,pr}/` têm **apenas** arquivos de serviços (`<id>-servicos-*.json`, `<id>-servicos-index.json`),
 coerente com `collections = ["servicos"]`. O gerador **exclui** do `public/`: os `portal-{faqs,servicos}.txt`
 (grandes) e os **contratos do engine** `<id>-{faqs,servicos}.json` — nenhum é buscado pela UI (só
@@ -944,8 +985,7 @@ re-vetoriza os packs daquela coleção. A tentativa de raspar por aqui é rejeit
 ("a coleta agora é feita pelos binários `auli-scraper-*`").
 
 `pareceres` **tem scraper dedicado** em rs/sc/sp/pr, e `acordaos` no rs e no sc — os dois emitem `.md` direto na
-árvore, sem passar pelo `auli-collections`. Só `notas` segue autorada e ausente dos packs, por não ter
-fonte struct.
+árvore, sem passar pelo `auli-collections`.
 
 ### 5.5 Cobertura por entidade
 
@@ -956,7 +996,7 @@ entidade **não é duplicada aqui**: ela vive em
 âncora do relatório de descoberta em [`docs/REGISTRO-scrapers.md`](docs/REGISTRO-scrapers.md).
 
 Além de serviços: **FAQs** só no `rs`; **pareceres** em `rs`/`sc`/`sp`/`pr`; **acordaos** no `rs` (TARF) e no `sc` (TAT).
-`notas` e `conteudos` seguem autorados, sem scraper.
+`conteudos` segue autorado, sem scraper.
 
 ---
 
@@ -974,8 +1014,8 @@ Além de serviços: **FAQs** só no `rs`; **pareceres** em `rs`/`sc`/`sp`/`pr`; 
    `auli-contract`); o engine não declara mais `delimiter`/`EmbedStrategy` próprios para serviços.
 3. **As 27 entidades são reais** do server (serviços rs 586, sc 208, sp 537, pr 141, mg 148, pe 38,
    ba 204, rj 91, ce 382, ms 276, mt 27, go 94, pi 29, am 278, pa 34, es 45, ro 194, to 45, ma 38, ap 49, ac 17, df 472, rn 15, pb 101, al 60, se 91, rr 16; FAQs 1937 no RS), não só do frontend.
-4. **`pareceres`/`notas`/`conteudos`** (autorados, sem scraper) ficam versionados em `data/<id>/ref/`,
-   exibidos no frontend e (pareceres/notas) ingeríveis nos packs quando modelados como `Table<P>`;
+4. **`pareceres`/`conteudos`** (autorados, sem scraper) ficam versionados em `data/<id>/ref/`,
+   exibidos no frontend e (pareceres) ingeríveis nos packs quando modelados como `Table<P>`;
    ainda **não** são consultados no RAG ativo.
 
 Resíduo: dentro do backend o domínio é fonte única (`corpus`/`vector-store`); o `auli-frontend`
@@ -991,7 +1031,7 @@ mantém um espelho **gerado** (não mais divergente) do registro. Pendências em
 - `auli server` (workspace `auli-server`): `GET /v1/health`, `POST /v1/question` (RAG completo
   **in-process**: fastembed/BGE-M3 → vector store próprio → LLM externo, com log em `$AULI_LOG_DIR`,
   na raiz do repo) e `GET /v1/{kind}/list` (leitura). Escuta configurável (`--bind`, default `0.0.0.0`).
-  Público, **sem auth nem banco**; CORS; configuração por `.env` (`config()`); logging via `tracing`.
+  Público, **sem auth nem banco** (o código das Minhas Notas, §3.14, só separa a lista de cada um); CORS; configuração por `.env` (`config()`); logging via `tracing`.
   Vetorização separada pelo `auli update`.
 - **Doze estados ativos** (rs/sc/sp/pr/mg/pe/ba/rj/ce/ms/mt/go). RAG consulta efetivamente apenas `servicos` (5) +
   `faqs` (10) — eram 10 + 20 até 04/10/2026, ver §3.4.1; estreitamento por proximidade presente mas
@@ -1006,8 +1046,8 @@ mantém um espelho **gerado** (não mais divergente) do registro. Pendências em
 
 **Modelado/declarado mas inativo ou incompleto:**
 
-- Server: `pareceres`/`notas` listáveis mas **não consultados** no RAG ativo.
-- Coleta: sem scraper de `pareceres`/`notas` (autorados); FAQs só no RS. Os binários de scraper
+- Server: `pareceres` listáveis mas **não consultados** no RAG ativo.
+- Coleta: sem scraper de `pareceres` (autorados); FAQs só no RS. Os binários de scraper
   usam `anyhow` (idiomático p/ bin); a derivação em `auli-collections` já usa o
   `crate::errors` tipado.
 - Frontend: sem fluxo de autenticação/JWT no cliente; multi-tenant apenas por troca de

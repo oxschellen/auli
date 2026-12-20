@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { Nota } from "./usuario";
 
 /**
  * A saída do chat para a rede (I2 do docs/ESTUDO-frontend-organizacao.md): o endereço, a pergunta e
@@ -43,30 +44,45 @@ interface RespostaDoServidor {
   log_id?: string;
   /** Fontes recuperadas (D-SF-10). Só vem em Serviços + FAQs; ausente nos demais tipos. */
   fontes?: Fonte[];
+  /** A nota do usuário que responde à pergunta (D-USR-*). Com ela, `answer` é a resposta mista. */
+  nota?: Nota;
 }
 
 /** O que a pergunta deu. As falhas se distinguem porque cada uma pede uma mensagem diferente:
  *  `limite` é o HTTP 429, e o servidor manda nele um texto amigável em pt-BR (`mensagem`). */
 export type Resultado =
-  | { ok: true; texto?: string; logId?: string; fontes?: Fonte[] }
+  | { ok: true; texto?: string; logId?: string; fontes?: Fonte[]; nota?: Nota }
   | { ok: false; falha: "tempo" | "limite" | "indisponivel"; mensagem?: string };
 
 /** Envia a pergunta. Não lança: toda falha volta como `Resultado`. `tipo` é o tipo de consulta já
- *  numérico, como o backend o lê (`QueryType::from_code`). */
+ *  numérico, como o backend o lê (`QueryType::from_code`). `codigo` é o do usuário, quando a busca
+ *  inclui as notas dele. */
 export async function perguntar(
   pergunta: string,
   entityId: string | undefined,
   tipo: number,
+  codigo?: string,
 ): Promise<Resultado> {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), LIMITE_MS);
   try {
     const { data } = await axios.post<RespostaDoServidor>(
       API_URL,
-      { question: pergunta, ...(entityId ? { entity: entityId } : {}), type: tipo },
+      {
+        question: pergunta,
+        ...(entityId ? { entity: entityId } : {}),
+        type: tipo,
+        ...(codigo ? { codigo } : {}),
+      },
       { signal: controle.signal },
     );
-    return { ok: true, texto: data?.answer, logId: data?.log_id, fontes: data?.fontes };
+    return {
+      ok: true,
+      texto: data?.answer,
+      logId: data?.log_id,
+      fontes: data?.fontes,
+      nota: data?.nota,
+    };
   } catch (e) {
     // Tempo esgotado (abortado) → limite (429) → qualquer outra coisa (servidor fora, rede). Sem
     // essa distinção, quem foi limitado ouviria que o servidor está fora do ar.

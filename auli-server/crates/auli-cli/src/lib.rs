@@ -24,11 +24,12 @@ pub mod remocoes;
 pub mod state;
 mod triagem;
 pub mod update;
+pub mod usuarios;
 mod util;
 
 use crate::api::{
     cors_routes, data_routes, log_routes, mcp_routes, public_routes, question_routes,
-    retrieve_routes,
+    retrieve_routes, usuario_routes,
 };
 use crate::config::config;
 use crate::state::AppState;
@@ -68,6 +69,7 @@ pub fn app(state: Arc<AppState>) -> Router {
         .merge(retrieve_routes(state.clone(), embed_limiter.clone()))
         .merge(log_routes(embed_limiter))
         .merge(data_routes(state.clone()))
+        .merge(usuario_routes(state.usuarios.clone()))
         .merge(mcp_routes(state))
         .layer(cors_routes())
 }
@@ -124,9 +126,20 @@ pub async fn run_server(packs_dir: Option<String>, port: u16, bind: String) {
         std::path::PathBuf::from(&packs_dir),
     ));
 
+    // Minhas Notas: `data/users/`, irmã das pastas dos estados. Vetoriza com o MESMO embedder das
+    // perguntas — é o que põe nota e pergunta no mesmo espaço.
+    let usuarios = Arc::new(usuarios::Usuarios::new(
+        std::path::Path::new(&packs_dir).join("users"),
+        Box::new({
+            let engine = engine.clone();
+            move |texto| engine.embed(texto).map_err(|e| e.to_string())
+        }),
+    ));
+
     let state = Arc::new(AppState {
         engine,
         anonimizador,
+        usuarios,
     });
 
     println!("----------------------------------------------------");
