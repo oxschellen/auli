@@ -1,17 +1,17 @@
 // As FAQs que o portal publica em PDF (D-RSFAQ-7): o item do menu redireciona (303) para o arquivo, e a caminhada lê o
-// texto (`kit::pdf`, `pdftotext -layout`) em vez do HTML. Os PDFs de perguntas são cinco (a lista em `main.rs`); o
+// texto (`kit::pdf`, `pdftotext -layout`) em vez do HTML. Os PDFs de perguntas são seis (a lista em `main.rs`); o
 // "Manual para Declaração de ITCD" também é PDF, mas é manual, não perguntas, e fica fora (decisão do mantenedor).
 //
-// Um leitor só para os cinco moldes do Word:
+// Um leitor só para os seis moldes do Word:
 // - cabeçalho e rodapé: as linhas que se repetem em metade das páginas ou mais (o endereço do GES, "Estado do Rio Grande
 //   do Sul / Secretaria da Fazenda / Receita Estadual") saem, e o número de página também;
 // - sumário: o que vem até a última linha com pontilhado e página ("…… 7") sai — e ele não é lista-mestra: o de Bebidas
 //   não tem a 5.10 nem a 5.11;
 // - a numeração do corpo manda: "N.M." em capítulos "N. TÍTULO EM CAIXA ALTA" (os GES de Bebidas e Comunicações), ou
-//   "N." / "N)" corrida, com "Seção N: …" opcional (NFCom, Convênio 201/17, Autorregularização). A pergunta é a linha com
-//   o número seguinte e vai até o "?"; a resposta, até a próxima pergunta, seção ou capítulo. Uma seção pode recomeçar
-//   repetindo o último número (a 2 da NFCom recomeça no 7) — aviso. Item numerado que não chega a um "?" não é pergunta
-//   ("14) Legislação compilada:", no Convênio): fica fora, com aviso;
+//   "N." / "N)" corrida, com "Seção N: …" opcional (NFCom, Convênio 201/17, Autorregularização, NFC-e sem GTIN). A
+//   pergunta é a linha com o número seguinte e vai até o "?"; a resposta, até a próxima pergunta, seção ou capítulo.
+//   Uma seção pode recomeçar repetindo o último número (a 2 da NFCom recomeça no 7) — aviso. Item numerado que não
+//   chega a um "?" não é pergunta ("14) Legislação compilada:", no Convênio): fica fora, com aviso;
 // - a resposta perde o "R.:"/"R:" do começo, e a frase que a quebra de página corta continua no mesmo parágrafo.
 
 use std::collections::{HashMap, HashSet};
@@ -292,6 +292,8 @@ mod tests {
     /// Autorregularização: 6 páginas, sumário, "N." sem seção, "R:".
     const AUTORREGULARIZACAO: &str =
         include_str!("../../tests/fixtures/rs-faqs-autorregularizacao.txt");
+    /// NFC-e sem GTIN (de 21/12/2026): 5 páginas, "N." recuado, sem seção nem "R.:", cabeçalho e rodapé.
+    const NFCE_SEM_GTIN: &str = include_str!("../../tests/fixtures/rs-faqs-nfce-sem-gtin.txt");
 
     fn todas(ss: &[Secao]) -> Vec<&Pergunta> {
         ss.iter().flat_map(|s| &s.perguntas).collect()
@@ -397,6 +399,25 @@ mod tests {
         let p5 = &ss[0].perguntas[4];
         assert!(p5.resposta.contains("2) Já na segunda situação"));
         assert!(!p5.resposta.contains("Av. Mauá"));
+    }
+
+    #[test]
+    fn nfce_sem_gtin_real() {
+        let ss = secoes(NFCE_SEM_GTIN).unwrap();
+        assert_eq!((ss.len(), ss[0].titulo.as_str()), (1, ""));
+        let ps = &ss[0].perguntas;
+        assert_eq!(ps.len(), 15);
+        let paginas: Vec<usize> = ps.iter().map(|p| p.pagina).collect();
+        assert_eq!(paginas, [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5]);
+        // A 8 fecha a página 2 e a resposta está na 3, sem o rodapé nem o cabeçalho no meio.
+        assert!(ps[7].pergunta.ends_with("GTIN para esses barris?"));
+        assert!(ps[7].resposta.starts_with("Não é obrigatório"));
+        assert!(
+            ps.iter()
+                .all(|p| !p.resposta.contains("Siqueira") && !p.resposta.contains("1ª DRE"))
+        );
+        // A 14 transcreve a legislação até o fim: o "Art. 34 -" e os incisos não são perguntas.
+        assert!(ps[13].resposta.ends_with("não coincidir com a da emissão."));
     }
 
     fn erro<T>(r: Result<T>) -> String {

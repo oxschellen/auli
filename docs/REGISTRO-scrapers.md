@@ -1814,8 +1814,10 @@ vem do breadcrumb da página-folha. Na coleta de 01/11/2026 eram 330 nós (60 me
    item redireciona para o PDF vigente): a NFCom (`/faq-nfcom`, GES Comunicações, 11/2025, 25 em 5 seções), o GES
    Bebidas (`/faq-ges-bebidas`, 07/2026, 83 em 9 capítulos), o GES Comunicações (`/duvidas-gerais-ges-com`, 07/2022, 36
    em 3 capítulos), o Convênio ICMS 201/17 (`/convenio-icms-201-17`, 2023, 13) e a Autorregularização
-   (`/programas-de-autorregularizacao`, 09/2022, 16) — **173 perguntas**. Um leitor só (`faqs/pdf.rs`) para os cinco
-   moldes do Word: cabeçalho e rodapé = as linhas que se repetem em metade das páginas ou mais; o sumário sai (e não é
+   (`/programas-de-autorregularizacao`, 09/2022, 16) — **173 perguntas**. Em 21/12/2026 entrou o
+   sexto, que o portal pôs no menu GES Bebidas: a NFC-e sem GTIN
+   (`/pdf-perguntas-e-respostas-emissao-de-nfc-e-sem-gtin`, 12/2026, 15) — **188**. Um leitor só (`faqs/pdf.rs`) para os
+   seis moldes do Word: cabeçalho e rodapé = as linhas que se repetem em metade das páginas ou mais; o sumário sai (e não é
    lista-mestra: o de Bebidas não tem a 5.10 nem a 5.11); a numeração do corpo manda — "N.M." em capítulos "N. TÍTULO"
    nos GES, "N." ou "N)" corrida nos outros, "Seção N:" na NFCom (a Seção 2 recomeça no 7: aviso); item numerado sem
    "?" fica fora ("14) Legislação compilada:", no Convênio: aviso); "R.:"/"R:" sai da resposta; item de lista abre

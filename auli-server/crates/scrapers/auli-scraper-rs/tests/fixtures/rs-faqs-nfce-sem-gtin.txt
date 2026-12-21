@@ -1,0 +1,270 @@
+              Receita Estadual
+              1ª DRE Delegacia de Porto Alegre
+              GES Bebidas- Grupo Especializado Setorial Bebidas
+
+
+ Dúvidas Frequentes – Alerta de Divergência na Emissão de NFC-e
+   com GTIN omisso/incorreto ou com descrição inadequada:
+
+
+      Abaixo constam Perguntas e Respostas com as principais dúvidas das
+empresas notificadas. Caso sua dúvida não seja atendida com as respostas
+abaixo, verifique as orientações do item 11.
+
+
+        1. O que é o Alerta de Divergência?
+
+
+       O Alerta de Divergência é uma comunicação enviada pela Receita
+Estadual para informar sobre inconsistências verificadas na emissão de NFC-e
+(Nota Fiscal ao Consumidor Eletrônica). Visa promover a conformidade
+voluntária das obrigações tributárias.
+
+
+        2. Quais são as principais divergências apontadas no Alerta?
+
+
+No alerta enviado há 3 tipos de divergências possíveis:
+
+
+    •    Preenchimento do GTIN (Nº do código de barras) com a expressão “SEM
+         GTIN” ou com número de GTIN inexistente, sendo que o produto possui
+         GTIN atribuído pelo fabricante ou dono da marca;
+    •    Preenchimento da descrição divergente do código GTIN informado. O
+         GTIN se refere a uma mercadoria diferente da descrita na NFC-e.
+    •    Preenchimento da descrição de forma incompleta, de modo que não é
+         possível identificar o produto de maneira específica e adequada.
+
+
+        3. Como proceder para corrigir a divergência apontada?
+
+
+      Conferir e corrigir os itens de cadastro, principalmente em relação ao
+preenchimento correto e completo da descrição e do campo GTIN. Na grande
+maioria dos produtos, na própria embalagem constam informações que
+permitem a perfeita identificação da mercadoria.
+
+
+        4. Quais informações devem constar na descrição do produto?
+
+
+
+
+ Rua Siqueira campos, nº 1184 – 10º andar – Ed. Castello– Centro Histórico – Porto Alegre – CEP 90010-000
+              Receita Estadual
+              1ª DRE Delegacia de Porto Alegre
+              GES Bebidas- Grupo Especializado Setorial Bebidas
+
+
+      A descrição do produto, dentro da particularidade de cada mercadoria,
+deve conter: nome, marca, tipo, modelo, série, espécie, qualidade, peso, volume
+e demais elementos que permitam sua perfeita identificação.
+
+
+      5. Quais informações devem constar na descrição do produto?
+
+
+      A descrição do produto, dentro da particularidade de cada mercadoria,
+deve conter: nome, marca, tipo, modelo, série, espécie, qualidade, peso, volume
+e demais elementos que permitam sua perfeita identificação.
+
+
+     Exemplo 1: na descrição da NFC-e consta somente “CERVEJA”,
+enquanto o correto preenchimento seria “CERVEJA MARCA A, LATA 350 ML”.
+Nesse caso faltou a marca, a embalagem e o volume.
+
+
+       Exemplo 2: na descrição da NFC-e consta “REFRIGERANTE MARCA B”,
+o correto preenchimento seria “REFRIGERANTE MARCA B, PET 600ML”.
+Faltou a embalagem e o volume.
+
+
+      6. Como proceder caso a quantidade de caracteres da descrição,
+         conforme o padrão descrito na questão anterior, seja maior que o
+         permitido no campo “xProd” da NFC-e?
+
+
+      O Contribuinte poderá abreviar alguma informação, mantendo-se a
+adequada identificação do produto. Por exemplo: “Cerv. MARCA, lager, lata
+350ml”.
+      No caso da necessidade de abreviação, é imprescindível que seja
+possível, minimamente, identificar qual é o produto, a marca, o volume e o tipo.
+
+
+      7. É necessário retificar as NFC-e emitidas no período de
+         divergência? Qual o prazo para aplicar as correções nas NFC-e
+         emitidas?
+
+
+       Não é necessário retificar as NFC-e emitidas no período da divergência.
+As correções das inconsistências devem ser aplicadas nas NFC-e emitidas em
+até 60 dias do recebimento do comunicado.
+
+
+      8. Minha empresa opera com chope de barril de inox, preciso
+         cadastrar GTIN para esses barris?
+
+ Rua Siqueira campos, nº 1184 – 10º andar – Ed. Castello– Centro Histórico – Porto Alegre – CEP 90010-000
+              Receita Estadual
+              1ª DRE Delegacia de Porto Alegre
+              GES Bebidas- Grupo Especializado Setorial Bebidas
+
+
+       Não é obrigatório, mas é recomendado que solicite a inclusão de GTIN.
+Entretanto, é necessário que a descrição do produto na NFC-e seja completa e
+dentro da particularidade de cada mercadoria, deve conter: nome, marca, tipo,
+modelo, série, espécie, qualidade, peso, volume e demais elementos que
+permitam sua perfeita identificação.
+       Descrições genéricas, como "Chope Pilsen", "Chope RED" não serão
+aceitas.
+
+
+      9. Meu estabelecimento vende produtos a granel, como frutas;
+         legumes; carne no açougue; produtos de padaria como doces,
+         pães, tortas etc. Esses produtos não possuem GTIN, como
+         proceder?
+
+
+      Produtos in natura ou fora da sua embalagem habitual vendidos a granel,
+bem como alimentos produzidos no próprio estabelecimento como doces, pães,
+bolos e outros feitos em padarias por exemplo, de fato não possuem GTIN e
+deve constar a informação “SEM GTIN” no respectivo campo da NFC-e.
+
+
+      Para esses casos, geralmente é gerado um código de barras com um
+código interno somente para passar no caixa.
+
+
+
+      10. Devo cadastrar o produto com a mesma descrição que consta no
+          “Consulta GTIN” (link aqui) no Portal da NF-e?
+
+
+       As empresas notificadas não precisam seguir exatamente a descrição que
+consta no “Consulta GTIN” dentro do portal da NF-e, ele serve apenas como
+referência. A descrição que consta no Portal é redigida pelo estabelecimento que
+registrou o produto na GS1 Brasil.
+       Portanto, as empresas podem adaptar as descrições dos produtos de
+maneira que melhor atenda às suas necessidades, mas sempre de modo que
+seja possível identificar claramente o produto que esteja sendo vendido.
+
+
+      11. Qual é o prazo para correção dos erros mencionados no Alerta?
+
+
+     O prazo para correção dos erros é de 60 dias, contados do recebimento
+do Comunicado.
+
+
+
+ Rua Siqueira campos, nº 1184 – 10º andar – Ed. Castello– Centro Histórico – Porto Alegre – CEP 90010-000
+              Receita Estadual
+              1ª DRE Delegacia de Porto Alegre
+              GES Bebidas- Grupo Especializado Setorial Bebidas
+
+
+      12. Devo encaminhar algum documento informando a Receita
+          Estadual que os ajustes já foram realizados?
+
+
+      Não é necessário encaminhar documento informando que os ajustes
+foram realizados, visto que, nos próximos meses, a malha automatizada da
+Receita Estadual irá promover a conferência das NFC-e emitidas, para verificar
+a adequação.
+
+
+      13. O que deve ser feito se a empresa já corrigiu os erros apontados?
+
+
+          Caso já tenha tomado as devidas providências, favor desconsiderar o
+Alerta.
+      14. Onde posso encontrar mais informações sobre o preenchimento
+          da NFC-e?
+
+
+      A obrigatoriedade legal do preenchimento do GTIN e da descrição
+adequada do produto na NFC-e está prevista na Cláusula Quarta do Ajuste
+SINIEF 19/16 e no Art. 34 do Livro II, do RICMS. Abaixo está transcrito os pontos
+mais importantes que devem ser observados no momento da emissão da NFCe:
+
+                            AJUSTE SINIEF 19/16:
+                            Cláusula quarta: A NFC-e deverá ser emitida com base em leiaute
+                            estabelecido no MOC, por meio de software desenvolvido ou adquirido pelo
+                            contribuinte, observadas as seguintes formalidades:
+                            (...)
+                            V - a identificação das mercadorias na NFC-e com o correspondente código
+                            estabelecido na Nomenclatura Comum do Mercosul - NCM;
+                            VI - o preenchimento dos campos cEAN e cEANTrib da NFC-e, com as
+                            informações a seguir indicadas, quando o produto comercializado possuir
+                            código de barras com GTIN (Numeração Global de Item Comercial), observado
+                            o disposto nos §§ 3º e 4º da cláusula sétima:
+                            a) cEAN: Código de barras GTIN do produto que está sendo comercializado
+                            na NF-e, podendo ser referente a unidade de logística do produto;
+                            b) cEANTrib: Código de barras GTIN do produto tributável, ou seja, a unidade
+                            de venda no varejo, devendo, quando aplicável, referenciar a menor unidade
+                            identificável por código GTIN;
+                            c) qCom: Quantidade comercial, ou seja, a quantidade de produto na unidade
+                            de comercialização na NF-e;
+                            d) uCom: Unidade de medida para comercialização do produto na NF-e;
+                            e) vUnCom: Valor unitário de comercialização do produto na NF-e;
+                            f) qTrib: Conversão da quantidade comercial à unidade de medida da
+                            apresentação do item para comercialização no varejo, devendo, quando
+                            aplicável, referenciar a menor unidade identificável por código GTIN;
+
+
+ Rua Siqueira campos, nº 1184 – 10º andar – Ed. Castello– Centro Histórico – Porto Alegre – CEP 90010-000
+             Receita Estadual
+             1ª DRE Delegacia de Porto Alegre
+             GES Bebidas- Grupo Especializado Setorial Bebidas
+
+
+                           g) uTrib: Unidade de medida da apresentação do item para comercialização no
+                           varejo, devendo, quando aplicável, referenciar a menor unidade identificável
+                           por código GTIN;
+                           h) vUnTrib: Conversão do valor unitário comercial à unidade de medida da
+                           apresentação do item para comercialização no varejo, devendo, quando
+                           aplicável, referenciar a menor unidade identificável por código GTIN;
+                           i) os valores obtidos pela multiplicação entre os campos das alíneas “c” e “e” e
+                           as alíneas “f” e “h” devem produzir o mesmo resultado.
+
+
+                           Art. 34, do Livro II, do RICMS:
+                           Art. 34 - A Nota Fiscal de Venda a Consumidor será de tamanho não inferior a
+                           7,4 cm x 10,5 cm, em qualquer sentido, e conterá as seguintes indicações (a
+                           NFC-e substituiu a Nota Fiscal de Venda a Consumidor):
+                           I - a denominação "NOTA FISCAL DE VENDA A CONSUMIDOR";
+                           II - o número de ordem, série e subsérie e o número da via;
+                           III - a data da emissão;
+                           IV - o nome, o endereço e os números de inscrição no CGC/TE e no CNPJ do
+                           emitente;
+                           V - a discriminação das mercadorias: quantidade, marca, tipo, modelo, espécie,
+                           qualidade e demais elementos que permitam sua perfeita identificação;
+                           VI - os valores, unitário e total, das mercadorias e o valor total da operação;
+                           VII - o nome, o endereço e os números de inscrição no CGC/TE e no CNPJ do
+                           impressor da nota, a data e a quantidade da impressão, o número da primeira
+                           e da última nota impressa, a série e subsérie e o número da AIDF;
+                           VIII - a data da saída da mercadoria, quando não coincidir com a da emissão.
+
+
+
+
+     15. Como proceder se ainda restar alguma dúvida sobre o Alerta de
+        Divergências?
+
+
+       Caso esse FAQ não tenha respondido adequadamente a sua dúvida, por
+gentileza, entre em contato com o e-mail informado no formulário do Alerta de
+Divergências para que a equipe do GES Bebidas possa responder o mais breve
+possível.
+
+
+Secretaria da Fazenda do Rio Grande do Sul
+Receita Estadual
+1ª DRE Delegacia de Porto Alegre
+GES Bebidas - Grupo Especializado Setorial de Bebidas
+
+
+
+
+Rua Siqueira campos, nº 1184 – 10º andar – Ed. Castello– Centro Histórico – Porto Alegre – CEP 90010-000
+

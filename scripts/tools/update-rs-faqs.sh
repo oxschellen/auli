@@ -27,7 +27,7 @@ for arg in "$@"; do
   esac
 done
 
-# Cinco itens de menu são PDFs de perguntas (D-RSFAQ-7), lidos pelo poppler: sem ele, essas subárvores caem em silêncio (é erro de
+# Seis itens de menu são PDFs de perguntas (D-RSFAQ-7), lidos pelo poppler: sem ele, essas subárvores caem em silêncio (é erro de
 # item, não de coleta). Confere antes de apagar o cache.
 command -v pdftotext > /dev/null && command -v pdfinfo > /dev/null \
   || { echo "❌ falta o pdftotext/pdfinfo (poppler-utils): sudo apt install poppler-utils"; exit 1; }
