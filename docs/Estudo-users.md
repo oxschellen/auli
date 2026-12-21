@@ -1,6 +1,6 @@
 # Estudo-users — Minhas Notas: as perguntas e respostas do próprio usuário
 
-**Data:** 19/12/2026 · **Status:** aplicado na branch `minhas-notas` em 20/12/2026, ainda não publicado.
+**Data:** 19/12/2026 · **Status:** publicado em 20/12/2026 (PR #275, frontend v0.1.92).
 **Base:** `main` em `cba2d84` (17/12/2026), frontend v0.1.91, servidor v0.5.0.
 
 > Documento único para o Claude Code: o estudo e o passo a passo (§12). Trabalhe **um passo de cada vez** e confirme comigo (Carlos) nos portões marcados.

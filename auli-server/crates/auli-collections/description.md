@@ -5,7 +5,7 @@ Orientation doc for future coding sessions. Working directory for all Auli "coll
 ## Goal
 
 Build **one reusable scraping program** that can harvest several *collection kinds* (servicos, faqs,
-pareceres, notas) from a tax-authority portal. Each collection scraper emits a **standard structured
+pareceres) from a tax-authority portal. Each collection scraper emits a **standard structured
 JSON** (e.g. `faqs.json`); the flat `portal-<kind>.txt` files that the downstream RAG system ingests are
 derived from that. The original logic was copied in from `../auli-docs/auli-docs-faqs` and
 `../auli-docs/auli-docs-servicos`; the job is to refactor it into clean per-collection modules sharing
@@ -48,7 +48,6 @@ A `Collection` describes one content "kind" as data, so all kinds share a single
 | `servicos`  | `portal-servicos.txt`  | `## pergunta` | `FullText` | 10        | wired; partially modernized (`src/servicos`) |
 | `faqs`      | `portal-faqs.txt`      | `## pergunta` | `FullText` | 20        | yes (`src/faqs`)                             |
 | `pareceres` | `portal-pareceres.txt` | `## pergunta` | `FullText` | 3         | **no** (data only)                           |
-| `notas`     | `portal-notas.txt`     | `## pergunta` | `FullText` | 1         | **no** (data only)                           |
 
 - `EmbedStrategy::FullText` — store and embed the same block. Used by all current kinds.
 - `EmbedStrategy::Description` — store the full cleaned servico, but embed only a derived description
@@ -80,7 +79,7 @@ Agendamento para Atendimento Presencial
 Link: https://www.fazenda.rs.gov.br/...
 ```
 
-**faqs / pareceres / notas** — `## pergunta` / `## resposta` blocks (a `// N` comment line precedes each):
+**faqs / pareceres** — `## pergunta` / `## resposta` blocks (a `// N` comment line precedes each):
 
 ```text
 // 1.
@@ -93,7 +92,7 @@ Link: https://...
 ```
 
 `pareceres` packs structured metadata into the `## pergunta` block (`descricao:`, `assunto:`, `resumo:`
-with keywords, `link:`); `notas` answers are long LLM instruction templates ("Texto de Referência" blocks).
+with keywords, `link:`).
 
 ## The faqs scraper (`src/faqs/`)
 
@@ -300,7 +299,7 @@ auli-collections/
 │       ├── types.rs
 │       └── utils.rs
 └── data/
-    └── rs/                 # entity OUTPUTS: faqs.json, servicos.json, portal-{servicos,faqs,pareceres,notas}.txt
+    └── rs/                 # entity OUTPUTS: faqs.json, servicos.json, portal-{servicos,faqs,pareceres}.txt
                             #   per-tipo servicos intermediates: servicos-*.json (5 audience files)
                             #   cache/faqs/  + cache/servicos/  (fetched pages, created on run)
 ```
@@ -328,10 +327,10 @@ auli-collections/
   compile clean. `domain` isn't consumed by the pipeline yet, so `src/domain/mod.rs` carries
   `#![allow(dead_code)]` to silence not-yet-used warnings; drop it once the pipeline calls into `domain`.
 - **Data layout** (consolidated; old `data/faqs`, `data/servicos`, and root-level JSON duplicates
-  removed): per-entity outputs live in `data/<id>/`. For `rs`: the four `portal-*.txt` (read by `domain`
+  removed): per-entity outputs live in `data/<id>/`. For `rs`: the three `portal-*.txt` (read by `domain`
   via `data_file`), the structured `faqs.json` / `servicos.json`, and per-tipo `servicos-*.json`.
-- **No scraper yet** for `pareceres` or `notas` — only their `portal-*.txt` data exists. The unified
-  scraper will need to learn these sources.
+- **No scraper yet** for `pareceres` — only its `portal-*.txt` data exists. The unified
+  scraper will need to learn this source.
 - **Naming collisions** are why the scrapers are namespaced under `src/faqs/` and `src/servicos/`
   (both originally defined `main.rs`, `types.rs`, `utils.rs`). `faqs` is now refactored; `servicos` still
   raw.
