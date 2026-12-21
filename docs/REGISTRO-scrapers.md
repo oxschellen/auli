@@ -3478,11 +3478,13 @@ assuntos do índice, separados por ` · ` (D-PECON-8).
   host); 5 falhas seguidas param a rodada; falha deixa o código de saída ≠ 0, depois de gravar o que veio.
 - Testes: o texto e os links do PDF consolidado reduzidos, o índice por assunto em faixas, uma resolução de 2022, uma
   de 2026 e o despacho (nomes inventados, CNPJ 00.000.000/0000-00); seções, guardas, leitura, as grafias da
-  armadilha 5. 10 testes, e 2 no kit (`texto_em_faixas`, `links`). Validado no PDF consolidado real de 10/12 e em 4
+  armadilha 5, a escaneada pela entrada do PDF consolidado. 11 testes, e 2 no kit (`texto_em_faixas`, `links`). Validado no PDF consolidado real de 10/12 e em 4
   resoluções reais (estudo §10).
 - **1ª coleta (15/12):** 9 min, 590 arquivos, 329 de mérito (328 resoluções e o despacho); 320 `.md` e 9 fora; com
   as grafias da armadilha 5, **327** pelo cache, sem rede. Fora a RC 131/2022 (arquivamento) e a 147/2022
   (escaneada). Sinopse 320/320 em ~12 min e 7/7 depois, sem falha. Estudo §11.
+- **A RC 147/2022 (18/12, D-PECON-11):** a escaneada entra pela entrada dela no PDF consolidado, com o cabeçalho, a
+  ementa, a resposta e a data do DOE, e o aviso de que o inteiro teor é imagem: **328**. Estudo §11.3.
 - Pipeline: `auli-scraper-pe consultas` → `auli-collections pe sinopse` → `scripts/build-packs.sh pe consultas`. No
   registry, a `pe` tem `consultas` (`rotulo_consulta = "Resolução de Consulta"`, `prompts/pe-consultas.txt`).
 
@@ -3546,7 +3548,9 @@ a URL do PDF na biblioteca.
     com um grupo que a biblioteca não usa fica fora e é listada (⤫), e só a 1ª instância sai sem lista.
 11. **Fora, listados a cada rodada** (1ª coleta): 3 PDFs iguais ao do acórdão vizinho (2ª TJ 0082/2021, 0155/2022,
     0279/2023), 10 PDFs só com o relatório e o voto, sem a ementa publicada (o Pleno 0001–0007, 0010 e 0012/2022 e a
-    1ª TJ 0058/2022; os 10 estão no Ementário), e 14 escaneados sem a ementa no Ementário.
+    1ª TJ 0058/2022; os 10 estão no Ementário), e 14 escaneados sem a ementa no Ementário. Desde 18/12 (D-TATE-11),
+    os 10 entram pelo Ementário, e ficam fora 17. No Pleno 0001 e 0006/2022 o voto cita acórdãos do Pleno de outros
+    anos, que não contam; o PDF do vizinho traz o número de outro acórdão do mesmo ano, e esse conta.
 
 ## Guardas e transporte
 
@@ -3563,10 +3567,14 @@ a URL do PDF na biblioteca.
 - AuliBot, 1 s antes de cada requisição, 4 tentativas (15, 30 e 45 s); 5 falhas seguidas param a rodada.
 - Testes: uma página da view, um acórdão do e-Fisco, dois do DOE (com e sem o rótulo EMENTA), um trecho do Ementário
   (nomes inventados, CPF 000.000.000-00); identidade, republicação, cópias, publicação conjunta, página impressa,
-  ementa curta, as grafias e o markup das armadilhas 7–10. 15 testes no `acordaos.rs`, 2 no `biblioteca.rs`. Validado
+  ementa curta, as grafias e o markup das armadilhas 7–10, o PDF só com relatório e voto. 16 testes no `acordaos.rs`, 2 no `biblioteca.rs`. Validado
   em 62 acórdãos reais e nas listas completas do estudo (3.955, sem conflito de identidade) (estudo §10).
 - **1ª coleta (15/12):** a lista em ~13 min (298 páginas), os PDFs em ~2 h 15 min: 3.891 `.md` de 3.953, 62 fora, sem
   falha; com as grafias das armadilhas 7–9, **3.926** pelo cache, sem rede (182 `.md` reescritos), e 27 fora
   (armadilha 11). A 2ª rodada, com o "tURMA", trouxe os 2 de 2021: **3.928** `.md` dos 3.955 da lista. Estudo §11.
+- **Os 10 só com relatório e voto (18/12, D-TATE-11):** o PDF com texto sem o "Conteúdo do Acórdão" e sem o número
+  de nenhum acórdão do colegiado no ano entra com a ementa e o dispositivo do Ementário e o corpo do PDF: o Pleno
+  0001–0007, 0010 e 0012/2022 e a 1ª TJ 0058/2022. O PDF do vizinho (número de outro acórdão do mesmo ano) continua
+  fora: **3.938**, e 17 fora (os 3 do vizinho e os 14 escaneados sem a ementa no Ementário). Estudo §11.3.
 - Pipeline: `auli-scraper-pe acordaos` → `scripts/build-packs.sh pe acordaos`, sem sinopse. No registry, a `pe` tem
   `acordaos` (`tribunal = "TATE"`, `prompts/pe-acordaos.txt`).

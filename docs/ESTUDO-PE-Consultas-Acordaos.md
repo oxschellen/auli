@@ -77,6 +77,7 @@ comparada com os snapshots em produção, ambos de 06/11.
 | **D-PECON-8** | **`trilha` = os assuntos do índice por assunto** (§4.5), separados por ` · `, na ordem do índice, como na D-CCMG-9. As 328 resoluções de mérito estão no índice. O índice é lido coluna por coluna (o texto corrido mistura as duas colunas). A alternativa é a trilha vazia, como nas consultas dos outros estados. | user |
 | **D-PECON-9** | Registry: `rotulo_consulta = "Resolução de Consulta"` e `prompt_consultas = "prompts/pe-consultas.txt"`. | user |
 | **D-PECON-10** | **As consultas julgadas pelo Pleno do TATE até 2021 ficam na coleção `acordaos`**, como os acórdãos do Pleno que são (§4.2); a coleção `consultas` começa em 2022, com a DLO. Isso evita o mesmo documento em duas coleções. O prompt das consultas diz que, antes de 2022, a consulta de PE está nos acórdãos do Pleno. A alternativa é copiá-las para `consultas`. | user |
+| **D-PECON-11** | **A resolução escaneada entra pela entrada dela no PDF consolidado** (decisão de 18/12/2026, §11.3): o cabeçalho, a EMENTA e a resposta, como a DLO os publica ali, e a data do DOE, com um aviso no corpo de que o inteiro teor é imagem e está só no PDF. Hoje é só a RC 147/2022. | user |
 
 ### Acórdãos
 
@@ -92,6 +93,7 @@ comparada com os snapshots em produção, ambos de 06/11.
 | **D-TATE-8** | **O acórdão escaneado entra com a ementa e o dispositivo do Ementário do TATE** (§5.7), com um aviso no corpo de que o inteiro teor está só no PDF, como os processos físicos do SP TIT (D-TIT-4). São 2020 inteiro e o 1º semestre de 2021, de 270 a 320 acórdãos. O Ementário tem texto e cobre 2020 e 2021. O que estiver escaneado e fora do Ementário fica de fora e é listado. A alternativa é o OCR (`tesseract` com o idioma `por`), a dependência nova que o SP TIT e o RJ deixaram de lado; aqui a imagem é limpa (200 dpi, preto e branco). | user |
 | **D-TATE-9** | **O cache guarda o texto extraído, não o PDF** (D-TIT-9, D-CCMG-7). | user |
 | **D-TATE-10** | **`link` = a URL do PDF na biblioteca**, como a view publica. | medição |
+| **D-TATE-11** | **O PDF só com o relatório e o voto entra com a ementa e o dispositivo do Ementário** (decisão de 18/12/2026, §11.3), como o escaneado (D-TATE-8), e com o corpo do PDF, depois de um aviso. É o PDF com texto que não tem o "Conteúdo do Acórdão" nem o número de nenhum acórdão do colegiado no ano: o voto que cita acórdãos de outros anos não conta, e o PDF que traz o número do vizinho do mesmo ano é trocado e continua fora. Hoje são 10: o Pleno 0001–0007, 0010 e 0012/2022 e a 1ª TJ 0058/2022. | user |
 
 ## 2. Fontes avaliadas
 
@@ -618,9 +620,18 @@ de 42 dos acórdãos (6 na 2ª também); todos vieram na tentativa seguinte.
   aparece no corpo de 35. O Pleno julgava consultas até 2021: 17 acórdãos de 2020 e 110 de 2021 abrem com
   "CONSULTA"; de 2022 em diante, quem responde é a DLO (D-PECON-10).
 
-### 11.3 O que fica para o mantenedor
+### 11.3 Os 10 só com relatório e voto e a RC 147/2022 (decididos em 18/12/2026)
 
-- **Os 10 PDFs só com o relatório e o voto** têm a ementa no Ementário. Podem entrar com a ementa do Ementário e o
-  corpo do PDF, como os escaneados (uma extensão da D-TATE-8), ou ficar fora, como hoje.
-- **A RC 147/2022, escaneada,** tem a ementa no PDF consolidado. Pode entrar com essa ementa e um aviso de que o
-  inteiro teor é imagem, ou ficar fora, como hoje.
+O mantenedor decidiu incluir os dois casos que o §11.1 e o §11.2 deixavam fora:
+
+- **Os 10 PDFs só com o relatório e o voto** entram com a ementa e o dispositivo do Ementário e o corpo do PDF
+  (D-TATE-11). O corpo abre com o aviso de que a ementa não está no PDF. O critério é o PDF com texto que não traz o
+  "Conteúdo do Acórdão" nem o número de nenhum acórdão do colegiado no ano. No Pleno 0001 e 0006/2022, o voto cita
+  o Pleno 110/2018 e o 158/2018, de outros anos, e isso não conta. Os 3 PDFs do vizinho (a 2ª TJ 0082/2021, a
+  0155/2022 e a 0279/2023) trazem o número de outro acórdão do mesmo ano e continuam fora.
+- **A RC 147/2022, escaneada,** entra pela entrada dela no PDF consolidado (D-PECON-11), com o cabeçalho, a ementa,
+  a resposta e a data do DOE (08/12/2022). O corpo abre com o aviso de que o inteiro teor é imagem.
+
+**Rodada com o cache** (18/12/2026, `--usecache` numa cópia de `data/pe`): entram 1 consulta e 10 acórdãos, e nenhum
+`.md` existente muda. As consultas vão a **328** (a RC 131/2022, de arquivamento, continua fora), e os acórdãos, a
+**3.938**. Ficam fora 17: os 3 do vizinho e os 14 escaneados sem a ementa no Ementário.

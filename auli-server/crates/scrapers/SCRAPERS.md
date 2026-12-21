@@ -303,18 +303,19 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   (rodapé do IPVA fora). Link da página, com `#N` onde há `<a name="N">`. Trilha = o tributo. UA AuliBot: o
   `robots.txt` de hoje (Cloudflare) libera `*` com `ai-train=no, use=reference`. Sempre à rede. 59 perguntas
   (06/11/2026), 20 testes. Descoberta em `docs/REGISTRO-scrapers.md#pe-faqs`.
-- **Consultas** (`auli-scraper-pe consultas`, `consultas.rs`, D-PECON-1..10): as Resoluções de Consulta da DLO pelo
+- **Consultas** (`auli-scraper-pe consultas`, `consultas.rs`, D-PECON-1..11): as Resoluções de Consulta da DLO pelo
   PDF consolidado do menu (sempre à rede): os links pelo `kit::pdf::links`, a seção de cada um pelo texto, a trilha
   pelo índice por assunto, lido por faixa (`kit::pdf::texto_em_faixas`). Entram as de mérito (328 de 2022–2026 em
   10/12/2026) e o Despacho DLO nº 001/2024; os não acolhimentos ficam fora. O inteiro teor é o PDF do SEI impresso
-  pelo navegador, sem a impressão nem as assinaturas. Guarda: um ano que perde links = erro
-  (`data/pe/raw/consultas-indice.json`). 327 resoluções (15/12/2026), 10 testes. `docs/REGISTRO-scrapers.md#pe-consultas`.
-- **Acórdãos do TATE** (`auli-scraper-pe acordaos`, `acordaos.rs` e `biblioteca.rs`, D-TATE-1..10): as cinco
+  pelo navegador, sem a impressão nem as assinaturas; a escaneada entra pela entrada dela no PDF consolidado. Guarda: um ano que perde links = erro
+  (`data/pe/raw/consultas-indice.json`). 328 resoluções (18/12/2026), 11 testes. `docs/REGISTRO-scrapers.md#pe-consultas`.
+- **Acórdãos do TATE** (`auli-scraper-pe acordaos`, `acordaos.rs` e `biblioteca.rs`, D-TATE-1..11): as cinco
   bibliotecas de inteiro teor pela view `Forms/AllItems.aspx` (a `_api` dá 403), ordenada por "Modificado"; a lista
   fica em `data/pe/raw/acordaos-bibliotecas.json` e a rodada seguinte lê só as páginas novas. Turmas e Pleno de 2020
   em diante (3.955 em 14/12/2026); identidade (colegiado, número, "-A", ano), a republicação vence. Resumo = a ementa
   com o dispositivo, sem LLM: o "Conteúdo do Acórdão" do e-Fisco (sem o markup que ele imprime) ou o parágrafo do
-  DOE; o escaneado entra pelo Ementário do TATE. 3.928 acórdãos (15/12/2026; 27 fora, listados), 17 testes.
+  DOE; o escaneado e o PDF só com relatório e voto entram pelo Ementário do TATE. 3.938 acórdãos (18/12/2026; 17 fora,
+  listados), 18 testes.
   `docs/REGISTRO-scrapers.md#pe-acordaos`.
 
 ### ba — SEFAZ-BA (Bahia)
