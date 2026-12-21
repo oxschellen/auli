@@ -65,7 +65,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 - **Adicionar um novo estado** é uma operação de configuração + dados (cadastrar a entidade e
   ingerir seus conteúdos), sem reescrever a aplicação.
 - Estados ativos hoje: **27 secretarias**, todas com Serviços. Além disso: **Consultas Formais** em RS,
-  SC, SP, PR, RJ, MG e PE; **FAQs** e **Acórdãos TARF** no RS; **Acórdãos TAT** em SC; **Acórdãos CCRF** no PR; **Acórdãos TIT** em SP; **Acórdãos CCMG** em MG; **Acórdãos TATE** em PE. Todas respondem no chat com contexto do próprio
+  SC, SP, PR, RJ, MG, PE e MT; **FAQs** e **Acórdãos TARF** no RS; **Acórdãos TAT** em SC; **Acórdãos CCRF** no PR; **Acórdãos TIT** em SP; **Acórdãos CCMG** em MG; **Acórdãos TATE** em PE. Todas respondem no chat com contexto do próprio
   catálogo e citam os links oficiais.
 
 ### 3.3 Privacidade: embeddings locais

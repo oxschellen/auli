@@ -10,6 +10,8 @@ edition = "2024"
 # de auli-contract + o kit — nunca de fastembed/ort. Decisões D-MT1..5 em docs/auli_pendencias.md / PR.
 # As FAQs (`faqs.rs`) vêm de três fontes: a API JSON da FAQ do Nota MT, as páginas de perguntas das áreas de serviço
 # do site da SEFAZ (www5) e a FAQ do Portal MT (X-Via) — docs/faqs/ESTUDO-MT-Faqs.md.
+# As consultas tributárias (`consultas.rs`) vêm da base Domino da SEFAZ-MT: a lista em XML e uma página HTML em
+# Windows-1252 por consulta (`encoding_rs`) — docs/ESTUDO-MT-Consultas-Acordaos.md.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
 auli-scraper-kit = { path = "../auli-scraper-kit" }
@@ -18,3 +20,5 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 anyhow = "1"
 scraper = "0.27.0"   # html5ever: as páginas de perguntas do site da SEFAZ (www5)
+regex = "1"
+encoding_rs = "0.8"

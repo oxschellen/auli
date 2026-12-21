@@ -1,7 +1,7 @@
 # ESTUDO — Consultas tributárias da SEFAZ-MT e ementas do Conselho de Contribuintes (coleções `consultas` e `acordaos` da entidade `mt`)
 
-**Data:** 2026-12-21. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 21/12/2026. As consultas vêm
-primeiro; as ementas, num segundo PR. Nada foi implementado ainda.
+**Data:** 2026-12-21. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 21/12/2026. As consultas estão
+implementadas no `auli-scraper-mt` (§10); as ementas ficam para um segundo PR.
 **Órgãos:** a UDCR/UNERC (Unidade de Divulgação e Consultoria de Normas da Receita Pública) responde às consultas
 desde 2023; antes, a resposta saía de três áreas diferentes (§4.2). O Conselho de Contribuintes julga o recurso
 voluntário e faz em MT o papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG e do TATE em PE.
@@ -148,8 +148,9 @@ Contagem pelo ano do número, já sem os 4 repetidos:
 - **Tamanho:** de 2.933 a 47.137 caracteres, com mediana de 12.808. Nenhuma página veio vazia.
 - **Imagens e tabelas:** 11 das 163 têm imagem dentro do texto (não foram abertas), que só vira um
   endereço. As tabelas em HTML são lidas pelo `kit::html`, com as células de cada linha separadas por espaço.
-- **Uma página pode citar outra que a completa:** a 030/2021 manda ver a 132/2022, da outra área, que responde às
-  questões restantes. As duas entram, cada uma com o seu número.
+- **Uma página pode trazer duas informações:** a 030/2021 (CDCR/SUCOR) diz "Vide abaixo a Informação n° 132/2022 -
+  CDDF/SUIRP", e a resposta da outra área vem em seguida, com título e assinaturas próprios. Acontece em 5 das 163
+  lidas, de 2020 a 2022. A segunda não tem página própria na base.
 
 ### 4.5 Os assuntos
 
@@ -289,3 +290,23 @@ AuliBot, uma de cada vez, com 1 s antes.
   - **Goiás:** 693 pareceres em Word e 3.586 acórdãos em dois PDFs de 8.803 e 10.993 páginas, só de 2021 e 2023.
   - **Mato Grosso do Sul:** pelo menos 1.737 acórdãos de 2023 a 2026, com ementa e decisão, sem o voto. Consultas não
     encontradas.
+
+## 10. Implementação das consultas (21/12/2026)
+
+`auli-scraper-mt consultas` (`consultas.rs`), com o registry, o prompt, a aba e os textos do MCP. Rodado sem rede nas 163
+páginas guardadas do estudo: **159 consultas, as 4 repetidas puladas e nenhuma página fora**; a segunda rodada não
+grava nada. O que saiu do texto foi conferido linha a linha: só as assinaturas.
+
+O que a implementação precisou sobre o §1:
+
+- **A área sai da primeira sigla** (D-MTCON-4). "CDCR/SUNOR" e "UDCR/UERC" são erros da segunda, e a primeira nunca se
+  repete entre áreas.
+- **A página com duas informações é um documento só**, com o número da primeira (§4.4). O número da segunda aparece no
+  corpo, não na lista.
+- **A repetida é reconhecida pelo texto** (D-MTCON-6): 95% das palavras em comum. As 4 têm 98,8% ou mais; entre consultas
+  diferentes, o máximo na amostra foi 87%.
+- **A completude da lista é conferida com a própria view**, que anuncia quantas datas e quantos documentos tem.
+- **As imagens que só calçam o recuo** (`/icons/ecblank.gif`) saem; as do texto viram o endereço delas.
+
+Falta a 1ª coleta: das 1.533 páginas, 1.370 ainda não foram lidas, e as grafias que elas trouxerem (o título, a data
+ou o fim diferentes) ficam fora e são listadas, para corrigir pelo cache.

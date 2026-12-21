@@ -475,7 +475,8 @@ impl AuliMcp {
         interpretação da legislação pela administração tributária, em resposta à dúvida de um \
         contribuinte (os Pareceres no RS, as Respostas à Consulta Tributária em SP, as Consultas \
         COPAT em SC, as Consultas no PR, as Consultas Tributárias no RJ, as Consultas de \
-        Contribuinte em MG, as Resoluções de Consulta em PE). Disponível só nas UFs \
+        Contribuinte em MG, as Resoluções de Consulta em PE, as Informações e Soluções de \
+        Consulta em MT). Disponível só nas UFs \
         em que `listar_entidades` reporta consultas. Devolve para cada resultado: número, \
         assunto (ementa), sinopse, link oficial e score de proximidade (menor = mais próximo). \
         NÃO devolve o corpo integral — use `obter_consulta` com o número para lê-lo. Para os \

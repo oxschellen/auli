@@ -478,6 +478,8 @@ dependencies = [
  "anyhow",
  "auli-contract",
  "auli-scraper-kit",
+ "encoding_rs",
+ "regex",
  "scraper",
  "serde",
  "serde_json",

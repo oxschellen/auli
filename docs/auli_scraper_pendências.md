@@ -31,6 +31,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
 | 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR #272); 1ª coleta feita (15/12): 327 consultas e 3.928 acórdãos, com os packs prontos; o registry e as grafias da coleta aguardam o merge do PR do registry |
+| 25 | MT | Consultas tributárias (base Domino `respostaconsulta.nsf`, 1.529 de 2020+), D-MTCON-1..10, e as ementas do Conselho de Contribuintes (126), D-CCMT-1..9 | aprovadas (21/12); consultas implementadas, aguardam o merge e a 1ª coleta; as ementas ficam para um segundo PR |
 
 ---
 
@@ -678,3 +679,18 @@ contagens. Em aberto, para o mantenedor (estudo §11): os 10 PDFs só com o rela
 Ementário e o corpo do PDF? A RC 147/2022, escaneada, entra com a ementa do PDF consolidado e um aviso? Fica para
 depois o cabeçalho de página de um formato antigo das Turmas (o timbre e o endereço antigo do TATE), que a amostra
 mostrou em 1 de 62 acórdãos.
+
+## 25. MT — consultas tributárias e ementas do Conselho de Contribuintes (D-MTCON-1..10, D-CCMT-1..9) (aberta — 2026-12-21)
+
+_Aberta em 21/12/2026, no estudo [ESTUDO-MT-Consultas-Acordaos.md](ESTUDO-MT-Consultas-Acordaos.md)._
+
+As respostas às consultas tributárias da SEFAZ-MT (**1.529** de 2020 em diante) saem da base Domino pública
+`respostaconsulta.nsf`, com o texto inteiro. O Conselho de Contribuintes publica só a ementa (**126**, desde 04/12/2025),
+na "Consulta de ementas" da Plenária Virtual.
+
+**Decisão (mantenedor, 21/12/2026): D-MTCON-1..10 e D-CCMT-1..9 aprovadas como propostas**, as consultas primeiro e as
+ementas num segundo PR. O `auli-scraper-mt consultas`, o registry (`rotulo_consulta`, `prompts/mt-consultas.txt`), a aba e
+o MCP estão no 1º PR (estudo §10). `docs/REGISTRO-scrapers.md#mt-consultas`.
+
+**Próximo passo.** A 1ª coleta (cerca de 40 min), com as grafias que ela revelar; a sinopse (cerca de 1 h 10 min); o
+`build-packs`; o restart e o deploy. Depois, as contagens nos manuais e o PR das ementas (`acordaos.rs`).

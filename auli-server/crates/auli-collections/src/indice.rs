@@ -320,6 +320,9 @@ mod tests {
             ("Acórdão 999/20/CE", (2020, 999)),
             // PE: as Resoluções de Consulta da DLO e os acórdãos do TATE, com o sufixo `-A`.
             ("Resolução de Consulta nº 39/2026", (2026, 39)),
+            // MT: a área, que também tem barra, vem antes do número (D-MTCON-4).
+            ("Solução de Consulta UDCR/UNERC nº 207/2026", (2026, 207)),
+            ("Informação CDCR/SUCOR nº 353-A/2022", (2022, 353)),
             ("Despacho DLO nº 001/2024", (2024, 1)),
             ("Acórdão 1ª TJ nº 0084/2025", (2025, 84)),
             ("Acórdão Pleno nº 0001-A/2025", (2025, 1)),
