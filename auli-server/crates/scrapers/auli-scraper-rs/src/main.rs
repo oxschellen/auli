@@ -98,6 +98,7 @@ fn run_faqs(use_cache: bool) -> errors::Result<()> {
             "duvidas-gerais-ges-com",          // GES Comunicações (07/2022)
             "convenio-icms-201-17",            // Convênio ICMS 201/17 (2023)
             "programas-de-autorregularizacao", // Autorregularização (09/2022)
+            "pdf-perguntas-e-respostas-emissao-de-nfc-e-sem-gtin", // NFC-e sem GTIN (GES Bebidas, 12/2026)
         ]
         .iter()
         .map(|p| format!("https://atendimento.receita.rs.gov.br/{p}"))
