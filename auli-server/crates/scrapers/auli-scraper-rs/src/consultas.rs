@@ -21,10 +21,12 @@
 //!
 //! ESCOPO (incremental): grava um `.md` por consulta inédita em `../data/rs/docs/consultas/`
 //! (numero/assunto/corpo/link, **sem `resumo`** — a sinopse é um estágio posterior, e o `.md` que já
-//! existe não é tocado). Não toca contrato/snapshot/collections.
+//! existe não é tocado). Inédita pela `inpKey` do link, não só pelo título, que o portal regrava.
+//! Não toca contrato/snapshot/collections.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread::sleep;
 use std::time::Duration;
@@ -32,6 +34,7 @@ use std::time::Duration;
 use regex::Regex;
 use scraper::{Html, Selector};
 
+use auli_contract::mddoc;
 use auli_scraper_kit::{cache, clean};
 
 use crate::errors::{Error, Result};
@@ -123,8 +126,20 @@ pub fn run(use_cache: bool) -> Result<()> {
 
     // G5: emite a árvore `.md` (um arquivo por consulta INÉDITA; existente é pulado — é o
     // incremental, e protege sinopses já geradas). O `.txt` acima segue até a G5b aposentar o JSON.
+    let dir = Path::new(DOCS_DIR);
+    let na_arvore = chaves_na_arvore(dir)?;
     let docs: Vec<auli_scraper_kit::docs::DocParaEmitir<'_>> = items
         .iter()
+        .filter(|p| match arquivo_com_outro_titulo(&na_arvore, p) {
+            Some(arquivo) => {
+                println!(
+                    "↪️  {:?} já está na árvore como {arquivo}.md: o portal mudou o título. Pulado.",
+                    p.numero
+                );
+                false
+            }
+            None => true,
+        })
         .map(|p| auli_scraper_kit::docs::DocParaEmitir {
             numero: &p.numero,
             assunto: &p.assunto,
@@ -132,10 +147,48 @@ pub fn run(use_cache: bool) -> Result<()> {
             corpo: &p.corpo,
         })
         .collect();
-    let dir = std::path::Path::new(DOCS_DIR);
     let (criados, pulados) = auli_scraper_kit::docs::emitir_consultas(dir, &docs)?;
     auli_scraper_kit::docs::relatar(dir, criados, pulados);
     Ok(())
+}
+
+/// `inpKey` de cada consulta da árvore → nome do arquivo (sem `.md`), lido do `link` do cabeçalho.
+///
+/// Compara-se a chave, e não a URL: a maioria dos links da árvore é do host antigo, com `www.`.
+fn chaves_na_arvore(dir: &Path) -> Result<HashMap<String, String>> {
+    let mut chaves = HashMap::new();
+    if !dir.exists() {
+        return Ok(chaves);
+    }
+    for entrada in std::fs::read_dir(dir)? {
+        let caminho = entrada?.path();
+        if caminho.extension().is_none_or(|e| e != "md") {
+            continue;
+        }
+        let (cabecalho, _, _) = mddoc::parse_doc(&std::fs::read_to_string(&caminho)?)?;
+        if let (Some(chave), Some(nome)) = (inp_key(&cabecalho.link), caminho.file_stem()) {
+            chaves.insert(chave.to_string(), nome.to_string_lossy().into_owned());
+        }
+    }
+    Ok(chaves)
+}
+
+/// O arquivo que já guarda esta consulta sob OUTRO título, se houver.
+///
+/// O título dá o nome do arquivo, e o portal às vezes o regrava: em 21/12/2026 o "Parecer Nº26355"
+/// virou "PARECER Nº 26355", e a mesma consulta entrou de novo na árvore. Com o título igual, devolve
+/// `None`: o "existe ⇒ pula" do kit cuida dela, e a checagem de colisão segue vendo o lote inteiro.
+fn arquivo_com_outro_titulo<'a>(
+    na_arvore: &'a HashMap<String, String>,
+    p: &Parecer,
+) -> Option<&'a str> {
+    let arquivo = na_arvore.get(inp_key(&p.link)?)?;
+    (*arquivo != mddoc::slug(&p.numero)).then_some(arquivo.as_str())
+}
+
+/// A chave do documento no portal: o `N` de `DocumentView.aspx?inpKey=N`.
+fn inp_key(link: &str) -> Option<&str> {
+    link.split_once("inpKey=").map(|(_, chave)| chave)
 }
 
 /// Enumera todas as chaves (inpKey + numero + assunto) percorrendo a paginação por postback.
@@ -579,6 +632,43 @@ mod tests {
         assert_eq!(rows[0].inp_key, "299748");
         assert_eq!(rows[0].numero, "PARECER Nº 26164");
         assert_eq!(rows[0].assunto, "ICMS – Tratamento tributário.");
+    }
+
+    #[test]
+    fn titulo_regravado_no_portal_nao_vira_consulta_nova() {
+        let dir = std::env::temp_dir().join(format!("auli-rs-consultas-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let host_antigo = DETAIL_BASE.replace("http://", "http://www.");
+        let antigo = mddoc::cabecalho_jurisprudencia(
+            "Parecer Nº26355",
+            "ICMS",
+            &format!("{host_antigo}300054"),
+        );
+        mddoc::escrever_se_ausente(&dir, &antigo, "É o parecer.").unwrap();
+        let na_arvore = chaves_na_arvore(&dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        let coletado = |numero: &str, chave: &str| Parecer {
+            numero: numero.into(),
+            assunto: "ICMS".into(),
+            corpo: "É o parecer.".into(),
+            link: format!("{DETAIL_BASE}{chave}"),
+        };
+        // Mesma chave, título regravado: é a que já temos.
+        assert_eq!(
+            arquivo_com_outro_titulo(&na_arvore, &coletado("PARECER Nº 26355", "300054")),
+            Some("parecer-no26355")
+        );
+        // Mesmo título: quem pula é o kit.
+        assert_eq!(
+            arquivo_com_outro_titulo(&na_arvore, &coletado("Parecer Nº26355", "300054")),
+            None
+        );
+        // Chave inédita: entra.
+        assert_eq!(
+            arquivo_com_outro_titulo(&na_arvore, &coletado("PARECER Nº 26400", "300100")),
+            None
+        );
     }
 
     #[test]
