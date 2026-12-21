@@ -64,6 +64,18 @@ const AREAS: [&str; 5] = [
     "CCAD/SUIRP",
     "UDCR/UNERC",
 ];
+/// As grafias erradas da primeira sigla, ou as duas siglas trocadas, que a fonte usa: a 238/2020, a 010/2023 e a
+/// 127/2025.
+const GRAFIAS: [(&str, &str); 3] = [
+    ("GDDF", "CDDF/SUIRP"),
+    ("UCDCR", "UDCR/UNERC"),
+    ("UNERC", "UDCR/UNERC"),
+];
+/// A CRDI/SUNOR virou CDCR/SUCOR em 2021, e a view guarda o nome antigo em quatro informações do ano novo (a 056/2021):
+/// a numeração da CDCR/SUCOR tem a lacuna delas, e vale o título.
+const RENOMEADA: (&str, &str) = ("CRDI/SUNOR", "CDCR/SUCOR");
+/// O ano da primeira Solução de Consulta (a 186/2026). Antes dele, a base só tem Informação.
+const ANO_DAS_SOLUCOES: u32 = 2026;
 
 /// Uma linha de documento da view.
 #[derive(Debug, Clone, PartialEq)]
@@ -427,20 +439,25 @@ fn gravar_estado(data_dir: &str, recorte: &[Entrada]) -> Result<()> {
 
 // ───────────────────────────── a identidade ─────────────────────────────
 
+/// O ano tem três algarismos no título que o corta ("168/202"): só a view o completa.
 const NUMERO: &str =
-    r"0*(\d{1,4})\s*(?:-\s*([A-Z])\s*)?[/-]\s*(\d{4})\s*[-–—/]?\s*([A-Z]{4})\s*/\s*[A-Z]+";
+    r"0*(\d{1,4})\s*(?:-\s*([A-Z])\s*)?[/-]\s*(\d{3,4})\s*[-–—/]?\s*([A-Z]{4,5})\s*/\s*[A-Z]+";
 static NUMERO_DA_VIEW: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"(?i)^{NUMERO}$")).unwrap());
 /// "INFORMAÇÃO N° 099/2026 – UDCR/UNERC", "SOLUÇÃO DE CONSULTA Nº 207/2026 - UDCR/UNERC", "INFORMAÇÃO Nº :
-/// 017/2021-CDDF/SUIRP", "INFORMAÇÃO 0013 /2021 - CCAD/SUIRP/SARP".
+/// 017/2021-CDDF/SUIRP", "INFORMAÇÃO 0013 /2021 - CCAD/SUIRP/SARP". O nome vem sem as primeiras letras ("NFORMAÇÃO",
+/// "FORMAÇÃO"), sem o til, com o circunflexo ou no plural; o fim, com ponto ou com a nota da retificação.
 static TITULO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
-        r"(?i)^(INFORMAÇÃO|SOLUÇÃO DE CONSULTA)\s*(?:N\s*[º°o.]*)?\s*:?\s*{NUMERO}(?:/[A-Z-]+)?$"
+        r"(?i)^(I?N?FORMAÇ(?:[ÃÂA]O|ÕES)|SOLUÇÃO DE CONSULTA)\s*(?:N\s*[º°o.]*)?\s*:?\s*{NUMERO}(?:/[A-Z-]+)?(?:\s*[-–]\s*Retificad[ao]\b.*)?\.?$"
     ))
     .unwrap()
 });
+/// O número colado ao ano, sem a barra: "INFORMAÇÃO Nº 1842026 - UDCR/UNERC".
+static COLADO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(\d{3})(20\d{2})\b").unwrap());
 
-/// O número dos grupos do [`NUMERO`], a partir do grupo `g`. `None` se a área não é uma das [`AREAS`].
+/// O número dos grupos do [`NUMERO`], a partir do grupo `g`. `None` se a área não é uma das [`AREAS`] nem das
+/// [`GRAFIAS`].
 fn dos_grupos(c: &regex::Captures, g: usize) -> Option<Numero> {
     let sigla = c[g + 3].to_uppercase();
     Some(Numero {
@@ -449,32 +466,45 @@ fn dos_grupos(c: &regex::Captures, g: usize) -> Option<Numero> {
             .get(g + 1)
             .and_then(|s| s.as_str().to_uppercase().chars().next()),
         ano: c[g + 2].parse().ok()?,
-        area: AREAS.into_iter().find(|a| a.starts_with(&sigla))?,
+        area: AREAS
+            .into_iter()
+            .find(|a| a.starts_with(&sigla))
+            .or_else(|| {
+                GRAFIAS
+                    .into_iter()
+                    .find(|(grafia, _)| *grafia == sigla)
+                    .map(|(_, a)| a)
+            })?,
     })
 }
 
 /// O número como a view o escreve; `None` se está malformado.
 fn numero(s: &str) -> Option<Numero> {
-    dos_grupos(&NUMERO_DA_VIEW.captures(s.trim())?, 1)
+    dos_grupos(&NUMERO_DA_VIEW.captures(s.trim())?, 1).filter(|n| n.ano >= 1000)
 }
 
 /// O nome que o documento usa e o seu número, da linha do título.
 fn titulo(linha: &str) -> Option<(&'static str, Numero)> {
-    let c = TITULO.captures(linha)?;
-    let nome = if c[1].to_uppercase().starts_with("INFORMA") {
-        "Informação"
-    } else {
+    let linha = COLADO.replace(linha, "$1/$2");
+    let c = TITULO.captures(&linha)?;
+    let nome = if c[1].to_uppercase().starts_with("SOLU") {
         "Solução de Consulta"
+    } else {
+        "Informação"
     };
     Some((nome, dos_grupos(&c, 2)?))
 }
 
-/// O número que vale, entre o da view e o do título (D-MTCON-5): com o da view malformado, o do título; quando só o
-/// ano diverge, o que bate com a data da aprovação. O resto não se resolve.
+/// O número que vale, entre o da view e o do título (D-MTCON-5): com o da view malformado, o do título, se o ano dele
+/// está inteiro; quando só o ano diverge, o que bate com a data da aprovação; com a view no nome antigo da área
+/// ([`RENOMEADA`]), o título. O resto não se resolve.
 fn resolver(da_view: Option<Numero>, do_titulo: Numero, ano_da_data: u32) -> Option<Numero> {
-    let Some(v) = da_view else {
-        return Some(do_titulo);
+    let Some(mut v) = da_view else {
+        return Some(do_titulo).filter(|t| t.ano >= 1000);
     };
+    if (v.area, do_titulo.area) == RENOMEADA {
+        v.area = do_titulo.area;
+    }
     if v == do_titulo {
         return Some(v);
     }
@@ -496,9 +526,12 @@ fn texto_da_pagina(html: &str) -> Option<&str> {
 }
 
 static TABELA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<table\b.*?</table>").unwrap());
-/// O rótulo da ementa. A 053/2023 escreve "Emeta:".
+/// O rótulo da ementa. A 053/2023 escreve "Emeta:"; a 115/2023, "ASSUNTO:".
 static ROTULO_EMENTA: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^\W*eme(?:nta|ta)\b[\s:]*").unwrap());
+    LazyLock::new(|| Regex::new(r"(?i)^\W*(?:eme(?:nta|ta)|assunto)\b[\s:]*").unwrap());
+/// A primeira linha que tenta ser o título, mesmo sem se ler: o nome dele, ou um número com a área.
+static PARECE_TITULO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!(r"(?i)^\W*(?:I?N?FORMA|SOLU)|{NUMERO}")).unwrap());
 
 /// Os ícones do Domino que calçam a página (`/icons/ecblank.gif`). As imagens do texto ficam em `…/Texto/…`.
 static ICONE: LazyLock<Regex> =
@@ -516,13 +549,19 @@ fn texto(html: &str) -> String {
 fn ler(html: &str, e: &Entrada) -> Result<Lida, String> {
     let html = texto_da_pagina(html).ok_or("a página não tem o campo Texto")?;
     let texto_inteiro = texto(html);
-    let linhas: Vec<&str> = texto_inteiro.lines().collect();
+    let todas: Vec<&str> = texto_inteiro.lines().collect();
+    let linhas = sem_restos_do_rotulo(&todas);
     let primeira = linhas.first().copied().unwrap_or_default();
-    let (nome, do_titulo) =
-        titulo(primeira).ok_or_else(|| format!("o texto não começa pelo título: {primeira:?}"))?;
-    let n = resolver(numero(&e.numero), do_titulo, e.ano_da_data())
-        .ok_or_else(|| format!("o título diz {do_titulo}, e a lista, {}", e.numero))?;
-    let corpo = sem_assinaturas(&linhas)
+    let (nome, n) = match titulo(primeira) {
+        Some((nome, do_titulo)) => (
+            nome,
+            resolver(numero(&e.numero), do_titulo, e.ano_da_data())
+                .ok_or_else(|| format!("o título diz {do_titulo}, e a lista, {}", e.numero))?,
+        ),
+        None => sem_titulo(linhas, e)
+            .ok_or_else(|| format!("o texto não começa pelo título: {primeira:?}"))?,
+    };
+    let corpo = sem_assinaturas(linhas)
         .ok_or("o bloco de assinaturas do fim não foi reconhecido")?
         .join("\n");
     let ementa = TABELA
@@ -537,6 +576,30 @@ fn ler(html: &str, e: &Entrada) -> Result<Lida, String> {
         ementa,
         corpo,
     })
+}
+
+/// As linhas depois dos restos do rótulo "Texto" colados no campo ("xto", "exto", "Texto"), que a 214/2025 traz
+/// depois da "Nota Explicativa" da base.
+fn sem_restos_do_rotulo<'a>(linhas: &'a [&'a str]) -> &'a [&'a str] {
+    let resto = |l: &&str| l.len() >= 3 && "Texto".ends_with(l.trim());
+    match linhas.iter().take(4).position(resto) {
+        Some(i) => &linhas[i + 1..],
+        None => linhas,
+    }
+}
+
+/// O nome e o número da página que não tem título (começa pela ementa ou pelo relato, como a 135/2025 e a
+/// 251/2021): o número da view, se se lê, e "Informação", o único nome antes de [`ANO_DAS_SOLUCOES`]. `None` se
+/// alguma linha é um título ou a primeira tenta ser um.
+fn sem_titulo(linhas: &[&str], e: &Entrada) -> Option<(&'static str, Numero)> {
+    let primeira = linhas.first()?;
+    if PARECE_TITULO.is_match(primeira) || linhas.iter().any(|l| titulo(l).is_some()) {
+        return None;
+    }
+    Some((
+        "Informação",
+        numero(&e.numero).filter(|n| n.ano < ANO_DAS_SOLUCOES)?,
+    ))
 }
 
 /// A linha que fecha a resposta: "Unidade de Divulgação …, em Cuiabá/MT, 22 de abril de 2026.", ou só a data. O "de"
@@ -571,8 +634,10 @@ fn sem_assinaturas<'a>(linhas: &[&'a str]) -> Option<Vec<&'a str>> {
 
 /// Onde começa o bloco de assinaturas que fecha `parte`: depois da última linha de data ou, sem ela, nas linhas curtas
 /// sem ponto (o nome e o cargo) antes do primeiro "De acordo". O bloco tem até [`MAX_ASSINATURAS`] linhas e um "De
-/// acordo" ou "Aprovada".
+/// acordo" ou "Aprovada"; depois da data, basta que todas sejam nome e cargo (a CDDF/SUIRP de 2021 a 2023 não tem o
+/// visto).
 fn inicio_das_assinaturas(parte: &[&str]) -> Option<usize> {
+    let nome = |l: &&str| l.chars().count() <= 100 && !l.ends_with(['.', ':', ';']);
     let vale = |i: &usize| {
         parte.len() - i <= MAX_ASSINATURAS && parte[*i..].iter().any(|l| VISTO.is_match(l))
     };
@@ -580,14 +645,12 @@ fn inicio_das_assinaturas(parte: &[&str]) -> Option<usize> {
         .iter()
         .rposition(|l| FECHO.is_match(l))
         .map(|i| i + 1)
-        .filter(vale);
+        .filter(|i| {
+            vale(i) || (parte.len() - i <= MAX_ASSINATURAS && parte[*i..].iter().all(nome))
+        });
     pela_data.or_else(|| {
         let visto = parte.iter().position(|l| VISTO.is_match(l))?;
-        let nomes = parte[..visto]
-            .iter()
-            .rev()
-            .take_while(|l| l.chars().count() <= 100 && !l.ends_with(['.', ':', ';']))
-            .count();
+        let nomes = parte[..visto].iter().rev().take_while(|l| nome(l)).count();
         Some(visto - nomes).filter(vale)
     })
 }
@@ -783,6 +846,10 @@ mod tests {
             ("73/2021-CDDF/SUIRP", n("CDDF/SUIRP", 73, 2021)),
             ("250/2025UDCR/UNERC", n("UDCR/UNERC", 250, 2025)),
             ("039/2021–CDCR/SUNOR", n("CDCR/SUCOR", 39, 2021)),
+            // As grafias erradas da primeira sigla, e as siglas trocadas.
+            ("221/2025/UNERC/UDCR", n("UDCR/UNERC", 221, 2025)),
+            ("171/2024-UCDCR/UNERC", n("UDCR/UNERC", 171, 2024)),
+            ("238/2020 - GDDF/SUIRP", n("CDDF/SUIRP", 238, 2020)),
         ] {
             assert_eq!(numero(escrito), Some(esperado), "{escrito}");
         }
@@ -791,11 +858,11 @@ mod tests {
         for malformado in [
             "137",
             "017/2021",
+            // O ano cortado: na view, o número não se lê, e a data decide.
             "068/202-UDCR/UNERC",
             "095//2026-UDCR/UNERC",
-            "221/2025/UNERC/UDCR",
-            "171/2024-UCDCR/UNERC",
             "046/2024-DCR/UNERC",
+            "010/2022 - GCPJ/SUNOR",
             "1.131/2022 - CDDF/SUIRP",
         ] {
             assert_eq!(numero(malformado), None, "{malformado}");
@@ -856,8 +923,41 @@ mod tests {
         ] {
             assert_eq!(titulo(linha), Some((nome, esperado)), "{linha}");
         }
+        // As grafias da primeira rodada inteira, nas 1.533 páginas.
+        let udcr = |numero, ano| n("UDCR/UNERC", numero, ano);
+        for (linha, esperado) in [
+            ("NFORMAÇÃO Nº 070/2026-UDCR/UNERC", udcr(70, 2026)),
+            ("FORMAÇÃO N° 107/2024 - UDCR/UNERC", udcr(107, 2024)),
+            ("INFORMAÇÂO Nº 186/2025 - UDCR/UNERC", udcr(186, 2025)),
+            (
+                "INFORMAÇAO Nº 314/2022-CDCR/SUCOR",
+                n("CDCR/SUCOR", 314, 2022),
+            ),
+            (
+                "INFORMAÇÕES N° 171/2021 – CDCR/SUCOR",
+                n("CDCR/SUCOR", 171, 2021),
+            ),
+            ("INFORMAÇÃO Nº 1842026 - UDCR/UNERC", udcr(184, 2026)),
+            ("INFORMAÇÃO Nº 0712026-UDCR/UNERC", udcr(71, 2026)),
+            ("INFORMAÇÃO Nº 144/2026-UDCR/UNERC.", udcr(144, 2026)),
+            (
+                "INFORMAÇÃO Nº 064/2025-UDCR/UNERC - Retificada pela Informação nº 175/2025 - UDCR/UNERC.",
+                udcr(64, 2025),
+            ),
+            ("INFORMAÇÃO Nº 127/2025 - UNERC/UDCR", udcr(127, 2025)),
+            ("INFORMAÇÃO 012/2023 – UCDCR/UNERC", udcr(12, 2023)),
+            (
+                "INFORMAÇÃO Nº 238/2020 - GDDF/SUIRP",
+                n("CDDF/SUIRP", 238, 2020),
+            ),
+            // O ano cortado fica como está: só a view o completa.
+            ("INFORMAÇÃO 168/202-UDCR/UNERC", udcr(168, 202)),
+        ] {
+            assert_eq!(titulo(linha), Some(("Informação", esperado)), "{linha}");
+        }
         for texto in [
             "Informação nº 224/2020-CRDI/SUNOR que encontra-se transcrita às folhas 07 a 10",
+            "INFORMAÇÃO Nº 064/2025-UDCR/UNERC - que trata do diferimento",
             "INFORMAÇÃO Nº 010/2022 - GCPJ/SUNOR",
             "É a informação, ora submetida à superior consideração.",
         ] {
@@ -868,8 +968,17 @@ mod tests {
     #[test]
     fn o_numero_que_vale_quando_a_view_e_o_titulo_divergem() {
         let udcr = |numero, ano| n("UDCR/UNERC", numero, ano);
-        // A view malformada: vale o título.
+        // A view malformada: vale o título, se o ano dele está inteiro.
         assert_eq!(resolver(None, udcr(68, 2024), 2024), Some(udcr(68, 2024)));
+        assert_eq!(resolver(None, udcr(168, 202), 2024), None);
+        assert_eq!(
+            resolver(Some(udcr(168, 2024)), udcr(168, 202), 2024),
+            Some(udcr(168, 2024))
+        );
+        // A view no nome antigo da área, e o título no novo: vale o título. Ao contrário, não.
+        let (crdi, cdcr) = (n("CRDI/SUNOR", 135, 2021), n("CDCR/SUCOR", 135, 2021));
+        assert_eq!(resolver(Some(crdi), cdcr, 2021), Some(cdcr));
+        assert_eq!(resolver(Some(cdcr), crdi, 2021), None);
         // Só o ano diverge: vale o da data, venha de onde vier.
         assert_eq!(
             resolver(Some(udcr(161, 2026)), udcr(161, 2025), 2026),
@@ -918,6 +1027,10 @@ mod tests {
         ] {
             assert!(!l.corpo.contains(fora), "{fora}");
         }
+        // A ementa com o rótulo "ASSUNTO:", como na 115/2023.
+        let assunto = SOLUCAO.replace("Ementa:</font>", "ASSUNTO:</font>");
+        let a = ler(&assunto, &entrada("207/2026-UDCR/UNERC", "20261130")).unwrap();
+        assert_eq!(a.ementa, l.ementa);
     }
 
     #[test]
@@ -951,11 +1064,63 @@ mod tests {
             "{erro}"
         );
         let e = entrada("207/2026-UDCR/UNERC", "20261130");
-        let sem_titulo = SOLUCAO.replace("SOLUÇÃO DE CONSULTA Nº", "DESPACHO Nº");
-        assert!(ler(&sem_titulo, &e).unwrap_err().contains("DESPACHO"));
-        let sem_visto = SOLUCAO.replace("De acordo.", "").replace("Aprovada.", "");
+        let antes = entrada("135/2025-UDCR/UNERC", "20250529");
+        let despacho = SOLUCAO.replace("SOLUÇÃO DE CONSULTA Nº", "DESPACHO Nº");
+        for e in [&e, &antes] {
+            assert!(ler(&despacho, e).unwrap_err().contains("DESPACHO"));
+        }
+        // Depois da data, uma frase que não é nome nem cargo, e nenhum visto.
+        let sem_visto = SOLUCAO
+            .replace("De acordo.", "Encaminhe-se ao interessado para ciência.")
+            .replace("Aprovada.", "");
         assert!(ler(&sem_visto, &e).unwrap_err().contains("assinaturas"));
         assert!(ler("<html>erro</html>", &e).is_err());
+    }
+
+    #[test]
+    fn a_pagina_sem_titulo_tem_o_numero_da_view() {
+        let titulo = r#"<b><font size="4" face="Arial">SOLUÇÃO DE CONSULTA Nº 207/2026 - UDCR/UNERC</font></b><br>"#;
+        assert!(SOLUCAO.contains(titulo));
+        let sem = SOLUCAO.replace(titulo, "");
+        let l = ler(&sem, &entrada("135/2025-UDCR/UNERC", "20250529")).unwrap();
+        assert_eq!(l.titulo, "Informação UDCR/UNERC nº 135/2025");
+        assert!(l.ementa.starts_with("ICMS – OBRIGAÇÃO PRINCIPAL"));
+        assert!(l.corpo.starts_with("Ementa: ICMS"), "{}", l.corpo);
+        // De 2026 em diante há os dois nomes: a página sem título fica fora.
+        let erro = ler(&sem, &entrada("207/2026-UDCR/UNERC", "20261130")).unwrap_err();
+        assert!(erro.contains("não começa pelo título"), "{erro}");
+        // E a view malformada não dá número nenhum.
+        assert!(ler(&sem, &entrada("135", "20250529")).is_err());
+        // Sem título no começo, mas com o de outra informação no meio: não é página sem título.
+        let fecho = r#"<font size="4" face="Arial">Unidade de Divulgação e Consultoria"#;
+        let no_meio = sem.replacen(
+            fecho,
+            &format!(r#"<b><font size="4" face="Arial">INFORMAÇÃO Nº 016/2021 - CDDF/SUIRP</font></b><br>{fecho}"#),
+            1,
+        );
+        let erro = ler(&no_meio, &entrada("135/2025-UDCR/UNERC", "20250529")).unwrap_err();
+        assert!(erro.contains("não começa pelo título"), "{erro}");
+    }
+
+    #[test]
+    fn os_restos_do_rotulo_e_o_visto_que_falta() {
+        let e = entrada("207/2026-UDCR/UNERC", "20261130");
+        let certa = ler(SOLUCAO, &e).unwrap();
+        let rotulo = r##"<font size="2" color="#336699" face="Verdana">Texto</font><br>"##;
+        let (antes, depois) = SOLUCAO.split_once(rotulo).unwrap();
+        let nota = &antes[antes.find("<hr width=").unwrap()..];
+        for resto in [
+            r##"<font size="2" color="#336699" face="Verdana">xto</font><br>"##.to_string(),
+            rotulo.to_string(),
+            // A 214/2025: a "Nota Explicativa" da base e o rótulo, colados no campo.
+            format!("{nota}{rotulo}"),
+        ] {
+            let colado = format!("{antes}{rotulo}{resto}{depois}");
+            assert_eq!(ler(&colado, &e).unwrap(), certa, "{resto}");
+        }
+        // Sem "De acordo" nem "Aprovada", como na CDDF/SUIRP: depois da data, só nomes e cargos.
+        let sem_visto = SOLUCAO.replace("De acordo.", "").replace("Aprovada.", "");
+        assert_eq!(ler(&sem_visto, &e).unwrap(), certa);
     }
 
     #[test]
@@ -986,6 +1151,18 @@ mod tests {
             "APROVADA.",
         ];
         assert_eq!(sem_assinaturas(&linhas).unwrap(), linhas[..1]);
+        // Sem visto nenhum, só nomes e cargos depois da data (123/2021).
+        let linhas = [
+            "É a informação, ora submetida à superior consideração.",
+            "Coordenadoria, em Cuiabá – MT em 29 de julho de 2021.",
+            "FULANO DE TAL",
+            "Fiscal de Tributos Estaduais Mat. nº 116744",
+            "Coordenador de Documentos e Declarações Fiscais CDDF/SUIRP/SARP",
+        ];
+        assert_eq!(sem_assinaturas(&linhas).unwrap(), linhas[..2]);
+        let mut com_frase = linhas.to_vec();
+        com_frase.push("Encaminhe-se ao interessado.");
+        assert_eq!(sem_assinaturas(&com_frase), None);
         // O que não parece assinatura não é cortado em silêncio.
         let mut longo = vec!["Em Cuiabá/MT, 22 de fevereiro de 2021."];
         longo.extend(["Mais texto depois da data."; 20]);

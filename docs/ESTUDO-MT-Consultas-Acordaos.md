@@ -163,7 +163,8 @@ uma árvore.
 
 - **O consulente vem oculto na origem:** "..., empresa estabelecida em .../MT, inscrita no CNPJ sob o n° ...", ou "A
   empresa acima indicada", sem o nome. Nas 163 páginas não há CNPJ nem CPF. Uma, a 180/2021, cita a razão social e a
-  inscrição de uma empresa incorporada pelo consulente.
+  inscrição de uma empresa incorporada pelo consulente. Na coleta inteira, 4 das 1.529 trazem o CNPJ de uma empresa
+  (§10.1).
 - **Os nomes que ficam são os dos servidores que assinam.** Eles saem com o bloco de assinaturas (D-MTCON-7).
 - **A view por interessado desfaz a ocultação** (D-MTCON-2). Uma página dela foi aberta no estudo, só para saber o que
   traz; a cópia foi apagada. Vale avisar a SEFAZ-MT, se o mantenedor quiser.
@@ -308,5 +309,34 @@ O que a implementação precisou sobre o §1:
 - **A completude da lista é conferida com a própria view**, que anuncia quantas datas e quantos documentos tem.
 - **As imagens que só calçam o recuo** (`/icons/ecblank.gif`) saem; as do texto viram o endereço delas.
 
-Falta a 1ª coleta: das 1.533 páginas, 1.370 ainda não foram lidas, e as grafias que elas trouxerem (o título, a data
-ou o fim diferentes) ficam fora e são listadas, para corrigir pelo cache.
+### 10.1 A 1ª coleta (21/12/2026)
+
+Com o AuliBot, em cerca de 30 min: as 1.533 páginas de 2020 em diante, com 3 falhas passageiras (conexão resetada,
+timeout) refeitas na 2ª tentativa. Saíram 1.472 consultas, as 4 repetidas puladas e **57 páginas fora**, todas por
+grafias que as 163 do estudo não tinham. Corrigidas pelo cache:
+
+- **O nome do título sem as primeiras letras** ("NFORMAÇÃO", 13; "FORMAÇÃO", 5), com "Â", sem o til ou no plural. É
+  como a página publicada escreve.
+- **O número colado ao ano** ("Nº 1842026", 5) e **o ano cortado** ("168/202", 2). O ano cortado só a view completa.
+- **A primeira sigla errada ou as duas trocadas** ("GDDF/SUIRP", "UCDCR/UNERC", "UNERC/UDCR", 4): uma tabela das
+  grafias, ao lado da das áreas.
+- **A área renomeada.** A CRDI/SUNOR virou CDCR/SUCOR em 2021, e a view guarda o nome antigo em 4 informações de 2021
+  (056, 091, 134 e 135) cujo título já traz o novo. A numeração da CDCR/SUCOR de 2021 tem exatamente essas 4 lacunas:
+  vale o título.
+- **O título com ponto no fim ou com a nota "Retificada pela Informação nº 175/2025"** (2).
+- **Restos do rótulo "Texto" colados no campo** ("xto", "exto", "Texto"; numa, com a "Nota Explicativa" da base
+  antes, 4).
+- **A página sem título** (11): começa pela ementa (6, de 2025) ou pelo relato (5, de 2021 e 2022). Entra com o número
+  da view e o nome "Informação", o único antes da primeira Solução de Consulta (a 186/2026). De 2026 em diante, ou com
+  um título em outra linha, fica fora. Nenhum campo da página diz o tipo: a "Categoria" é a mesma nas 1.533.
+- **As assinaturas sem "De acordo" nem "Aprovada"** (5, da CDDF/SUIRP de 2021 a 2023): depois da data, basta que todas
+  as linhas sejam nome e cargo.
+- **A ementa com o rótulo "ASSUNTO:"** (5 da UDCR/UNERC, que entravam sem ementa).
+
+Rodada de novo sem rede: **1.529 consultas, as 4 repetidas puladas e nenhuma página fora**. Das 1.472 da 1ª rodada,
+1.467 saem iguais byte a byte e 5 ganham a ementa; a rodada seguinte não grava nada. 14 testes; os 33 defeitos
+reintroduzidos (15 do 1º commit e 18 das grafias novas) são pegos.
+
+**Dados pessoais na coleta inteira:** nenhum CPF. 4 consultas trazem o CNPJ de uma empresa que a fonte não ocultou
+(098/2026, 194/2025, 082/2023 e 197/2021), duas com a razão social. Ficam como publicados, como os CNPJs e CPFs do TARF,
+do TAT e do TIT; o `auli-anon` os mascara no chat e no MCP.
