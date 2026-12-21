@@ -8,7 +8,7 @@ Depois de configurar, você pergunta em português normal no ChatGPT — *"o que
 Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo de
 consultas formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **13.737 consultas formais** de sete estados:
+Hoje o acervo tem **13.739 consultas formais** de sete estados:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
@@ -17,15 +17,15 @@ Hoje o acervo tem **13.737 consultas formais** de sete estados:
 | Santa Catarina | SEF-SC | 1.761 |
 | Minas Gerais | SEF-MG | 1.194 |
 | Rio de Janeiro | SEFAZ-RJ | 541 |
-| Rio Grande do Sul | SEFAZ-RS | 387 |
-| Pernambuco | SEFAZ-PE | 327 |
+| Rio Grande do Sul | SEFAZ-RS | 388 |
+| Pernambuco | SEFAZ-PE | 328 |
 
 Além das consultas, há os **acórdãos** dos tribunais administrativos estaduais — o TARF
-(Tribunal Administrativo de Recursos Fiscais) no RS, com 4.713, o TAT (Tribunal Administrativo
+(Tribunal Administrativo de Recursos Fiscais) no RS, com 4.746, o TAT (Tribunal Administrativo
 Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
 2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, o CCMG (Conselho de Contribuintes
 do Estado de Minas Gerais) em MG, com 6.879, e o TATE (Tribunal Administrativo Tributário do Estado
-de Pernambuco) em PE, com 3.928, todos de 2020 em diante. Para consultá-los, peça em português mesmo
+de Pernambuco) em PE, com 3.938, todos de 2020 em diante. Para consultá-los, peça em português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, o ChatGPT usa `buscar_acordaos`. São
 decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
 publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
