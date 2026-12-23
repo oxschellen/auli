@@ -58,139 +58,86 @@ contrato.
 
 ## 7. Fronteira do snapshot absorvida pelo contrato (D-C1/2/3) — ✅ **resolvido**
 
-O **I/O do snapshot** (`load`/`write_faqs`/`write_servicos`/`snapshot_path`) e o shape per-público
-`ServicoPerPublico` saíram do `auli-scraper-kit` para o `auli-contract`:
-
-- **D-C1:** a fronteira (tipos + versão + caminho + leitura/escrita) mora só no contrato; o kit
-  fica com o "como raspar" (cache, agente `ureq`, agregação). Recíproca: **nada fora de
-  `crates/scrapers/` depende do kit**.
-- **D-C2:** `ServicoPerPublico` (o JSON per-público que o frontend consome) é contrato, não infra de
-  scraper — os scrapers e o `process` usam o alias `auli_contract::ServicoPerPublico as Servico`.
-- **D-C3:** o `auli-collections` **larga a dep do kit** e usa `auli_contract::snapshot::load` — seu
-  grafo não puxa mais `ureq` (o alvo pesado; `time` fica, via contrato, mas é leve e só do write).
-
-Verificado: build/test/clippy verdes; invariante geográfico vazio; golden do `auli-collections`
-sem diff.
+- **D-C1:** a fronteira do snapshot (tipos, versão, caminho, leitura e escrita) mora só no `auli-contract`; o kit fica
+  com o "como raspar" (cache, agente HTTP, agregação). Recíproca: **nada fora de `crates/scrapers/` depende do kit**.
+- **D-C2:** o `ServicoPerPublico` (o JSON per-público que o frontend consome) é contrato, não infra de scraper; os
+  scrapers e o `process` usam o alias `auli_contract::ServicoPerPublico as Servico`.
+- **D-C3:** o `auli-collections` não depende do kit e lê com `auli_contract::snapshot::load`, sem puxar o `ureq`.
 
 ---
 
 ## 8. Entidade `ms` (SEFAZ-MS) integrada — ✅ **resolvida (10ª entidade)**
 
-Scraper `auli-scraper-ms` no molde HTML (RJ/PR): catálogo próprio `sefaz.ms.gov.br/servicos/`
-(WordPress server-rendered), grade **5 perfis × 19 categorias** descoberta da própria página,
-`ServicoRaw` direto com `ocorrencias` = P(s)×C(s) (D-MS3). **276 serviços, 601 ocorrências**, 0
-órfãos; snapshot v3 → `auli-collections ms` → packs BGE-M3 (276) → boot com manifesto validado →
-RAG responde citando o link canônico `ms.gov.br`.
+Catálogo próprio `sefaz.ms.gov.br/servicos/` (WordPress, HTML server-rendered). Detalhe em
+[`crates/scrapers/SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
 
-- **D-MS5 — invariante sem contador:** o "Mostrando X de N" do portal é **JS-only** (não existe no
-  HTML server-rendered; o "277" citado na descoberta era ruído de coordenada SVG). O guard foi
-  re-ancorado em sinais que existem e se cruzam: `união(filtros) ⊆ Todos` (link de filtro fora do
-  "Todos" ⇒ listagem capada) + cap-detect por `pp` + piso estático 240. `N` = âncoras distintas do
-  "Todos" (dinâmico, 276 hoje).
-- Demais decisões: D-MS1 (fonte = catálogo próprio; Portal Único = link canônico + fonte da Fase 2),
-  D-MS2 (identidade = link), D-MS4 (v1 sem descrição), D-MS6 (rótulos fiéis, inclui typo
-  `comunicacao-e-transparencia`). Detalhe em [`crates/scrapers/SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
-- **Fase 2 (futura):** descrições dos 276 via API de detalhe do Portal Único (SPA) — os ids
-  numéricos já vêm nos links.
+- **D-MS1** fonte = o catálogo próprio; o Portal Único é o link canônico e a fonte da Fase 2.
+- **D-MS2** identidade = link.
+- **D-MS3** `ServicoRaw` direto, com `ocorrencias` = perfis × categorias (a grade sai da própria página).
+- **D-MS4** v1 sem descrição. Fase 2 (futura): as descrições pela API de detalhe do Portal Único, cujos ids já vêm
+  nos links.
+- **D-MS5** invariante sem contador: o "Mostrando X de N" do portal só existe no JS. A guarda cruza sinais que existem
+  no HTML: `união(filtros) ⊆ Todos`, a detecção de corte por `pp` e o piso de 240.
+- **D-MS6** rótulos fiéis ao portal, typo incluído (`comunicacao-e-transparencia`).
 
 ---
 
 ## 9. Entidade `mt` (SEFAZ-MT) integrada — ✅ **resolvida (11ª entidade)**
 
-Scraper `auli-scraper-mt` no molde CE (JSON direto): o "Catálogo de Serviços do X-Via Portal" (SPA
-React de MT) expõe a listagem por órgão na **API pública `POST /v1/search/department`** — **anônima,
-sem token, sem Keycloak** (o `#error=login_required` do shell é ruído do silent-SSO, não do
-catálogo). **27 serviços, 42 ocorrências**, 0 órfãos; descrição rica inline (sem chamada de detalhe).
-Pipeline: snapshot v3 → `auli-collections mt` (2 tabs) → packs BGE-M3 (27) → boot com manifesto
-validado → RAG responde citando o link canônico `portal.mt.gov.br/app/catalog/…`.
+O Catálogo de Serviços do X-Via Portal, pela API pública `POST /v1/search/department` (anônima, sem token). Detalhe em
+[`crates/scrapers/SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
 
-- **D-MT1** fonte = catálogo X-Via filtrado pelo órgão SEFAZ (escopo só SEFAZ); a "Carta de Serviços"
-  (PDF Liferay ~85, base GPAS) é fonte divergente → só cross-check.
+- **D-MT1** fonte = o catálogo X-Via filtrado pelo órgão SEFAZ; a "Carta de Serviços" em PDF (base GPAS) diverge e
+  serve só de conferência.
 - **D-MT2** identidade = `slug`; link canônico `…/app/catalog/<categorySlug>/<slug>`.
-- **D-MT3** anonimato estrito satisfeito (API pública, sem login).
-- **D-MT4 (Cenário B)** públicos = `targets` (Cidadão, Empresa); `classe` = `category`; `ocorrencias`
-  = targets × category.
-- **D-MT5** invariante dinâmico `únicos == resultTotal` (a API dá o próprio total) + piso 15; sem
-  paginação (1 POST traz o catálogo do órgão). Detalhe em
-  [`crates/scrapers/SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
+- **D-MT3** anonimato estrito: API pública, sem login.
+- **D-MT4 (Cenário B)** públicos = `targets` (Cidadão, Empresa); `classe` = `category`; `ocorrencias` = targets ×
+  category.
+- **D-MT5** invariante `únicos == resultTotal` (a API dá o próprio total) e piso de 15; sem paginação.
 
 ---
 
 ## 11. Entidade `go` (SEFAZ-GO / Economia) integrada — ✅ **resolvida (12ª entidade)**
 
-Scraper `auli-scraper-go` (molde CE/MT): API do **Portal Expresso** (WSO2), `servicosOrgaos/20` do
-órgão Economia. **94 serviços, 120 ocorrências**, 3 sem categoria (Geral); descrição HTML rica
-(html5ever). Pipeline: snapshot v3 → `auli-collections go` → packs BGE-M3 (94) → boot com manifesto
-validado → RAG responde citando `go.gov.br/servicos/servico/…` e usando "Secretaria de Estado da
-Economia" (a ponte do prompt).
+A API do Portal Expresso (WSO2), órgão Economia, com descrição HTML rica.
 
-- **D-GO1** fonte = Expresso `servicosOrgaos/20`; CKAN descartado (não tem o catálogo).
-- **D-GO2** id=`go`, name/orgao=`SEFAZ-GO` (a SEFAZ virou Secretaria da Economia; o `go.txt` faz a
-  ponte institucional). **D-GO3** client_credentials anônimo (credenciais públicas do bundle).
-  **D-GO4** Cenário A (público único; classe=categoria via `/categorias`). **D-GO5** slug cru (braille).
-
-**D-GO-WAF (o achado do spike JA3):** `api.go.gov.br` faz allowlist por fingerprint TLS; o `ureq`
-(rustls E native-tls) leva "Acesso Negado", curl passa — com token/headers/HTTP idênticos. Medido:
-
-| cliente | JA3 hash | passa? |
-|---|---|---|
-| curl (baseline) | `32e4b881…a769` | ✅ |
-| ureq rustls | `7822ed71…a179` | ❌ |
-| ureq native-tls | `284deaea…5422` | ❌ |
-
-Campo divergente = **extensões** (curl tem ALPN 16 + ext 49; ureq tem session_ticket 35; ciphers do
-native-tls idênticos ao curl). O `TlsConfig` do ureq 3.3.0 não expõe ALPN/cipher-list/connector →
-§4 do spike morta. Decisão: **`kit::http::get_via_curl`** (subprocess curl contido no kit; só os GETs
-de catálogo — o token sai por `ureq`, o SSO não tem WAF). Diagnóstico completo em `go_waf.md`.
-**Dependência de runtime: `curl` no PATH** (registrado no runbook — desktop E túnel).
+- **D-GO1** fonte = Expresso `servicosOrgaos/20`; o CKAN não tem o catálogo.
+- **D-GO2** id `go`, `orgao` = `SEFAZ-GO` (a SEFAZ virou Secretaria da Economia; o `go.txt` faz a ponte institucional).
+- **D-GO3** token por client_credentials anônimo (as credenciais públicas do bundle).
+- **D-GO4** Cenário A: público único; classe = categoria (`/categorias`).
+- **D-GO5** slug cru (braille).
+- **D-GO-WAF** o `api.go.gov.br` filtra por fingerprint TLS (JA3): o `ureq` (rustls e native-tls) leva "Acesso
+  Negado" e o curl passa, com token, headers e HTTP idênticos, e o `TlsConfig` do `ureq` não expõe ALPN nem
+  cipher-list. Decisão: os GETs de catálogo vão por **`kit::http::get_via_curl`** (o token sai pelo `ureq`; o SSO não
+  tem WAF). **Dependência de runtime: `curl` no PATH.**
 
 ## 12. Entidade `pi` (SEFAZ-PI) integrada — ✅ **resolvida (13ª entidade)**
 
-Portal `portal.sefaz.pi.gov.br` = **SPA Sydle ONE (molde CE)**, edge Azion.
+Portal `portal.sefaz.pi.gov.br` = SPA Sydle ONE (molde CE), edge Azion.
 
-- **D-PI1 — fonte:** a classe de conteúdo `5cd32901…` guarda o CMS inteiro (~8421 docs: notícias,
-  legislação, páginas institucionais). O catálogo **cidadão** é **"Carta de Serviços"**
-  (`parent._id = 69381ceceecdd6684a84c49c`) → **29 serviços ativos**. Listagem via **`GET _search`**
-  (ElasticSearch; corpo ES url-encoded em `?_body=`). Escopo confirmado com o usuário: **só a Carta de
-  Serviços** (os catálogos "Serviços de Pessoal", "Tesouro/servidor", etc. NÃO entram — não são a
-  carta-cidadã).
-- **D-PI2 — auth:** Bearer **anônimo** embutido no shell (`useCookieAuthentication:false`), efêmero →
-  re-extraído do shell a cada rodada (idêntico ao CE). Sem token, `_search` = 403.
-- **⚠️ D-PI-POST — o edge Azion reseta TODO POST** do nosso cliente (curl/ureq/Chromium: h2
-  `PROTOCOL_ERROR`, h1.1 `eof`); **GET passa**. Como `_search` é GET, o scraper **só usa GET** (ureq
-  h1.1, sem browser-headers) — não precisou do `get_via_curl` (diferente do GO: aqui o GET do ureq não
-  é bloqueado por JA3). O ground-truth do XHR foi capturado com Chrome real + `--disable-http2`
-  (Playwright), pois o Chromium bundled também falha no h2 desse edge.
-- **D-PI3 — Cenário A:** os serviços têm `tags`/`classification`, mas essas classes **não autorizam
-  `_search` anônimo (403)** e o `getTags` é POST (bloqueado) — facetas irresolúveis sem login. Público
-  único "Serviços", classe "Geral". Identidade = `_id`; link = `…/<friendlyUrl>` (rota `/:pathWithId`;
-  sem `friendlyUrl` → `…/<_id>`). Órgão "SEFAZ-PI".
-- Cache com chave lógica CURTA (`SEARCH_URL#<catálogo>`): a URL real carrega o `_body` gigante
-  url-encoded, longo demais para virar nome de arquivo. 10 testes. `ServicoRaw` direto.
+- **D-PI1 — fonte:** a "Carta de Serviços" (`parent._id = 69381ceceecdd6684a84c49c`) da classe de conteúdo
+  `5cd32901…`, pelo `GET _search` (ElasticSearch, corpo url-encoded em `?_body=`). Escopo confirmado com o usuário: só
+  a Carta de Serviços.
+- **D-PI2 — auth:** Bearer anônimo embutido no shell, efêmero, re-extraído a cada rodada (como o CE).
+- **D-PI-POST:** o edge Azion reseta todo POST do nosso cliente e deixa passar o GET; o scraper só usa GET (`ureq`
+  HTTP/1.1), sem o `get_via_curl`.
+- **D-PI3 — Cenário A:** as `tags`/`classification` dão 403 no `_search` anônimo, então público único "Serviços" e
+  classe "Geral". Identidade = `_id`; link = `…/<friendlyUrl>` (sem `friendlyUrl`, `…/<_id>`). Órgão "SEFAZ-PI".
 
 ## 13. Entidade `am` (SEFAZ-AM) integrada — ✅ **resolvida (14ª entidade)**
 
-Portal `www.sefaz.am.gov.br/portfolio-servicos` = **Next.js App Router (RSC)**. Descoberta completa em
+Portal `www.sefaz.am.gov.br/portfolio-servicos` = Next.js App Router (RSC). Descoberta em
 `docs/REGISTRO-scrapers.md#am`.
 
-- **D-AM1 — transporte (App Router, não Pages Router):** sem `__NEXT_DATA__` nem `/_next/data/{buildId}`
-  (buildId irrelevante). A listagem inteira vem no **flight RSC** via header **`RSC: 1`** na URL
-  (`text/x-component`). Componente `$L8` → `{"items":[…]}` = árvore JSON categoria→(subcat)→serviço,
-  extraída pela âncora única + balanceamento. `ureq` GET basta (Apache/HTTP1.1, sem WAF).
-- **D-AM2 — zero XHR (ponto crítico da descoberta):** o conteúdo do detalhe (accordions: passo a passo,
-  documentação, legislação, FAQ, contato) é **todo server-rendered** no RSC do detalhe (chunks
-  `$a/$b/$c` no mesmo payload); expandir os accordions no browser NÃO dispara rede. → o scraper nunca
-  precisa de navegador (headless foi usado só para _provar_ isso na descoberta).
-- **D-AM3 — escopo = só a listagem:** por decisão, coletamos só o `resumo` curto da listagem (não os
-  278 detalhes). O conteúdo rico do detalhe fica para uma eventual **v2** — ver **D-AM-V2** abaixo
-  (movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §5).
-- **D-AM4 — público:** 3 rotas de perfil (`pessoa-fisica/juridica/orgaos-publicos`) com **sobreposição**
-  (pf∩pj=98); `ocorrencias` = {público × classe} por pertencimento. **classe** = categoria de topo (19).
-  `agendaveis` NÃO é público (a rota devolve os 278) — atributo, ignorado como faceta. **Duplicatas**
-  publicadas (nome igual, `id` distinto: 5 pares) **mantidas** (fidelidade). Identidade = `id`.
-- **D-AM5 — anomalia do portal:** o id **1436** aparece em uma rota de perfil mas não em `/todos`;
-  a fonte de verdade é `/todos` (278) — o 1436 fica fora. Registrado.
-- 278 serviços, 423 ocorrências, 3 públicos (PF 147 / PJ 210 / Órgãos 66). 9 testes. `ServicoRaw` direto.
+- **D-AM1 — transporte:** a listagem inteira vem no flight RSC (header `RSC: 1`, `text/x-component`), no componente
+  com `{"items":[…]}`; `ureq` GET basta.
+- **D-AM2 — zero XHR:** o detalhe é todo server-rendered no RSC; o scraper nunca precisa de navegador.
+- **D-AM3 — escopo = só a listagem** (o `resumo` curto); o detalhe rico fica para a D-AM-V2, abaixo.
+- **D-AM4 — público:** as 3 rotas de perfil, com sobreposição; `ocorrencias` = público × classe por pertencimento;
+  classe = a categoria de topo; `agendaveis` é atributo, não público; duplicatas publicadas mantidas; identidade =
+  `id`.
+- **D-AM5 — anomalia do portal:** a fonte de verdade é `/todos`; o que está numa rota de perfil e não lá (o 1436)
+  fica fora.
 
 ### D-AM-V2 — descrição rica do detalhe (pendência aberta, NÃO feita)
 
@@ -198,23 +145,16 @@ Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §5.
 
 ## 14. Entidade `pa` (SEFA-PA) integrada — ✅ **resolvida (15ª entidade)**
 
-Fonte = catálogo estadual **paradigital** (API Prodepa/Spring), escolhida na descoberta (`docs/REGISTRO-scrapers.md#pa`);
-o candidato `portal-digital` estava fora do ar (522) e o Joomla foi extinto.
+A fonte original foi o catálogo estadual paradigital (API Prodepa). Descoberta em `docs/REGISTRO-scrapers.md#pa`.
 
-- **D-PA-FONTE — API anônima:** `para-digital.sistemas.pa.gov.br/para-digital-service/portal`, tudo GET
-  sem login. Multi-tenant por órgão: SEFA = **órgão 48**. `GET /orgao/48` → `[{id, nome}]` (listagem
-  magra) → obriga o detalhe `GET /servico/{id}` (rico: finalidade, `etapaServicos`, `requisitoServicos`,
-  contatos, tema, flags de público, `linkAcesso`). 34 serviços.
-- **D-PA-ROBOTS — robots desconsiderado (decisão do mantenedor)** por ser conteúdo público (LAI), baixo
-  volume. **Mitigações aplicadas no scraper:** UA institucional **`AuliBot/0.1 (+repo; email)`** (1ª
-  entidade da frota a usá-lo, não o UA Firefox do kit), **cortesia ≥1s** entre GETs (sem paralelismo),
-  cache agressivo (cada URL 1×; `--usecache` miss=erro), **nunca autenticar**. Na prática o paradigital
-  libera por robots — a mitigação é preventiva.
-- **D-PA-MODELO:** `ServicoRaw` direto; identidade = `id`; `descricao` = finalidade + "Como proceder"
-  (etapas) + "Requisitos" + "Acesso" (linkAcesso); `classe` = `tema.descricao` (SEFA: tema único
-  "Tributos e empresas"); `publico` via flags `cidadao/empresa/estado` (sobrepostos → 3 públicos,
-  `ocorrencias` = público × classe); `link` = `paradigital.pa.gov.br/servico/{id}`; órgão "SEFA-PA".
-  54 ocorrências (Cidadão 21 / Empresa 30 / Estado 3). 8 testes.
+- **D-PA-FONTE:** a API anônima do paradigital, só GET; a SEFA é o órgão 48 (`GET /orgao/48` e o detalhe
+  `GET /servico/{id}`).
+- **D-PA-ROBOTS:** robots desconsiderado (decisão do mantenedor: conteúdo público, LAI, baixo volume), com as
+  mitigações: UA institucional AuliBot, cortesia ≥ 1 s sem paralelismo, cache (cada URL uma vez) e **nunca
+  autenticar**. Virou a regra geral da §44.
+- **D-PA-MODELO:** `ServicoRaw` direto; identidade = `id`; `descricao` = finalidade, etapas, requisitos e acesso;
+  `classe` = tema; público pelas flags `cidadao`/`empresa`/`estado`; `link` = `paradigital.pa.gov.br/servico/{id}`;
+  órgão "SEFA-PA".
 - **⏳ D-PA-ACERVO e D-PA-PORTALDIGITAL (abertas):** movidas para
   [auli_scraper_pendências.md](auli_scraper_pendências.md) §8 e §6.
 
@@ -224,40 +164,26 @@ o candidato `portal-digital` estava fora do ar (522) e o Joomla foi extinto.
 
 ## 15. Entidade `es` (SEFAZ-ES) integrada — ✅ **resolvida (16ª entidade)**
 
-Fonte = `portal.es.gov.br` (SPA React sobre **X-Via**, MESMO stack do MT). O `conectacidadao`/
-`guiadeservicos` do enunciado migraram/morreram (307 → portal.es.gov.br). Descoberta em `docs/REGISTRO-scrapers.md#es`.
+Fonte = `portal.es.gov.br` (X-Via, o mesmo stack do MT). Descoberta em `docs/REGISTRO-scrapers.md#es`.
 
-- **D-ES-FONTE / D-ES-MOLDE-MT:** listagem por órgão = **`POST /v1/search`**
-  `{query:"", groups:["CATALOG"], departmentSlug, from, size}`, **anônima**. SEFAZ =
-  `departmentSlug "secretaria-de-estado-da-fazenda"` (via `GET /v1/department`). Molde MT: array JSON,
-  conteúdo rico inline, invariante `únicos == resultTotal`, sem paginação (um `size` alto basta).
-- **D-ES-MODELO:** identidade = `slug`; `descricao` = `description` (resumo) + `serviceLetterContent`
-  (a carta, **HTML** → `html_to_text` com html5ever); `classe` = `category` (5); `link` =
-  `portal.es.gov.br/servico/{slug}`; órgão "SEFAZ-ES".
-- **D-ES-PUBLICO:** público = `targets` **normalizados** — o dado publicado traz `cidadao` **E**
-  `Cidadão` (mesma pessoa, grafias diferentes) → colapsam num só "Cidadão" (senão duplicaria a
-  ocorrência). Resultado: Cidadão 43 / Empresa 17 (sobrepostos). `agendável` = atributo, não público
-  (alinhado ao AM).
-- **D-ES-ROBOTS:** coberto por **D-PA-ROBOTS** (ES = 2º caso) — UA institucional AuliBot + ≥1s + cache;
-  a API não bloqueia. Nenhuma autenticação (Acesso Cidadão intocado).
-- 45 serviços, 60 ocorrências, 2 públicos. 8 testes. `ServicoRaw` direto. O X-Via do ES tem **48
-  órgãos** sob a mesma API → **D-PA-ACERVO** ganha 2º caso (scraper estadual genérico serviria PA/Prodepa
-  **e** ES/X-Via).
+- **D-ES-FONTE / D-ES-MOLDE-MT:** `POST /v1/search` anônimo com o `departmentSlug` da SEFAZ; molde MT (conteúdo
+  inline, invariante `únicos == resultTotal`, sem paginação).
+- **D-ES-MODELO:** identidade = `slug`; `descricao` = `description` e `serviceLetterContent` (HTML → texto);
+  `classe` = `category`; `link` = `portal.es.gov.br/servico/{slug}`; órgão "SEFAZ-ES".
+- **D-ES-PUBLICO:** público = os `targets` normalizados (`cidadao` e `Cidadão` viram um só "Cidadão"); `agendável` é
+  atributo, não público.
+- **D-ES-ROBOTS:** coberto pela D-PA-ROBOTS; nenhuma autenticação.
+- O X-Via do ES serve 48 órgãos pela mesma API: 2º caso da D-PA-ACERVO.
 
 ## 16. Entidade `ro` (SEFIN-RO) integrada — ✅ **resolvida (17ª entidade)**
 
-Agência Virtual = SPA **Sydle ONE geração "conecta-360" (= molde PI, NÃO o CE)**. Descoberta em
-`docs/REGISTRO-scrapers.md#ro`.
+Agência Virtual = SPA Sydle ONE "conecta-360" (molde PI, não o CE). Descoberta em `docs/REGISTRO-scrapers.md#ro`.
 
-- **D-RO-FONTE:** shell em `agenciavirtual.sefin.ro.gov.br` (Bearer anônimo efêmero → re-extrair a cada
-  rodada), API em `sydleone.sefin.ro.gov.br` (**tenant por host**, sem header de conta como o CE). App
-  `servicedesk-embedded`. Listagem = **`GET _search`** (ES, `?_body=`) na classe de conteúdo
-  `5cd32901…` (a MESMA do PI), filtrando o catálogo **"Serviços"** (`parent._id 662c1875…`). Escopo = só
-  "Serviços" (194); "Temas" (42)/"Conteúdos" (28) informativos, fora (consistente com o CE).
-- **D-RO-MODELO — Cenário A:** `tags` null e `classification` **403 anon** → público único "Serviços",
-  classe "Geral". Identidade = `_id`; `link` = `agenciavirtual…/catalogo-servicos+{identifier}+{_id}`.
-  Invariante `únicos == total ES`. UA institucional AuliBot (D-PA-ROBOTS preventivo).
-- 194 serviços, 1 público. 8 testes.
+- **D-RO-FONTE:** shell em `agenciavirtual.sefin.ro.gov.br` (Bearer anônimo efêmero, re-extraído a cada rodada), API
+  em `sydleone.sefin.ro.gov.br` (tenant por host); `GET _search` na classe `5cd32901…` (a mesma do PI), só o
+  catálogo "Serviços".
+- **D-RO-MODELO — Cenário A:** público único "Serviços", classe "Geral"; identidade = `_id`; link =
+  `agenciavirtual…/catalogo-servicos+{identifier}+{_id}`; invariante `únicos == total`; UA AuliBot.
 
 ### D-XX-SYDLE-COMPARTILHADO (aberta — a decisão de arquitetura mais importante)
 
@@ -265,591 +191,246 @@ Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §9.
 
 ## 17. Entidade `to` (SEFAZ-TO) integrada — ✅ **resolvida (18ª entidade)**
 
-Carta de Serviços em `servicos.to.gov.br` — **ASP.NET WebForms / IIS (HTML server-rendered)**, molde
-HTML-scraping (como BA/RJ), NÃO SPA/JSON. Descoberta em `docs/REGISTRO-scrapers.md#to`.
+Carta de Serviços em `servicos.to.gov.br` (ASP.NET WebForms, HTML server-rendered). Descoberta em
+`docs/REGISTRO-scrapers.md#to`.
 
-- **D-TO-FONTE:** SEFAZ = órgão **`cod_empresa=37`**. Listagem (1 GET) `listar_servico.aspx?cod_empresa=37`
-  → 45 serviços; identidade = `cod_assunto_documento_tipo`. Detalhe (1 GET/serviço)
-  `servico_detalhado.aspx?cod=…` — conteúdo rico (padrão gov.br "Carta de Serviços") em spans com id
-  ASP.NET estável (`ctl00_…_lbl*`), parseados por id via `scraper` (html5ever decodifica entidades) —
-  mais robusto que os accordions aninhados.
-- **D-TO-MODELO — Cenário B:** `descricao` = Conceituação + Como solicitar + Documentos + Custos + Prazo
-  (seções não-vazias, ~1,1 KB mediana). **público** = `lblTipoRelacionamento` (vocabulário fixo
-  concatenado — Cidadão/Empresa/Órgão Público/Servidor; parse longest-first p/ "Órgão Público" não virar
-  dois). **classe** = `lblTxtServicoGrupo`. `ocorrencias` = público × classe. `link` = a página de
-  detalhe. UA institucional AuliBot + cortesia 500ms (D-PA-ROBOTS, 3º caso; robots.txt = 404).
-- 45 serviços, 79 ocorrências, 4 públicos (Cidadão 35 / Empresa 38 / Órgão Público 5 / Servidor 1),
-  2 classes. 8 testes. Portal multi-órgão → **3ª ocorrência de D-PA-ACERVO** (mas em ASP.NET/HTML, não
-  JSON — parametrização menos direta que PA/ES).
+- **D-TO-FONTE:** a SEFAZ é o `cod_empresa=37`; a listagem é `listar_servico.aspx?cod_empresa=37`, com identidade =
+  `cod_assunto_documento_tipo`; o detalhe `servico_detalhado.aspx?cod=…` é lido pelos ids estáveis dos spans
+  (`ctl00_…_lbl*`).
+- **D-TO-MODELO — Cenário B:** `descricao` = Conceituação, Como solicitar, Documentos, Custos e Prazo; público =
+  `lblTipoRelacionamento` (vocabulário fixo, lido do mais longo para o mais curto); classe = `lblTxtServicoGrupo`;
+  `link` = a página de detalhe; UA AuliBot e cortesia de 500 ms.
+- Portal multi-órgão: 3º caso da D-PA-ACERVO.
 
 ## 18. Entidade `ma` (SEFAZ-MA) integrada — ✅ **resolvida (19ª entidade)**
 
-Portal SGC (`portal-sgc.sefaz.ma.gov.br`) = **SPA Angular + API REST Spring Boot** (`/sgc/api`).
-Descoberta em `docs/REGISTRO-scrapers.md#ma`.
+Portal SGC = SPA Angular e API REST Spring Boot (`/sgc/api`). Descoberta em `docs/REGISTRO-scrapers.md#ma`.
 
-- **D-MA-AUTH — anônima (molde GO):** o front loga com **credenciais PÚBLICAS baked no bundle**
-  (`{id_cliente:"41", senha:"<bcrypt>", portal:true}` → `POST /sgc/api/login` → `{authtoken}`); token no
-  header **`AuthorizationPortal`** (não `Authorization`). **Não são segredo** (servidas a todo visitante)
-  — comentário no código p/ scanners (lição GO). Re-login a cada rodada (JWT efêmero).
-- **D-MA-CATALOGO:** `GET /portal/servicos` com filtros obrigatórios (`flgPublicado=true&flgLocal=PORTAL&notOutros=false&page&pageSize`)
-  → `{items, total}` (38). Descrição rica = `GET /portal/conteudos/{idConteudo}` (HTML→texto; 27 têm, 11
-  link-only). JSON é UTF-8. Guard = `total` (invariante `únicos == total`).
-- **⚠️ D-MA-TLS (gotcha novo):** o servidor manda **cadeia incompleta** (só a folha; falta o
-  intermediário GlobalSign GCC R3). curl/ureq/rustls rejeitam; browser passa via AIA. Fix: **embutir o
-  intermediário como trust anchor** (`RootCerts::new_with_certs`) — rustls padrão, SEM native-tls (cipher
-  moderno). Difere do BA (native-tls por CBC). Se o cert for reemitido por outro intermediário, o
-  handshake falha e avisa.
-- **D-MA-MODELO:** `público` = `flgTipoServico` (COMPANY/CITIZEN/PUBLIC_AGENCY/CERTIFICATE →
-  Empresa/Cidadão/Órgão Público/Certidões); `classe` = "Geral" (portal não usa categoria). `link` =
-  `linkExterno` ou página de conteúdo. Identidade = `id`.
-- 38 serviços, 38 ocorrências, 4 públicos. 6 testes.
+- **D-MA-AUTH — anônima (molde GO):** login com as credenciais públicas do bundle (`POST /sgc/api/login`), token no
+  header `AuthorizationPortal`, re-login a cada rodada. Não são segredo, e o código diz isso para os scanners.
+- **D-MA-CATALOGO:** `GET /portal/servicos` com os filtros obrigatórios; a descrição vem de
+  `GET /portal/conteudos/{idConteudo}` (HTML → texto); guarda `únicos == total`.
+- **D-MA-TLS:** o servidor manda só a folha, sem o intermediário GlobalSign GCC R3, que vai embutido como trust anchor
+  no rustls (`RootCerts::new_with_certs`). Se o certificado mudar de intermediário, o handshake falha e avisa.
+- **D-MA-MODELO:** público = `flgTipoServico` (Empresa/Cidadão/Órgão Público/Certidões); classe "Geral"; `link` =
+  `linkExterno` ou a página de conteúdo; identidade = `id`.
 
 ## 19. Entidade `ap` (SEFAZ-AP) integrada — ✅ **resolvida (20ª entidade)**
 
-Portal `www.sefaz.ap.gov.br` = **SPA Angular (FUSE)**. Descoberta em `docs/REGISTRO-scrapers.md#ap`.
+Portal `www.sefaz.ap.gov.br` = SPA Angular (FUSE). Descoberta em `docs/REGISTRO-scrapers.md#ap`.
 
-- **D-AP-FONTE — catálogo hardcoded no bundle JS:** a página `#/categorias/{cat}/{servico}` mostra
-  descrição rica, mas **nenhuma API dispara** — os dados são arrays `mock*` embutidos no chunk lazy
-  `categorias_routes`, renderizados em runtime. O HTML servido é o shell vazio (pegar do DOM exigiria
-  headless por página; ~50 renders). Pegamos do JS: **headless-free**. As chaves `route`/`titulo`/
-  `descricao` **não são minificadas** → parse estável; só o **hash do chunk muda por deploy**.
-- **D-AP-CHUNK — descoberta do hash:** shell → `runtime.<hash>.js` → mapa `"<CHUNK_NAME>":"<hash>"` →
-  `<CHUNK_NAME>.<hash>.js`. Parse (regex) por categoria (`const mock<X> =`) casando
-  `route → introducao.titulo → introducao.descricao`; `descricao` é template literal HTML → `html_to_text`.
-- **D-AP-MODELO:** 5 categorias = **classe** (Cadastro/ICMS/ITCMD/Regime Especial/Veículos); público
-  único "Serviços"; `link` = `…/#/categorias/{slug}/{route}`; identidade = link. `introducao.descricao`
-  já traz "o que é" + Quem Pode Utilizar + Setor + Tipo. v2 possível: `documentos`/`requisitos`/`legislacao`.
-- **Fragilidade:** é a fonte mais frágil da frota (parse de JS webpack). Se o `mock*` mudar de forma
-  (chaves minificadas, virar API), o parse quebra; o guard de contagem (piso 44) avisa.
-- 49 serviços, 1 público. 4 testes. `ServicoRaw` direto.
+- **D-AP-FONTE:** o catálogo está nos arrays `mock*` do chunk lazy `categorias_routes` do bundle JS, lido do JS e sem
+  navegador (as chaves `route`/`titulo`/`descricao` não são minificadas).
+- **D-AP-CHUNK:** o hash do chunk muda a cada deploy e sai do `runtime.<hash>.js` (o mapa nome → hash).
+- **D-AP-MODELO:** classe = as 5 categorias; público único "Serviços"; `link` = `…/#/categorias/{slug}/{route}`
+  (identidade); `descricao` = `introducao.descricao` (HTML → texto).
+- **Fragilidade:** é a fonte mais frágil da frota. Se os `mock*` mudarem de forma, o parse quebra, e a guarda de
+  contagem (piso de 44) avisa.
 
 ## 20. Entidade `ac` (SEFAZ-AC) integrada — ✅ **resolvida (21ª entidade)**
 
-Portal `sefaz.ac.gov.br` = **WordPress + Elementor** (HTML server-rendered). Descoberta em `docs/REGISTRO-scrapers.md#ac`.
+Portal `sefaz.ac.gov.br` = WordPress e Elementor, sem `wp-json`. Descoberta em `docs/REGISTRO-scrapers.md#ac`.
 
-- **D-AC-FONTE:** `wp-json` = 404 (sem REST). A **Carta de Serviços** (`?page_id=6732`) lista **17
-  serviços** em cards por categoria (Geral / Notas Fiscais / Cadastros / IPVA); cada card → post
-  (`?p=NNNNN`) com descrição rica. Parse (regex) da Carta + `scraper` no detalhe: o corpo está em
-  `.elementor-widget-theme-post-content` (1× por post) — **removendo `<style>`/`<script>`** (o Elementor
-  injeta CSS inline no container; sem remover, a descrição vem poluída de CSS).
-- **⚠️ D-AC-TLS:** o servidor manda o intermediário ERRADO (Sectigo RSA OV antigo) faltando o **R36**
-  (emissor real do leaf) → nem sistema nem Mozilla/rustls fecham. Fix: embutir o R36 como trust anchor
-  no rustls (`RootCerts::new_with_certs`), como o MA. (Diferente do MA, onde faltava o intermediário;
-  aqui o servidor manda o intermediário ERRADO.)
-- **D-AC-MODELO:** classe = categoria (Geral 6 / Notas Fiscais e Documentos Eletrônicos 3 / Cadastros 4 /
-  IPVA 4); público único "Serviços"; `link` = `…/?p={post}`; identidade = o post. Robots desconsiderado
-  (decisão do usuário; UA AuliBot).
-- 17 serviços, 4 classes. 4 testes.
+- **D-AC-FONTE:** a Carta de Serviços (`?page_id=6732`) lista os cards; cada card leva a um post (`?p=NNNNN`) cujo
+  corpo é o `.elementor-widget-theme-post-content`, sem os `<style>`/`<script>` que o Elementor injeta.
+- **D-AC-TLS:** o servidor manda o intermediário errado, e falta o R36 (o emissor real), que vai embutido como trust
+  anchor no rustls, como no MA.
+- **D-AC-MODELO:** classe = categoria; público único "Serviços"; `link` = `…/?p={post}` (identidade); robots
+  desconsiderado (decisão do usuário), UA AuliBot.
 
 ## 21. Entidade `df` (SEFAZ-DF) integrada — ✅ **resolvida (22ª entidade)**
 
-Portal da Receita/SEEC-DF: **Carta de Serviços em ColdFusion** (`receita.fazenda.df.gov.br/aplicacoes/CartaServicos/`).
-Descoberta em `docs/REGISTRO-scrapers.md#df`.
+Carta de Serviços em ColdFusion (`receita.fazenda.df.gov.br/aplicacoes/CartaServicos/`). Descoberta em
+`docs/REGISTRO-scrapers.md#df`.
 
-- **D-DF-FONTE:** **qualquer** `listaSubCategorias.cfm?...` (independente dos params) embute a **árvore
-  inteira** do catálogo como objeto JS — subcategorias → `{'item':[{'url':'…servico.cfm?…','desc':'Título'}]}`.
-  Logo **1 fetch** enumera os **472** serviços; cada `servico.cfm` traz descrição rica num **accordion**
-  (`div.panel-body`). Parse (regex) dos tuplos `url`/`desc`; classe = chave-pai imediata (subcategoria,
-  142 distintas). `index.cfm`/`/` = 404/erro CF (não existem). Sem headless.
-- **⚠️ D-DF-WAF (JA3):** o host **reseta a conexão do `ureq`** (rustls/native-tls: `Connection reset by
-  peer`) mas responde **200 ao `curl`** com o mesmo UA/URL → allowlist por fingerprint TLS, **igual ao
-  GO** (§11). Toda a coleta via `kit::http::get_via_curl` (subprocess curl; requer `curl` no PATH). A
-  cadeia de certificados fecha (curl `ssl_verify_result=0`); o bloqueio é do ClientHello do ureq.
-- **D-DF-MODELO:** público = `codTipoPessoa` (Cidadão 6/22 = 168; Empresa 7/8 = 304); classe =
-  subcategoria; `link` = URL absoluta do `servico.cfm` (única por serviço); identidade = `codServico`
-  (0 serviços multi-subcategoria → 1:1). `ServicoRaw` direto.
-- 472 serviços, 142 classes, descrição rica (~893). 4 testes.
+- **D-DF-FONTE:** qualquer `listaSubCategorias.cfm` embute a árvore inteira do catálogo como objeto JS, então 1 fetch
+  enumera tudo; o `servico.cfm` traz a descrição no accordion (`div.panel-body`); classe = a subcategoria imediata.
+- **D-DF-WAF (JA3):** o host reseta a conexão do `ureq` e responde ao curl, como o GO (§11); toda a coleta vai por
+  `kit::http::get_via_curl` (`curl` no PATH).
+- **D-DF-MODELO:** público = `codTipoPessoa`; classe = subcategoria; `link` = a URL absoluta do `servico.cfm`;
+  identidade = `codServico`.
 
 ## 22. Entidade `rn` (SEFAZ-RN) integrada — ✅ **resolvida (23ª entidade)**
 
-Portal `www.sefaz.rn.gov.br` = **WordPress + SPA React**; a UVT (`uvt.sefaz.rn.gov.br`) é app
-AngularJS/IIS transacional. Descoberta em `docs/REGISTRO-scrapers.md#rn`.
+Portal `www.sefaz.rn.gov.br` = WordPress e SPA React; a UVT é transacional. Descoberta em
+`docs/REGISTRO-scrapers.md#rn`.
 
-- **D-RN-FONTE:** o RN **não tem uma Carta de Serviços descritiva**. O único catálogo estruturado é o
-  CPT **`servicos`** da WP REST (`/wp-json/wp/v2/servicos`, **15 cards**): `title` + `acf.categories`
-  (classe) + `acf.link` (destino), **sem corpo próprio**. A UVT é transacional (login/emitir), sem
-  catálogo público (`usuarios-api` sem swagger, `/api/servicos`=404) → fora de escopo.
-- **D-RN-MODELO (decisão B do usuário):** montar os 15 cards e **enriquecer** os que apontam para um
-  post (`/postagem/<slug>/`) buscando o corpo no ACF **`Matéria`** (o `content.rendered` desse tema é
-  `null`); os demais (UVT/SEI externos, ou `acf.link=false`) ficam com descrição vazia. **5/15 ricos.**
-  `titulo`/`Matéria`/categoria vêm com entidades HTML → `html_to_text`. `link` = `acf.link`
-  (absolutizado se relativo; permalink quando `false`); identidade = link; público único; classe =
-  categoria WP. `ServicoRaw` direto, UA AuliBot.
+- **D-RN-FONTE:** o RN não tem Carta de Serviços descritiva; o único catálogo estruturado é o CPT `servicos` da WP REST
+  (`/wp-json/wp/v2/servicos`), com título, categoria e link, sem corpo. A UVT fica fora.
+- **D-RN-MODELO (decisão B do usuário):** os cards, enriquecidos com o ACF `Matéria` do post quando o link aponta para
+  um (`/postagem/<slug>/`); os demais ficam sem descrição. `link` = `acf.link` (identidade); público único; classe =
+  a categoria WP; UA AuliBot.
 - **D-RN-ACERVO (aberta):** movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §7.
-- 15 serviços (5 ricos), 4 classes. 4 testes.
 
 ## 23. Entidade `pb` (SEFAZ-PB) integrada — ✅ **resolvida (24ª entidade)**
 
-Carta de Serviços em **PHP** (`cartaservico.sefaz.pb.gov.br`; o portal institucional
-`www.sefaz.pb.gov.br` é Joomla). Descoberta em `docs/REGISTRO-scrapers.md#pb`.
+Carta de Serviços em PHP (`cartaservico.sefaz.pb.gov.br`). Descoberta em `docs/REGISTRO-scrapers.md#pb`.
 
-- **D-PB-FONTE:** `servicos.php` = accordion aninhado (categoria → público → subcategoria → serviço) com
-  links `saibamais.php?id=N` (**101 serviços**; cada id aparece **2×** — árvores por público → dedup por
-  id). Cada `saibamais.php?id=N` = ficha rica com pares `<h3>Rótulo:</h3><h6>Valor</h6>`. Sem headless.
-- **D-PB-MODELO (molde TO/DF):** `titulo` = `title=` do `inputbutton01`; `descricao` = os pares (menos o
-  Público-alvo) + "Acessar o serviço: {URL}" (URL do `redireciona('id','URL')`, decodificada — o onclick
-  às vezes vem com `&amp;amp;` duplo-encodado → html_to_text + colapsar `&amp;`); campos "-" descartados.
-  **público** = campo "Público-alvo" da ficha (Cidadão/Empresa, per-serviço, pode ser ambos); `classe` =
-  subcategoria imediata da listagem (botão de accordion mais próximo ≠ rótulo de público); `link` =
-  `saibamais.php?id=N` (identidade). `ocorrencias` = público × classe. ureq OK (sem gotcha JA3).
-- 101 serviços, 164 ocorrências, 51 classes, descrição rica (~1584). 4 testes.
+- **D-PB-FONTE:** `servicos.php` é um accordion aninhado com links `saibamais.php?id=N` (cada id aparece 2×, uma por
+  público, e o dedup é por id); cada `saibamais.php` é uma ficha com pares rótulo/valor.
+- **D-PB-MODELO (molde TO/DF):** `descricao` = os pares, menos o Público-alvo, e "Acessar o serviço: {URL}"; público =
+  o "Público-alvo" da ficha; classe = a subcategoria imediata da listagem; `link` = `saibamais.php?id=N`
+  (identidade).
 
 ## 24. Entidade `al` (SEFAZ-AL) integrada — ✅ **resolvida (25ª entidade)**
 
-A SEFAZ-AL não tem portal próprio: serviços no **Portal Alagoas Digital** (API REST pública "Dados
-Abertos", sem auth). Descoberta/validação em `docs/REGISTRO-scrapers.md#al`.
+A SEFAZ-AL não tem portal próprio: os serviços estão no Portal Alagoas Digital (API REST pública "Dados Abertos").
+Descoberta em `docs/REGISTRO-scrapers.md#al`.
 
-- **D-AL-FONTE:** `organs.json` (deriva o UUID da SEFAZ: `acronym=SEFAZ` + `nature=Estadual`, 1 match) →
-  `services.json?organ_id={UUID}` (stubs) → `services/{id}.json` (detalhe rico). `robots.txt` libera
-  tudo (`Disallow:` vazio) — D-AL-2 trivial, sem disregard. Sem headless.
-- **D-AL-GUARDA (lição CE):** não hardcodar 60 nem o UUID; ler o tamanho da lista em runtime; bail se
-  vazia; **guarda de coerência** `organ==UUID` em todo stub (senão o filtro falhou); cache só após guardas.
-- **D-AL-MODELO:** `titulo`=`name`; `descricao`=`description`+prazo+etapas(canais)+requisitos+outras
-  (HTML→texto); **público** = `audiences[]` (vocab controlado — **corrigido na validação:** NÃO
-  `applicants[].type`, que é texto livre com 35+ valores); `classe` = `categories[]` (grosso: ~tudo
-  "Economia e Finanças"); `link`=`url`; `ocorrencias`=público×classe.
-- **Gotchas confirmados na validação:** `active` string↔bool (organs vs detalhe) → `serde_json::Value`;
-  `requirements`/`estimated_time.min|max` **nuláveis**; enum `providing_channels[].type` =
-  {WEB,TELEFONE,APLICATIVO-MOVEL,E-MAIL} (não o chutado PRESENCIAL/EMAIL/APP) + fallback; textos com tags
-  **entity-encodadas** (`&lt;b&gt;`) → strip antes E depois do decode; público fallback = **"Contribuinte"**
-  (não "Serviços": slug `servicos` colidiria com o arquivo agregado `al-servicos.json`).
+- **D-AL-FONTE:** `organs.json` (o UUID da SEFAZ: `acronym=SEFAZ` e `nature=Estadual`), `services.json?organ_id={UUID}`
+  e `services/{id}.json`. O robots libera tudo (D-AL-2 trivial).
+- **D-AL-GUARDA (lição CE):** nada de contagem nem UUID fixos; para se a lista vier vazia; confere `organ == UUID` em
+  todo item; cache só depois das guardas.
+- **D-AL-MODELO:** `descricao` = `description`, prazo, canais e requisitos (HTML → texto); público = `audiences[]`
+  (não o `applicants[].type`, texto livre); classe = `categories[]`; `link` = `url`; o público padrão é
+  "Contribuinte", porque o slug `servicos` colidiria com o `al-servicos.json`.
 - **D-AL-1 (escopo SEFAZ-only, aberta):** movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §8.
-- 60 serviços, 166 ocorrências, 7 públicos, 3 classes, descrição rica (~1030). 6 testes.
 
 ## 25. Entidade `se` (SEFAZ-SE) integrada — ✅ **resolvida (26ª entidade)**
 
-Portal SharePoint 2013 (molde do PE), mas a Carta é uma **única página HTML**. Descoberta em
+Portal SharePoint 2013 (molde do PE), com a Carta numa única página HTML. Descoberta em
 `docs/REGISTRO-scrapers.md#se`.
 
-- **D-SE-FONTE:** a Carta de Serviços é `SitePages/servicos_cidadao.aspx` (~890 KB, Bootstrap accordion,
-  **91 painéis**), chegada pelo menu SERVIÇOS → CARTAS DE SERVIÇOS. **1 GET**, sem detalhe por serviço.
-  Becos descartados: "Servicos Importantes" (lista SP de 12 atalhos), "Biblioteca de Servicos" (library
-  de PDFs/ZIPs por tema), `servicos_empresa.aspx` (404).
-- **D-SE-MODELO:** `titulo` = heading (`<a href="#{id}">▾ Título</a>`, `id` = identidade); `descricao` =
-  `panel-body` (campos `<strong>Rótulo:</strong> valor`), cortado no próximo `panel-heading` (evita vazar
-  com `<div>` aninhado) + cap 2500 (1 painel do ITCMD tem ~22 KB); **público único "Serviços"**; `classe`
-  = tema do `accordion_<tema>` que contém o painel (DFe/ICMS/ITCMD/IPVA/Simples/Contencioso/Cadastro;
-  standalone antes do 1º tema → "Serviços Gerais"); `link` = `…#{id}`.
-- **⚠️ D-SE-REDE:** o `ureq` falha com `unexpected end of file` na página de 890 KB (o SharePoint fecha a
-  conexão de um jeito que o rustls rejeita, o curl tolera) → coleta via `kit::http::get_via_curl` (curl
-  no PATH), como GO/DF — mas por **EOF**, não por JA3.
-- **Raw string Rust:** o `href="#id"` contém `"#`, que fecha `r#"…"#` cedo → usar `r##"…"##` nas regex/
-  fixtures que contêm âncoras.
-- 91 serviços, 8 classes, descrição rica (~900). 4 testes.
+- **D-SE-FONTE:** a Carta é `SitePages/servicos_cidadao.aspx` (um accordion Bootstrap), 1 GET, sem detalhe por
+  serviço.
+- **D-SE-MODELO:** título e identidade = o heading do painel (`#{id}`); `descricao` = o `panel-body`, cortado no
+  próximo `panel-heading`, com teto de 2.500 caracteres; público único "Serviços"; classe = o tema do
+  `accordion_<tema>` ("Serviços Gerais" antes do 1º tema); `link` = `…#{id}`.
+- **D-SE-REDE:** o `ureq` falha com `unexpected end of file` na página grande (o SharePoint fecha a conexão de um
+  jeito que o rustls rejeita); a coleta vai por `kit::http::get_via_curl`, por EOF, não por JA3.
 
 ## 26. Entidade `rr` (SEFAZ-RR) integrada — ✅ **resolvida (27ª entidade)**
 
-Portal `www.sefaz.rr.gov.br` = site custom sem catálogo server-rendered. Descoberta em `docs/REGISTRO-scrapers.md#rr`.
+Portal `www.sefaz.rr.gov.br`, sem catálogo server-rendered. Descoberta em `docs/REGISTRO-scrapers.md#rr`.
 
-- **D-RR-FONTE:** o nav só tem Ouvidoria/Transparência/Downloads; os serviços são apps GeneXus/SIATE em
-  `portalweb.sefaz.rr.gov.br` (sem landing "Central de Serviços", tudo 404). MAS o `script.js` da home
-  embute `const apps = [{category, title, description, href}, …]` (molde AP) — catálogo estruturado com
-  descrição curta. **20 entradas → 16 hrefs distintos** (4 em `cidadao` E `empresa`).
-- **D-RR-MODELO:** parse (regex) do array; `titulo`=`title`; `descricao`=`description` (curta ~97, teto da
-  fonte); **público**=`category` (Cidadão/Empresa); `classe`="Serviços"; `link`=`href` (identidade, dedup
-  acumulando o outro público). O FAQ (`faq-chat.php`) é matcher, não catálogo → fora de escopo.
-- 16 serviços, 20 ocorrências (Empresa 14 / Cidadão 6), 2 públicos. 3 testes.
+- **D-RR-FONTE:** o `script.js` da home embute `const apps = [{category, title, description, href}, …]` (molde AP);
+  os serviços são apps em `portalweb.sefaz.rr.gov.br`.
+- **D-RR-MODELO:** parse do array; público = `category` (Cidadão/Empresa); classe "Serviços"; `link` = `href`
+  (identidade, com dedup que acumula o outro público). O `faq-chat.php` é matcher, não catálogo: fica fora.
 
 ## 27. Resíduos das TAREFAs concluídas — os `TAREFA-*.md` foram apagados (2026-07-25, 08/08, 09/08)
 
-As cinco especificações abaixo foram entregues e mergeadas, e os arquivos saíram da raiz do repo.
-Esta seção guarda **só o que não está no código**: o que ficou em aberto, e os pontos em que a spec
-divergia da implementação final. Onde houver divergência, **o código é a verdade** — a spec ficou
-congelada no plano.
+As especificações abaixo foram entregues e mergeadas, e os arquivos saíram do repo (o texto integral está no git).
+Onde a spec divergia da implementação final, **o código é a verdade**.
 
-> **Se você chegou aqui vindo de um doc-comment:** o código cita as TAREFAs pelo nome
-> (`TAREFA-SERVICOS-MD`, `TAREFA-FAQS-MD`, `TAREFA-FAQ-PR`, `TAREFA-EXTRACAO`, `TAREFA-CANONIZADOR`)
-> em ~20 lugares. Os arquivos não existem mais — **é esta seção que os substitui**. As citações são
-> linhagem deliberada, não links quebrados.
+> **Se você chegou aqui vindo de um doc-comment:** o código cita as TAREFAs pelo nome (`TAREFA-SERVICOS-MD`,
+> `TAREFA-FAQS-MD`, `TAREFA-FAQ-PR`, `TAREFA-EXTRACAO`, `TAREFA-CANONIZADOR`) em ~20 lugares. Os arquivos não existem
+> mais — **é esta seção que os substitui**. As citações são linhagem deliberada, não links quebrados.
 >
-> **Segunda leva, apagada em 08/08/2026.** Mesmo tratamento, mas com um ponteiro melhor: cada uma
-> tem o número do PR, e a mensagem de merge dele carrega o raciocínio. `TAREFA-TARF-SCRAPER`
-> (#127), `TAREFA-FORMATO-MD` (#128), `TAREFA-MARCADORES` (#129), `TAREFA-DOCUMENTO` (#132/#133/#134)
-> e `TAREFA-CONFIG` (#135). O `PEDIDO-verificacoes-TARF` saiu por outro motivo: as três perguntas
-> dele foram respondidas pela implementação. A arquitetura que a `TAREFA-DOCUMENTO` entregou está
-> descrita em [docs/auli_code.md](docs/auli_code.md) §3.13 — não aqui.
+> **Segunda leva, apagada em 08/08/2026:** `TAREFA-TARF-SCRAPER` (#127), `TAREFA-FORMATO-MD` (#128),
+> `TAREFA-MARCADORES` (#129), `TAREFA-DOCUMENTO` (#132/#133/#134) e `TAREFA-CONFIG` (#135); a mensagem de merge de cada
+> PR carrega o raciocínio. A arquitetura da `TAREFA-DOCUMENTO` está em [docs/auli_code.md](docs/auli_code.md) §3.13.
 
 ### TAREFA-SERVICOS-MD (PR #107) e TAREFA-FAQS-MD (PR #108) — ✅ entregues
 
-Serviços e FAQs viraram árvores `.md` (`data/<id>/docs/{servicos,faqs}/*.md`), a FONTE do
-`auli update`, irmãs da de pareceres. As 27 entidades migraram na campanha de jul/2026 — cada
-migração exigiu **re-raspar**, porque a árvore deriva do snapshot e as entidades materializadas antes
-dessa fronteira não tinham um (daí o `migrar-arvore-servicos.sh`, hoje [scripts/tools/atualizar-servicos.sh](scripts/tools/atualizar-servicos.sh)).
-A campanha rendeu um efeito colateral: 13 das 25 entidades voltaram com o catálogo corrigido, porque
-os portais tinham mudado desde a coleta anterior.
-
-**✅ Fechado em 02/08/2026 — os dois fallbacks de transição (D9) saíram do
-[update.rs](auli-server/crates/auli-cli/src/update.rs).**
-
-1. **`servicos`** — o portal do Amapá voltou (200) e o `scripts/tools/atualizar-servicos.sh ap` (então
-   `migrar-arvore-servicos.sh`) migrou a última entidade: 49 serviços em `data/ap/docs/servicos/`.
-   O gate do diff passou limpo — todos os artefatos de `raw/` idênticos ao backup, ou seja, o portal
-   não mudou desde a coleta de 06/07 e a migração foi só troca de fonte.
-2. **`faqs`** — o ramo já era inalcançável e o aviso, enganoso: imprimia `⚠️ <id>: sem árvore
-   docs/faqs` em toda rodada, recomendando um `process` que não tinha o que produzir (só o RS tem
-   FAQs, e o RS já tinha a árvore).
-
-Com os dois fora, `auli update` lê **só** as árvores `docs/<kind>/*.md`; coleção sem árvore é
-pulada em silêncio. A flag `--source`, que existia para apontar o JSON legado em `raw/`, saiu junto
-— ficou sem leitor. Os hashes do pack do `ap` antes e depois da remoção são idênticos
-(`3b956d3ec3238ac7` / `docs_hash 22ffb1e65d91211e`): nada do que é produzido mudou.
+Serviços e FAQs viraram árvores `.md` (`data/<id>/docs/{servicos,faqs}/*.md`), a fonte do `auli update`. Os dois
+fallbacks de transição (D9) saíram do [update.rs](auli-server/crates/auli-cli/src/update.rs) em 02/08/2026: o `update`
+lê só as árvores `docs/<kind>/*.md`, coleção sem árvore é pulada em silêncio, e a flag `--source` saiu junto.
 
 ### TAREFA-FAQ-PR (PR #109) — ✅ entregue
 
-A key de embedding das FAQs passou de `breadcrumb + pergunta` para `assunto + P: pergunta + R: resposta`
-(`compose_faq_text_to_embed`). `STRATEGY_VERSION` **resetado 4 → 1** (D-FAQPR-7), todas as entidades
-re-vetorizadas, smoke aprovado em 2026-07-25: o top-1 de _"quero emitir certidão de regularidade
-fiscal"_ é uma FAQ cujo breadcrumb diz `2. IPVA ou Veículos` — pela fórmula antiga o contexto
-indexado apontava para o lado errado. É o caso exato que a TAREFA existia para resolver.
+A key de embedding das FAQs é `assunto + P: pergunta + R: resposta` (`compose_faq_text_to_embed`).
 
-**Duas decisões da spec foram superadas na execução:**
+- **D-FAQPR-7:** `STRATEGY_VERSION` resetado de 4 para 1, com todas as entidades re-vetorizadas.
+- **D-FAQPR-5 revogada:** em vez de erro alto agregado, **truncar em 8192 tokens e avisar**, nomeando os `.md`
+  afetados (`avisar_faqs_truncadas`).
+- **D-FAQPR-4 superada:** o estimador `chars/4` deu lugar ao tokenizer real do fastembed (`Embedder::conta_tokens`), e
+  `EMBED_MAX_TOKENS` subiu para 8192.
 
-- **D-FAQPR-5 revogada.** A spec proibia truncamento silencioso e mandava erro alto agregado. Decisão
-  do mantenedor: **truncar em 8192 tokens + avisar**, nomeando os `.md` afetados (`avisar_faqs_truncadas`).
-  Hoje nenhuma FAQ chega perto do teto.
-- **D-FAQPR-4 superada.** O estimador `chars/4` deu lugar ao **tokenizer real** do fastembed
-  (`Embedder::conta_tokens`), e `EMBED_MAX_TOKENS` subiu para **8192** (o `max_length` era 512).
-
-**Aberto:** `data/eval/faq_pr_consultas.txt` — 32 consultas reais colhidas dos `logs/`, 22 delas
-rotuladas com fragmentos aceitáveis. É o insumo dos harnesses
-`crates/auli-cli/tests/{ab_faq_pr,ab_pool}.rs`, e mora **só em disco**: `data/*` é gitignored. O
-conjunto rotulado custou trabalho manual (pooling estilo TREC) e não sobrevive à perda da máquina.
-Já **encerrado:** não existe mais nenhum manifesto `strategy_version: 4` — a janela de rollback do
-P6.3 fechou.
+**Aberto:** `data/eval/faq_pr_consultas.txt` (32 consultas reais, 22 rotuladas), o insumo dos harnesses
+`crates/auli-cli/tests/{ab_faq_pr,ab_pool}.rs`, mora **só em disco** (`data/*` é gitignored) e não sobrevive à perda da
+máquina.
 
 ### TAREFA-EXTRACAO + TAREFA-CANONIZADOR (PRs #104–#106) — ✅ entregues, **só no RS**
 
-Pipeline do knowledge graph em três subcomandos do `auli-collections`: **`extrair`** (LLM, one-shot)
-→ **`canonizar`** (determinístico) → **`grafo`** (determinístico). Números reais do RS:
-372/372 pareceres extraídos com **zero falhas** (`erros.jsonl` nem chegou a existir); **1.894
-ocorrências** de dispositivo colapsadas em **719 chaves canônicas**; `grafo.json` com 113 nós
-(97 dispositivos + 16 temas).
-
-**Spec desatualizada:** o D7 da EXTRACAO fixava `max_completion_tokens = 2048`. O valor real é
-**16384**, com resgate `reasoning_effort: low` no retry — com 2048 o gpt-oss entrava em runaway de
-reasoning e estourava o teto sem emitir o JSON.
+O knowledge graph em três subcomandos do `auli-collections`: **`extrair`** (LLM, one-shot) → **`canonizar`** →
+**`grafo`** (determinísticos). A spec fixava `max_completion_tokens = 2048`; o valor real é **16384**, com resgate
+`reasoning_effort: low` no retry (com 2048 o gpt-oss entrava em runaway de reasoning e não emitia o JSON).
 
 **Aberto:**
 
-- **Cauda dura: 431 das 1.894 ocorrências (22,7%)** ficaram `canonizavel: false`, dentro da previsão
-  de ~25% da spec. O grosso é **anáfora** (`§ 4º do referido artigo 31`), que por construção não se
-  resolve sem o corpo do parecer — a v2 das regras precisaria de contexto, não de mais regex.
-- **Vocabulário controlado de temas** — declarado fora de escopo nas duas TAREFAs e nunca feito. É o
-  que falta para os temas virarem faceta confiável no grafo, em vez de texto livre do LLM.
-- **Outros estados** — a tabela de aliases de norma (K5) é hardcoded em `ricms-rs`. Rodar SC/PR/SP
-  exige a tabela do regulamento de cada um; o resto do pipeline generaliza.
+- **Cauda dura:** 22,7% das ocorrências de dispositivo ficaram `canonizavel: false`, quase todas por anáfora (`§ 4º do
+  referido artigo 31`), que só se resolve com o corpo do parecer — a v2 das regras precisaria de contexto, não de regex.
+- **Vocabulário controlado de temas** — nunca feito; é o que falta para os temas virarem faceta confiável no grafo.
+- **Outros estados** — a tabela de aliases de norma (K5) é hardcoded em `ricms-rs`; o resto do pipeline generaliza.
 
 ### TAREFA-LOG-DA-PERGUNTA (PR #136) — ✅ entregue, apagada em 09/08/2026
 
-O ícone no chat que abre o log de auditoria daquela resposta. **As seis decisões `D-LOG-1..6` são
-citadas em ~10 lugares do código** (`rag.rs`, `mcp.rs`, `api/handlers/log.rs`, `api/mod.rs`,
-`tests/log_api.rs`) — as citações são linhagem, não links quebrados, e o raciocínio de cada uma está
-no doc-comment do ponto que a implementa. O resumo:
+O ícone no chat que abre o log de auditoria daquela resposta. As decisões `D-LOG-1..6` são citadas em ~10 lugares do
+código, e o raciocínio de cada uma está no doc-comment do ponto que a implementa:
 
-- **D-LOG-1 — UUID v7 no nome do arquivo**, gerado dentro do `log_question`, nas duas faces (chat e
-  MCP). Foi revisto durante a execução: era v4. O v7 carrega o timestamp em ms nos 48 bits mais
-  significativos, então o nome ordena cronologicamente **até o milissegundo**. Custa entropia (74
-  bits contra 122) — irrelevante para uma capability, e o instante que ele revela já está no nome.
-  Logs antigos ficam sem UUID e não são linkáveis; nenhuma migração retroativa.
-- **D-LOG-2 — a gravação passa a ser não-fatal.** Descoberto durante a execução que **o chat
-  FALHAVA por causa do log**: o `rag.rs` fazia `log_question(…)?` e o handler convertia o `Err` em
-  texto de resposta — com o disco cheio, o usuário recebia "Permission denied (os error 13)" como se
-  fosse a resposta, depois de o LLM já ter rodado. MCP e `/v1/retrieve` ficaram fora do escopo.
-- **D-LOG-3 — `GET /v1/log/{uuid}`.** A validação estrita do formato UUID **é** a defesa contra path
-  traversal, por construção: entrada que não é UUID é 400, sem sanitizar caminho. Não existe rota
-  que liste, conte ou enumere. O 404 usa a MESMA mensagem para nunca-existiu e para podado pela
-  retenção, sem vazar qual dos dois.
-- **D-LOG-4/5 — o conteúdo é mostrado COMO ESTÁ**, inclusive o par pergunta original / anonimizada.
-  Mostrar o mascaramento funcionando é privacidade visível, não vazamento: o leitor é o próprio
+- **D-LOG-1 — UUID v7 no nome do arquivo**, gerado no `log_question`, nas duas faces (chat e MCP): ordena até o
+  milissegundo e acaba com a colisão de duas perguntas do mesmo segundo num arquivo só, que faria a rota nova servir a
+  pergunta e a PII de outra pessoa. Logs antigos ficam sem UUID.
+- **D-LOG-2 — a gravação do log é não-fatal:** antes, com o disco cheio, o erro do log virava a resposta do chat.
+- **D-LOG-3 — `GET /v1/log/{uuid}`:** a validação estrita do formato UUID **é** a defesa contra path traversal (o que
+  não é UUID dá 400); nenhuma rota lista, conta ou enumera; o 404 é o mesmo para nunca-existiu e para podado pela
+  retenção.
+- **D-LOG-4/5 — o conteúdo é mostrado como está**, inclusive o par pergunta original/anonimizada: o leitor é o próprio
   autor da pergunta.
 - **D-LOG-6 — retenção inalterada.**
-
-**A colisão que a D-LOG-1 consertou de tabela.** O nome do log tinha resolução de SEGUNDO e o
-arquivo era aberto em `append`: duas perguntas no mesmo segundo viravam **um arquivo com dois
-registros**, podendo intercalar sob `O_APPEND`. Sem o conserto, a rota nova serviria a pergunta e a
-PII de outra pessoa. O teste `rag.rs` que fixa isso aponta para cá.
-
-**Aberto:** nada. O portão humano (L3) passou em 09/08/2026.
 
 ---
 
 ## 28. Dívida de formatação zerada + guarda no CI — ✅ resolvida (2026-07-25)
 
-**O sintoma:** rodar `cargo fmt` num crate qualquer reformatava código alheio e enchia o diff de
-ruído. **A causa não era config:** os 36 crates são edition 2024 na mesma toolchain, e o único
-`rustfmt.toml` do repo (em `auli-collections`) continha apenas os defaults escritos por extenso — mas,
-por ser a única config, fazia aquele crate divergir dos outros 35. O código simplesmente **nunca
-tinha sido formatado**: `cargo fmt --all -- --check` acusava **723 divergências / ~10 mil linhas**.
+**A causa:** o código nunca tinha sido formatado (`cargo fmt --all -- --check` acusava ~10 mil linhas), então rodar
+`cargo fmt` num crate qualquer reformatava código alheio e enchia o diff de ruído. Nenhuma config zerava a divergência:
+o código era inconsistente consigo mesmo.
 
-Foi testado se dava para evitar a reformatação alinhando a config ao estilo já escrito:
-`use_small_heuristics = "Max"` derrubava para 438 hunks, mas as divergências restantes **invertiam de
-direção** (o rustfmt passava a querer colapsar cadeias que o código quebrou). O código era
-inconsistente consigo mesmo ⇒ não havia config que zerasse; qualquer saída passava por uma
-reformatação em massa.
+**Decisão: defaults do rustfmt, sem `rustfmt.toml` nenhum** — o padrão do ecossistema, que qualquer editor reproduz.
+A reformatação em massa é o commit `95938f5`, que o `.git-blame-ignore-revs` faz o `git blame` atravessar
+(localmente, uma vez por clone: `git config blame.ignoreRevsFile .git-blame-ignore-revs`).
 
-**Decisão: defaults do rustfmt, sem `rustfmt.toml` nenhum** — o padrão do ecossistema, que qualquer
-editor com format-on-save reproduz sem configurar nada. Commit `95938f5` (114 arquivos,
-`+4088/-1136`, só formatação; 430 testes verdes antes e depois, e os 6 warnings do clippy conferidos
-como preexistentes contra o HEAD anterior). O `.git-blame-ignore-revs` (`79048f9`) faz o `git blame`
-atravessá-lo — o GitHub honra sozinho; localmente, uma vez por clone:
-`git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+**Guarda:** [.github/workflows/fmt.yml](.github/workflows/fmt.yml) roda `cargo fmt --check` em PR e push. Barato pelo
+mesmo critério do `scraper-boundary`: o rustfmt parseia, não compila.
 
-**Guarda:** [.github/workflows/fmt.yml](.github/workflows/fmt.yml) roda `cargo fmt --check` em PR e
-push. Barato pelo mesmo critério do `scraper-boundary`: o rustfmt parseia, não compila (nada de
-fastembed/ort).
-
-**⏳ Risco em aberto — deriva de versão do rustfmt.** Não existe `rust-toolchain.toml`: a máquina do
-o desenvolvimento local usa 1.96.0 stable e o runner do GitHub usa a stable que estiver instalada nele. O rustfmt é
-estável entre versões, mas se algum dia o CI acusar divergência que não reproduz local, a causa é
-essa — e o remédio é pinar a toolchain (o que também tornaria o build reprodutível, decisão maior que
-afeta todo mundo, por isso não foi feita agora).
+**⏳ Risco em aberto — deriva de versão do rustfmt.** Não existe `rust-toolchain.toml`: a máquina local e o runner do
+GitHub podem estar em stables diferentes. Se o CI acusar divergência que não reproduz local, a causa é essa, e o
+remédio é pinar a toolchain (decisão maior, que afeta todo mundo, por isso não tomada).
 
 ---
 
 ## 29. Página **Sobre**: duas afirmações falsas — ✅ **resolvidas (2026-08-02)**
 
-O commit `509a021` atualizou [about.md](auli-frontend/public/about.md) e removeu duas alegações
-mortas da lista de tecnologias — **ChromaDB** e **Ollama**, aposentados quando a busca passou a ser o
-crate `vector-store` embutido e os embeddings o BGE-M3 via fastembed, ambos in-process. Sobraram
-outras duas, da mesma família, registradas abaixo.
+O [about.md](auli-frontend/public/about.md) deixou de citar tecnologia aposentada (ChromaDB, Ollama) e a
+"Autenticação JWT (RS256)", que nunca existiu: o servidor se protege por rate limiting, e a D-MCP-9 registra o MCP sem
+autenticação (conteúdo público e somente-leitura).
 
-> **Resolvidas pelo mantenedor em 2026-08-02.** A linha do JWT foi retirada. A seção Privacidade foi
-> reescrita em torno do que é verdadeiro e verificável: a Auli **não identifica quem pergunta** (sem
-> cadastro, cookie de rastreamento ou IP em disco), **registra a pergunta como escrita** — com o
-> aviso explícito de que dado pessoal digitado pelo usuário fica gravado — e **mascara CPF/CNPJ/
-> telefone/e-mail antes de qualquer chamada ao provedor do modelo**. A promessa genérica de "sem
-> coleta de dados pessoais" saiu: ela induzia exatamente o comportamento contra o qual parecia
-> proteger. O gatilho da revisão foi a inclusão do MCP no log de auditoria, que tornou o texto
-> antigo ainda mais distante do comportamento real.
-
-**1. "Autenticação JWT (RS256)" — não existe.** `grep -rl "jsonwebtoken\|RS256"` no workspace
-inteiro (`.rs`, `.toml`, `.ts`, `.tsx`) devolve **zero**. O que protege o servidor hoje é rate
-limiting — o próprio (`api/ratelimit.rs`) mais o do Cloudflare —, e o item **D-MCP-9** desta mesma
-página já registra "hoje sem autenticação: é conteúdo público e somente-leitura". Herança de uma
-arquitetura anterior, igual ao ChromaDB.
-
-**2. A seção Privacidade promete mais do que o sistema entrega.** Ela afirma que o sistema registra
-"apenas a pergunta e a resposta gerada — sem ... coleta de dados pessoais". Isso conflita com a
-doutrina do log fechada em 2026-07-25 (§7.0 do `docs/auli_operations.md`): o log de auditoria é
-**deliberadamente íntegro** e guarda a pergunta crua e a resposta restaurada. Na auditoria dos 118
-arquivos, **3 tinham PII do usuário** na pergunta e 1 na resposta. Se a pessoa digita o CNPJ, ele vai
-para o disco.
-
-Esta segunda **já estava mapeada** em [docs/auli-anon_pendencias.md](docs/auli-anon_pendencias.md) ("Aba
-'Sobre' (frontend). Não prometer 'dados 100% anônimos'"), com a redação sugerida — que é verdadeira
-e continua favorável, porque descreve a fronteira que o `auli-anon` de fato protege:
-
-> identificadores estruturados (CPF, CNPJ, telefone, e-mail, …) são mascarados automaticamente antes
-> de sair do processo
-
-O disclaimer de IA que o mesmo commit acrescentou (rodapé do chat + seção "Aviso importante") cobre
-**variação e imprecisão da resposta**, que é outro eixo — não substitui nenhuma das duas correções
-acima.
+**Decisão do mantenedor (02/08/2026) sobre a seção Privacidade:** dizer só o que é verdadeiro e verificável — a Auli
+não identifica quem pergunta (sem cadastro, cookie de rastreamento ou IP em disco), registra a pergunta como escrita
+(com o aviso de que dado pessoal digitado fica gravado) e mascara CPF/CNPJ/telefone/e-mail antes de qualquer chamada ao
+provedor do modelo. A promessa genérica de "sem coleta de dados pessoais" saiu: o log de auditoria é deliberadamente
+íntegro (§7.0 do `docs/auli_operations.md`).
 
 ---
 
 ## 31. `update` incremental — FEITO E FECHADO (2026-08-10)
 
-> **As catorze decisões (`D-INC-1..14`) estão resumidas na §3.6.1 do
-> [auli_code.md](auli_code.md#361-formato-2-do-pack-e-update-incremental--as-catorze-decisões-d-inc-).**
-> A `TAREFA-UPDATE-INCREMENTAL.md`, que era a especificação vigente, foi removida em 12/08/2026
-> depois de executada (PRs #139–#143) — texto integral no git. Ela mandava sobre o estudo de 09/08
-> onde os dois divergiam. O resumo abaixo continua valendo como contexto, com as duas conclusões que
-> caíram marcadas no lugar.
->
-> **Encerrada em 10/08/2026. Nenhuma fase aberta.**
->
-> - **Fase 1 — feita e no ar** (PR #139). O `id` do pack é o `doc_path`, cada record carrega o
->   `key_hash` da key que o vetorizou, a escrita é atômica e ordenada, e o `pack_format` é validado
->   no boot. As 27 entidades foram regeneradas: **48.408 vetores idênticos aos anteriores**, um a um.
-> - **Fase 2 — CANCELADA.** O pré-flight mediu 27/27 entidades em sincronia, e sem divergências a
->   migração não comprava nada sobre re-embeddar. O registro vivia em `TAREFA-FASE-2-MIGRACAO.md`,
->   removida em 12/08/2026 com as demais TAREFAs executadas — está no git.
-> - **Fases 3 e 5 — feitas** (PR #140), no mesmo pacote: a 5 é a guarda que invalida o cache quando a
->   identidade de embedding muda, e entregá-la depois deixaria uma janela em que o cache existe sem
->   ela. O `key_hash` deixou de ser um resíduo gravado e não lido — é ele que decide, documento a
->   documento, o que é re-vetorizado.
-> - **Fase 4 — feita** (PR #141): o `auli update` escreve um log de órfãos e **nunca remove**; apagar
->   exige `auli remover`, subcomando e não flag, que aplica `aprovados ∩ órfãos_atuais`. A
->   implementação corrigiu a própria especificação: o subcomando **consome** o log em vez de
->   regenerá-lo, porque o log É a aprovação — reescrevê-lo com os não aprovados devolveria ao arquivo
->   as linhas que o humano apagou, e a próxima rodada as leria como "sim".
->
-> **⚠️ O ganho real corrige o número projetado abaixo.** Medido nas duas entidades, com o pack
-> resultante byte-idêntico ao de produção: `sc` 279 s → **9,6 s** (29×) e `rs` 4.291 s → **297 s**
-> (14,5×). Não é "segundos", como a projeção sugeria: serviços e faqs são re-vetorizados toda rodada
-> por doutrina (D-INC-8) e formam um piso de 2.533 registros no RS. O que o incremental elimina é o
-> TARF — 22.476 acórdãos que custavam ~70 minutos e passam a custar zero quando nada mudou.
+**As catorze decisões (`D-INC-1..14`) estão resumidas na §3.6.1 do
+[auli_code.md](auli_code.md#361-formato-2-do-pack-e-update-incremental--as-catorze-decisões-d-inc-).** A especificação
+(`TAREFA-UPDATE-INCREMENTAL.md`, PRs #139–#143) e o estudo de 09/08 estão no git.
 
-O custo **não está em embeddar devagar, está em re-embeddar o que não mudou**.
-
-O throughput do embedder satura em **~6 texts/s** e é insensível a hardware: medido de 1 a 32
-threads, de 8 para 24 (o triplo dos núcleos) compram-se 17%, e com 32 piora — existe um componente
-serial/limitado por memória que núcleo nenhum atravessa. Paralelismo entre PROCESSOS também não
-escapa: 4×6 threads deram 4,6 texts/s agregados, pior que 5,3 de um processo com 24. Consequência
-grátis: `EMBED_THREADS=8` entrega ~85% do throughput com um terço dos núcleos.
-
-**O problema.** O `update` é `Writer::reset` + `upsert` por coleção (`update.rs`, ~linha 369). Toda
-execução re-vetoriza a entidade inteira do zero. Chegaram 40 pareceres novos em SP? Os 15.605 são
-re-embeddados. A ~6 texts/s medidos, isso são **~46 min** para produzir ~40 vetores inéditos.
-
-Um update incremental faria o caso típico cair para **segundos**. É ganho de duas ordens de
-grandeza — e, pela saturação acima, nenhum hardware chega perto disso.
-
-**Por que o `reset` existe** — e é aqui que mora o trabalho de verdade. Não é preguiça: os ids são
-**posicionais**, `id-1..id-N` atribuídos pela ordem alfabética da árvore. Inserir um documento no
-meio desloca o id de todos os seguintes, e sem o `reset` sobrariam órfãos `id-(N+1)..`. O `upsert`
-já substitui por id (`vector-store/src/write.rs:45`); o que falta é o id ser **estável**.
-
-**Esboço** — **os três já foram decididos** na TAREFA (`D-INC-1`, `D-INC-2` e `D-INC-9`/`D-INC-10`);
-fica como história de onde a decisão saiu:
-
-1. **Id estável e derivado do conteúdo.** O candidato natural já existe: o `mddoc::slug` usado na
-   materialização e no `doc_path` dos pareceres. Trocar `id-N` pelo slug torna o id independente de
-   posição, e o `reset` deixa de ser necessário.
-2. **Saber o que mudou sem embeddar.** Guardar por registro o hash do `text_to_embed` (a key, não o
-   documento — é a key que determina o vetor). Diferença de hash ⇒ re-embeddar; igual ⇒ reaproveitar
-   o vetor que já está no pack.
-3. **Remoções.** Documento que sumiu da árvore = id presente no pack e ausente no disco; hoje o
-   `reset` resolve por construção, no incremental vira um diff explícito de conjuntos de id.
-
-> ### Estudo de 09/08/2026 — o esboço acima virou proposta, e duas coisas mudaram
->
-> O **`ESTUDO-identidade-e-update-incremental.md`** — removido em 12/08/2026 por estar superado, e
-> com várias conclusões corrigidas depois; recuperável pelo git — mediu a árvore inteira (48.408 documentos) e fechou as três perguntas abertas do esboço. O que
-> vale ler lá está resumido aqui; o que **contradiz** esta seção está marcado.
->
-> **A identidade é o `doc_path`, e não a URL.** A pergunta que motivou o estudo era se a URL serviria
-> de chave. Não serve: em `pr/pareceres` e `rs/faqs` ela aponta para o **contêiner** — um PDF com um
-> ano de consultas (180 numa URL), uma página temática com 30 perguntas. São 4.007 documentos, 8,3%
-> do acervo, e não é conserto de scraper: nesses portais o documento não tem endereço próprio. O
-> `doc_path` já cobre os sete casos, é 100% único, e **já está dentro do `DocumentoPack`**.
->
-> **⚠️ CORRIGE o item 4 dos riscos abaixo: a migração NÃO precisa re-embeddar.** Cada registro do
-> pack é `{id, embedding, document}`, e o `document` traz o `doc_path`. Trocar `id-N` por `doc_path`
-> é reescrever um campo a partir do payload que já está no arquivo — verificado em `rr-servicos` e
-> `sc-pareceres`, 100% presente, único e na ordem alfabética da árvore. O `key_hash` exige reler a
-> árvore e recompor a key: I/O e string, não inferência. **A ironia registrada abaixo não se aplica**,
-> e com ela cai a barreira que travava a decisão (não há "o SP some por uma hora").
->
-> **Os documentos não são imutáveis.** 68 dos 22.590 acórdãos do TARF são republicações do mesmo
-> número — 0,30%, medido no `tarf-anomalias.txt`, e o `dedup_por_slug` já resolve mantendo a data
-> mais recente. Isso obriga a escolher entre duas identidades: o GUID da URL identifica a **revisão**
-> (re-edição vira documento novo, a anterior vira órfã); o `slug(numero)` identifica o **acórdão**
-> (re-edição é o mesmo documento com corpo novo). A árvore usa a segunda, que é a certa aqui — mas
-> transforma "imutável" em **estável na chave, mutável no conteúdo**.
->
-> **O ganho, com número.** 680–1.020 acórdãos novos por ano no TARF; ~1.000 pareceres/ano no SP. Uma
-> re-coleta mensal toca ~0,6% do acervo e re-vetoriza 100% dele: **72 minutos para ~140 vetores**.
->
-> ~~**A peça que falta é uma só:** o `key_hash` no pack.~~ **Feito** (PR #139/#140): ele é gravado e
-> lido. O texto abaixo fica como registro de por que ele não existia. O `pack()` descarta a key de propósito ("já
-> foi consumida — o vetor É ela"), então hoje não há como saber se um documento mudou sem
-> re-embeddá-lo. São 8 ou 16 bytes por registro.
->
-> ~~**Antes de escrever código:** medir a taxa de mudança real entre duas coletas. Hoje ela é estimada
-> por data de publicação e **nunca foi observada**. Grava-se o `key_hash` numa coleta, confere-se na
-> seguinte, e o número sai em uma rodada. Acima de ~5%, o desenho merece revisão.~~
-> **Cancelado como portão pelo `D-INC-12`.** A medição existia para decidir _se_ o desenho valia; a
-> pergunta se esvaziou quando serviços e faqs saíram do incremental por doutrina (`D-INC-8`) e sobrou
-> a jurisprudência, append-only e com re-edição medida em 0,30%. Vira subproduto: o primeiro update
-> incremental real imprime quantos vetores reaproveitou.
->
-> ~~**O risco que mais preocupa** não é o incremental errar o vetor — é o diff de remoção. Uma falha de
-> scraper que devolva a árvore pela metade vira "remover 11 mil acórdãos", e **o `docs_hash` não
-> protege**: ele valida o pack contra a árvore, e a árvore já estaria errada. O estudo propõe um teto
-> que recuse deltas de remoção acima de um limiar sem confirmação explícita.~~
-> **O risco é real, mas o teto foi dissolvido pelo `D-INC-9`.** Órfão na jurisprudência **nunca** é
-> removido automaticamente: vira linha num log regenerado a cada rodada, e a aplicação exige um
-> subcomando deliberado (`D-INC-10`), não uma flag — que acabaria dentro do `update-*.sh` e apagaria
-> o portão humano sem ninguém decidir apagá-lo. Sem remoção automática não há X% a calibrar, e o caso
-> degenerado "árvore vazia" vira um log que ninguém aprovaria.
-
-**Riscos e pontos a resolver:**
-
-- ~~Trocar o esquema de id **muda o formato do pack** ⇒ um reembed geral de migração (uma vez só) ou
-  um caminho de compatibilidade. Ironia registrada: para nunca mais re-embeddar tudo, re-embedda-se
-  tudo uma última vez.~~ **Derrubado pelo estudo de 09/08/2026** (ver o bloco acima): o `doc_path` já
-  está no payload de cada registro, então a migração reescreve o campo `id` sem tocar num vetor.
-- O `docs_hash` do manifesto (`manifest::validate_docs_hash`) cobre a árvore inteira e protege o boot
-  contra pack/árvore divergentes. Ele **continua valendo como está** — é ortogonal ao incremental —,
-  mas convém reconferir a interação antes de mexer.
-- A guarda `recusar_pareceres_sem_sinopse` roda sobre a árvore toda e deve continuar rodando sobre a
-  árvore toda, não só sobre o delta: uma sinopse apagada em documento antigo precisa seguir sendo
-  recusada.
-- Determinismo: o pack resultante de um incremental tem que ser **idêntico** ao de um update do zero.
-  Isso pede um teste — vetorizar do zero vs. incremental e comparar byte a byte — que é a única
-  garantia real de que o atalho não introduziu deriva.
+- O `id` do pack é o `doc_path` (D-INC-1; a URL não serve: em `pr/pareceres` e `rs/faqs` ela aponta para o
+  contêiner), e cada record carrega o `key_hash` da key que o vetorizou (D-INC-2): é ele que decide, documento a
+  documento, o que é re-vetorizado. A medição da taxa de mudança deixou de ser portão (D-INC-12).
+- Serviços e FAQs são re-vetorizados toda rodada (D-INC-8); o ganho é na jurisprudência. Medido: `sc` 279 s → 9,6 s e
+  `rs` 4.291 s → 297 s.
+- O `update` nunca remove órfão (D-INC-9): ele vira linha num log, e só o subcomando `auli remover` (D-INC-10) o
+  aplica, consumindo o log, que É a aprovação.
 
 ### 31.1 A RAM — ✅ **resolvida em 2026-08-09** (diagnóstico corrigido e conserto aplicado)
 
-> **Correção.** Esta seção afirmava que a RAM vinha do `update` carregar a coleção inteira em
-> memória (`preparar` montando um `Vec<Documento>` com o corpo de cada documento) e concluía que
-> "quem atacar a §31 paga as duas de uma vez". **Ambas as partes estavam erradas**, e a segunda é a
-> mais cara: mandava quem fosse consertar a RAM para dentro do update incremental, que é trabalho de
-> semanas, quando o conserto real são ~10 linhas e não depende da §31 em nada.
->
-> O `Vec<Documento>` foi medido: **256 MB** para a árvore do RS, 88% dela. Real, desnecessário e
-> irrelevante diante do que segue.
+**A causa.** O BGE-M3 devolve três saídas — `dense`, `sparse` e `colbert` —, e o `fastembed` acumula as três ao longo
+da lista inteira que recebe; o `embed_dense` só descartava as duas que não usamos no fim. O `colbert` é um vetor de
+1024 floats **por token**: ~31 GB previstos para os pareceres do SP (o `time -v` mediu **35,4 GB**) e para os 22.476
+acórdãos do TARF, contra 0,09 GB do `dense`. Era o que explicava o pico de **42,5 GB** de RSS do `auli update`. O
+`Vec<Documento>` que se suspeitava antes é 256 MB.
 
-**A causa.** O BGE-M3 é multi-vetor: o ONNX devolve **três** saídas — `dense`, `sparse` e `colbert`
-([`fastembed/bgem3_embedding/init.rs:22`](https://docs.rs/fastembed)). O `embed_dense` usa `out.dense`
-e descarta as outras duas ([embed.rs](../auli-server/crates/auli-core/src/embed.rs)) — **mas só no
-fim**. Dentro do `fastembed`, `all_dense` / `all_sparse` / `all_colbert` acumulam ao longo de todo o
-laço, e o laço percorre a lista que passamos. E passamos a coleção inteira numa chamada só
-([update.rs, `ingest_items`](../auli-server/crates/auli-cli/src/update.rs)).
-
-O `colbert` não é um vetor por documento — é **um vetor de 1024 floats por token**
-(`[batch, seq_len-1, 1024]`). Daí a escala:
-
-| coleção | documentos | chars/doc | tokens ≈ | `colbert` previsto | RSS medido |
-|---|---|---|---|---|---|
-| sp pareceres | 15.605 | 1.934 | 483 | **30,9 GB** | **35,4 GB** (`time -v`, 08/08) |
-| rs tarf | 22.476 | 1.349 | 337 | **31,0 GB** | ~46 GB projetado (rodada de 09/08) |
-| rs pareceres | 372 | 1.318 | 330 | 0,5 GB | — |
-
-O `dense`, que é o único que usamos, são **0,09 GB** para os 22.476 acórdãos. Construímos 31 GB para
-jogar fora.
-
-**O que a tabela antiga media.** Os números de 08/08 seguem válidos como medição — o que muda é a
-explicação. O modelo acima **prevê 30,9 GB para o SP e o `time -v` mediu 35,4**: é a confirmação de
-que o `colbert` é o termo dominante, e não o corpo dos documentos. (Os 24,7 GB do HANDOFF da manhã
-de 08/08 continuam sem explicação; provavelmente instrumentação distinta.)
-
-**O pico é por coleção, não cumulativo** — o `Bgem3Output` é liberado ao fim de cada `ingest_items`.
-Quem dita o pico é a MAIOR coleção da entidade, não a soma.
-
-**O conserto, e por que não é a §31.** Fatiar a chamada: em vez de um `embed_dense` com N textos,
-lotes de `FATIA = 256`, acumulando só o `dense` e deixando o `sparse`/`colbert` de cada fatia morrer
-no fim da volta. O lugar é o `embed_dense` do `auli-core`, não o `update`: toda chamada herda, e a
-face do servidor (uma pergunta por vez) não muda. **Seis linhas.**
-
-Isso é **ortogonal ao update incremental**. A §31 continua valendo pelo tempo — re-embeddar 15.605
-pareceres para produzir 40 vetores novos —, mas a RAM saiu antes e sozinha.
-
-#### Aplicado e medido (09/08/2026)
-
-| | pico de RSS |
-|---|---|
-| `sc` (1.951 docs) **antes** | 4,50 GB |
-| `sc` (1.951 docs) **depois** | **1,64 GB** |
-
-Descontando o modelo, que sozinho ocupa ~1,1 GB: **o dado passou de 3,4 GB para ~0,5 GB**. E esse
-meio giga é o transitório de UMA fatia — não cresce mais com o tamanho da coleção, que era a
-propriedade que faltava.
-
-**Os vetores não mudaram**, verificado de três formas independentes:
-
-1. `fatiar_a_entrada_nao_muda_um_unico_vetor` (novo, `#[ignore]`) — compara uma chamada única contra
-   fatias de 1, 2 e 3 sobre cinco textos de comprimentos desiguais, exigindo igualdade **bit a bit**,
-   não cosseno;
-2. os dois testes antigos da doutrina do lote seguem passando contra o modelo real;
-3. `build-packs.sh` re-rodado em `rr` e `sc` — os três `.json` de pack saíram **byte a byte
-   idênticos** aos anteriores.
-
-**Consequência prática.** O `update` passa a caber em qualquer máquina: o pico deixou de escalar com
-o acervo. Antes, o teto era o tamanho da maior coleção — a rodada do RS de 09/08 chegou a **42,5 GB**
-numa máquina de 60, e um servidor de 16 GB não daria conta do SP.
+**O conserto**, no `embed_dense` do [auli-core](../auli-server/crates/auli-core/src/embed.rs), não no `update`:
+fatiar a chamada em lotes de `FATIA = 256`, guardando só o `dense`. O pico deixou de crescer com a coleção (`sc`: 4,50
+GB → 1,64 GB), e os vetores não mudaram (`fatiar_a_entrada_nao_muda_um_unico_vetor`, bit a bit, e packs byte a byte
+idênticos). É ortogonal ao update incremental.
 
 ---
 
@@ -1246,81 +827,14 @@ Alavancas reais, se a lentidão incomodar no uso contínuo (nenhuma urgente):
 
 ## 35. Página **Sobre** e manuais MCP não mencionam o TARF — ✅ **resolvida (2026-08-09)**
 
-Achado ao revisar os quatro documentos vivos. Não é afirmação falsa como as da §29 — é **omissão**,
-e ela aparece justamente no texto voltado ao público.
+O `about.md`, o `manuais/README.md`, os manuais do Claude e do ChatGPT e o `README.md` passaram a citar os acórdãos,
+com o total, quando a coleta do TARF fechou. As regras que saíram dali:
 
-> **Resolvida na mesma tarde em que a coleta fechou.** A decisão que estava travada ("escrever sem
-> número agora ou esperar o fecho") deixou de ser decisão: com 22.476 acórdãos definitivos, o número
-> exato é publicável. Corrigidos os três pontos do `about.md`, o `manuais/README.md` e os manuais do
-> Claude e do ChatGPT.
->
-> **A varredura achou o que a seção não previa.** Além da omissão, três lugares afirmavam _"o acervo
-> está em coleta e cresce a cada rodada"_ — verdade quando foram escritos, falsa desde hoje. Aviso
-> falso é pior que aviso nenhum: ensina o leitor a desconfiar de um número que já está certo. É a
-> mesma frase que saiu do `TarfList.tsx` (5e3fade) e do README dos zips (4c2fdcc); estes três eram os
-> últimos. Quem for corrigir omissão em documento vivo, faça a varredura pela afirmação temporal
-> também — a omissão está onde se procura, a frase que envelheceu não.
-
-O [about.md](auli-frontend/public/about.md) descreve o acervo em três lugares como "serviços,
-perguntas frequentes e pareceres" (linhas 13, 27 e 39). Os acórdãos do TARF estão no chat como fonte
-própria, na aba, no MCP e nos zips de download desde 08/08 — quem lê a página conclui que não
-existem. A linha 39, que fala do conector MCP, cita "o acervo de pareceres e respostas a consultas"
-sem o parâmetro `colecao`.
-
-**Por que não corrigi antes:** o total do TARF mudava a cada rodada de coleta (3.800 de ~22.522), e o
-texto do Sobre é do tipo que se escreve uma vez. Corrigir naquele momento significaria ou omitir o
-número — o que era aceitável, o Sobre não dava números — ou voltar nele quando a coleta fechasse. A
-coleta fechou, e a segunda opção deixou de custar uma segunda visita.
-
-Os manuais em `manuais/` estavam na mesma situação por decisão explícita e registrada: eles ganharam
-a descrição do parâmetro `colecao`, mas **não** um total do TARF, para não publicar um número que
-mudava toda semana (#132). Com o acervo fechado, o total entrou na mesma regra dos demais — número
-exato, mantido à mão.
-
-### 35.1 O README na mesma passada — e por que "~30 mil" seria pior que o número exato — ✅ **resolvida (2026-08-09)**
-
-O `README.md` também omite o TARF: o cabeçalho descreve o acervo como "services, FAQs, legal
-opinions (_pareceres_) and administrative notes (_notas_)". Ele carrega números em **quatro**
-lugares — cabeçalho (l. 11), linha dos scrapers (l. 222), tabela das coleções (l. 297–299) e linha
-de status (l. 315).
-
-> **Eram sete, não quatro.** A varredura por `pareceres` no arquivo achou mais três menções que esta
-> seção não tinha contado: a lista de fontes de vetorização (l. 50), o seletor de tipo de consulta do
-> frontend (l. 183) e a linha do `build-packs` que dizia derivar "o índice de pareceres" quando
-> deriva dois. Contar os lugares de um documento pelo que se lembra dele subconta; contar por `grep`
-> não.
-
-**Conferidos em 09/08/2026: os quatro estão exatos.** 4.205 serviços, 19.780 pareceres e 1.947 FAQs
-somam 25.932; com os `.md` do `tarf` fecham os 30.332 arquivos de `data/*/docs/`, sem sobra. O
-README não está desatualizado — está **incompleto**.
-
-**A armadilha do número redondo.** A tentação natural é trocar os fixos por "~30 mil documentos",
-que é o total de hoje. Mas hoje o `tarf` está pela metade: quando a coleta fechar, o acervo vai a
-**~48.500** — o arredondamento erra por 60% em poucos dias. Arredondar não impede o apodrecimento,
-só o esconde: um número exato e errado alguém corrige, um "~30 mil" vago ninguém audita.
-
-> **A previsão fechou:** 4.205 + 1.947 + 19.780 + 22.476 = **48.408**, contra os "~48.500"
-> projetados. O "~30 mil" teria errado por 61%.
-
-**O que muda de verdade quando a coleta fechar:** com 22.590 acórdãos, o TARF sozinho passa a ser
-maior que **todos os pareceres somados** (19.780). O cabeçalho não ganha um quarto item na lista —
-ganha o **primeiro**.
-
-> Confirmado com 22.476. Os 114 que separam esse número dos 22.590 do portal são **29** sem ementa
-> (19 publicados assim pelo tribunal, 10 que o portal declara `ACÓRDÃO INEXISTENTE` — ver #137) mais
-> **85** descartados antes do parser na própria coleta.
-> A tabela de coleções passou a ser ordenada por volume, com uma linha dizendo que a ordem é o
-> conteúdo: o TARF sozinho pesa mais que todos os pareceres.
-
-**Recomendação:** manter a precisão e matar a palavra que apodrece. Hoje se lê "indexed **today**",
-sem data — é isso que envelhece, não o algarismo. Um número exato com data nunca fica errado, só
-fica antigo, e num projeto de dados abertos ele é **verificável**: quem baixa o `.zip` confere.
-
-> Aplicado: "indexed today" virou "As of 2026-08-09 the corpus is **48.408 documents**".
-
-**Contra gerar do manifesto:** o README é arquivo estático no GitHub. Gerá-lo exigiria script, passo
-de CI e um commit a cada mudança, para um documento que se move poucas vezes por ano. O lugar do
-número vivo é o frontend, que já lê as contagens dos índices em tempo de execução.
+- **Número exato, com data, mantido à mão** — nem arredondado ("~30 mil" teria errado por 61% dias depois, e um número
+  vago ninguém audita), nem gerado do manifesto (o README é estático e muda poucas vezes por ano; o número vivo é o do
+  frontend, que lê as contagens dos índices). O que envelhece é a palavra sem data ("indexed today"), não o algarismo.
+- **Ao corrigir uma omissão num documento vivo, varrer também a afirmação temporal** ("o acervo está em coleta e cresce
+  a cada rodada"), e contar os lugares por `grep`, não de memória.
 
 ---
 

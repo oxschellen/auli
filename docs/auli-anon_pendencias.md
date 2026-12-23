@@ -162,19 +162,11 @@ hospeda também a `STOPLIST` e os helpers `titlecase`/`comeca_maiuscula`.
 
 ## Critérios de aceite da Fase 4 — ✅ atendidos (2026-08-04)
 
-- ✅ Fixtures 14/15/17 mascaradas, sob `recall_nao_estruturado_fase4`; o que a heurística não
-  pega está listado acima.
-- ✅ **0 falsos positivos**: fixture de controle (20) intacta e 10 frases de referência típicas
-  em `CONTROLES_FASE4`, todas com zero detecção. Cada frase corresponde a um falso positivo que
-  existiu durante a implementação.
-- ✅ Sem regressão: `recall_estruturado_fase1` e `regressao_coberto` intocadas e verdes.
-- ✅ Span da entidade apenas — `span_exclui_o_gatilho` trava que o gatilho de nome não é mascarado.
-- ✅ Ciclo `anonimizar`→`restaurar` com os placeholders novos (`restore_fase4`); Fase 3 e
-  `AULI_ANONIMIZAR_LLM` inalteradas.
-- ✅ Sobreposição nome × razão social travada (`sobreposicao_nome_dentro_de_razao_social`) — a
-  regra é do `deduplicate` do cloakrs, e o teste existe para um bump do crate não a mudar calado.
-- ✅ **Latência**: mediana **0,34 ms** (p95 0,35 ms) para pergunta de 1,2 KB densa em PII, contra
-  o teto de 5 ms do plano §5.2. Construção do `Anonimizador`, uma vez no boot: 3,3 ms.
+Travados nos testes do crate: `recall_nao_estruturado_fase4` (fixtures 14/15/17), `CONTROLES_FASE4` (10 frases, cada
+uma um falso positivo que existiu, com zero detecção), `recall_estruturado_fase1` e `regressao_coberto` (sem regressão),
+`span_exclui_o_gatilho`, `restore_fase4` e `sobreposicao_nome_dentro_de_razao_social` (a regra é do `deduplicate` do
+cloakrs; o teste existe para um bump do crate não a mudar calado). Latência: mediana de 0,34 ms para uma pergunta de
+1,2 KB densa em PII, contra o teto de 5 ms do plano §5.2.
 
 ## 5. Fase 5 (caminho 2, dicionário de prenomes) — **medida e REPROVADA como está** (2026-08-04)
 

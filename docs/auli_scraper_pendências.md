@@ -34,28 +34,14 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 
 ## 1. MT — FAQs fase 2 no `www5` (D-MTFAQ-3) (✅ feita — 2026-11-07)
 
-A fase 1 (Nota MT, 135 perguntas, PR #185) está no ar. A fase 2 é o site institucional Liferay
-`www5.sefaz.mt.gov.br`:
+O site institucional `www5.sefaz.mt.gov.br` (Liferay). Referência: [ESTUDO-MT-Faqs.md](faqs/ESTUDO-MT-Faqs.md) §2b, §3
+(D-MTFAQ-3), §5.2, §9 e §10.
 
-- hub "Perguntas frequentes" (`/-/perguntas-frequentes-1`);
-- PDFs "FAQ Cadastro" e "FAQ ITCD" (perguntas numeradas), na mesma pasta de documentos;
-- "Perguntas e respostas CIB", em outra pasta.
-
-**Robots.** O `robots.txt` do `www5` libera Googlebot e Bingbot e, para `User-agent: *`, declara
-`Disallow: /` e `Crawl-delay: 30`. **07/11/2026 — decidido pela regra geral D-FROTA-ROBOTS**
-([auli_pendencias.md](auli_pendencias.md) §44): o robots não barra a coleta. A proposta do estudo de honrar o
-`Crawl-delay: 30` (D-MTFAQ-3) segue como proposta para a fase 2.
-
-**07/11/2026 — sondada** ([ESTUDO-MT-Faqs.md](faqs/ESTUDO-MT-Faqs.md) §9): o hub manda para um Portal do Conhecimento que
-foi refeito sem as perguntas (404), e os PDFs são de 2017 e órfãos. O que há de atual: 3 páginas "Perguntas
-frequentes" de áreas de serviço do `www5` (Contencioso 21, DIMP 11, NFA-e 15) e a FAQ do portal X-Via
-(`POST /v1/faq`, 11 da SEFAZ).
-
-**07/11/2026 — implementada** ([ESTUDO-MT-Faqs.md](faqs/ESTUDO-MT-Faqs.md) §10): D-MTFAQ-10 = A. As áreas de serviço do
-`www5` dão 48 perguntas (a NFA-e tem 16, não as 15 da sondagem) e o Portal MT 11: o MT vai de 135 a **194**. Os
-PDFs de 2017 ficam fora; entram se a SEFAZ voltar a linká-los.
-
-Referência: [ESTUDO-MT-Faqs.md](faqs/ESTUDO-MT-Faqs.md) §2b, §3 (D-MTFAQ-3), §5.2, §9 e §10.
+- **Robots:** o `www5` declara `Disallow: /` e `Crawl-delay: 30` para `User-agent: *`; decidido pela regra geral
+  D-FROTA-ROBOTS ([auli_pendencias.md](auli_pendencias.md) §44). A proposta do estudo de honrar o `Crawl-delay: 30`
+  (D-MTFAQ-3) segue como proposta.
+- **D-MTFAQ-10 = A:** entram as páginas "Perguntas frequentes" das áreas de serviço do `www5` e a FAQ do Portal MT
+  (`POST /v1/faq`); os PDFs de 2017, órfãos, ficam fora, e entram se a SEFAZ voltar a linká-los.
 
 ## 2. MT — bases de conhecimento não sondadas
 
@@ -536,24 +522,12 @@ uma coleção `legislacao` (estudo §6).
 
 ## 22. PA — o catálogo de serviços do site novo (D-PAFAQ-6) (✅ feita — 2026-11-07)
 
-_Aberta em 07/11/2026, no estudo das FAQs do PA ([ESTUDO-PA-Faqs.md](faqs/ESTUDO-PA-Faqs.md) §1)._
+_Aberta em 07/11/2026, no estudo das FAQs do PA ([ESTUDO-PA-Faqs.md](faqs/ESTUDO-PA-Faqs.md) §1); estudada em
+[ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md)._
 
-O WordPress headless do site novo da SEFA (`site-sefa-wordpress.sefa.pa.gov.br/wp-json/wp/v2`) tem o tipo `pis`: **154
-páginas de serviço** (`X-WP-Total`), cada uma com blocos ACF ("Como solicitar este serviço", "Documentos necessários",
-"Manual/Tutorial", "Base legal do serviço") e às vezes um `service_link`. O acervo usa hoje os **34** serviços do órgão
-48 no paradigital (Prodepa). `/pis` e `/pis-categories` abrem anônimos; `/search` e `/types` dão 401.
-
-**Próximo passo.** Estudo próprio: comparar os dois catálogos (sobreposição, campos, atualização) antes de decidir se
-o `pis` substitui, complementa ou fica de fora.
-
-**07/11/2026 — estudado:** [ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md). 137 serviços e 17 páginas-índice; sem as
-12 cópias (um post por tema), 125 serviços distintos, que cobrem 31 dos 34 do paradigital. O `pis` não tem público-alvo.
-Propostas D-PASERV-1..4 (recomendada: o `pis` mais os 3 só do paradigital, 128, público único), aguardando decisão.
-
-**07/11/2026 — feita:** D-PASERV-1 = C, D-PASERV-2..4 como propostas. O `auli-scraper-pa servicos` lê o `pis` (3
-GETs) e os 3 do paradigital (3 GETs): **130 serviços**, público único "Serviços", classe = tema. As páginas-índice são as
-15 que o site lista no bundle, não as 17 do estudo ("CADIN" e "Consulta Protocolo" são serviços; "Consulta" é índice):
-127 do `pis` + 3. [ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md) §6.
+**Feita (07/11/2026): D-PASERV-1 = C, D-PASERV-2..4 como propostas.** O `auli-scraper-pa servicos` lê o tipo `pis` do
+WordPress headless do site novo da SEFA e os 3 serviços que só o paradigital tem: público único "Serviços", classe =
+tema. As páginas-índice são as que o site lista no bundle ([ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md) §6).
 
 ## 26. ES — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERF-1..10) (aberta — 2026-12-23)
 
