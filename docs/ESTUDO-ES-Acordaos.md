@@ -1,7 +1,8 @@
 # ESTUDO — Acórdãos do Conselho Estadual de Recursos Fiscais do Espírito Santo (coleção `acordaos` da entidade `es`)
 
 **Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026 e estão implementadas no PR do
-`auli-scraper-es acordaos` (§10).
+`auli-scraper-es acordaos` (§10). A 1ª coleta mostrou formas que a amostra não tinha, e a D-CERF-3 e a D-CERF-6 foram
+revistas no PR #282 (§11).
 **Órgão:** o CERF (Conselho Estadual de Recursos Fiscais) julga em 2ª instância os autos de infração da SEFAZ-ES, em
 duas Câmaras de Julgamento e no Pleno. A 1ª instância são as Turmas de Julgamento da SUJUP/GETRI. O CERF faz no ES o
 papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG, do TATE em PE e do CCMT em MT.
@@ -25,8 +26,9 @@ Nada foi gravado em `data/`.
 >   caracteres e cresce de ~2.400 em 2020 para ~4.300 em 2026.
 > - **O número se repete no mesmo ano:** cada Câmara numera do 1, e o Pleno numera à parte o recurso de revista e o
 >   voluntário. A identidade precisa do órgão (D-CERF-3).
-> - **A pasta, o nome do arquivo e o rótulo da lista erram.** A identidade sai da linha "Publica Acórdão nº NNN/AAAA,
->   da <órgão>" que abre cada acórdão (D-CERF-3).
+> - **Todas as fontes do número erram às vezes:** a linha "Publica Acórdão nº NNN/AAAA" que abre cada acórdão, o
+>   título do bloco, o nome do arquivo, a pasta e o rótulo da lista. A identidade sai da combinação delas (D-CERF-3,
+>   revista no §11).
 > - **"Provido" não diz quem ganhou:** depende de quem recorreu. Quem diz é "ação fiscal procedente / improcedente /
 >   parcialmente procedente", presente em 32 de 34. O texto gravado diz isso por extenso (D-CERF-6).
 > - **~4.520 documentos** depois de tirar as erratas avulsas e as cópias. A 1ª coleta leva ~1 h 40 min; depois,
@@ -39,10 +41,10 @@ Nada foi gravado em `data/`.
 | --- | --- | --- |
 | **D-CERF-1** | **Os acórdãos do CERF de 2020 em diante entram na coleção `acordaos` da `es`, num PR só** (scraper, registry, prompt, aba e MCP), como o CCRF/PR e o TIT/SP. São ~4.520. Os 10.095 de 1999 a 2019 ficam de fora, como o corte de 2020 do SP e do RS. | user |
 | **D-CERF-2** | **Fonte:** `GET /cerf/api/menu` (a árvore inteira) e um `GET` por acórdão em `/cerf/doc/ACÓRDÃOS/<pasta do ano>/<caminho>`, com o caminho codificado inteiro, barras incluídas (`%2F`), como faz o `menu.js` do site. AuliBot do coletor da `es` e 1 s entre as requisições. O HTML fica em cache por endereço; a rodada de atualização só baixa os endereços novos. | medição |
-| **D-CERF-3** | **Identidade = (ano, órgão, tipo no Pleno, número), lida da linha "Publica Acórdão nº NNN/AAAA, da <órgão>"** da instrução de serviço que abre o texto. A pasta, o nome do arquivo e o rótulo da lista servem só de conferência: na amostra, 2 títulos internos com o ano errado, 1 rótulo com o número errado e 2 arquivos na pasta de outro ano (§4.3). No Pleno, o tipo vem da subpasta e é conferido com a 1ª linha do bloco ("RECURSO DE REVISTA" ou "RECURSO VOLUNTÁRIO"). A mesma identidade duas vezes: com texto igual, fica um documento; com texto diferente, a rodada para, salvo os dois casos da D-CERF-4. | medição |
+| **D-CERF-3** | **Identidade = (ano, órgão, tipo no Pleno, número), lida da linha "Publica Acórdão nº NNN/AAAA, da <órgão>"** da instrução de serviço que abre o texto. A pasta, o nome do arquivo e o rótulo da lista servem só de conferência: na amostra, 2 títulos internos com o ano errado, 1 rótulo com o número errado e 2 arquivos na pasta de outro ano (§4.3). No Pleno, o tipo vem da subpasta e é conferido com a 1ª linha do bloco ("RECURSO DE REVISTA" ou "RECURSO VOLUNTÁRIO"). A mesma identidade duas vezes: com texto igual, fica um documento; com texto diferente, a rodada para, salvo os dois casos da D-CERF-4. **Revista na 1ª coleta (§11):** a linha "Publica" errou em 23 dos 4.523 arquivos, copiada do arquivo anterior ou digitada errado, e o título do bloco errou em 4, com o nome do arquivo junto em 2. O número e o ano saem de três fontes: a linha "Publica" e o título do bloco propõem, o nome do arquivo só confirma; vale a leitura com o ano da pasta e, entre elas, a mais repetida; o empate é problema. O órgão sai do título do bloco e é conferido com a pasta. | medição |
 | **D-CERF-4** | **Ficam de fora** as subpastas `2021` e `2021 - Copia` dentro de 2020 (cópias: 729 e 274 arquivos têm o mesmo nome na pasta de 2021) e os 6 arquivos "Errata" avulsos, que corrigem um campo de outro acórdão (a inscrição, o número ou os apensos). Quando existe a versão corrigida do acórdão (`AC049_2020-ERRATA.htm` ao lado de `AC049_2020.htm`), fica a corrigida. O arquivo "parte 02" (`AC140_2021-parte 02.htm`, os votos do 140/2021) entra no fim do corpo do acórdão 140/2021. | medição |
 | **D-CERF-5** | **Título `Acórdão CERF <órgão> nº NNN/AAAA`:** `Acórdão CERF 1ª Câmara nº 260/2020`, `Acórdão CERF 2ª Câmara nº 288/2026`, `Acórdão CERF Pleno (Revista) nº 001/2026`, `Acórdão CERF Pleno (Voluntário) nº 003/2025`. O órgão vem antes do número, como no TATE (`Acórdão 1ª TJ nº 0084/2025`), e o índice da aba lê (ano, número) sem mudar o `indice.rs`, que ganha só os casos de teste. | medição, precedente |
-| **D-CERF-6** | **Resultado por extenso, sobre a cobrança:** "ação fiscal procedente" vira "cobrança mantida", "improcedente" vira "cobrança cancelada" e "parcialmente procedente" vira "cobrança mantida em parte". Lido da decisão ("julgou", "julgando" ou "julgar … a ação fiscal") ou, se ela não diz, da manchete da ementa; onde há as duas, concordam (31 de 31). Sem nenhuma (anulação, diligência: 2 de 34), o resumo diz "sem decisão sobre a cobrança" e repete o começo da decisão. A votação também vai por extenso: unanimidade, maioria ou voto de desempate do presidente (9 de 34 não foram unânimes). "Provido" nunca é traduzido sozinho. | precedente (D-CCMT-6) |
+| **D-CERF-6** | **Resultado por extenso, sobre a cobrança:** "ação fiscal procedente" vira "cobrança mantida", "improcedente" vira "cobrança cancelada" e "parcialmente procedente" vira "cobrança mantida em parte". Lido da decisão ("julgou", "julgando" ou "julgar … a ação fiscal") ou, se ela não diz, da manchete da ementa; onde há as duas, concordam (31 de 31). Sem nenhuma (anulação, diligência: 2 de 34), o resumo diz "sem decisão sobre a cobrança" e repete o começo da decisão. **Revista na 1ª coleta (§11):** a manchete diz outra coisa que a decisão em 9 dos 4.519; a decisão manda, e, com mais de uma votação, vale a última. A votação também vai por extenso: unanimidade, maioria ou voto de desempate do presidente (9 de 34 não foram unânimes). "Provido" nunca é traduzido sozinho. | precedente (D-CCMT-6) |
 | **D-CERF-7** | **Texto gravado:** `ementa` = a manchete em maiúsculas da EMENTA. `## resumo` = a linha do resultado, a votação, a data de publicação no DIO/ES e os parágrafos da ementa, sem LLM, como nas ementas do CCMT. `## corpo` = do tipo do recurso ("RECURSO VOLUNTÁRIO") até o fim da decisão. Saem a instrução de serviço do começo (fórmula de publicação) e, do fim, a lista de quem participou da sessão, o local e a data e as assinaturas, como no CCMT e no CCMG. | medição, precedente |
 | **D-CERF-8** | **Os dados das partes ficam como publicados:** o nome do recorrente (empresa ou pessoa), a inscrição estadual e o advogado (19 de 34). Precedente: RS, SP, MG e PE guardam a parte, e PE guarda o advogado. O CPF de pessoa física aparece (1 de 34); o `auli-anon` o mascara no chat e no MCP, não no `.md`. A alternativa é tirar a linha do advogado e mascarar o CPF no `.md`. | user |
 | **D-CERF-9** | **As 5 súmulas do CERF (2005 a 2017) entram na mesma coleção**, com o título `Súmula CERF nº 004/2015`, fora do corte de ano: estão em vigor e os acórdãos as citam (a 04/2015 e a 02/2010 na amostra). São 5 requisições. O formato delas não foi lido; se não couber, ficam de fora. A alternativa é deixá-las de fora já. | user |
@@ -234,3 +236,54 @@ Rodado sem rede sobre a amostra (36 arquivos de acórdãos e as 5 súmulas; as 3
 sem baixar): **33 acórdãos e 5 súmulas**, o nulo fora, o 049/2020 com a versão corrigida e as duas datas, o "parte 02"
 no fim do 140/2021. Os resultados: 16 cobranças mantidas, 3 mantidas em parte com o auto parcialmente subsistente, 8
 mantidas em parte, 4 canceladas e 2 sem decisão sobre a cobrança (a anulação do 001/2024 e a diligência do 140/2021).
+
+## 11. A 1ª coleta e o leitor refeito (23/12/2026)
+
+A 1ª coleta, com o AuliBot, baixou as 4.528 páginas da lista em 1 h 23 min, sem nenhum aviso de rede, e parou na
+guarda: **86 arquivos não reconhecidos, nada gravado**. A amostra de 38 do estudo não tinha nenhum deles. Com o HTML
+todo em cache, o leitor foi refeito sobre os 4.523 arquivos, sem rede:
+
+| O que o texto tinha | Arquivos | O leitor agora |
+| --- | --- | --- |
+| A mesma identidade duas vezes, com textos diferentes | 21 pares | a identidade de três fontes (abaixo) |
+| O rótulo EMENTA sozinho na linha, e a manchete na seguinte | 19 | a manchete é a linha seguinte |
+| A decisão e a manchete com resultados diferentes | 14 | a decisão manda (abaixo) |
+| Sobra do Word antes da lista da sessão (".Participaram", "P Participaram", "PParticiparam", "Par Participaram"), ou nenhuma lista | 12 | o fim aceita a sobra e, sem a lista, o "Vitória, <data>" |
+| Sem o rótulo DECISÃO: a decisão abre direto no "ACORDA" | 9 | a decisão começa no "ACORDA" |
+| A linha "Publica" grudada no fim da anterior ("… DE 2021.6Publica"), ou sem a barra ("1812023") | 4 | a "Publica" vale em qualquer ponto da linha e é só uma das fontes |
+| Sem o rótulo EMENTA (3), ou com sobra na frente (".EMENTA:", 1) | 4 | sem o rótulo, a manchete é a linha em maiúsculas, com tópicos separados por travessão, entre um campo do cabeçalho e as razões |
+| O tipo do recurso grudado no "Art. 1.º", ou sem o R ("ECURSO VOLUNTÁRIO") | 2 | o tipo é a linha antes do título do bloco, ou o fim dela depois de ":" |
+| O "Art. 1.º" engolido por uma nota de rodapé | 1 | o bloco começa no título "ACÓRDÃO N.º …", e não no "Art. 1.º" |
+
+**A identidade (D-CERF-3, revista).** As 21 identidades repetidas eram a linha "Publica" copiada do arquivo anterior:
+o título do bloco e o nome do arquivo diziam o número certo, e o vizinho tinha o mesmo número em todas as fontes. Na
+lista inteira, a "Publica" e o título do bloco divergem em 27 arquivos. Em 23, o título e o nome do arquivo concordam,
+e quem erra é a "Publica" (copiada, ou "13" por 163, "1490" por 149, "726" por 276). Nos outros 4, quem erra é o
+título: o "013/2010" num acórdão de 2021, o "004/2025" no voluntário ao Pleno 004/2026 e os "035/2024" e "036/2024"
+da pasta de 2025, que também estão no nome do arquivo (o modelo de 2024). Estes dois são o 035 e o 036 de 2025,
+publicados em 26/02/2025, entre o 034/2025 e o 037/2025; os de 2024 existem, com outros processos. Nenhuma fonte
+sozinha acerta todos os casos. A regra que acerta: **a "Publica" e o título do bloco propõem o número e o ano, e o
+nome do arquivo só confirma uma das propostas; vale a leitura com o ano da pasta e, entre elas, a mais repetida; o
+empate é problema.** O órgão sai do título do bloco e é conferido com a pasta. 24 acórdãos saem com um número
+diferente do da "Publica": os 23 em que ela erra e o 181/2023, em que ela vem sem a barra. Cada Câmara fica com a
+numeração de cada ano completa, menos o 258/2020 (o nulo) e o 059/2021 e o 144/2023 da 2ª Câmara, que não estão na
+lista do site.
+
+**O resultado (D-CERF-6, revista).** Dos 14 ambíguos, 3 tinham duas votações ("1) Em primeira votação – recurso de
+ofício … 2) Em segunda votação – recurso voluntário"), cada uma com o seu resultado, e o da última é o da manchete. 2
+tinham o erro de digitação "julgando parcialmente a procedente a ação fiscal". Nos 9 restantes, a manchete diz outra
+coisa que a decisão: "AÇÃO FISCAL PROCEDENTE" na manchete e "julgou parcialmente procedente a ação fiscal e
+parcialmente subsistente o auto de infração" na decisão, ou o contrário. A decisão é a parte que decide; a manchete é
+o resumo do relator. **A decisão manda; com mais de uma votação, vale a última; a manchete só conta quando a decisão
+não fala da ação fiscal.** Dois resultados numa decisão sem "segunda votação" continuam problema: um deles pode ser o
+da primeira instância, citado de passagem.
+
+**A manchete sem o rótulo** foi conferida nos 4.500 acórdãos que têm o rótulo: tirado o rótulo, a regra acha a mesma
+linha em 4.269 e nenhuma nos outros 231, que parariam a rodada. Nunca acha uma linha errada.
+
+**A rodada sem rede:** **4.524 documentos**, 4.519 acórdãos e as 5 súmulas, o nulo fora e nenhum problema. Comparado
+arquivo por arquivo com o leitor do PR #281: 4.432 documentos iguais, 65 que ele não reconhecia, 23 com o título
+corrigido e 1 com o corpo diferente. O 232/2025 da 2ª Câmara tem duas linhas de tipo, e o corpo começa agora pela
+certa, "RECURSOS DE OFÍCIO E VOLUNTÁRIO". Os resultados: 1.998 cobranças mantidas, 1.360 mantidas em parte, 727
+canceladas e 434 sem decisão sobre a cobrança. Os testes passaram a 13, com as formas acima; 17 defeitos reintroduzidos
+de propósito, todos pegos.
