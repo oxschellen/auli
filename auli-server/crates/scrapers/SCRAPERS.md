@@ -24,7 +24,10 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`; MT aceita `faqs`, `all`, `consultas` e `acordaos`; ES aceita `faqs`, `all` e `acordaos`).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] <coleção>` — `servicos` em todos; `faqs`, `consultas` e
+  `acordaos` onde a entidade tem a coleção (a tabela de cobertura do [README](../../../README.md#content-types)), e
+  `all` (serviços + FAQs) onde há FAQs. Fora do padrão, o `acordaos-materias` do MG; apelidos: `tarf` (RS), `tat`
+  (SC) e `pareceres` (até 31/03/2027).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →

@@ -354,10 +354,8 @@ Duas coleções, **consultas** (que se chamava `pareceres` até 12/12/2026 —
 `docs/ESTUDO-renomear-tarf-acordaos.md`), com o mesmo formato de `.md` e o mesmo caminho de
 vetorização desde ago/2026.
 
-**Consultas formais** — 8 entidades: **rs** (Pareceres), **sc** (Consultas COPAT), **sp**
-(Respostas à Consulta Tributária), **pr** (Consultas SEFA), **rj** (Consultas Tributárias), **mg**
-(Consultas de Contribuinte), **pe** (Resoluções de Consulta), **mt** (Informações e Soluções de Consulta). Cada uma
-tem o seu rótulo no contexto do LLM (`rotulo_consulta` no registry). São **3 passos**: o scraper
+**Consultas formais** — nas entidades que têm a coleção (a tabela de cobertura do
+[README](../README.md#content-types)). Cada uma tem o seu rótulo no contexto do LLM (`rotulo_consulta` no registry). São **3 passos**: o scraper
 emite a árvore, a sinopse a preenche, o build vetoriza.
 
 ```text
@@ -368,51 +366,24 @@ scripts/build-packs.sh <id>      → packs/<id>-consultas.json     (embedding; l
                                  → raw/<id>-consultas-index.json (índice leve da tab; idem)
 ```
 
-**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF), **sp** (TIT), **mg** (CCMG), **pe** (TATE), **mt** (CCMT) e **es** (CERF), na mesma coleção `acordaos`,
-com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
+**Acórdãos de tribunal administrativo** — nas entidades que têm a coleção `acordaos` (a mesma tabela do
+README), com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
 há sinopse por LLM.
 
 ```text
-auli-scraper-rs acordaos             → docs/acordaos/<slug>.md      (rede; um .md por acórdão
-                                                                     INÉDITO, já nasce COM `## resumo`)
-scripts/build-packs.sh rs acordaos   → packs/rs-acordaos.json + raw/rs-acordaos-index.json
-
-auli-scraper-sc acordaos             → docs/acordaos/acordao-<n>.md (rede; PDFs das Publicações
-                                                                     Eletrônicas, 2020+, só acórdãos)
-scripts/build-packs.sh sc acordaos   → packs/sc-acordaos.json + raw/sc-acordaos-index.json
-
-auli-scraper-pr acordaos             → docs/acordaos/<slug>.md      (rede; Folio ACORDAOS_PESQ,
-                                                                     2020+, um documento por acórdão)
-scripts/build-packs.sh pr acordaos   → packs/pr-acordaos.json + raw/pr-acordaos-index.json
-
-auli-scraper-sp acordaos             → docs/acordaos/<slug>.md      (rede; Consulta de Acórdãos do
-                                                                     TIT, últimos 3 meses; a 1ª vez
-                                                                     com --desde 2020-01, ~5 h)
-scripts/build-packs.sh sp acordaos   → packs/sp-acordaos.json + raw/sp-acordaos-index.json
-
-auli-scraper-mg acordaos-materias    → raw/acordaos-materias.json    (rede; a consulta por matéria
-                                                                     do CC/MG, a trilha; antes da
-                                                                     coleta, ~15 min)
-auli-scraper-mg acordaos             → docs/acordaos/<slug>.md      (rede; Diário Eletrônico do
-                                                                     CC/MG, 2020+, as datas novas;
-                                                                     a 1ª vez ~3–4 h)
-scripts/build-packs.sh mg acordaos   → packs/mg-acordaos.json + raw/mg-acordaos-index.json
-
-auli-scraper-pe acordaos             → docs/acordaos/<slug>.md      (rede; bibliotecas de inteiro
-                                                                     teor do TATE, 2020+, as páginas
-                                                                     novas da view; a 1ª vez ~2,5 h)
-scripts/build-packs.sh pe acordaos   → packs/pe-acordaos.json + raw/pe-acordaos-index.json
-
-auli-scraper-mt acordaos             → docs/acordaos/<slug>.md      (rede; a Consulta de ementas
-                                                                     do CC/MT, a lista inteira em
-                                                                     14 pedidos, menos de 1 min)
-scripts/build-packs.sh mt acordaos   → packs/mt-acordaos.json + raw/mt-acordaos-index.json
-
-auli-scraper-es acordaos             → docs/acordaos/<slug>.md      (rede; a árvore do CERF, 2020+
-                                                                     e as súmulas, os endereços novos;
-                                                                     a 1ª vez ~1 h 40 min)
-scripts/build-packs.sh es acordaos   → packs/es-acordaos.json + raw/es-acordaos-index.json
+auli-scraper-<id> acordaos             → docs/acordaos/<slug>.md      (rede; um .md por acórdão
+                                                                       INÉDITO, já nasce COM `## resumo`)
+scripts/build-packs.sh <id> acordaos   → packs/<id>-acordaos.json + raw/<id>-acordaos-index.json
 ```
+
+Duas entidades fogem da receita:
+
+- **sp** — a coleta normal traz os últimos 3 meses do TIT; a 1ª vez é `auli-scraper-sp acordaos --desde 2020-01`
+  (~5 h).
+- **mg** — o `auli-scraper-mg acordaos-materias` (a trilha, pela consulta por matéria do CC/MG, ~15 min) roda antes
+  do `acordaos`, uma vez por mês.
+
+A duração da 1ª coleta de cada tribunal está no estudo dele.
 
 O argumento do scraper é o nome da **coleção**, como `faqs` e `consultas`; `tarf` (RS) e `tat` (SC)
 seguem aceitos como apelidos, e `pareceres` (os cinco) até 31/03/2027.
@@ -445,11 +416,9 @@ coleção de jurisprudência presente — `consultas` e `acordaos`.
 `auli-collections <id> indice [consultas|acordaos]` existe como subcomando avulso — derivação pura,
 re-rodar nunca faz mal — mas no fluxo normal não precisa ser chamado à mão.
 
-> **Estado da coleta do TARF (18/10/2026): completa, 22.514 acórdãos na árvore.** Atualizar é
-> incremental: `./target/release/auli-scraper-rs acordaos` refaz a listagem inteira (46 GETs) e só busca o
-> corpo do que ainda não tem `.md` (~10 min na rodada de 18/10, +38), e o `build-packs.sh rs` vetoriza
-> só o novo. Registro da fonte, das exceções conhecidas e da conta listagem → árvore:
-> `docs/REGISTRO-scrapers.md#tarf`.
+> **Atualizar é incremental:** o scraper refaz a listagem e só busca o corpo do que ainda não tem `.md`, e o
+> `build-packs.sh` vetoriza só o novo. A fonte e as exceções conhecidas de cada coleção estão no
+> `docs/REGISTRO-scrapers.md` (o TARF, em `#tarf`).
 
 > **A árvore `.md` É a fonte** (G5b). Não há mais `.txt` intermediário, promoção manual, JSON de
 > contrato nem passo de materialização — o `auli update` lê `docs/<kind>/*.md` direto, nas quatro

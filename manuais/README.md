@@ -28,9 +28,21 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 
 ## O que o acervo é, em qualquer um deles
 
-15.286 consultas formais — pareceres e consultas tributárias — de oito secretarias estaduais da
-fazenda — SEFAZ-SP, SEFA-PR, SEF-SC, SEFAZ-MT, SEF-MG, SEFAZ-RJ, SEFAZ-RS e SEFAZ-PE. Documentos públicos, cada resultado com o link da fonte oficial, que
-prevalece sobre a cópia.
+Esta seção é o único lugar com os números do acervo; os manuais não os repetem, e o `listar_entidades` dá os
+de cada momento. Documentos públicos, cada resultado com o link da fonte oficial, que prevalece sobre a cópia.
+
+**15.286 consultas formais** — pareceres e consultas tributárias — de oito secretarias estaduais da fazenda:
+
+| Estado | Secretaria | Consultas |
+|---|---|---|
+| São Paulo | SEFAZ-SP | 7.455 |
+| Paraná | SEFA-PR | 2.072 |
+| Santa Catarina | SEF-SC | 1.761 |
+| Mato Grosso | SEFAZ-MT | 1.529 |
+| Minas Gerais | SEF-MG | 1.194 |
+| Rio de Janeiro | SEFAZ-RJ | 560 |
+| Rio Grande do Sul | SEFAZ-RS | 387 |
+| Pernambuco | SEFAZ-PE | 328 |
 
 Sete ferramentas: `listar_entidades` (o que cada UF tem), `buscar_consultas` (busca por assunto,
 exige a UF), `obter_consulta` (texto integral, pelo número), `buscar_acordaos` e `obter_acordao` (as
@@ -42,7 +54,30 @@ A divisão entre as três de conteúdo é a que o assistente precisa entender pa
 **legislação** diz o que a norma determina; as **consultas** dizem como a Receita interpreta a norma
 num caso concreto; os **serviços/FAQs** dizem como fazer a coisa no portal.
 
-As **consultas** são a interpretação da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte; os **acórdãos** são as decisões dos tribunais administrativos — o TARF no RS, o TAT em SC, o CCRF no PR, o TIT em SP, o CCMG em MG, o TATE em PE e o CCMT em MT — em recursos de contribuintes, caso a caso, que não valem como norma geral. São 4.746 acórdãos do RS, 3.599 de SC, 2.594 do PR, 13.760 de SP, 6.879 de MG e 3.938 de PE, de 2020 em diante, e 126 de MT, de dezembro de 2025 em diante, só com a ementa.
+As **consultas** são a interpretação da legislação pela Receita Estadual, em resposta à dúvida de um
+contribuinte; os **acórdãos** são as decisões dos tribunais administrativos em recursos de contribuintes, caso a
+caso, que não valem como norma geral:
+
+| Tribunal | Estado | Acórdãos | Desde |
+|---|---|---|---|
+| TIT — Tribunal de Impostos e Taxas | SP | 13.760 | 2020 |
+| CCMG — Conselho de Contribuintes do Estado de Minas Gerais | MG | 6.879 | 2020 |
+| TARF — Tribunal Administrativo de Recursos Fiscais | RS | 4.746 | 2020 |
+| TATE — Tribunal Administrativo Tributário do Estado de Pernambuco | PE | 3.938 | 2020 |
+| TAT — Tribunal Administrativo Tributário | SC | 3.599 | 2020 |
+| CCRF — Conselho de Contribuintes e Recursos Fiscais | PR | 2.594 | 2020 |
+| CCMT — Conselho de Contribuintes do Estado de Mato Grosso | MT | 126 | dezembro de 2025, só a ementa |
+
+Os do CCRF trazem o que o Diário Oficial publica, a ementa e a decisão, sem o voto do relator.
+Os do TIT não têm número: cada um se identifica
+pelo AIIM (o auto de infração), pelo tipo de recurso e pela data de publicação, e alguns trazem só a
+ementa (o inteiro teor fica no PDF da consulta do TIT). O número dos do CCMG termina no colegiado que
+julgou: 1ª, 2ª ou 3ª Câmara de Julgamento, ou CE, a Câmara Especial (ex.: Acórdão 25.293/26/1ª).
+O número dos do TATE traz o colegiado que julgou: o Pleno ou uma das cinco Turmas Julgadoras (ex.:
+Acórdão 3ª TJ nº 0119/2026). Alguns do TATE, quase todos de 2020 a 2022, trazem só a ementa e o
+dispositivo, porque o inteiro teor é imagem escaneada. Os do CCMT trazem só a ementa, a única parte
+que o Conselho publica, e se identificam pelo número do processo (ex.: Acórdão CCMT – Processo nº
+51521148/2026). Neles, o resultado fala da cobrança: "Procedente" quer dizer que ela foi mantida.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 

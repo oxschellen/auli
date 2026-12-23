@@ -48,8 +48,8 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   oficiais do estado selecionado.
 - **Quatro fontes, e o usuário escolhe qual consultar** no seletor da caixa de mensagem:
   **Serviços+FAQs** juntos (o atendimento — "como faço para…"), **Consultas Formais** (a interpretação
-  da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte) e **Acórdãos** (as decisões do tribunal administrativo em
-  recursos de contribuintes: o TARF no RS, o TAT em SC, o CCRF no PR, o TIT em SP, o CCMG em MG, o TATE em PE, o CCMT em MT, o CERF no ES). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
+  da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte) e **Acórdãos** (as decisões do tribunal administrativo do
+  estado em recursos de contribuintes). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
   entidade tem.
 - Respostas com **links oficiais** para o serviço/página de origem.
 - Cada estado tem seu **prompt de sistema próprio**, que define o comportamento e o tom do
@@ -64,9 +64,9 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
   separadas por estado, de modo que uma pergunta nunca mistura conteúdo de estados diferentes.
 - **Adicionar um novo estado** é uma operação de configuração + dados (cadastrar a entidade e
   ingerir seus conteúdos), sem reescrever a aplicação.
-- Estados ativos hoje: **27 secretarias**, todas com Serviços. Além disso: **Consultas Formais** em RS,
-  SC, SP, PR, RJ, MG, PE e MT; **FAQs** e **Acórdãos TARF** no RS; **Acórdãos TAT** em SC; **Acórdãos CCRF** no PR; **Acórdãos TIT** em SP; **Acórdãos CCMG** em MG; **Acórdãos TATE** em PE; **Acórdãos CCMT** em MT (só a ementa); **Acórdãos CERF** no ES (a ementa e a decisão, e as súmulas). Todas respondem no chat com contexto do próprio
-  catálogo e citam os links oficiais.
+- Estados ativos hoje: **27 secretarias**, todas com Serviços; o que mais cada uma tem, e qual é o tribunal de
+  cada estado, está na tabela de cobertura do [README](../README.md#content-types). Todas respondem no chat com
+  contexto do próprio catálogo e citam os links oficiais.
 
 ### 3.3 Privacidade: embeddings locais
 
@@ -157,7 +157,7 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 | **Serviços** | Carta de serviços da secretaria, por público-alvo | Chat (fonte Serviços+FAQs) + aba + downloads |
 | **FAQs** | Perguntas frequentes oficiais | Chat (fonte Serviços+FAQs) + aba + downloads |
 | **Consultas Formais** | Interpretação da legislação pela Receita Estadual (os Pareceres no RS) | Chat (fonte própria) + aba + MCP + downloads |
-| **Acórdãos TARF / TAT / CCRF / TIT / CCMG / TATE / CCMT / CERF** | Decisões do tribunal administrativo em recursos (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES) | Chat (fonte própria) + aba + MCP + downloads |
+| **Acórdãos** | Decisões do tribunal administrativo do estado em recursos (o tribunal de cada estado: [README](../README.md#content-types)) | Chat (fonte própria) + aba + MCP + downloads |
 | **Conteúdos** | Materiais de referência diversos | Aba Conteúdos (referência) |
 
 Observação de produto: **quatro dos cinco tipos alimentam respostas** — serviços e FAQs juntos, no

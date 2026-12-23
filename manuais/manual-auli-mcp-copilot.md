@@ -23,21 +23,15 @@ Depois de configurar, você pergunta em português normal no chat do Copilot —
 Santa Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo
 de consultas formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **15.286 consultas formais** de oito estados:
-
-| Estado | Secretaria | Consultas |
-|---|---|---|
-| São Paulo | SEFAZ-SP | 7.455 |
-| Paraná | SEFA-PR | 2.072 |
-| Santa Catarina | SEF-SC | 1.761 |
-| Mato Grosso | SEFAZ-MT | 1.529 |
-| Minas Gerais | SEF-MG | 1.194 |
-| Rio de Janeiro | SEFAZ-RJ | 560 |
-| Rio Grande do Sul | SEFAZ-RS | 387 |
-| Pernambuco | SEFAZ-PE | 328 |
+O acervo tem as **consultas formais** de vários estados — a interpretação da legislação pela Receita
+Estadual — e os **acórdãos** dos tribunais administrativos estaduais, decisões de casos concretos que não valem
+como interpretação normativa. Para os acórdãos, peça em português mesmo (*"o que o TARF do RS já decidiu
+sobre..."*); por baixo, o Copilot usa `buscar_acordaos`. Quais estados e tribunais, com quantos documentos, o
+próprio Copilot responde (veja **Teste se funcionou**); a lista está também no índice destes manuais,
+[README.md](README.md).
 
 Há também a **legislação**: o texto da lei em pares pergunta/resposta, cada resposta com o
-dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. São **509 pares**
+dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. Os pares vêm
 de sete normas, hoje só do Rio Grande do Sul:
 
 | Norma | O que cobre |
@@ -146,8 +140,8 @@ No chat, em modo **Agent**, escreva:
 
 > Quais estados têm consultas formais no Auli?
 
-A resposta deve listar os oito estados com as quantidades da tabela acima. Se listou, está
-funcionando.
+A resposta deve listar os estados que têm consultas, com a quantidade de cada um, tirada do próprio
+acervo. Se listou, está funcionando.
 
 Na primeira vez o Copilot vai pedir sua autorização para rodar a ferramenta — clique em **Continue**
 / *Continuar*. Se você marcar a opção de permitir sempre, ele para de perguntar.
@@ -184,7 +178,7 @@ Três dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Consultas só dos oito estados da tabela.** Se você pedir uma consulta da Bahia, não há.
+**Consultas só dos estados que o acervo cobre.** Se você pedir uma consulta da Bahia, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes, na maioria delas; a legislação, hoje, só no Rio Grande do Sul. Pergunte
