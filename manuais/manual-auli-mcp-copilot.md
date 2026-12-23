@@ -23,13 +23,14 @@ Depois de configurar, você pergunta em português normal no chat do Copilot —
 Santa Catarina já respondeu sobre crédito de ICMS na energia elétrica?"* — e ele consulta o acervo
 de consultas formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **13.738 consultas formais** de sete estados:
+Hoje o acervo tem **15.267 consultas formais** de oito estados:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
 | São Paulo | SEFAZ-SP | 7.455 |
 | Paraná | SEFA-PR | 2.072 |
 | Santa Catarina | SEF-SC | 1.761 |
+| Mato Grosso | SEFAZ-MT | 1.529 |
 | Minas Gerais | SEF-MG | 1.194 |
 | Rio de Janeiro | SEFAZ-RJ | 541 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
@@ -145,7 +146,7 @@ No chat, em modo **Agent**, escreva:
 
 > Quais estados têm consultas formais no Auli?
 
-A resposta deve listar os sete estados com as quantidades da tabela acima. Se listou, está
+A resposta deve listar os oito estados com as quantidades da tabela acima. Se listou, está
 funcionando.
 
 Na primeira vez o Copilot vai pedir sua autorização para rodar a ferramenta — clique em **Continue**
@@ -183,7 +184,7 @@ Três dicas que mudam muito o resultado:
 
 ## O que ele não faz
 
-**Consultas só dos sete estados da tabela.** Se você pedir uma consulta da Bahia, não há.
+**Consultas só dos oito estados da tabela.** Se você pedir uma consulta da Bahia, não há.
 
 **Cada frente cobre estados diferentes.** Os serviços de atendimento existem em quase todas as
 secretarias; as perguntas frequentes, na maioria delas; a legislação, hoje, só no Rio Grande do Sul. Pergunte
