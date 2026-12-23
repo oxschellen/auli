@@ -31,7 +31,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
 | 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR #272); 1ª coleta feita (15/12): 327 consultas e 3.928 acórdãos, com os packs prontos; o registry e as grafias da coleta aguardam o merge do PR do registry |
-| 25 | MT | Consultas tributárias (base Domino `respostaconsulta.nsf`, 1.529 de 2020+), D-MTCON-1..10, e as ementas do Conselho de Contribuintes (126), D-CCMT-1..9 | aprovadas (21/12); consultas implementadas e 1ª coleta feita (1.529), aguardam o merge; as ementas ficam para um segundo PR |
+| 25 | MT | Consultas tributárias (base Domino `respostaconsulta.nsf`, 1.529 de 2020+), D-MTCON-1..10, e as ementas do Conselho de Contribuintes (126), D-CCMT-1..9 | aprovadas (21/12); consultas em produção (23/12, 1.529); ementas implementadas no 2º PR (126), aguardam a 1ª coleta e o merge |
 
 ---
 
@@ -695,6 +695,14 @@ o MCP estão no 1º PR (estudo §10). `docs/REGISTRO-scrapers.md#mt-consultas`.
 **1ª coleta feita (21/12/2026),** com o AuliBot: 1.529 consultas, as 4 repetidas puladas e nenhuma página fora,
 depois das grafias que ela revelou, no mesmo PR (estudo §10.1). Ficou numa pasta de teste, fora de `data/mt`.
 
-**Próximo passo.** Depois do merge: a árvore em `data/mt/docs/consultas/`, a sinopse (cerca de 1 h 10 min) e o
-`build-packs`, sem restart no meio; o restart e o deploy. Depois, as contagens nos manuais e o PR das ementas
-(`acordaos.rs`).
+**Consultas em produção (23/12/2026).** O PR #278 foi mergeado. Um reboot apagou a pasta de teste, e a coleta foi
+refeita pela rede direto em `data/mt` (1.529, as 4 repetidas, nenhuma fora); depois, a sinopse e o `build-packs`, o
+restart e o deploy. Manuais: 15.267 consultas de oito estados.
+
+**Ementas (23/12/2026), 2º PR:** o `auli-scraper-mt acordaos` (`acordaos.rs`), o registry (`tribunal = "CCMT"`,
+`prompts/mt-acordaos.txt`), a aba e o MCP (estudo §11). Rodado sem rede sobre a lista baixada no dia: 126 ementas,
+nenhuma fora. `docs/REGISTRO-scrapers.md#mt-acordaos`.
+
+**Próximo passo.** A 1ª coleta das ementas com o AuliBot (14 pedidos): o estudo deixou em aberto se o portal manda o
+texto a ele (§3). Depois do merge: a árvore em `data/mt/docs/acordaos/` e o `build-packs mt acordaos`, sem restart no
+meio; o restart, o deploy e as contagens de acórdãos nos manuais.

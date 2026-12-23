@@ -1,7 +1,7 @@
 # ESTUDO — Consultas tributárias da SEFAZ-MT e ementas do Conselho de Contribuintes (coleções `consultas` e `acordaos` da entidade `mt`)
 
 **Data:** 2026-12-21. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 21/12/2026. As consultas estão
-implementadas no `auli-scraper-mt` (§10); as ementas ficam para um segundo PR.
+em produção desde 23/12/2026 (§10); as ementas estão implementadas no segundo PR (§11).
 **Órgãos:** a UDCR/UNERC (Unidade de Divulgação e Consultoria de Normas da Receita Pública) responde às consultas
 desde 2023; antes, a resposta saía de três áreas diferentes (§4.2). O Conselho de Contribuintes julga o recurso
 voluntário e faz em MT o papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG e do TATE em PE.
@@ -340,3 +340,26 @@ reintroduzidos (15 do 1º commit e 18 das grafias novas) são pegos.
 **Dados pessoais na coleta inteira:** nenhum CPF. 4 consultas trazem o CNPJ de uma empresa que a fonte não ocultou
 (098/2026, 194/2025, 082/2023 e 197/2021), duas com a razão social. Ficam como publicados, como os CNPJs e CPFs do TARF,
 do TAT e do TIT; o `auli-anon` os mascara no chat e no MCP.
+
+## 11. Implementação das ementas (23/12/2026)
+
+O `auli-scraper-mt acordaos` (`acordaos.rs`) segue o §3: o GET da página abre a sessão anônima, e um POST por página
+traz 10 ementas, a 1ª página também. Para escrever o leitor, a lista inteira foi baixada em 23/12 com o nome genérico
+do estudo (14 pedidos): 126 ementas em 13 páginas, as mesmas de 21/12, a mais nova de 15/12/2026.
+
+O texto mostrou mais do que o §5.2 descreve:
+
+- **Uma ementa numa linha só** (51439648/2025), com as seções no meio do texto.
+- **O local, a data e a assinatura no fim de 5**, com o nome, o cargo e a matrícula de quem assina; numa, na mesma
+  linha do dispositivo. Saem a partir do local, como as assinaturas do CCMG.
+- **O timbre do PDF no meio de uma frase** e 8 números de parágrafo sozinhos na linha, numa ementa (51362333/2025).
+- **As 10 ementas com a linha quebrada** (§5.2) são emendadas quando a linha seguinte continua em minúscula ou em
+  algarismo que não abre parágrafo. Fica uma quebra: "art. 47-E" perdeu o hífen e virou "47" / "E, IV".
+- **Uma seção V, "Teses de julgamento"**, em 13; ela entra no resumo com o dispositivo.
+- **Um processo de 7 dígitos** (5838446/2020).
+
+Rodado sem rede sobre a lista baixada: **126 ementas, nenhuma fora**. O resumo de 125 traz o dispositivo; o da
+51514971/2026, em texto corrido, traz o resultado e o cabeçalho.
+
+**Falta a 1ª coleta com o AuliBot:** o §3 deixou em aberto se o portal manda o texto a ele. Se a ementa vier vazia,
+a guarda para a rodada antes de gravar.

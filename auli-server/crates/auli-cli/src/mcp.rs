@@ -181,7 +181,8 @@ pub struct BuscarPareceresArgs {
     #[serde(default)]
     pub top_k: Option<usize>,
     /// Acervo a consultar: "consultas" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
-    /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE —, disponível só onde
+    /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT —, disponível
+    /// só onde
     /// `listar_entidades` o reporta). Os nomes antigos "pareceres" e "tarf" ainda são aceitos até
     /// 31/03/2027, com um aviso na resposta.
     #[serde(default)]
@@ -461,7 +462,8 @@ impl AuliMcp {
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
         Auli, informando o que cada uma tem e os totais: consultas tributárias respondidas e \
         acórdãos do tribunal administrativo estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em \
-        SP, CCMG em MG, TATE em PE (as consultas para `buscar_consultas`/`obter_consulta`, os acórdãos para \
+        SP, CCMG em MG, TATE em PE, CCMT em MT (as consultas para `buscar_consultas`/`obter_consulta`, os \
+        acórdãos para \
         `buscar_acordaos`/`obter_acordao`), legislação (para `buscar_legislacao`), serviços de \
         atendimento e FAQs (para `consultar_servicos_faqs`)."
     )]
@@ -527,7 +529,8 @@ impl AuliMcp {
         Administrativo Tributário) em SC, o CCRF (Conselho de Contribuintes e Recursos Fiscais) \
         no PR, o TIT (Tribunal de Impostos e Taxas) em SP, o CCMG (Conselho de Contribuintes do \
         Estado de Minas Gerais) em MG, o TATE (Tribunal Administrativo Tributário do Estado) em \
-        PE —: decisões em recursos de contribuintes, \
+        PE, o CCMT (Conselho de Contribuintes do Estado de Mato Grosso) em MT, que publica só a \
+        ementa —: decisões em recursos de contribuintes, \
         caso a caso, \
         que não valem como norma geral. Disponível só nas UFs em que `listar_entidades` reporta \
         acórdãos. Devolve para cada resultado: número, assunto (ementa), resumo, link oficial e \
@@ -587,7 +590,8 @@ impl AuliMcp {
 
     #[tool(
         description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
-        de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE), dado o \
+        de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em \
+        MT), dado o \
         número \
         exato como \
         devolvido por \

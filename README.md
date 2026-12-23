@@ -239,7 +239,9 @@ serves an incomplete TLS chain that has to be pinned. Each crate documents its p
   each carrying its subject from that PDF's index) and the acórdãos of the **TATE**, from its SharePoint
   libraries; the scanned ones of 2020–2021 come in with the ementa from the tribunal's Ementário.
 - **MT** — plus **consultas** (the Informações and, since October 2026, Soluções de Consulta of the
-  UDCR/UNERC, from its public Domino database), each carrying the subjects the database gives it.
+  UDCR/UNERC, from its public Domino database), each carrying the subjects the database gives it, and the
+  acórdãos of the **CCMT**, from the Plenária Virtual's "Consulta de ementas": the council publishes only
+  the ementa, and each one says so.
 - On-disk **cache** with an offline `--usecache` mode; **dedup** of services shared across audiences.
 
 The cache is **cache-first always** — `--usecache` only changes what a miss does (bail vs. network).

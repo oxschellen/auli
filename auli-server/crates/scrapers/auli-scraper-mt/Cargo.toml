@@ -12,6 +12,8 @@ edition = "2024"
 # do site da SEFAZ (www5) e a FAQ do Portal MT (X-Via) — docs/faqs/ESTUDO-MT-Faqs.md.
 # As consultas tributárias (`consultas.rs`) vêm da base Domino da SEFAZ-MT: a lista em XML e uma página HTML em
 # Windows-1252 por consulta (`encoding_rs`) — docs/ESTUDO-MT-Consultas-Acordaos.md.
+# As ementas do Conselho de Contribuintes (`acordaos.rs`) vêm da "Consulta de ementas" da Plenária Virtual (ServiceNow),
+# pela sessão anônima da página — o mesmo estudo, §5 e §11.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
 auli-scraper-kit = { path = "../auli-scraper-kit" }

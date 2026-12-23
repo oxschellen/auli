@@ -61,6 +61,7 @@
 - [PE consultas — as Resoluções de Consulta da DLO pelo PDF consolidado (www.sefaz.pe.gov.br)](#pe-consultas)
 - [PE acórdãos — os acórdãos do TATE pelas bibliotecas de inteiro teor (www.sefaz.pe.gov.br/Servicos/TATE)](#pe-acordaos)
 - [MT consultas — as respostas às consultas tributárias pela base Domino da SEFAZ (app1.sefaz.mt.gov.br)](#mt-consultas)
+- [MT acórdãos — as ementas do Conselho de Contribuintes pela Plenária Virtual (conecta.sefaz.mt.gov.br)](#mt-acordaos)
 
 ---
 
@@ -3651,3 +3652,60 @@ separados por ` · ` (D-MTCON-8).
   páginas, **1.529 consultas, 4 repetidas, nenhuma fora**, depois das grafias que ela revelou (estudo §10.1).
 - Pipeline: `auli-scraper-mt consultas` → `auli-collections mt sinopse` → `scripts/build-packs.sh mt consultas`. No
   registry, a `mt` tem `consultas` (`rotulo_consulta = "Solução de Consulta"`, `prompts/mt-consultas.txt`).
+
+---
+
+<a id="mt-acordaos"></a>
+
+# MT acórdãos — as ementas do Conselho de Contribuintes pela Plenária Virtual (conecta.sefaz.mt.gov.br)
+
+**Discovery e implementação:** 21 e 23/12/2026. Estudo e decisões D-CCMT-1..9 (aprovadas em 21/12):
+[`docs/ESTUDO-MT-Consultas-Acordaos.md`](ESTUDO-MT-Consultas-Acordaos.md), §5 e §11. Coleção `acordaos` do
+`auli-scraper-mt` (`auli-scraper-mt acordaos`, fora do `all`): um `.md` por processo em `data/mt/docs/acordaos/`, com
+o `## resumo` montado na coleta, sem LLM. A lista de 23/12 tem **126 ementas**, publicadas de 04/12/2025 a 15/12/2026.
+
+## Fonte
+
+A "Consulta de ementas" da Plenária Virtual (`https://conecta.sefaz.mt.gov.br/plenarias?id=consulta_ementas`), um portal
+ServiceNow. O widget "Lista simples HTML (Plenária)" (`rectangle_id` `5ca0d5b6fb59aa10f6d5f9d38eefdce5`) lista a tabela
+`x_sde21_plenaria_processos_julgados`, 10 por página, com processo, data de publicação, resultado, ementa e o link do
+arquivo. Um GET da página dá os cookies e o token `g_ck`; cada página vem de `POST
+/api/now/sp/rectangle/<rectangle_id>?id=consulta_ementas`, com `{"currentPage": n}` e os filtros vazios, e responde 201.
+
+Título: `Acórdão CCMT – Processo nº 51521148/2026` (D-CCMT-5): o site não publica número de acórdão. `ementa` = o
+cabeçalho, até "I. CASO EM EXAME"; `## resumo` = o resultado por extenso, a data de publicação, o cabeçalho, o
+dispositivo e a tese; corpo = o aviso de que só a ementa é publicada, o resultado e a ementa inteira (D-CCMT-7). Link =
+o arquivo no Google Drive na forma `https://drive.google.com/file/d/<id>/view` (D-CCMT-9). `trilha` vazia.
+
+## As armadilhas
+
+1. **O resultado fala do lançamento, não do recurso.** "Procedente" quer dizer que o contribuinte perdeu. Vai por
+   extenso, com o termo do site entre parênteses: "lançamento mantido (Procedente)", "lançamento cancelado
+   (Improcedente)", "lançamento mantido em parte (Procedente Parcial)" (D-CCMT-6). O prompt manda seguir o dispositivo.
+2. **O começo varia:** "Processo nº …", "E-PROCESS Nº …", "e-Process nº …", "E-process …" e o rótulo "EMENTA", sozinho
+   na linha ou antes do cabeçalho ("EMENTA:", "Ementa:", "EMENTA."). Saem.
+3. **Uma ementa vem numa linha só** (51439648/2025): os títulos das seções são separados antes da leitura.
+4. **O fim traz o local, a data e a assinatura** em 5 ("Cuiabá/MT, 03 de março de 2026." e o nome, o cargo e a
+   matrícula do diretor da turma; numa, "Cuiabá (MT), …" na mesma linha do dispositivo). Saem a partir do local.
+5. **O texto colado do PDF:** 10 ementas têm a linha quebrada no meio da frase, emendada quando a seguinte continua em
+   minúscula ou em algarismo que não abre parágrafo; numa (51362333/2025), o timbre do PDF ("Governo do Estado de Mato
+   Grosso", "SEFAZ - Secretaria de Estado de Fazenda", "Conselho de Contribuintes") no meio de uma frase e 8 números
+   de parágrafo sozinhos na linha. Fica uma quebra: o "47-E" que perdeu o hífen.
+6. **Os links do Drive vêm em 8 formas** (`uc?id=…&export=download`, `u/6/uc?id=…`, `file/d/<id>/view?usp=…`): todas
+   trazem o id.
+7. **Um processo tem 7 dígitos** (5838446/2020).
+
+## Guardas e transporte
+
+- `Err` antes de gravar qualquer `.md`: a página que volta com outro número; o total de páginas que muda no meio da
+  rodada; a página do meio com menos de 10 ementas, ou a última vazia; o processo repetido; o resultado fora dos três;
+  a ementa vazia (no MG, o mesmo sistema omite o texto para robôs); o processo, a data ou o link fora do padrão; a
+  ementa sem cabeçalho.
+- **Toda rodada lê a lista inteira** (D-CCMT-3): 14 pedidos. O processo que já tem `.md` é pulado. As páginas ficam em
+  `data/mt/raw/cache/acordaos/`; o `--usecache` as lê sem rede.
+- AuliBot (o UA das FAQs), 1 s antes de cada pedido, 3 tentativas no POST (5 e 10 s).
+- Testes: uma página com seis ementas reais (nomes trocados por inventados), paginação, guardas, o resultado, o começo,
+  a ementa numa linha só, as linhas quebradas, as assinaturas e as formas do link. 9 testes. Rodado sem rede sobre a
+  lista de 23/12: **126 ementas, nenhuma fora**.
+- Pipeline: `auli-scraper-mt acordaos` → `scripts/build-packs.sh mt acordaos`, sem sinopse. No registry, a `mt` tem
+  `acordaos` (`tribunal = "CCMT"`, `prompts/mt-acordaos.txt`).

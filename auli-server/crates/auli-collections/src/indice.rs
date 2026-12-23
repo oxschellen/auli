@@ -326,6 +326,9 @@ mod tests {
             ("Despacho DLO nº 001/2024", (2024, 1)),
             ("Acórdão 1ª TJ nº 0084/2025", (2025, 84)),
             ("Acórdão Pleno nº 0001-A/2025", (2025, 1)),
+            // CCMT/MT: o número do processo, que tem o ano em que foi aberto, não o do julgamento.
+            ("Acórdão CCMT – Processo nº 51521148/2026", (2026, 51521148)),
+            ("Acórdão CCMT – Processo nº 5838446/2020", (2020, 5838446)),
             // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
             (
                 "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",
