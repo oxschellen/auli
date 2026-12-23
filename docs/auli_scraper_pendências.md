@@ -18,7 +18,6 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 9 | PI, RO | Scraper Sydle conecta-360 compartilhado (D-XX-SYDLE-COMPARTILHADO) | decisão de arquitetura em aberto |
 | 10 | kit | Camada 2 do kit (`validar_contagem`, `absolutize`, `cli::parse_args`; conversor HTML das FAQs) | TAREFA curta, não feita |
 | 11 | frota | User-Agent: AuliBot por padrão (D-FROTA-UA) | ✅ decidida e aplicada; restam os usos legados, a testar quando alguém tocar o scraper |
-| 12 | frota | Serviços sem atualização desde 25/07 (AP desde 02/08) | ✅ feita: as 27 atualizadas entre 31/10 e 03/11 (AP com o fix de TLS do #190) |
 | 13 | ES | O scraper não ordena os itens | ajuste pequeno |
 | 14 | SP | FAQs: dois pontos da revisão do #179 | na próxima vez que alguém tocar o `faqs.rs` |
 | 15 | kit | Cache: validação de completude na leitura | medir antes de virar TAREFA |
@@ -29,14 +28,11 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
-| 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR #272); 1ª coleta feita (15/12): 327 consultas e 3.928 acórdãos, com os packs prontos; o registry e as grafias da coleta aguardam o merge do PR do registry |
-| 25 | MT | Consultas tributárias (base Domino `respostaconsulta.nsf`, 1.529 de 2020+), D-MTCON-1..10, e as ementas do Conselho de Contribuintes (126), D-CCMT-1..9 | aprovadas (21/12); consultas em produção (23/12, 1.529); ementas implementadas no 2º PR e 1ª coleta feita (126), aguardam o merge |
-| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, 4.529 de 2020+) e as 5 súmulas, D-CERF-1..10 | aprovadas (23/12); implementadas no PR do `auli-scraper-es acordaos`; a 1ª coleta aguarda o OK do mantenedor |
+| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, 4.529 de 2020+) e as 5 súmulas, D-CERF-1..10 | aprovadas (23/12); implementadas no PR #281, mergeado (23/12); a 1ª coleta, direto em `data/es`, em andamento (23/12) |
 
 ---
 
-## 1. MT — FAQs fase 2 no `www5` (D-MTFAQ-3)
+## 1. MT — FAQs fase 2 no `www5` (D-MTFAQ-3) (✅ feita — 2026-11-07)
 
 A fase 1 (Nota MT, 135 perguntas, PR #185) está no ar. A fase 2 é o site institucional Liferay
 `www5.sefaz.mt.gov.br`:
@@ -359,68 +355,6 @@ limpo contra o backup. Não foi feito.
 AuliBot no `portal.sefaz.pi.gov.br` (o HTML inicial, o `_search` e o repositório de documentos), sem bloqueio. Os
 serviços do PI seguem com o UA de navegador: a troca continua pedindo a recoleta sem cache com diff limpo.
 
-## 12. Serviços sem atualização desde julho (✅ feita — 2026-11-03)
-
-Data da última coleta no snapshot de serviços (`coleta.coletado_em`):
-
-| Coleta | Entidades |
-|---|---|
-| 31/10–02/11/2026 | sc, pr, rs, sp, df, es, go, mg, ms, mt, rj, am |
-| 03/11/2026 | pi, ba, ce, ac, al, ma, pa, pb, pe, rn, ro, rr, se, to, ap |
-
-**Como atualizar.** `scripts/tools/atualizar-servicos.sh <id>` por entidade (faz backup, apaga o cache, coleta,
-deriva e refaz os vetores). Comparar com o backup em `/tmp/auli-atualizacao/<id>` **por link e título**, não
-pela posição. Depois, `./start_server.sh` e `scripts/deploy-frontend.sh`.
-
-**AM (02/11/2026):** 278 → 282 — 4 novos, nenhum removido, 8 renomeados (mesmo link), 4 descrições editadas,
-nenhuma mudança de público ou classe. O 283º, sem rota de perfil, entrou depois com PF e PJ (§17) → 283.
-
-**PI (03/11/2026):** 30 → 28 — saíram da Carta de Serviços os três de IPVA ("Notificações de débitos de IPVA",
-"Notificações de lançamento IPVA", "Pagamento IPVA"), que a busca anônima não acha mais no CMS, com nenhum pai; entrou
-"SIAFE-PI"; o "Acervo Normativo" foi recriado (mesmo texto, `_id` novo, sem `friendlyUrl` → o link passa a ser
-o `_id`); "Serviço de Atendimento ao Consumidor (SAC)" virou "…ao Cidadão (SAC)". O IPVA agora vive em "Temas e
-categorias - Portal Institucional" (`69653110…`, 14 temas, o do IPVA com 12 subtemas) — taxonomia do portal,
-fora do escopo Carta-only.
-
-**BA (03/11/2026):** 205 → 208 — 3 novos ("Celebração de Transação por Adesão e Emissão de DAE", "Combustíveis -
-Autorização para Emissão de NF-e de Ajuste de Estoque", "Senha de Acesso aos Sistemas Sefaz - Recuperação da Frase
-Lembrete"), nenhum removido nem renomeado, 10 descrições editadas (as três fichas de Senha passam a orientar o
-acesso pelo Gov.br), nenhuma mudança de público ou classe. A classe do primeiro novo, "por Adesão e Emissão de
-DAE", é o `<small>` do próprio portal, no padrão do irmão "…por Adesão ou Individual…".
-
-**CE (03/11/2026):** 383 → 374 — 11 removidos (os 9 de MFE/software house e os 2 de Difal: "Emitir DAE referente
-ao ICMS Difal e FECOP", "Realizar Cálculo do Diferencial de Alíquotas (Difal)"), 2 novos ("Consulta de Ata das
-Sessões de Julgamento…", "Contestação de Notificação - Simples Nacional"), 3 renomeados com o mesmo `_id` (o slug do
-link muda junto, então parear pelo `_id` do fim do link): "Recepcionar Documentos Processuais no Contencioso" →
-"Impugnar o auto de infração", "Solicitar Consulta sobre Aplicação de Normas e Processos Tributários" → "Solicitar
-Consulta Tributária", "…Declaração de Livre Trânsito (DLT)" → "…Declaração de Conteúdo Eletrônica (DCe)"; 3
-descrições editadas. O `hits` caiu junto (393 → 384) e o gap do índice segue 10, então a queda é do catálogo, não
-da paginação.
-
-**Os 12 de julho (03/11/2026):**
-
-- **AL, PA, PB, AP:** idênticos byte a byte (60, 34, 101, 49). O AP só passou depois do fix de TLS (#190): o
-  certificado novo do portal (09/2026) é do Soluti V2 GR46, e o servidor manda intermediários que não são o
-  emissor (`UnknownIssuer`) → o Soluti entrou como trust anchor, como no AC.
-- **AC:** 17 → 19 — o post da "Certidão Negativa de Débitos" (`?p=322`) foi trocado por um novo, "Certidão Negativa
-  de Débito" (`?p=24450`); entraram "Certidão Negativa de Débito Inventário" e "Certidão da Dívida Ativa".
-- **MA:** 38 = 38 — 5 descrições editadas (ITCD ganhou o aviso do módulo novo).
-- **PE:** 35 = 35 — "ICD - Causa Mortis e Doações" → "ITCMD - Causa Mortis e Doação"; o "IPVA" passou a apontar
-  para o e-Fisco (`PRConsultarResumoIPVA`).
-- **RN:** 15 = 15 — 2 links de `uvt.set.rn.gov.br` → `uvt.sefaz.rn.gov.br`; o card "Carta de Serviços" agora
-  aponta para um design no Canva (é o `acf.link` do próprio portal).
-- **RO:** 194 → 193 — 4 removidos ("Adesão ao REFAZ ICMS 2026 (até 31/07/2026)", "Solicitação da Inclusão" e "…da
-  Alteração de Produtos na Pauta Fiscal", "Protocolo de entrada e trânsito"), 3 novos ("Dúvidas sobre Indeferimento
-  da Opção pelo Simples Nacional", "Calculadora de Rendimentos Recebidos Acumuladamente (RRA)", "Sefin App"), 5
-  renomeados (4 com slug novo, pareados pelo `_id`), 4 descrições editadas. Os 3 novos vêm com a descrição de
-  enchimento do portal (`ㅤ`, U+3164), como 3 antigos — é o portal, não o scraper.
-- **RR:** 17 = 17 — saiu "Gerar CSC da NFC-e", entrou "Consultar NFC-e" (Cidadão e Empresa).
-- **SE:** 91 = 91 — 20 descrições editadas, quase todas por links que migraram de `www.sefaz.se.gov.br` para
-  `portais-fazendario.apps.sefaz.se.gov.br` (26 de 47). A Carta (`servicos_cidadao.aspx`) ainda está no `www`; se ela
-  migrar também, o scraper do SE muda de host.
-- **TO:** 45 → 47 — 2 novos: "Autorizar Envio de Escrituração Fiscal Digital Substitutiva (Retificadora)" em 1ª e
-  em 2ª Instância (classe "Novos Serviços Fiscais").
-
 ## 13. ES — ordem dos itens
 
 A API X-Via devolve os serviços em ordem diferente a cada rodada, e o scraper do ES não ordena. Como os `id`
@@ -621,100 +555,6 @@ GETs) e os 3 do paradigital (3 GETs): **130 serviços**, público único "Servi�
 15 que o site lista no bundle, não as 17 do estudo ("CADIN" e "Consulta Protocolo" são serviços; "Consulta" é índice):
 127 do `pis` + 3. [ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md) §6.
 
-## 23. MG — consultas e acórdãos do CC/MG (D-MGCON-1..8, D-CCMG-1..10) (✅ feita — 2026-12-14)
-
-_Aberta em 13/12/2026, no estudo [ESTUDO-MG-Consultas-Acordaos.md](ESTUDO-MG-Consultas-Acordaos.md)._
-
-As Consultas de Contribuinte da DOLT/SUTRI de 2020 em diante (**1.195**) saem do índice do LegisFácil
-(`POST /api/legisfacil/find-all`); os acórdãos do CC/MG de 2020 em diante (**6.884**, quatro colegiados) saem do
-Diário Eletrônico do CC/MG, com a trilha da consulta por matéria. O host `ccmg.fazenda.mg.gov.br` está fora do ar para
-todos e não faz falta.
-
-**Decisão (mantenedor, 13/12/2026): D-MGCON-1..8 e D-CCMG-1..10 aprovadas como propostas.** Implementadas no mesmo
-dia: `auli-scraper-mg consultas`, `acordaos` e `acordaos-materias`, com os refinamentos do estudo §10 (o bloco
-"DISPOSITIVOS INTERPRETADOS" no corpo das consultas, o voto vencido no corpo dos acórdãos, as 293 datas do Diário sem
-decisão). PR #269. `docs/REGISTRO-scrapers.md#mg-consultas` e `#mg-acordaos`.
-
-**1ª coleta (14/12/2026).** Rodou o Claude, a pedido do mantenedor, na ordem do estudo §10: `consultas` (1 h 10
-min), a sinopse (~55 min), `acordaos-materias` (1 h 28 min), `acordaos` (3 h 42 min) e os dois `build-packs`. A 1ª
-rodada deu 1.180 consultas e 6.869 acórdãos; as grafias da fonte que ela revelou (a data, "XPOSIÇÃO", "MENTA", o
-título da decisão, a "Sala das Sessões") e a reformulação que só o texto declara estão corrigidas no PR do registry,
-e pelo cache dão 1.194 e 6.879. Ficam fora a 166/2025 (o arquivo traz a 182/2024), 4 acórdãos anulados e 1 PDF com
-texto sobreposto (estudo §11).
-
-**Em produção (14/12/2026).** O PR #270 trouxe o registry (D-MGCON-8, D-CCMG-4), os prompts `mg-consultas.txt` e
-`mg-acordaos.txt`, o frontend, o MCP e as grafias; depois do merge, as 14 consultas e os 10 acórdãos entraram, e a
-API pública, o MCP e o site foram conferidos. Os manuais têm as contagens (`debb0fe`). A `acordaos-materias` roda uma
-vez por mês.
-
-**O resultado da ementa como parágrafo próprio (14/12/2026).** Em 390 acórdãos, o resultado ficava grudado no
-último tema do `## resumo`: a linha quebrava antes do "Decisões unânimes." ou o tema de cima vinha sem ponto final.
-A linha que abre com a fórmula do resultado ("Lançamento parcialmente procedente.", "Improcedente a impugnação…",
-"Recurso de Revisão…") passou a começar o parágrafo; o plural "Decisões" entrou. 462 resumos mudam, só em
-parágrafos (o texto é o mesmo), e restam 8 grudados, com o resultado começando no meio da linha ou ocupando três
-linhas (estudo §11.2).
-
-## 24. PE — Resoluções de Consulta e acórdãos do TATE (D-PECON-1..10, D-TATE-1..10) (aberta — 2026-12-14)
-
-_Aberta em 14/12/2026, no estudo [ESTUDO-PE-Consultas-Acordaos.md](ESTUDO-PE-Consultas-Acordaos.md)._
-
-As Resoluções de Consulta da DLO de mérito (**328**, de 2022 a 2026, e o Despacho DLO nº 001/2024) saem do PDF
-consolidado que o menu do site abre; os acórdãos do TATE de 2020 em diante (**3.955**: Turmas Julgadoras e Pleno)
-saem das cinco bibliotecas de inteiro teor do `www.sefaz.pe.gov.br`, pela view `Forms/AllItems.aspx`. As consultas
-de PE anteriores a 2022 são acórdãos do Pleno e ficam nos acórdãos (D-PECON-10).
-
-**Decisão (mantenedor, 14/12/2026): D-PECON-1..10 e D-TATE-1..10 aprovadas como propostas.** Implementadas no mesmo
-dia: `auli-scraper-pe consultas` e `acordaos`, com os refinamentos do estudo §10 (o índice por assunto lido por faixa
-pelo `kit::pdf::texto_em_faixas`, os links pelo `kit::pdf::links`, as formas novas do parágrafo do DOE, a página do
-SEI impressa, o Ementário das Turmas sem data). PR #272. `docs/REGISTRO-scrapers.md#pe-consultas` e `#pe-acordaos`.
-
-**1ª coleta (15/12/2026).** Rodou o Claude, a pedido do mantenedor, na ordem do estudo §10: `consultas` (9 min), a
-sinopse (~12 min), `acordaos` (2 h 29 min) e os dois `build-packs`. A 1ª rodada deu 320 consultas e 3.891 acórdãos.
-As grafias da fonte que ela revelou ("DO RELATÓRIO", "CONCLUSÃO", a ementa sem rótulo; "Nº" sem o "S", "0009_A", o
-rótulo "E M E N TA :", o markup do e-Fisco, o Ementário sem data, o grupo "tURMA 1/2021") estão corrigidas no PR do
-registry e, pelo cache e por uma 2ª rodada só das Turmas de 2021, dão **327** consultas e **3.928** acórdãos, com os packs prontos. O
-rótulo espaçado levava 15 acórdãos a outro "EMENTA:" do texto (em 12, o da decisão de 1ª instância citada no
-relatório): saíam com a ementa errada. Ficam fora 2 consultas (o arquivamento 131/2022 e a 147/2022, escaneada) e 27 acórdãos: 3 PDFs iguais ao do
-vizinho, 10 só com o relatório e o voto e 14 escaneados sem a ementa no Ementário (estudo §11).
-
-**Próximo passo.** O merge do PR do registry (D-PECON-9, D-TATE-4), que traz os prompts `pe-consultas.txt` e
-`pe-acordaos.txt`, o frontend, o MCP, a chave de ordem dos títulos com "-A" e as grafias; depois, os manuais com as
-contagens. Em aberto, para o mantenedor (estudo §11): os 10 PDFs só com o relatório e o voto entram com a ementa do
-Ementário e o corpo do PDF? A RC 147/2022, escaneada, entra com a ementa do PDF consolidado e um aviso? Fica para
-depois o cabeçalho de página de um formato antigo das Turmas (o timbre e o endereço antigo do TATE), que a amostra
-mostrou em 1 de 62 acórdãos.
-
-## 25. MT — consultas tributárias e ementas do Conselho de Contribuintes (D-MTCON-1..10, D-CCMT-1..9) (aberta — 2026-12-21)
-
-_Aberta em 21/12/2026, no estudo [ESTUDO-MT-Consultas-Acordaos.md](ESTUDO-MT-Consultas-Acordaos.md)._
-
-As respostas às consultas tributárias da SEFAZ-MT (**1.529** de 2020 em diante) saem da base Domino pública
-`respostaconsulta.nsf`, com o texto inteiro. O Conselho de Contribuintes publica só a ementa (**126**, desde 04/12/2025),
-na "Consulta de ementas" da Plenária Virtual.
-
-**Decisão (mantenedor, 21/12/2026): D-MTCON-1..10 e D-CCMT-1..9 aprovadas como propostas**, as consultas primeiro e as
-ementas num segundo PR. O `auli-scraper-mt consultas`, o registry (`rotulo_consulta`, `prompts/mt-consultas.txt`), a aba e
-o MCP estão no 1º PR (estudo §10). `docs/REGISTRO-scrapers.md#mt-consultas`.
-
-**1ª coleta feita (21/12/2026),** com o AuliBot: 1.529 consultas, as 4 repetidas puladas e nenhuma página fora,
-depois das grafias que ela revelou, no mesmo PR (estudo §10.1). Ficou numa pasta de teste, fora de `data/mt`.
-
-**Consultas em produção (23/12/2026).** O PR #278 foi mergeado. Um reboot apagou a pasta de teste, e a coleta foi
-refeita pela rede direto em `data/mt` (1.529, as 4 repetidas, nenhuma fora); depois, a sinopse e o `build-packs`, o
-restart e o deploy. Manuais: 15.267 consultas de oito estados.
-
-**Ementas (23/12/2026), 2º PR:** o `auli-scraper-mt acordaos` (`acordaos.rs`), o registry (`tribunal = "CCMT"`,
-`prompts/mt-acordaos.txt`), a aba e o MCP (estudo §11). Rodado sem rede sobre a lista baixada no dia: 126 ementas,
-nenhuma fora. `docs/REGISTRO-scrapers.md#mt-acordaos`.
-
-**1ª coleta das ementas feita (23/12/2026),** com o AuliBot: 126, iguais às da rodada sem rede. O portal manda o texto
-a ele, a dúvida do estudo (§3). Ficou numa pasta de teste, fora de `data/mt`.
-
-**Próximo passo.** Depois do merge: a coleta em `data/mt/docs/acordaos/` (menos de 1 min) e o `build-packs mt
-acordaos`, sem restart no meio; o restart, o deploy e as contagens de acórdãos nos manuais.
-
----
-
 ## 26. ES — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERF-1..10) (aberta — 2026-12-23)
 
 _Aberta em 23/12/2026, no estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acordaos.md)._
@@ -724,9 +564,8 @@ O CERF publica a ementa e a decisão de cada acórdão num HTML do Word, listado
 são públicas.
 
 **Decisão (mantenedor, 23/12/2026): D-CERF-1..10 aprovadas como propostas.** O `auli-scraper-es acordaos`
-(`acordaos.rs`), o registry (`tribunal = "CERF"`, `prompts/es-acordaos.txt`), a aba e o MCP estão no PR (estudo §10).
+(`acordaos.rs`), o registry (`tribunal = "CERF"`, `prompts/es-acordaos.txt`), a aba e o MCP estão no PR #281, mergeado em 23/12 (estudo §10).
 Rodado sem rede sobre a amostra do estudo: 33 acórdãos e 5 súmulas, o nulo fora. `docs/REGISTRO-scrapers.md#es-acordaos`.
 
-**Próximo passo.** A 1ª coleta com o AuliBot numa pasta de teste (~1 h 40 min), com o OK do mantenedor; depois do merge,
-a coleta em `data/es/docs/acordaos/` (do cache da pasta de teste), o `build-packs es acordaos`, o restart, o deploy e as
-contagens de acórdãos nos manuais.
+**Próximo passo.** A 1ª coleta, com o AuliBot, roda desde 23/12 direto em `data/es/docs/acordaos/` (~1 h 40 min);
+depois, o `build-packs es acordaos`, o restart, o deploy e as contagens de acórdãos nos manuais.

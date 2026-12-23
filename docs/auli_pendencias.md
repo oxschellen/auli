@@ -37,33 +37,6 @@ contrato em `data/<id>/raw/<id>-<kind>.json` e o `auli update` o consome.
 
 ---
 
-## 1. Verificação ponta a ponta — ✅ **feita (2026-07-03)**
-
-O scrape ao vivo rodou para os 4 estados → snapshot v2 → `auli-collections <e>` → `build-packs.sh <e>`
-→ boot. O server carregou `[pr, rs, sc, sp]`, cada manifesto validado, e o **smoke test de RAG**
-respondeu por estado com o serviço/link corretos:
-
-- **rs** — certidão negativa → Certidão de Situação Fiscal (`sefaz.rs.gov.br/sat/…`)
-- **sc** — regularidade fiscal → Emitir CND (`sat.sef.sc.gov.br/…`)
-- **sp** — cadastro ICMS → CADESP (`portal.fazenda.sp.gov.br/servicos/cadesp/…`)
-- **pr** — serviços ao cidadão → FAQ/agendamento (`fazenda.pr.gov.br/…`)
-
-> **Resíduo resolvido:** os packs antigos `rs-pareceres`/`rs-notas` (strategy=1) **foram removidos**
-> na reconstrução — `data/rs/packs/` tem só `rs-faqs.json`, `rs-servicos.json` e o manifesto.
-
----
-
-## 2. Frontend desacoplado do contrato (árvore de FAQ) — ✅ **resolvido (opção a)**
-
-A aba de FAQs voltou a ter fonte: o scraper agora **serializa a árvore** (`faqs-tree.json`, com
-`page_type`/`children`) ao lado do snapshot
-([faqs/mod.rs](auli-server/crates/scrapers/auli-scraper-rs/src/faqs/mod.rs)), e o frontend a busca
-([FaqsList.tsx:17](auli-frontend/src/pages/faqslist/FaqsList.tsx#L17), `faqs-tree.json`). O
-`build-frontend-public.sh` agora **pula os contratos do engine** (`<id>-faqs.json`/`<id>-servicos.json`,
-que a UI não consome) — sem peso morto nem colisão de nome em `public/`.
-
----
-
 ## 3. Fórmula de `text_to_embed` de serviços — **provisória (validada ponta a ponta)**
 
 Continua `tipo | classe` + título + 300 chars do corpo
@@ -80,24 +53,6 @@ Inalterado. São conteúdos **autorados** (em `data/<id>/ref/`), sem scraper —
 `auli update` os pula; o server sobe com a coleção vazia. Para reentrarem nos packs: modelar cada um
 como struct no `auli-contract` (+ `text_to_embed`/`stored_repr`) e ter um produtor que preencha o
 contrato.
-
----
-
-## 5. Vocabulário de kinds (`servicos` ↔ `services`) — ✅ **resolvido (auditoria PR #4)**
-
-A auditoria de consistência **unificou o kind vetorial `services` → `servicos` ponta a ponta**
-(`corpus`/`update`/`rag`/`packs`/`manifest`). Não há mais tradução por convenção: o `registry.toml`,
-o scraper, a UI e o engine falam um vocabulário só. Os packs saem `<id>-servicos.json`.
-
----
-
-## 6. Conteúdo dos docs de scrapers desatualizado — ✅ **resolvido**
-
-`docs/auli_code.md` (§3.1 layout, §5 scrapers/cobertura, §7 resumo) e o runbook `docs/auli_operations.md`
-foram atualizados para as **9 entidades**: RS descrito como **API JSON `tudofacil`** (não mais
-headless), tabela/cobertura completas (pe/ba/rj/ce), contagens atuais, o rótulo `snapshot v2 → v3`,
-e a nota do `auli-docs/` obsoleto removida. Referência viva:
-[`crates/scrapers/SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
 
 ---
 
@@ -158,25 +113,6 @@ validado → RAG responde citando o link canônico `portal.mt.gov.br/app/catalog
 - **D-MT5** invariante dinâmico `únicos == resultTotal` (a API dá o próprio total) + piso 15; sem
   paginação (1 POST traz o catálogo do órgão). Detalhe em
   [`crates/scrapers/SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
-
----
-
-## 10. Extração das funções comuns da frota para o kit — ✅ **resolvida (Camada 1)**
-
-As cópias por-entidade de `fetch`/retry, `USER_AGENT`, `clean` e `scraper_info` (~500 linhas
-duplicadas nas 11 entidades) foram extraídas para o `auli-scraper-kit`: `http::{get_string,
-post_json}` (retry + backoff, `GetOpts` com `headers`), `USER_AGENT`, `clean`/`clean_decoded`/
-`decode_entities`, `cache::read_or_bail`; e `ScraperInfo::new` no contrato. **Equivalência provada por
-entidade** (recompute `--usecache` ≡ snapshot commitado, byte a byte) e os 3 UAs Chrome (mg/sc/rs)
-migrados para Firefox com **recoleta ao vivo verificada** (eram cópia acidental, nenhum portal exige
-Chrome). Cardápio + regra do UA em [`SCRAPERS.md`](auli-server/crates/scrapers/SCRAPERS.md).
-
-Exceções que ficam locais (com comentário): `fetch` do ba (charset latin1 + native-tls), do mg (page
-API ServiceNow: headers + `Value` + parse-antes-de-cachear) e do rs-faqs (cache path-based próprio +
-retry genérico); o `clean_text` line-based (ba/mg/pr/rs); e o cache-terminador de paginação do ce.
-
-**Pendências abertas (fora desta TAREFA)** — Camada 2 do kit e User-Agent institucional na frota: movidas
-para [auli_scraper_pendências.md](auli_scraper_pendências.md) §10 e §11.
 
 ---
 
@@ -1394,54 +1330,6 @@ Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §15.
 
 ---
 
-## 37. Busca: termo de **1 caractere** marca meia página (PAGA — 2026-08-20)
-
-Encontrada ao revisar a aba Legislação depois que a linha passou a abrir e mostrar a resposta
-(D-LEG-11a). Buscar `impostos competem à União` deixava a letra **`a` marcada dentro de quase toda
-palavra** do resultado — "Qu**a**is", "d**a**", "estr**a**ngeiros". O `à` normaliza para `a` e vira
-substring de tudo.
-
-A causa estava no [`parseQuery`](auli-frontend/src/shared/textSearch.ts), que fatiava a query por
-espaço sem descartar nada. **Não era da Legislação nem regressão**: o `parseQuery` serve seis abas e
-sempre se comportou assim — a linha do título já marcava desse jeito. O que mudou foi a
-visibilidade, com o corpo da resposta em tela.
-
-### O conserto — e a medição que mudou o desenho
-
-A pendência previa `.filter((t) => t.length > 1)`. **Medir contra os corpora reais mostrou que essa
-regra estava errada**: descartar dígito isolado muda o conjunto filtrado. `art 5 do regulamento`
-saltaria de 70 para 92 pareceres, de 1.819 para 1.843 acórdãos, de 38 para 46 FAQs — porque `5` está
-em 86% dos itens, não em 100%.
-
-O corte ficou em **letra isolada** (`/^[a-z]$/`), não em tamanho. Em português as palavras de uma
-letra são todas átonas — `a`/`à`, `e`/`é`, `o` —, o NFD as colapsa nessas três, e as três estão em
-**100% dos itens** dos corpora medidos. Dígito isolado passa. Com isso o conjunto devolvido não muda
-em aba nenhuma, que é o que autorizou mexer nas seis de uma vez.
-
-O filtro vive no `parseQuery` e não no `highlight` de propósito: o invariante do módulo é que
-marcação e filtro consomem a MESMA lista de termos. Consertar só a marcação faria os dois
-divergirem.
-
-**Caso-limite decidido:** query inteira de letras isoladas (`a`, `a e o`) devolve a lista inteira,
-como a query vazia — mesma regra já documentada no módulo.
-
-### O que ficou de guarda
-
-- `textSearch.test.ts` — a **regra**: letra isolada sai, dígito isolado fica, caso-limite. Roda em
-  todo lugar, inclusive no CI, e é ela que pega a regressão de código.
-- `textSearch.corpus.test.ts` — a **premissa empírica**, contra os artefatos reais de `public/rs/`
-  que o frontend serve, nas seis abas (509 + 372 + 22.476 + 2.276 + serviços + conteúdos). Este
-  **se declara pulado onde não há acervo**: `public/rs/*.json` é gerado pelo
-  `build-frontend-public.sh` a partir de `data/`, que não é versionado — no CI os arquivos não
-  existem. Na prática ele roda na máquina de quem integra uma entrega nova, que é exatamente quem
-  pode mudar a premissa.
-
-Verificado por mutação nos dois cenários: com o acervo montado, repondo o defeito morrem quatro
-testes; **sem** o acervo (o CI), morre um — o do dígito isolado, na guarda da regra. A cobertura do
-CI não depende do dado.
-
----
-
 ## 38. Tributum: a régua está no ar, a estante está vazia (aberta — 2026-08-22)
 
 A seção editorial entrou em quatro passos — **#162** (catálogo único e visualizador de PDF), **#163**
@@ -1738,18 +1626,6 @@ merge limpo. Seguem **abertos**: o merge é decisão do mantenedor.
 - **#243**: o harness usava `Kind::Tarf`/`Kind::Pareceres` e não compilava. Agora usa
   `Kind::Acordaos`/`Kind::Consultas`, e o "Reproduzir" do relatório usa o `AULI_F0_KINDS` de hoje. As
   medições de 14/11 ficam como registro, com os nomes de então.
-
----
-
-## D-NAMING (pendência separada — MG, NÃO é do GO) — ✅ resolvida em 01/11/2026
-
-Política da frota: separador sigla–UF sempre `-`. O `orgao` do **MG** passou de `"SEF/MG"` para
-`"SEF-MG"` em [`auli-scraper-mg/src/mg.rs:241`](auli-server/crates/scrapers/auli-scraper-mg/src/mg.rs#L241),
-o mesmo do `registry.toml`, num commit próprio (fora do squash das FAQs do MG). Verificação: o snapshot foi
-refeito do cache de serviços coletado sem cache na mesma noite (02/11 00:34Z), para a diferença ficar
-isolada — 153 de 153 itens com `SEF-MG`, nenhuma outra mudança no snapshot, nos 153 `.md` e nos JSONs de
-`raw/`; packs refeitos. O "SEF/MG" que sobra dentro de algumas descrições é texto do portal (ingerido como
-está), e o `config/prompts/mg.txt` também escreve "SEF/MG" em prosa — nenhum dos dois é o campo `orgao`.
 
 ---
 
