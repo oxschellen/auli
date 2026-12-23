@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026 e estão implementadas no PR do
 `auli-scraper-es acordaos` (§10). A 1ª coleta mostrou formas que a amostra não tinha, e a D-CERF-3 e a D-CERF-6 foram
-revistas no PR do leitor (§11).
+revistas no PR #282 (§11).
 **Órgão:** o CERF (Conselho Estadual de Recursos Fiscais) julga em 2ª instância os autos de infração da SEFAZ-ES, em
 duas Câmaras de Julgamento e no Pleno. A 1ª instância são as Turmas de Julgamento da SUJUP/GETRI. O CERF faz no ES o
 papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG, do TATE em PE e do CCMT em MT.

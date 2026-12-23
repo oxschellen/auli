@@ -3785,7 +3785,7 @@ da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a vo
 - Testes: 9 acórdãos e súmulas reais (os nomes, a inscrição e os números do processo trocados por inventados), a
   seleção da lista, o endereço, o Windows-1252, a identidade, o Pleno, o resultado, a intimação, a errata, o nulo, a
   súmula, as variações do Word e a rodada inteira com as guardas. 13 testes; 26 defeitos reintroduzidos de propósito
-  no PR #281 e 17 no PR do leitor, todos pegos. Rodado sem rede sobre o cache da 1ª coleta (4.523 arquivos de
+  no PR #281 e 17 no PR #282, todos pegos. Rodado sem rede sobre o cache da 1ª coleta (4.523 arquivos de
   acórdãos e as 5 súmulas): **4.524 documentos**, 4.519 acórdãos e 5 súmulas, o nulo fora.
 - Pipeline: `auli-scraper-es acordaos` → `scripts/build-packs.sh es acordaos`, sem sinopse. No registry, a `es` tem
   `acordaos` (`tribunal = "CERF"`, `prompts/es-acordaos.txt`).

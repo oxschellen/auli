@@ -28,7 +28,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, 4.529 de 2020+) e as 5 súmulas, D-CERF-1..10 | aprovadas (23/12); implementadas no PR #281, mergeado (23/12); a 1ª coleta parou na guarda (86 arquivos, nada gravado); o leitor refeito no PR do leitor, aberto (estudo §11) |
+| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, 4.529 de 2020+) e as 5 súmulas, D-CERF-1..10 | aprovadas (23/12); implementadas no PR #281, mergeado (23/12); a 1ª coleta parou na guarda (86 arquivos, nada gravado); o leitor refeito no PR #282, aberto (estudo §11) |
 
 ---
 
@@ -542,7 +542,7 @@ são públicas.
 Rodado sem rede sobre a amostra do estudo: 33 acórdãos e 5 súmulas, o nulo fora. `docs/REGISTRO-scrapers.md#es-acordaos`.
 
 **A 1ª coleta (23/12)** baixou as 4.528 páginas em 1 h 23 min e parou na guarda: 86 arquivos com formas que a amostra
-não tinha, nada gravado. O PR do leitor (estudo §11) os reconhece e revê a D-CERF-3 (o número de três fontes) e a
+não tinha, nada gravado. O PR #282 (estudo §11) os reconhece e revê a D-CERF-3 (o número de três fontes) e a
 D-CERF-6 (a decisão manda sobre a manchete); sem rede sobre o cache, 4.524 documentos e nenhum problema.
 
 **Próximo passo.** Depois do merge, a coleta de novo (só a lista e os arquivos novos vêm da rede), o
