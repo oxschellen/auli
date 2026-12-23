@@ -24,7 +24,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`; MT aceita `faqs`, `all` e `consultas`).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`; MT aceita `faqs`, `all`, `consultas` e `acordaos`).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →
@@ -451,7 +451,14 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   nome e o CNPJ do consulente, não é lida** (D-MTCON-2). Números de 2020 em diante (1.529 na lista de 21/12/2026).
   Identidade (área, número, sufixo, ano); inédita pelo UNID do link. Trilha = os assuntos da view; ementa = a da tabela
   do começo do texto. Guardas: a view confere as próprias contagens, e um ano que perde páginas = erro
-  (`data/mt/raw/consultas-indice.json`). 12 testes. `docs/REGISTRO-scrapers.md#mt-consultas`.
+  (`data/mt/raw/consultas-indice.json`). 14 testes. `docs/REGISTRO-scrapers.md#mt-consultas`.
+- **Ementas do CC/MT** (`auli-scraper-mt acordaos`, `acordaos.rs`, D-CCMT-1..9): a "Consulta de ementas" da Plenária
+  Virtual (`conecta.sefaz.mt.gov.br`, ServiceNow), pela sessão anônima do `csm.rs` do MG: o GET da página dá o cookie
+  e o token `g_ck`, e um POST por página dá 10 ementas (13 POSTs, 126 ementas em 23/12/2026, desde 04/12/2025). O
+  site publica só a ementa: o corpo começa pelo aviso. Identidade = o processo; o resultado, que fala do lançamento,
+  vai por extenso; o link é o arquivo no Drive na forma `/file/d/<id>/view`, sem ler o arquivo. Guardas: a paginação
+  que não fecha, o processo repetido, o resultado desconhecido e a ementa vazia. 9 testes.
+  `docs/REGISTRO-scrapers.md#mt-acordaos`.
 
 ### go — SEFAZ-GO (Goiás / Secretaria de Estado da Economia)
 

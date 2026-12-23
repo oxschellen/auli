@@ -202,7 +202,12 @@ prompt = "prompts/mt.txt"
 # docs/ESTUDO-MT-Consultas-Acordaos.md). A árvore vem do `auli-scraper-mt consultas`.
 prompt_consultas = "prompts/mt-consultas.txt"
 rotulo_consulta = "Solução de Consulta"
-collections = ["servicos", "faqs", "consultas"]
+# As ementas do Conselho de Contribuintes vivem na coleção `acordaos`, com o tribunal desta entidade
+# (D-CCMT-1..9). O site publica só a ementa. A árvore vem do `auli-scraper-mt acordaos`.
+tribunal = "CCMT"
+tribunal_nome = "Conselho de Contribuintes do Estado de Mato Grosso"
+prompt_acordaos = "prompts/mt-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "go"
