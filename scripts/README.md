@@ -16,8 +16,8 @@ de referência do próprio origin; só o chat fala com a API.
 scripts/deploy-frontend.sh
 ```
 
-Quando a API está fora do ar, suba ela primeiro: volta em minutos, enquanto o deploy sobe ~253 MB
-por `scp`.
+Quando a API está fora do ar, suba ela primeiro: volta em minutos, enquanto o deploy roda (ele sobe
+só o que mudou desde o último deploy).
 
 Espere estas duas linhas no terminal 1 antes de considerar a API no ar:
 
@@ -50,7 +50,7 @@ scripts/deploy-frontend.sh
 ├─ 3/8  auli bundle                              os 27 .zip em public/downloads/
 ├─ 4/8  guarda: nenhuma entidade do registry pode estar sem dados
 ├─ 5/8  npm run build                            dist/  (com public/ dentro)
-├─ 6/8  ssh + scp                                sobe para <webroot>.novo — produção intocada
+├─ 6/8  ssh + rsync                              sobe só o que mudou para <webroot>.novo — produção intocada
 ├─ 7/8  ssh                                      troca atômica: dois `mv`. AQUI O SITE MUDA
 └─ 8/8  curl                                     smoke; se falhar, reverte sozinho
 ```
