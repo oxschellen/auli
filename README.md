@@ -242,6 +242,9 @@ serves an incomplete TLS chain that has to be pinned. Each crate documents its p
   UDCR/UNERC, from its public Domino database), each carrying the subjects the database gives it, and the
   acórdãos of the **CCMT**, from the Plenária Virtual's "Consulta de ementas": the council publishes only
   the ementa, and each one says so.
+- **ES** — plus the acórdãos and súmulas of the **CERF**, from the council's open JSON tree, one Word HTML per
+  acórdão: the council publishes the ementa and the decision, and each result says, in words, whether the charge
+  stood.
 - On-disk **cache** with an offline `--usecache` mode; **dedup** of services shared across audiences.
 
 The cache is **cache-first always** — `--usecache` only changes what a miss does (bail vs. network).

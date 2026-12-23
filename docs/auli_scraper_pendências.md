@@ -32,6 +32,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 23 | MG | Consultas de Contribuinte (LegisFácil, 1.195) e acórdãos do CC/MG (Diário Eletrônico, 6.884), D-MGCON-1..8 e D-CCMG-1..10 | ✅ feita (14/12): em produção com 1.194 consultas e 6.879 acórdãos (PRs #269 e #270); o resultado da ementa como parágrafo próprio no PR #271 |
 | 24 | PE | Resoluções de Consulta da DLO (PDF consolidado, 328 + o Despacho DLO 001/2024) e acórdãos do TATE (bibliotecas de inteiro teor, 3.955), D-PECON-1..10 e D-TATE-1..10 | aprovadas e implementadas (14/12, PR #272); 1ª coleta feita (15/12): 327 consultas e 3.928 acórdãos, com os packs prontos; o registry e as grafias da coleta aguardam o merge do PR do registry |
 | 25 | MT | Consultas tributárias (base Domino `respostaconsulta.nsf`, 1.529 de 2020+), D-MTCON-1..10, e as ementas do Conselho de Contribuintes (126), D-CCMT-1..9 | aprovadas (21/12); consultas em produção (23/12, 1.529); ementas implementadas no 2º PR e 1ª coleta feita (126), aguardam o merge |
+| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, 4.529 de 2020+) e as 5 súmulas, D-CERF-1..10 | aprovadas (23/12); implementadas no PR do `auli-scraper-es acordaos`; a 1ª coleta aguarda o OK do mantenedor |
 
 ---
 
@@ -711,3 +712,21 @@ a ele, a dúvida do estudo (§3). Ficou numa pasta de teste, fora de `data/mt`.
 
 **Próximo passo.** Depois do merge: a coleta em `data/mt/docs/acordaos/` (menos de 1 min) e o `build-packs mt
 acordaos`, sem restart no meio; o restart, o deploy e as contagens de acórdãos nos manuais.
+
+---
+
+## 26. ES — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERF-1..10) (aberta — 2026-12-23)
+
+_Aberta em 23/12/2026, no estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acordaos.md)._
+
+O CERF publica a ementa e a decisão de cada acórdão num HTML do Word, listado num JSON aberto: **4.529** arquivos de
+2020 em diante (o 5.534 da triagem de 21/12 contava duas cópias de 2021) e **5 súmulas**. As consultas formais do ES não
+são públicas.
+
+**Decisão (mantenedor, 23/12/2026): D-CERF-1..10 aprovadas como propostas.** O `auli-scraper-es acordaos`
+(`acordaos.rs`), o registry (`tribunal = "CERF"`, `prompts/es-acordaos.txt`), a aba e o MCP estão no PR (estudo §10).
+Rodado sem rede sobre a amostra do estudo: 33 acórdãos e 5 súmulas, o nulo fora. `docs/REGISTRO-scrapers.md#es-acordaos`.
+
+**Próximo passo.** A 1ª coleta com o AuliBot numa pasta de teste (~1 h 40 min), com o OK do mantenedor; depois do merge,
+a coleta em `data/es/docs/acordaos/` (do cache da pasta de teste), o `build-packs es acordaos`, o restart, o deploy e as
+contagens de acórdãos nos manuais.
