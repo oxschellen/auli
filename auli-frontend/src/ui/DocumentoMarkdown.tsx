@@ -7,7 +7,7 @@ import { AsyncContent } from "./AsyncContent";
 
 /**
  * Um `.md` de `public/` mostrado como prosa (I5 do docs/ESTUDO-frontend-organizacao.md): o manifesto
- * da aba Sobre, os Critérios do Tributum e os manuais de "Conectar sua IA". Busca com o `?v=` do
+ * da aba Sobre e os manuais de "Conectar sua IA". Busca com o `?v=` do
  * build e passa pelos estados de carga e erro do `AsyncContent`.
  *
  * Sem `erro`, a falha mostra a própria mensagem dela.

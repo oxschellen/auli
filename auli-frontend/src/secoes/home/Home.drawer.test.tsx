@@ -72,9 +72,9 @@ describe("drawer de seções (mobile)", () => {
     // até ago/2026, quando "Acórdãos TARF" entrou no grupo Acervo, 10 até "Legislação" entrar no
     // mesmo grupo (D-LEG-13, auli_code.md §3.13.1), 11 até o grupo "Tributum" entrar com as suas
     // quatro (D-TRIB-3/4) — o primeiro grupo cujas abas NÃO dependem da entidade —, 15 até a aba
-    // "Critérios" entrar como a quinta dele (D-TRIB-10) e 16 até "Livros" entrar como a sexta
-    // (D-TRIB-22).
-    expect(lista.querySelectorAll('[role="tab"]')).toHaveLength(17);
+    // "Critérios" entrar como a quinta dele (D-TRIB-10), 16 até "Livros" entrar como a sexta
+    // (D-TRIB-22) e 17 até o grupo inteiro sair do site (dez/2026, tag `tributum-aposentado`).
+    expect(lista.querySelectorAll('[role="tab"]')).toHaveLength(11);
   });
 });
 

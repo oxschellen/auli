@@ -2,7 +2,7 @@
 
 **Auli** é um projeto piloto, aberto e cooperativo, de um assistente virtual inteligente projetado para **auxiliar o servidor público no atendimento ao cidadão** sobre impostos estaduais no Brasil (com foco no Rio Grande do Sul).
 
-O frontend permite que o usuário faça perguntas em **linguagem natural** e receba respostas geradas por IA, além de navegar pelo acervo de cada estado (Serviços, FAQs, Consultas Formais, Acórdãos, Legislação e Conteúdos), de guardar as próprias perguntas e respostas em **Minhas Notas**, pela curadoria do **Tributum** e pelas integrações (Conectar sua IA e Downloads).
+O frontend permite que o usuário faça perguntas em **linguagem natural** e receba respostas geradas por IA, além de navegar pelo acervo de cada estado (Serviços, FAQs, Consultas Formais, Acórdãos, Legislação e Conteúdos), de guardar as próprias perguntas e respostas em **Minhas Notas** e de navegar pelas integrações (Conectar sua IA e Downloads).
 
 O aplicativo é **multi-tenant por estado**: o usuário escolhe a Secretaria da Fazenda estadual (*entidade*) num mapa do Brasil, e cada estado aberto vira uma **aba de estado**, com a sua conversa, a sua seção e a sua rolagem. Hoje são **27 entidades**, uma por unidade da federação, geradas de `config/registry.toml`.
 
@@ -10,7 +10,7 @@ O aplicativo é **multi-tenant por estado**: o usuário escolhe a Secretaria da 
 
 - **Seleção de estado** num **mapa do Brasil interativo**; vários estados ficam abertos ao mesmo tempo, em **abas de estado** no cabeçalho, e as abas abertas são persistidas (`localStorage`)
 - Chat conversacional com balões diferenciados para usuário e assistente
-- Navegação por uma **barra lateral** (`Home`) com 17 seções em 4 grupos (Chat, Acervo, Tributum e Integrações), recolhível numa faixa de ícones (Ctrl+B) e num drawer no celular; cada seção, depois de aberta, fica montada para preservar estado (rolagem, busca, histórico)
+- Navegação por uma **barra lateral** (`Home`) com 11 seções em 3 grupos (Chat, Acervo e Integrações), recolhível numa faixa de ícones (Ctrl+B) e num drawer no celular; cada seção, depois de aberta, fica montada para preservar estado (rolagem, busca, histórico)
 - **Minhas perguntas**: as perguntas enviadas ficam no navegador, com favoritas, num painel à direita do chat
 - Páginas de referência com conteúdo estático, servidas por estado de [public/](public/)`<estado>/` (JSON e texto), com busca no cliente; seções sem dados para o estado aparecem desativadas na barra lateral
 - Botão de copiar mensagens com um clique

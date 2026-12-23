@@ -9,9 +9,9 @@ taxes** (impostos estaduais), with a focus on Rio Grande do Sul (RS).
 This repository is the **frontend** — a single-page React application. The user
 asks questions in natural language and receives AI-generated answers, and can
 browse the state's collection (Services, FAQs, Legal Opinions, TARF rulings,
-Legislation, Notes, Contents), the curated **Tributum** shelf, and the
-integrations (connecting one's own AI assistant through MCP, and downloading each
-state's package). The UI is in **Brazilian Portuguese** and is **mobile-first**.
+Legislation, Notes, Contents) and the integrations (connecting one's own AI
+assistant through MCP, and downloading each state's package). The UI is in
+**Brazilian Portuguese** and is **mobile-first**.
 
 The app is **multi-tenant by state**: the user picks a state tax authority
 (*entity*) on a map, and everything picked under it — every data file and the
@@ -148,8 +148,8 @@ another state, the user opens another tab; a state opens in one tab only.
 Three files, by what changes them:
 
 - [src/secoes/registro.ts](src/secoes/registro.ts) — the sections as data: the
-  17 `SECOES` (id, label, icon, component, required collection, group), the four
-  `GRUPOS` (top, Acervo, Tributum, Integrações), and `secoesDe(entity)`, which
+  11 `SECOES` (id, label, icon, component, required collection, group), the three
+  `GRUPOS` (top, Acervo, Integrações), and `secoesDe(entity)`, which
   keeps every section visible and disables the ones whose collection the entity
   lacks. A new section is an entry here.
 - [src/secoes/home/Navegacao.tsx](src/secoes/home/Navegacao.tsx) — the list by
@@ -358,33 +358,7 @@ and filtered by [conteudos.ts](src/secoes/conteudos/conteudos.ts).
 The project's manifesto: `public/about.md`, shown as prose through
 [`DocumentoMarkdown`](src/ui/DocumentoMarkdown.tsx).
 
-### 9. Tributum (`src/secoes/tributum/`)
-
-An editorial shelf, not a collection (D-TRIB-*): nothing here enters the `.md`
-trees, the packs or the prompts, and **one catalog, `public/tributum.json`, is
-shared by every state** — so its six sections are always enabled.
-
-- **Critérios** ([CriteriosTributum.tsx](src/secoes/tributum/CriteriosTributum.tsx))
-  — what goes in, what does not and who curates: `public/tributum-criterios.md`,
-  through `DocumentoMarkdown`. It opens the group: the editorial rule comes before
-  the lists it governs.
-- **Artigos e estudos, Instituições, Dados, Análises, Livros** — five lists over
-  [TributumShell.tsx](src/secoes/tributum/TributumShell.tsx): the search bar with
-  its counter (over the fields each section declares searchable), the
-  loading/error gate, the cards (each section draws its own) and [RodapeCurador.tsx](src/secoes/tributum/RodapeCurador.tsx), which
-  names the shelf's curator — the curation is personal and named, not an
-  institutional endorsement. The catalog is fetched once
-  ([useTributum.ts](src/secoes/tributum/useTributum.ts)) and typed in
-  [types.ts](src/secoes/tributum/types.ts), whose test also checks the published
-  catalog against the schema.
-- Every item links out through `LinkExterno`. One not declared published wears
-  an "exemplo" badge ([PlaceholderBadge.tsx](src/secoes/tributum/PlaceholderBadge.tsx);
-  absent means placeholder, fail-safe). A PDF hosted with recorded authorization
-  opens in [PdfModal.tsx](src/secoes/tributum/PdfModal.tsx), a native `<iframe>`
-  with "Abrir em nova aba" always visible — Chrome on Android shows a blank frame
-  instead of the PDF. Books carry an access badge (open, commercial, library).
-
-### 10. Conectar sua IA (`src/secoes/mcp/`)
+### 9. Conectar sua IA (`src/secoes/mcp/`)
 
 [McpList.tsx](src/secoes/mcp/McpList.tsx) — how to query the Auli collection from
 inside one's own AI assistant, through the MCP connector: what can be asked (the
@@ -401,7 +375,7 @@ to `buscar_consultas`/`obter_consulta`, and the `colecao` values `pareceres` to
 `PRAZO_APELIDOS` (31/03/2027, the same date the server's per-call warning
 gives).
 
-### 11. Downloads (`src/secoes/downloads/`)
+### 10. Downloads (`src/secoes/downloads/`)
 
 [DownloadsList.tsx](src/secoes/downloads/DownloadsList.tsx) — the selected
 state's `.zip` package highlighted, and below it a table of every state, for
@@ -469,11 +443,11 @@ and fails when a rule breaks.
   the file is missing or has no date for that collection, it renders nothing.
 - [LinkExterno.tsx](src/ui/LinkExterno.tsx) — the "open in a new tab" link
   (`target="_blank"` + `rel="noopener noreferrer"`, mandatory `aria-label`), used by
-  the Tributum lists and the "Abrir no portal" of Consultas Formais and Legislação; and
+  the "Abrir no portal" of Consultas Formais and Legislação; and
   `abrirEmNovaAba(url)`, the same guarantee for rows that act as a link.
 - [DocumentoMarkdown.tsx](src/ui/DocumentoMarkdown.tsx) — fetches a `.md` from
-  `public/` and shows it as prose, through `AsyncContent`: the Sobre page, the
-  Tributum Critérios and the "Conectar sua IA" manuals.
+  `public/` and shows it as prose, through `AsyncContent`: the Sobre page and
+  the "Conectar sua IA" manuals.
 - [copiar.ts](src/ui/copiar.ts) — `utilsCopyTextToClipboard`, copies text and
   shows a Chakra toast (with an insecure-origin guard).
 - [layout.ts](src/ui/layout.ts) — the sidebar widths (open, and collapsed into
@@ -481,11 +455,10 @@ and fails when a rule breaks.
   **`Z`**, the app's layers in one place: sticky search bar 10, chat composer 20,
   "Minhas perguntas" column 21, question-type menu 30, header 100, overlays 110.
 - [Sobreposicao.tsx](src/ui/Sobreposicao.tsx) — the skeleton of the two drawers
-  (sections, "Minhas perguntas") and the two modals (question log, PDF reader):
+  (sections, "Minhas perguntas") and of the question-log modal:
   a veil that closes on click, Esc that closes (listened on the `document`), and
   a focus trap: on open, focus moves to the panel's first focusable; Tab and
-  Shift+Tab wrap around; focus that escapes (the Tab out of the PDF iframe)
-  comes back; on close, by any path, focus returns to whoever opened it.
+  Shift+Tab wrap around; focus that escapes comes back; on close, by any path, focus returns to whoever opened it.
 
 ### `src/lib/`
 
@@ -577,7 +550,6 @@ plain links:
 | `<id>/<id>-legislacao-index.json` | Legislação | JSON list |
 | `<id>/<id>-conteudo_site_tree.json` | Conteúdos | JSON categories |
 | `<id>/<id>-atualizacoes.json` | "· atualizado em" next to each tab's count | JSON `{collection: "YYYY-MM-DD"}` |
-| `tributum.json`, `tributum-criterios.md`, `tributum/*.pdf` | Tributum (all states) | catalog / markdown / hosted PDFs |
 | `manuais/*.md` | Conectar sua IA | markdown |
 | `downloads/downloads.json` | Downloads (all states) | JSON manifest |
 | `about.md` | Sobre | markdown |
@@ -668,7 +640,6 @@ auli-frontend/
 ├─ package.json
 ├─ public/                     # static assets
 │  ├─ rs/, sc/, … (27)         # per-entity collection data (faqs, servicos-*, portal-*…)
-│  ├─ tributum/, tributum.json # the Tributum catalog (shared by every entity)
 │  └─ about.md, favicon.ico…   # site-wide assets (not entity-scoped)
 └─ src/
    ├─ main.tsx                 # entry
@@ -683,12 +654,11 @@ auli-frontend/
    │  └─ ErrorBoundary.tsx
    │
    ├─ secoes/                  # SECTIONS: import from the base, never from each other
-   │  ├─ registro.ts           # the 17 sections as data (used by home/)
+   │  ├─ registro.ts           # the 11 sections as data (used by home/)
    │  ├─ home/                 # sidebar shell that composes the sections (+ Navegacao)
    │  ├─ mapa/                 # "Escolha o estado" map of a new tab (+ BrazilMap, brazilPaths)
    │  ├─ chat/                 # components · hooks/ · lib/ · tipos.ts
    │  ├─ servicos/  faqs/  jurisprudencia/  legislacao/  notas/  conteudos/
-   │  ├─ tributum/             # the six Tributum sections
    │  ├─ downloads/  mcp/
    │  └─ sobre/
    │
