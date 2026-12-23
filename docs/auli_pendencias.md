@@ -806,7 +806,7 @@ Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §15.
 ## 38. Tributum: saiu do site — ✅ **fechada (2026-12-23)**
 
 A seção editorial (seis abas: Critérios, Artigos e estudos, Instituições, Dados, Análises e Livros; 85 itens, 81
-publicados) entrou entre o #162 e o #167 e saiu do site em 23/12/2026, por decisão do mantenedor: não alimenta o
+publicados) entrou entre o #162 e o #167 e saiu do site em 23/12/2026 (#283), por decisão do mantenedor: não alimenta o
 assistente, os links não são reconferidos e o contato do Curador que os critérios prometiam nunca chegou. O código, o
 catálogo, os critérios e os testes ficam na tag **`tributum-aposentado`** (`e29bf0c`), cuja mensagem diz como trazê-los
 de volta. As decisões que valeriam numa volta:
