@@ -9,7 +9,7 @@ Depois de configurar, você pergunta em português normal — *"o que a SEFAZ de
 respondeu sobre crédito de ICMS na energia elétrica?"* — e o Claude consulta o acervo de consultas
 formais das secretarias estaduais da fazenda, com o link oficial de cada documento.
 
-Hoje o acervo tem **15.267 consultas formais** de oito estados:
+Hoje o acervo tem **15.286 consultas formais** de oito estados:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
@@ -18,7 +18,7 @@ Hoje o acervo tem **15.267 consultas formais** de oito estados:
 | Santa Catarina | SEF-SC | 1.761 |
 | Mato Grosso | SEFAZ-MT | 1.529 |
 | Minas Gerais | SEF-MG | 1.194 |
-| Rio de Janeiro | SEFAZ-RJ | 541 |
+| Rio de Janeiro | SEFAZ-RJ | 560 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
 | Pernambuco | SEFAZ-PE | 328 |
 

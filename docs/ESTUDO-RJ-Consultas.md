@@ -6,8 +6,8 @@ de revisão**, sem a resposta (muda a D-RJPAR-6). A 2ª amostra, também em 11/1
 a 01/26 é **caso isolado** (a única sem texto em 13 respostas, e as outras 4 de 2026 impressas do mesmo jeito têm
 texto), e os PDFs das consultas em revisão são **um arquivo só**, o aviso. O mantenedor aprovou as oito decisões em
 12/12, e o `auli-scraper-rj pareceres` as implementa (§8). A 1ª rodada, em 12/12, trouxe 541 das 546 (§9): as
-5 que faltam são do `legislacao.`, que passou a dar "IP bloqueado" ao próprio Chromium; e a 065/22 tem os links
-trocados no portal.
+5 que faltam são do `legislacao.`, que passou a dar "IP bloqueado" ao próprio Chromium (vieram numa 2ª rodada, em
+23/12: 560 com as novas de 2026); e a 065/22 tem os links trocados no portal.
 **Órgão:** Superintendência de Tributação (SUT) da SEFAZ-RJ, Coordenadoria de Consultas Jurídico-Tributárias.
 **Hoje a `rj` tem** `servicos` (91) e `faqs` (110), e nenhum parecer.
 
@@ -333,3 +333,6 @@ página, não falhas; nenhum aviso vazou para um `.md`.
   os dois textos em `cache/pareceres/texto/`, apagar os dois `.md` e rodar `auli-scraper-rj --usecache pareceres`. Num
   diretório à parte, a reconstrução das 541 pelo cache deu os mesmos bytes da rodada em 539 e, nas duas da 065/22,
   cada PDF na sua linha.
+- **2ª rodada (23/12).** O `legislacao.` abriu sem bloqueio, e as 052 a 056/25 vieram, com 14 novas de 2026 (076 a
+  090/26; a 088/26 não está no índice do portal, que passou de 571 para 585 consultas de 2020+): **560**, 19
+  sinopses, 0 falhas.

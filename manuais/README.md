@@ -28,7 +28,7 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 
 ## O que o acervo é, em qualquer um deles
 
-15.267 consultas formais — pareceres e consultas tributárias — de oito secretarias estaduais da
+15.286 consultas formais — pareceres e consultas tributárias — de oito secretarias estaduais da
 fazenda — SEFAZ-SP, SEFA-PR, SEF-SC, SEFAZ-MT, SEF-MG, SEFAZ-RJ, SEFAZ-RS e SEFAZ-PE. Documentos públicos, cada resultado com o link da fonte oficial, que
 prevalece sobre a cópia.
 
