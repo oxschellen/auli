@@ -102,9 +102,12 @@ auli-server/                       # workspace único, Cargo.lock compartilhado
     ├── vector-store/      # BAIXO — store plano por cosseno, agnóstico (sabe só id+vetor+payload P)
     ├── auli-core/         # MEIO  — domínio auli: embed (BGE-M3), corpus, manifest
     ├── auli-retrieval/    # MEIO  — o MOTOR: embedder + ReadStores + estreitamento (§3.11)
+    ├── auli-llm/          # BAIXO — cliente do LLM, sem dependência interna (usado pelo `auli-cli` e pelo `auli-collections`)
+    ├── auli-anon/         # BAIXO — anonimizador, sem dependência interna
     ├── auli-cli/          # TOPO  — o binário `auli`: server (RAG + retrieve + MCP) + update
     ├── auli-contract/     # forma + I/O do snapshot (D-C1) — a fronteira, compartilhada scraper↔engine
     ├── auli-collections/  # DERIVA os artefatos do snapshot (offline) — ver §5
+    ├── auli-instruct/     # esqueleto, sem conteúdo ainda; ninguém depende dele
     └── scrapers/          # a frota (compila leve; nunca importa o engine) — ver §5 / SCRAPERS.md
         ├── auli-scraper-kit/    # kit compartilhado: o "como raspar" (cache, agente HTTP, aggregate)
         └── auli-scraper-<id>/   # um binário por entidade (27) — ver §5.3
@@ -116,6 +119,29 @@ auli-server/                       # workspace único, Cargo.lock compartilhado
 > `auli-collections <e>` virou **só derivação** (offline): lê o snapshot e produz o contrato +
 > prints + index + per-público. As citações a `auli-collections/src/{faqs,servicos}/…` na §5 vivem
 > hoje em `auli-scraper-rs/src/…` (ver §5 reescrita).
+
+As dependências diretas entre os crates (`A → B`: A depende de B). As que já estão implícitas num
+caminho mais longo ficam de fora — o `auli-cli`, por exemplo, também declara `auli-core`,
+`auli-contract` e `vector-store`:
+
+```mermaid
+graph TD
+  cli[auli-cli] --> retrieval[auli-retrieval]
+  cli --> anon[auli-anon]
+  cli --> llm[auli-llm]
+  retrieval --> core[auli-core] --> store[vector-store]
+  retrieval --> contract[auli-contract]
+  collections[auli-collections] --> llm
+  collections --> contract
+  scrapers["auli-scraper-* (27)"] --> kit[auli-scraper-kit] --> contract
+  tarf[tools/anon-tarf] --> anon
+  tarf --> contract
+  conv[tools/converter-fmt-md] --> contract
+```
+
+Para conferir, de `auli-server/`: `cargo tree -i <crate> --workspace` lista quem depende de um crate;
+`cargo depgraph --workspace-only --dedup-transitive-deps` imprime o grafo inteiro (`cargo install
+cargo-depgraph`).
 
 `vector-store` ← `auli-core` ← `auli-retrieval` ← `auli-cli`. O `Cargo.lock` único garante que os modos `update`
 (embeda documentos) e `server` (embeda a pergunta) usem o **mesmo** `fastembed`/modelo — o espaço
