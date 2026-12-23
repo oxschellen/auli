@@ -33,7 +33,7 @@ const FAQ: &str = "https://www.sefaz.mt.gov.br/notamt/duvida";
 const PROGRAMA: &str = "Nota MT";
 
 /// A identidade das FAQs da frota (D-MTFAQ-9).
-const UA: &str =
+pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 /// O `Crawl-delay` que o `www5` declara no `robots.txt`, honrado (D-MTFAQ-13). Nos outros hosts, 1 s.
 const CORTESIA_WWW5: Duration = Duration::from_secs(30);

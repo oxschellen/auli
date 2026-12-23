@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<viewentries toplevelentries="2">
+<viewentry position="1" noteid="80002B64" children="4" descendants="4" siblings="2299">
+<entrydata columnnumber="0" name="Data" category="true">
+<datetime>20261130</datetime></entrydata>
+</viewentry>
+<viewentry position="1.1" unid="A36A0FDA3C5723B003258ECE004F200F" noteid="5D26" siblings="4">
+<entrydata columnnumber="1" name="$1">
+<text>Obrigação Principal; Ativo Imobilizado; Transporte de Mercadorias; Crédito Fiscal</text></entrydata>
+<entrydata columnnumber="2" name="Numero">
+<text>207/2026-UDCR/UNERC</text></entrydata>
+</viewentry>
+<viewentry position="1.2" unid="F407B2AFA5298E6903258ECD00766B1F" noteid="5D1E" siblings="4">
+<entrydata columnnumber="1" name="$1">
+<text>Obrigação Principal; Construção Civil; Merc. Sujeita Subs.Tributária; Canteiro de Obras/Consórcio; Remessa de Mercadorias; Diferencial Alíquota</text></entrydata>
+<entrydata columnnumber="2" name="Numero">
+<text>205/2026-UDCR/UNERC</text></entrydata>
+</viewentry>
+<viewentry position="1.3" unid="7DFA2E1A0BC8778A03258ECE004B36FC" noteid="5D22" siblings="4">
+<entrydata columnnumber="1" name="$1">
+<text>Obrigação Principal; Remessa de Meradorias; Remessa P/ Depósito/Armazém; Perda de mercadoria no transporte ; Perecimento/Perda</text></entrydata>
+<entrydata columnnumber="2" name="Numero">
+<text>206/2026-UDCR/UNERC</text></entrydata>
+</viewentry>
+<viewentry position="1.4" unid="568BF1FC667D68E703258ECE0051540C" noteid="5D2A" siblings="4">
+<entrydata columnnumber="1" name="$1">
+<text>Obrigação Principal; Substituição Tributária; Peças e Acessórios</text></entrydata>
+<entrydata columnnumber="2" name="Numero">
+<text>208/2026-UDCR/UNERC</text></entrydata>
+</viewentry>
+<viewentry position="2" noteid="80002B50" children="1" descendants="1" siblings="2299">
+<entrydata columnnumber="0" name="Data" category="true">
+<datetime>20261125</datetime></entrydata>
+</viewentry>
+<viewentry position="2.1" unid="893F0595EB77A5F003258EC9004F8F0E" noteid="5D1A" siblings="1">
+<entrydata columnnumber="1" name="$1">
+<text>ICMS; Obrigação Principal/Acessória; Transferência de Mercadoria; Não Incidência; Substituição Tributária</text></entrydata>
+<entrydata columnnumber="2" name="Numero">
+<text>204/2026-UDCR/UNERC</text></entrydata>
+</viewentry>
+</viewentries>

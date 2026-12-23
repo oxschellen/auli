@@ -1,7 +1,7 @@
 # Scrapers por entidade (`auli-scraper-<id>`)
 
 Referência das 9 implementações de scraper da frota Auli. Cada crate é um **binário por
-entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP, no RJ, em MG e em PE, também FAQs e consultas; no MS, no MT, no GO, no DF, no AM, no MA, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
+entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP, no RJ, em MG, em PE e no MT, também FAQs e consultas; no MS, no GO, no DF, no AM, no MA, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
 e grava um **snapshot v3** que o `auli-collections` deriva em artefatos e o `auli update` vetoriza.
 
 Fonte da verdade das entidades: [`config/registry.toml`](../../../config/registry.toml). Este doc
@@ -24,7 +24,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`; MT aceita `faqs`, `all` e `consultas`).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →
@@ -445,6 +445,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
 
   Sempre à rede. 194 perguntas (07/11/2026: 135 + 48 + 11), 40 testes. Descoberta em
   `docs/REGISTRO-scrapers.md#mt-faqs`.
+- **Consultas** (`auli-scraper-mt consultas`, `consultas.rs`, D-MTCON-1..10): as respostas às consultas tributárias
+  pela base Domino pública `respostaconsulta.nsf` (`app1.sefaz.mt.gov.br`): a view `ConsultaData` em XML, inteira e
+  sempre à rede (7 requisições), e uma página HTML em Windows-1252 por consulta. **A view por interessado, que traz o
+  nome e o CNPJ do consulente, não é lida** (D-MTCON-2). Números de 2020 em diante (1.529 na lista de 21/12/2026).
+  Identidade (área, número, sufixo, ano); inédita pelo UNID do link. Trilha = os assuntos da view; ementa = a da tabela
+  do começo do texto. Guardas: a view confere as próprias contagens, e um ano que perde páginas = erro
+  (`data/mt/raw/consultas-indice.json`). 12 testes. `docs/REGISTRO-scrapers.md#mt-consultas`.
 
 ### go — SEFAZ-GO (Goiás / Secretaria de Estado da Economia)
 

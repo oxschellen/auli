@@ -5,9 +5,13 @@
 // As FAQs vêm de três fontes: a FAQ do programa Nota MT (API JSON), as páginas de perguntas das áreas de serviço do
 // site da SEFAZ (www5) e a FAQ do Portal MT (X-Via) — `faqs.rs`.
 //
+// As consultas tributárias (`consultas.rs`) vão direto para a árvore `data/mt/docs/consultas/`, sem snapshot
+// (docs/ESTUDO-MT-Consultas-Acordaos.md).
+//
 // Conhece UMA entidade ("mt"); não lê o registry. Grava os snapshots de serviços (v3) e de FAQs; a
 // derivação dos artefatos é o `auli-collections mt`.
 
+mod consultas;
 mod faqs;
 mod mt;
 
@@ -16,7 +20,7 @@ pub const ENTITY: &str = "mt";
 const DATA_DIR: &str = "../data/mt/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-mt [--usecache] servicos|faqs|all   (omitido -> servicos)
+    // CLI: auli-scraper-mt [--usecache] servicos|faqs|all|consultas   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -37,9 +41,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
+        // As respostas às consultas tributárias (D-MTCON-1..10): grava a árvore `docs/consultas/` e retorna, sem
+        // snapshot. Fora do `all`, como nos outros estados.
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas",
                 other
             )
             .into());

@@ -198,7 +198,11 @@ name = "SEFAZ-MT"
 uf = "MT"
 state = "Mato Grosso"
 prompt = "prompts/mt.txt"
-collections = ["servicos", "faqs"]
+# A resposta às consultas se chamou Informação até outubro de 2026 (D-MTCON-10,
+# docs/ESTUDO-MT-Consultas-Acordaos.md). A árvore vem do `auli-scraper-mt consultas`.
+prompt_consultas = "prompts/mt-consultas.txt"
+rotulo_consulta = "Solução de Consulta"
+collections = ["servicos", "faqs", "consultas"]
 
 [[entities]]
 id = "go"

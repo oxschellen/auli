@@ -349,10 +349,10 @@ fn schema_tipo(kind: &str) -> &'static str {
         Kind::Consultas | Kind::Acordaos => {
             "Frontmatter YAML entre `---`, com os campos `titulo` (o número do documento),\n\
              `trilha` (vazia, salvo nos acórdãos do CCMG, de MG, que trazem a matéria no formato\n\
-             `Matéria > Subtítulo > Tópico`, e nas Resoluções de Consulta de PE, que trazem os\n\
-             assuntos do índice da DLO; mais de uma separada por ` · `), `ementa` (o assunto) e\n\
-             `link`. O corpo traz duas seções: `## resumo`, uma síntese curta, e `## corpo`, o\n\
-             texto integral."
+             `Matéria > Subtítulo > Tópico`, e nas consultas de PE e de MT, que trazem os\n\
+             assuntos dados pela própria Secretaria; mais de uma separada por ` · `), `ementa` (o\n\
+             assunto) e `link`. O corpo traz duas seções: `## resumo`, uma síntese curta, e\n\
+             `## corpo`, o texto integral."
         }
     }
 }

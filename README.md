@@ -238,6 +238,8 @@ serves an incomplete TLS chain that has to be pinned. Each crate documents its p
 - **PE** — plus **consultas** (the DLO's Resoluções de Consulta, from the consolidated PDF of its menu,
   each carrying its subject from that PDF's index) and the acórdãos of the **TATE**, from its SharePoint
   libraries; the scanned ones of 2020–2021 come in with the ementa from the tribunal's Ementário.
+- **MT** — plus **consultas** (the Informações and, since October 2026, Soluções de Consulta of the
+  UDCR/UNERC, from its public Domino database), each carrying the subjects the database gives it.
 - On-disk **cache** with an offline `--usecache` mode; **dedup** of services shared across audiences.
 
 The cache is **cache-first always** — `--usecache` only changes what a miss does (bail vs. network).
@@ -318,7 +320,7 @@ Required variables panic at startup if missing.
 | Type          | What it is                                     | Where it appears today                          | Coverage |
 | ------------- | ---------------------------------------------- | ----------------------------------------------- | -------- |
 | **TARF**      | Rulings of the state tax court (2nd instance)  | Chat (dedicated query type) + tab + **MCP**     | RS |
-| **Consultas** | Formal tax rulings (_pareceres_ in RS)         | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS, RJ, MG, PE |
+| **Consultas** | Formal tax rulings (_pareceres_ in RS)         | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS, RJ, MG, PE, MT |
 | **Serviços**  | The secretariat's service catalog, by audience | Chat (RAG) + Serviços tab                       | all 27 states |
 | **FAQs**      | Official frequently-asked questions            | Chat (RAG) + FAQs tab                           | RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA, RJ |
 | **Conteúdos** | Misc reference materials                       | Conteúdos tab (reference)                       | RS |
@@ -337,7 +339,7 @@ related. **Conteúdos** remains reference-only navigation.
 
 - **Working today:** RAG chat for the configured state, the full UI (chat, reference tabs,
   downloads, connector guides, state selection with map), local embeddings, an MCP server for
-  external assistants. **All 27 registered states have serviços collected**, consultas for seven,
+  external assistants. **All 27 registered states have serviços collected**, consultas for eight,
   FAQs for RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, and — for RS — the TARF acórdãos (collection closed 2026-08-09). The backend is open (no
   auth) and database-free — it serves from packs alone.
 - **In progress:** FAQs beyond RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA and RJ, and a controlled vocabulary for the

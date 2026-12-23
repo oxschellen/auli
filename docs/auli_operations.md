@@ -287,7 +287,7 @@ precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 > renomeia o documento. Não quebra nada (a árvore é delete + rebuild), mas o MG "troca" documentos a
 > cada coleta em que isso acontecer — e links salvos por usuários apodrecem rápido lá.
 
-> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG/PE)
+> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG/PE/MT)
 > têm scraper dedicado **e** um passo de **sinopse por LLM** entre o derive e a vetorização. O fluxo é
 > mais longo que o de serviços e tem regras próprias de cota, cache e idempotência: **ver §4.5**.
 
@@ -354,9 +354,9 @@ Duas coleções, **consultas** (que se chamava `pareceres` até 12/12/2026 —
 `docs/ESTUDO-renomear-tarf-acordaos.md`), com o mesmo formato de `.md` e o mesmo caminho de
 vetorização desde ago/2026.
 
-**Consultas formais** — 7 entidades: **rs** (Pareceres), **sc** (Consultas COPAT), **sp**
+**Consultas formais** — 8 entidades: **rs** (Pareceres), **sc** (Consultas COPAT), **sp**
 (Respostas à Consulta Tributária), **pr** (Consultas SEFA), **rj** (Consultas Tributárias), **mg**
-(Consultas de Contribuinte), **pe** (Resoluções de Consulta). Cada uma
+(Consultas de Contribuinte), **pe** (Resoluções de Consulta), **mt** (Informações e Soluções de Consulta). Cada uma
 tem o seu rótulo no contexto do LLM (`rotulo_consulta` no registry). São **3 passos**: o scraper
 emite a árvore, a sinopse a preenche, o build vetoriza.
 

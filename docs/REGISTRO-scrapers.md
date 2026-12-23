@@ -60,6 +60,7 @@
 - [MG acórdãos — os acórdãos do CC/MG pelo Diário Eletrônico e a trilha pela consulta por matéria](#mg-acordaos)
 - [PE consultas — as Resoluções de Consulta da DLO pelo PDF consolidado (www.sefaz.pe.gov.br)](#pe-consultas)
 - [PE acórdãos — os acórdãos do TATE pelas bibliotecas de inteiro teor (www.sefaz.pe.gov.br/Servicos/TATE)](#pe-acordaos)
+- [MT consultas — as respostas às consultas tributárias pela base Domino da SEFAZ (app1.sefaz.mt.gov.br)](#mt-consultas)
 
 ---
 
@@ -3580,3 +3581,73 @@ a URL do PDF na biblioteca.
   fora: **3.938**, e 17 fora (os 3 do vizinho e os 14 escaneados sem a ementa no Ementário). Estudo §11.3.
 - Pipeline: `auli-scraper-pe acordaos` → `scripts/build-packs.sh pe acordaos`, sem sinopse. No registry, a `pe` tem
   `acordaos` (`tribunal = "TATE"`, `prompts/pe-acordaos.txt`).
+
+---
+
+<a id="mt-consultas"></a>
+
+# MT consultas — as respostas às consultas tributárias pela base Domino da SEFAZ (app1.sefaz.mt.gov.br)
+
+**Discovery e implementação:** 21/12/2026. Estudo e decisões D-MTCON-1..10 (aprovadas em 21/12):
+[`docs/ESTUDO-MT-Consultas-Acordaos.md`](ESTUDO-MT-Consultas-Acordaos.md), §4 e §10. Coleção `consultas` do
+`auli-scraper-mt` (`auli-scraper-mt consultas`, fora do `all`): um `.md` por consulta em `data/mt/docs/consultas/`, sem
+snapshot. A lista de 21/12 tem **1.529 consultas de 2020 em diante** (4.053 páginas desde 1990).
+
+## Fonte
+
+A base Domino `https://app1.sefaz.mt.gov.br/sistema/legislacao/respostaconsulta.nsf`, a "Ferramenta de Busca: Consultas
+Tributárias" do Portal da Legislação, sem login. A view `ConsultaData?ReadViewEntries&ExpandView&Count=1000&Start=<posição>`
+devolve XML: as datas de aprovação (categorias) e, em cada uma, os documentos, com o UNID, os assuntos e o número. A
+página de cada consulta é `/0/<UNID>?OpenDocument`, em Windows-1252; o texto vai do rótulo "Texto" ao último `<hr>`.
+
+Título: `Informação UDCR/UNERC nº 099/2026` e, desde outubro de 2026, `Solução de Consulta UDCR/UNERC nº 207/2026`
+(D-MTCON-4). `ementa` = a da tabela do começo do texto (em quase todas desde maio de 2023, rara antes); `## resumo` =
+sinopse do LLM; corpo = do título até a linha da data. Link = a página da consulta. `trilha` = os assuntos da view,
+separados por ` · ` (D-MTCON-8).
+
+## As armadilhas
+
+1. **A base tem uma view por interessado, com o nome e o CNPJ do consulente** ao lado do número da consulta, que o texto
+   esconde. O scraper não a lê, e nenhum outro uso da base deve lê-la (D-MTCON-2).
+2. **O número se repete entre as áreas até 2023** (117 vezes no mesmo ano). A primeira sigla identifica a área; a
+   segunda vem com erros ("CDCR/SUNOR", "UDCR/UERC") e não conta. A primeira também erra, ou vem trocada com a segunda
+   ("GDDF/SUIRP", "UCDCR/UNERC", "UNERC/UDCR"): a tabela `GRAFIAS` as lê.
+3. **O número da view tem erros de digitação** ("137", "068/202-…", "095//2026-…"): vale o do título do documento. O
+   título às vezes erra o ano (161/2026 e 184/2025) ou o corta ("168/202"): vale o que bate com a data da aprovação.
+   A view guarda o nome antigo da CDCR/SUCOR (CRDI/SUNOR) em 4 informações de 2021: vale o título.
+4. **A mesma consulta em duas páginas** (183/2020, 201/2020, 026/2021 e 057/2023): textos com 95% ou mais das palavras em
+   comum são a mesma; fica a de data coerente. Duas consultas diferentes chegam a 87%, por causa dos trechos padrão.
+5. **Duas informações na mesma página.** Entre 2020 e 2022, "Vide abaixo a Informação n° 132/2022 - CDDF/SUIRP"
+   abre a resposta de outra área, com título e assinaturas próprios. A segunda não tem página própria: o corpo traz as
+   duas, sem os dois blocos de assinaturas, e o título é o da primeira.
+6. **O `/icons/ecblank.gif` calça os recuos do texto**, e viraria um endereço no meio da frase. Sai antes da conversão;
+   as imagens de verdade ficam em `…/Texto/…` e viram o endereço delas.
+7. **O XML da view repete, no começo de cada página, a última linha da anterior.**
+8. **O título vem em muitas grafias:** "NFORMAÇÃO", "FORMAÇÃO", "INFORMAÇÂO", "INFORMAÇÕES", o número colado ao ano
+   ("Nº 1842026"), ponto no fim, a nota "- Retificada pela Informação nº …". Antes dele, às vezes, restos do rótulo
+   "Texto" ("xto", "exto") ou a "Nota Explicativa" da base, colados no campo.
+9. **Há página sem título** (11 na coleta de 21/12): começa pela ementa ou pelo relato. Entra com o número da view e o
+   nome "Informação", o único antes da primeira Solução de Consulta (186/2026); de 2026 em diante, fica fora.
+10. **A CDDF/SUIRP assina sem "De acordo" nem "Aprovada"** (2021 a 2023): depois da data, só nome e cargo. E a ementa
+    da UDCR/UNERC às vezes vem com o rótulo "ASSUNTO:".
+
+## Guardas e transporte
+
+- `Err` antes de baixar as páginas: a view que não emenda na anterior; as datas ou os documentos que não somam o que a
+  própria view anuncia (`toplevelentries`, `children`); um ano com menos páginas que na rodada anterior
+  (`data/mt/raw/consultas-indice.json`).
+- Fora e listada no fim: a página cujo texto não começa pelo título e não é uma página sem título (a primeira linha
+  tenta ser um título, outra linha é um, a view não dá o número ou o ano é 2026 ou depois); o número que não se
+  resolve; o bloco de assinaturas não reconhecido; duas páginas do mesmo número com textos diferentes. As consultas da
+  UDCR/UNERC sem ementa são listadas à parte e entram.
+- **Incremental:** a view vai sempre à rede, inteira (a lição do SC #248); a consulta cujo UNID está no link de um `.md`
+  não é baixada. As páginas ficam em `data/mt/raw/cache/consultas/`, só as que têm o campo "Texto". O `--usecache` lê a
+  view e as páginas do cache, sem rede.
+- AuliBot (o UA das FAQs), 1 s antes de cada requisição, 3 tentativas (5 e 10 s); 5 falhas seguidas param a rodada;
+  falha deixa o código de saída ≠ 0, depois de gravar o que veio.
+- Testes: a view reduzida, uma Solução de Consulta com ementa e uma página com duas informações (nomes inventados);
+  paginação, guardas, grafias do número e do título, a página sem título, os restos do rótulo, assinaturas, repetidas.
+  14 testes. Validado nas 163 páginas reais do estudo e na 1ª coleta, de 21/12 (AuliBot, cerca de 30 min): das 1.533
+  páginas, **1.529 consultas, 4 repetidas, nenhuma fora**, depois das grafias que ela revelou (estudo §10.1).
+- Pipeline: `auli-scraper-mt consultas` → `auli-collections mt sinopse` → `scripts/build-packs.sh mt consultas`. No
+  registry, a `mt` tem `consultas` (`rotulo_consulta = "Solução de Consulta"`, `prompts/mt-consultas.txt`).

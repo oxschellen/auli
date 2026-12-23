@@ -1,7 +1,7 @@
 # ESTUDO — Consultas tributárias da SEFAZ-MT e ementas do Conselho de Contribuintes (coleções `consultas` e `acordaos` da entidade `mt`)
 
-**Data:** 2026-12-21. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 21/12/2026. As consultas vêm
-primeiro; as ementas, num segundo PR. Nada foi implementado ainda.
+**Data:** 2026-12-21. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 21/12/2026. As consultas estão
+implementadas no `auli-scraper-mt` (§10); as ementas ficam para um segundo PR.
 **Órgãos:** a UDCR/UNERC (Unidade de Divulgação e Consultoria de Normas da Receita Pública) responde às consultas
 desde 2023; antes, a resposta saía de três áreas diferentes (§4.2). O Conselho de Contribuintes julga o recurso
 voluntário e faz em MT o papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG e do TATE em PE.
@@ -148,8 +148,9 @@ Contagem pelo ano do número, já sem os 4 repetidos:
 - **Tamanho:** de 2.933 a 47.137 caracteres, com mediana de 12.808. Nenhuma página veio vazia.
 - **Imagens e tabelas:** 11 das 163 têm imagem dentro do texto (não foram abertas), que só vira um
   endereço. As tabelas em HTML são lidas pelo `kit::html`, com as células de cada linha separadas por espaço.
-- **Uma página pode citar outra que a completa:** a 030/2021 manda ver a 132/2022, da outra área, que responde às
-  questões restantes. As duas entram, cada uma com o seu número.
+- **Uma página pode trazer duas informações:** a 030/2021 (CDCR/SUCOR) diz "Vide abaixo a Informação n° 132/2022 -
+  CDDF/SUIRP", e a resposta da outra área vem em seguida, com título e assinaturas próprios. Acontece em 5 das 163
+  lidas, de 2020 a 2022. A segunda não tem página própria na base.
 
 ### 4.5 Os assuntos
 
@@ -162,7 +163,8 @@ uma árvore.
 
 - **O consulente vem oculto na origem:** "..., empresa estabelecida em .../MT, inscrita no CNPJ sob o n° ...", ou "A
   empresa acima indicada", sem o nome. Nas 163 páginas não há CNPJ nem CPF. Uma, a 180/2021, cita a razão social e a
-  inscrição de uma empresa incorporada pelo consulente.
+  inscrição de uma empresa incorporada pelo consulente. Na coleta inteira, 4 das 1.529 trazem o CNPJ de uma empresa
+  (§10.1).
 - **Os nomes que ficam são os dos servidores que assinam.** Eles saem com o bloco de assinaturas (D-MTCON-7).
 - **A view por interessado desfaz a ocultação** (D-MTCON-2). Uma página dela foi aberta no estudo, só para saber o que
   traz; a cópia foi apagada. Vale avisar a SEFAZ-MT, se o mantenedor quiser.
@@ -289,3 +291,52 @@ AuliBot, uma de cada vez, com 1 s antes.
   - **Goiás:** 693 pareceres em Word e 3.586 acórdãos em dois PDFs de 8.803 e 10.993 páginas, só de 2021 e 2023.
   - **Mato Grosso do Sul:** pelo menos 1.737 acórdãos de 2023 a 2026, com ementa e decisão, sem o voto. Consultas não
     encontradas.
+
+## 10. Implementação das consultas (21/12/2026)
+
+`auli-scraper-mt consultas` (`consultas.rs`), com o registry, o prompt, a aba e os textos do MCP. Rodado sem rede nas 163
+páginas guardadas do estudo: **159 consultas, as 4 repetidas puladas e nenhuma página fora**; a segunda rodada não
+grava nada. O que saiu do texto foi conferido linha a linha: só as assinaturas.
+
+O que a implementação precisou sobre o §1:
+
+- **A área sai da primeira sigla** (D-MTCON-4). "CDCR/SUNOR" e "UDCR/UERC" são erros da segunda, e a primeira nunca se
+  repete entre áreas.
+- **A página com duas informações é um documento só**, com o número da primeira (§4.4). O número da segunda aparece no
+  corpo, não na lista.
+- **A repetida é reconhecida pelo texto** (D-MTCON-6): 95% das palavras em comum. As 4 têm 98,8% ou mais; entre consultas
+  diferentes, o máximo na amostra foi 87%.
+- **A completude da lista é conferida com a própria view**, que anuncia quantas datas e quantos documentos tem.
+- **As imagens que só calçam o recuo** (`/icons/ecblank.gif`) saem; as do texto viram o endereço delas.
+
+### 10.1 A 1ª coleta (21/12/2026)
+
+Com o AuliBot, em cerca de 30 min: as 1.533 páginas de 2020 em diante, com 3 falhas passageiras (conexão resetada,
+timeout) refeitas na 2ª tentativa. Saíram 1.472 consultas, as 4 repetidas puladas e **57 páginas fora**, todas por
+grafias que as 163 do estudo não tinham. Corrigidas pelo cache:
+
+- **O nome do título sem as primeiras letras** ("NFORMAÇÃO", 13; "FORMAÇÃO", 5), com "Â", sem o til ou no plural. É
+  como a página publicada escreve.
+- **O número colado ao ano** ("Nº 1842026", 5) e **o ano cortado** ("168/202", 2). O ano cortado só a view completa.
+- **A primeira sigla errada ou as duas trocadas** ("GDDF/SUIRP", "UCDCR/UNERC", "UNERC/UDCR", 4): uma tabela das
+  grafias, ao lado da das áreas.
+- **A área renomeada.** A CRDI/SUNOR virou CDCR/SUCOR em 2021, e a view guarda o nome antigo em 4 informações de 2021
+  (056, 091, 134 e 135) cujo título já traz o novo. A numeração da CDCR/SUCOR de 2021 tem exatamente essas 4 lacunas:
+  vale o título.
+- **O título com ponto no fim ou com a nota "Retificada pela Informação nº 175/2025"** (2).
+- **Restos do rótulo "Texto" colados no campo** ("xto", "exto", "Texto"; numa, com a "Nota Explicativa" da base
+  antes, 4).
+- **A página sem título** (11): começa pela ementa (6, de 2025) ou pelo relato (5, de 2021 e 2022). Entra com o número
+  da view e o nome "Informação", o único antes da primeira Solução de Consulta (a 186/2026). De 2026 em diante, ou com
+  um título em outra linha, fica fora. Nenhum campo da página diz o tipo: a "Categoria" é a mesma nas 1.533.
+- **As assinaturas sem "De acordo" nem "Aprovada"** (5, da CDDF/SUIRP de 2021 a 2023): depois da data, basta que todas
+  as linhas sejam nome e cargo.
+- **A ementa com o rótulo "ASSUNTO:"** (5 da UDCR/UNERC, que entravam sem ementa).
+
+Rodada de novo sem rede: **1.529 consultas, as 4 repetidas puladas e nenhuma página fora**. Das 1.472 da 1ª rodada,
+1.467 saem iguais byte a byte e 5 ganham a ementa; a rodada seguinte não grava nada. 14 testes; os 33 defeitos
+reintroduzidos (15 do 1º commit e 18 das grafias novas) são pegos.
+
+**Dados pessoais na coleta inteira:** nenhum CPF. 4 consultas trazem o CNPJ de uma empresa que a fonte não ocultou
+(098/2026, 194/2025, 082/2023 e 197/2021), duas com a razão social. Ficam como publicados, como os CNPJs e CPFs do TARF,
+do TAT e do TIT; o `auli-anon` os mascara no chat e no MCP.
