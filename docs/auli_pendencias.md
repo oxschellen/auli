@@ -434,55 +434,14 @@ idênticos). É ortogonal ao update incremental.
 
 ---
 
-## 32. Redesenho do frontend, entrega 3: botão "Entrar" no cabeçalho (aberta — 2026-08-02)
+## 32. Redesenho do frontend, entrega 3: botão "Entrar" no cabeçalho (✅ feita — 2026-12-20, pela D-USR)
 
-Última das três partes de um redesenho cujas duas primeiras já estão em produção na `v0.1.60`. As
-outras duas **evitaram deliberadamente** o `AppHeader.tsx` para que ele fosse mexido de uma vez só,
-aqui.
-
-| entrega | o que era | estado |
-| --- | --- | --- |
-| 1 | navegação em sidebar agrupada, no lugar das 9 abas planas | ✅ PR #118 |
-| 2 | seletor de tipo de consulta dentro da caixa de mensagem | ✅ PR #119 |
-| 3 | **botão "Entrar" no cabeçalho — casca, sem backend** | aberta |
-
-**O escopo declarado é só a casca.** Nada de autenticação de verdade: sem provedor, sem sessão, sem
-token, sem rota protegida. A motivação registrada na entrega 1 era outra — a barra de abas "não tem
-para onde crescer quando o login chegar" —, ou seja, o botão existe para reservar o lugar e provar
-que o cabeçalho comporta o crescimento.
-
-**Onde mexe.** Só em [`AppHeader.tsx`](../auli-frontend/src/shared/AppHeader.tsx). O cabeçalho hoje é
-um `Flex` de três colunas, com `minW="96px"` nas laterais para manter o "Auli" centralizado:
-
-- **esquerda** — a pílula `UF + trocar` (só aparece com entidade escolhida);
-- **centro** — "Auli" e o subtítulo (`v.0.1.60 · SEFAZ-RS`);
-- **direita** — o `ColorModeButton`, sozinho.
-
-O "Entrar" naturalmente cai à direita, ao lado do botão de tema. O `minW="96px"` das laterais
-provavelmente precisa subir para os dois lados continuarem simétricos e o título não sair do centro.
-
-**O que a tarefa NÃO decidiu, e é o que a pendência guarda:**
-
-- **O que o botão faz sem backend.** Abre um diálogo com "em breve"? Não faz nada e fica
-  `aria-disabled`? Aponta para um formulário externo? Casca que não comunica o que é vira ruído.
-- **Se há estado a fingir.** Um "Entrar" que nunca muda para "Sair"/avatar é meia casca; um que muda
-  exige decidir onde mora esse estado — e hoje o único estado global do app é a entidade
-  (`EntityContext`, persistida em `localStorage`).
-- **Para que serviria a conta**, quando existir. Isso não é detalhe de UI: hoje **nada** no sistema é
-  por usuário — o log de auditoria é deliberadamente anônimo (§7.0 do `auli_operations.md`: "não
-  registramos nomes ou IPs"), e a `about.md` afirma ao usuário que "a Auli não sabe quem você é". Um
-  login real colidiria com essa promessa e exigiria revisá-la **antes**, não depois. A casca não
-  colide; o que ela promete, sim.
-
-**Restrições herdadas das entregas 1 e 2** (não reabrir sem motivo):
-
-- O cabeçalho é `position: sticky` com `zIndex={100}`, acima do `zIndex={20}` da barra de composição
-  do chat — que é `fixed` e recua a largura da sidebar (ver `shared/layout.ts` e a PR #121).
-- A superfície é `bg.inverted` (preta nos dois modos), então o botão precisa das folhas `fg.inverted`
-  / `border.inverted`, como a pílula de troca de estado já faz. Ver a tabela de tokens no
-  `auli-frontend/THEME.md`.
-- O guarda-corpo de cor (`no-restricted-syntax`) proíbe literal de cor em componente; qualquer tom
-  novo entra como token semântico no `system.js` **e** na tabela do `THEME.md`.
+As entregas 1 (a navegação em sidebar, PR #118) e 2 (o seletor de tipo de consulta, PR #119) entraram na `v0.1.60`; a
+3 guardava a casca de um "Entrar" à direita do cabeçalho e as perguntas sobre o que ele prometeria. Ela virou coisa de
+verdade com as Minhas Notas (D-USR-1..15, PR #275, em produção em 20/12/2026; estudo
+[Estudo-users.md](Estudo-users.md)): o ícone do usuário no cabeçalho abre o menu "Criar meu código" / "Já tenho
+código" (`auli-frontend/src/app/MenuDoUsuario.tsx`). A conta é um código, sem nome nem e-mail, e a `about.md` foi revista
+antes de ir ao ar (estudo §7), que era a colisão que esta pendência apontava.
 
 ---
 
@@ -844,15 +803,14 @@ Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §15.
 
 ---
 
-## 38. Tributum: a régua está no ar, a estante está vazia (aberta — 2026-08-22)
+## 38. Tributum: o catálogo real está no ar; falta o contato do Curador (aberta — pendência de dado, 2026-08-22)
 
 A seção editorial entrou em quatro passos — **#162** (catálogo único e visualizador de PDF), **#163**
 (o critério vira aba e a `autorizacao` vira campo), **#164** (a v2 dos critérios e o rodapé de
-Curador) e `ebaced9` (Critérios abre o grupo). No ar está a **política inteira com o conteúdo de
-exemplo**: as duas guardas de [types.ts](auli-frontend/src/tributum/types.ts) — `ehPlaceholder`
+Curador) e `ebaced9` (Critérios abre o grupo). No ar está a **política inteira**: as duas guardas de [types.ts](auli-frontend/src/tributum/types.ts) — `ehPlaceholder`
 (D-TRIB-7) e `temPdfHospedado` (D-TRIB-8/10) — existem, têm teste verificado por mutação, e o
-`npm test` do [frontend.yml](.github/workflows/frontend.yml) as roda a cada PR. O catálogo tem **9
-itens, e os 9 são exemplo**.
+`npm test` do [frontend.yml](.github/workflows/frontend.yml) as roda a cada PR. O catálogo real entrou em 22/08
+(§38.2).
 
 ### 38.1 O `contato` do Curador: o texto publicado promete o que a tela não mostra
 
@@ -875,27 +833,13 @@ O teste `"as quatro estantes declaram curador"` ([types.test.ts](auli-frontend/s
 confere o **nome**, não o contato, de propósito — o nome é obrigatório pelo desenho, o contato não.
 Se a decisão for exigir contato, a guarda muda no mesmo commit.
 
-### 38.2 O catálogo é de exemplo — e a TAREFA do conteúdo real está escrita, não executada
+### 38.2 O catálogo real (✅ feito — 2026-08-22)
 
-Os 9 itens (2 artigos, 5 instituições, 1 dataset, 1 análise) têm todos `placeholder: true` e selo na
-tela. **Não é defeito:** é a D-TRIB-7 funcionando — só `placeholder: false` explícito publica. Mas
-régua sem nada para medir é o estado do Tributum desde o #162.
-
-[TAREFA-TRIBUTUM-CONTEUDO.md](docs/TAREFA-TRIBUTUM-CONTEUDO.md) (22/08/2026) propõe a passagem e vai
-além do conteúdo: institui um **regime de conservação** (D-TRIB-17..21) — `verificado_em` em todo
-item publicado, `link_status` que **bloqueia o merge** enquanto houver link quebrado, o script
-`scripts/tributum-links.mjs` e um workflow trimestral que abre **issue, não PR**. O motivo é
-concreto: portal `gov.br` troca UID de página sem redirecionar, e catálogo de links apodrece em
-silêncio. **O regime foi recusado — §38.3.** O conteúdo, não.
-
-**Estado: nada disso foi executado.** O `tributum.json` de 71 itens que a TAREFA diz acompanhar
-existe em `~/Downloads/tributum.json` (41 KB; 26 artigos, 19 instituições, 20 datasets, 6 análises —
-70 com `placeholder: false`), **fora do repositório e não versionado**. Se a TAREFA for adiada, é
-esse arquivo que se perde: convém trazê-lo para dentro antes de decidir o resto.
-
-Fica de pé o ponto que a execução não resolve sozinha: **os 71 links foram conferidos por quem
-escreveu a TAREFA, em 22/08**, e enquanto ninguém os reconferir aqui, "verificado" é afirmação de
-terceiro e não medição nossa.
+Entrou em 22/08/2026, pela [TAREFA-TRIBUTUM-CONTEUDO.md](TAREFA-TRIBUTUM-CONTEUDO.md) sem o regime de conservação
+(§38.3): os 71 itens da TAREFA (`4fafe92`, 70 publicados), os 11 da rodada 3 (`7e79828`) e a estante Livros (#167,
+D-TRIB-22..26). Em 23/12/2026 são **85 itens, 81 publicados**; os 4 exemplos são 1 análise e os 3 livros. Os links
+foram conferidos uma vez, em 22/08 (o `_leia_me` do `tributum.json` registra a data); conferi-los de novo cabe ao
+Curador quando ele mexe no catálogo (§38.3).
 
 ### 38.3 A decisão: não haverá revalidação trimestral nem issue automática (2026-08-22)
 
