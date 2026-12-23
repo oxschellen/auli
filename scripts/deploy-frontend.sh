@@ -7,7 +7,7 @@
 #   passo 3  target/release/auli bundle             monta os 27 zips em public/downloads/
 #   passo 4  (nenhum)                               guarda local: lê config/registry.toml
 #   passo 5  npm run build                          em auli-frontend/, produz dist/
-#   passo 6  ssh + scp                              sobe dist/ para um staging no servidor
+#   passo 6  ssh + rsync                            sobe para um staging no servidor só o que mudou
 #   passo 7  ssh                                    troca atômica (dois `mv`)
 #   passo 8  curl                                   smoke na origem; falhou, reverte sozinho
 #
@@ -275,23 +275,44 @@ echo "✅ 5/8  CONCLUÍDO — dist/ ok ($(du -sh "$FRONT/dist" | cut -f1))"
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # PASSO 6/8 — UPLOAD PARA O STAGING
 #
-#   Chama:  ssh (limpa o staging) + scp (sobe o dist/) + ssh (preserva os dotfiles)
+#   Chama:  ssh (limpa o staging) + rsync (sobe o que mudou) + ssh (preserva os dotfiles)
 #   Produz: <webroot>.novo no servidor, pronto para a troca do passo 7.
 #
 # PRIMEIRO PASSO QUE SAI DA MÁQUINA. Ainda assim é seguro: escreve num diretório PARALELO, e o site
 # em produção segue intocado até o passo 7. Abortar aqui não quebra nada.
 #
-# São ~253 MB por scp (os zips vão dentro do dist/), então leva alguns minutos.
+# O `dist/` inteiro tem ~480 MB (23/12/2026; os zips vão dentro), mas de um deploy para o outro muda
+# pouco: no das ementas do MT, ~13 MB pelas contas. Até 23/12/2026 o `scp` subia tudo, em 5 a 6
+# minutos. O rsync compara cada arquivo com o do site no ar e sobe só o que difere; o que não mudou
+# vira hard link do arquivo do `$WEBROOT` (`--link-dest`), sem rede e sem disco a mais. O staging
+# continua sendo um site completo, e a troca do passo 7 e o rollback não mudam.
+#
+# As opções, uma a uma:
+#   -c   compara pelo CONTEÚDO. O build grava todo arquivo do `dist/` com a data do build, então a
+#        comparação padrão (tamanho + data) acharia tudo diferente e subiria tudo de novo.
+#   sem -t  a data não é copiada. Com ela, a data nova do build faria o arquivo igual deixar de
+#        casar com o do `$WEBROOT`, e o hard link não sairia. Assim, o arquivo que não mudou fica
+#        com a data antiga, e o navegador que já o tem não baixa de novo: o ETag do Apache é
+#        tamanho + data (`"26df1f6-66351a394aef6"` no rs.zip), e até aqui todo deploy mudava todos.
+#   sem -p  arquivo novo ganha a permissão pela umask do servidor (644/755), como no `scp`.
+#   -l   o `dist/` não tem symlink hoje; se vier a ter, sobe como symlink em vez de ser pulado.
+#   sem --delete  o staging acabou de ser esvaziado; o que saiu do `dist/` simplesmente não chega.
+#
+# Por causa do hard link, `$WEBROOT` e `$ANTIGO` passam a compartilhar os arquivos que não mudaram.
+# Nada edita arquivo no lugar no servidor (o rsync grava num temporário e renomeia; nunca usar
+# `--inplace` aqui), então o rollback segue íntegro.
+#
+# O servidor precisa ter rsync (3.2.8 em 23/12/2026).
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo
 echo "▶ 6/8  INICIANDO — upload para o staging ($STAGING)"
 remoto "rm -rf '$STAGING' && mkdir -p '$STAGING'"
 if [ "$DRY_RUN" = 1 ]; then
-  echo "   [dry-run] scp: dist/* -> $DEPLOY_HOST:$STAGING/"
+  echo "   [dry-run] rsync: dist/ -> $DEPLOY_HOST:$STAGING/ (o que não mudou vira link de $WEBROOT)"
 else
-  # `dist/.` (e não `dist/*`) copia o conteúdo inteiro, inclusive arquivo sem extensão — o `*.*`
-  # da sequência antiga pulava esses em silêncio.
-  scp -r -P "$DEPLOY_PORT" "$FRONT/dist/." "$DEPLOY_HOST:$STAGING/"
+  # `dist/` com a barra no fim copia o CONTEÚDO do diretório, inclusive arquivo sem extensão.
+  rsync -rlc --stats -h -e "ssh -p $DEPLOY_PORT" --link-dest="$WEBROOT" \
+    "$FRONT/dist/" "$DEPLOY_HOST:$STAGING/"
 fi
 
 # Dotfiles do webroot atual (tipicamente .htaccess, que faz o roteamento do SPA) NÃO vêm do dist:

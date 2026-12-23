@@ -24,8 +24,8 @@ scripts/deploy-frontend.sh     # terminal 2 — o site (pergunta antes de começ
 ```
 
 São independentes: o site é estático e serve as abas de referência do próprio origin; só o chat fala
-com a API. Com a API fora do ar, suba ela primeiro — volta em minutos, enquanto o deploy sobe
-~253 MB por `scp`. A ordem de chamada de dentro do deploy está em
+com a API. Com a API fora do ar, suba ela primeiro — volta em minutos, enquanto o deploy roda (ele
+sobe só o que mudou desde o último, §11.2). A ordem de chamada de dentro do deploy está em
 [scripts/README.md](../scripts/README.md).
 
 Cada um compila o que precisa, então rodar separado **não** reintroduz o risco de publicar artefato
@@ -1173,6 +1173,16 @@ A versão anterior fica em `<webroot>.antigo`. Rollback:
 ```bash
 ssh -p 22 root@<host> "rm -rf /var/www/html.novo && mv /var/www/html /var/www/html.novo && mv /var/www/html.antigo /var/www/html"
 ```
+
+**Só sobe o que mudou** (desde 23/12/2026). O upload é um `rsync -c --link-dest=<webroot>`: compara
+cada arquivo do `dist/` com o do site no ar pelo conteúdo, sobe só o que difere, e o que não mudou
+vira hard link do arquivo do webroot atual. O `dist/` tem ~480 MB, mas, pelas contas, o deploy das
+ementas do MT precisaria de ~13 MB; até então o `scp` subia tudo, em 5 a 6 minutos. O `.novo`
+continua sendo o site completo, então a troca e o rollback não mudam. O arquivo que não mudou fica
+com a data antiga, e o navegador que já o tem não baixa de novo. Por causa do hard link, o `.antigo`
+e o site no ar compartilham os arquivos que não mudaram: **nunca edite arquivo no lugar dentro do
+webroot** (um `>>` lá alteraria os dois). O servidor precisa ter `rsync`; as opções estão explicadas
+no passo 6 do script.
 
 > ⚠️ **Dotfiles do webroot não vêm do `dist/`.** O `.htaccess` (roteamento do SPA: qualquer caminho
 > inexistente cai no `index.html`) é configuração do servidor. A sequência manual antiga o preservava
