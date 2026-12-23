@@ -3,13 +3,12 @@ import { MdOpenInNew } from "react-icons/md";
 
 /**
  * Link para fora: cor `accent`, ícone antes do rótulo, `target="_blank"` com
- * `rel="noopener noreferrer"`. É o "Abrir no portal" das Consultas Formais e da Legislação e o "Abrir na
- * fonte" das cinco listas do Tributum.
+ * `rel="noopener noreferrer"`. É o "Abrir no portal" das Consultas Formais e da Legislação.
  *
  * Existe como componente porque o `rel` é fácil de esquecer numa cópia — sem ele, a página aberta
  * ganha `window.opener` e pode navegar a nossa.
  *
- * O `aria-label` é obrigatório: vários links "Abrir na fonte" na mesma tela são indistinguíveis
+ * O `aria-label` é obrigatório: vários links "Abrir no portal" na mesma tela são indistinguíveis
  * para quem navega por lista de links, e o rótulo visível sozinho não diz de qual item ele é.
  */
 /** Abre `url` numa aba nova sem lhe dar `window.opener` — o equivalente, em código, do `rel` acima.

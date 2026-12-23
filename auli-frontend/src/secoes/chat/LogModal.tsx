@@ -23,7 +23,7 @@ const MESSAGES = {
  * reformatar. Isso inclui o par pergunta original / pergunta anonimizada — ver o mascaramento
  * funcionando é a prova de privacidade, não vazamento dela: quem lê é o autor da pergunta.
  *
- * Sobre o app pela `Sobreposicao`, como os drawers e o leitor de PDF.
+ * Sobre o app pela `Sobreposicao`, como os drawers.
  */
 export const LogModal = ({ logId, onClose }: LogModalProps) => {
   const [conteudo, setConteudo] = useState<string | null>(null);

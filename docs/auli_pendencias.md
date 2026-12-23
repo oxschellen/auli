@@ -803,71 +803,18 @@ Movida para [auli_scraper_pendências.md](auli_scraper_pendências.md) §15.
 
 ---
 
-## 38. Tributum: o catálogo real está no ar; falta o contato do Curador (aberta — pendência de dado, 2026-08-22)
+## 38. Tributum: saiu do site — ✅ **fechada (2026-12-23)**
 
-A seção editorial entrou em quatro passos — **#162** (catálogo único e visualizador de PDF), **#163**
-(o critério vira aba e a `autorizacao` vira campo), **#164** (a v2 dos critérios e o rodapé de
-Curador) e `ebaced9` (Critérios abre o grupo). No ar está a **política inteira**: as duas guardas de [types.ts](auli-frontend/src/tributum/types.ts) — `ehPlaceholder`
-(D-TRIB-7) e `temPdfHospedado` (D-TRIB-8/10) — existem, têm teste verificado por mutação, e o
-`npm test` do [frontend.yml](.github/workflows/frontend.yml) as roda a cada PR. O catálogo real entrou em 22/08
-(§38.2).
+A seção editorial (seis abas: Critérios, Artigos e estudos, Instituições, Dados, Análises e Livros; 85 itens, 81
+publicados) entrou entre o #162 e o #167 e saiu do site em 23/12/2026, por decisão do mantenedor: não alimenta o
+assistente, os links não são reconferidos e o contato do Curador que os critérios prometiam nunca chegou. O código, o
+catálogo, os critérios e os testes ficam na tag **`tributum-aposentado`** (`e29bf0c`), cuja mensagem diz como trazê-los
+de volta. As decisões que valeriam numa volta:
 
-### 38.1 O `contato` do Curador: o texto publicado promete o que a tela não mostra
-
-O [tributum-criterios.md](auli-frontend/public/tributum-criterios.md) afirma: "O Curador e o
-contato estão no rodapé de cada estante". O bloco `curadores` do
-[tributum.json](auli-frontend/public/tributum.json) traz **só `nome`** nas quatro estantes, o campo
-`Curador.contato` é opcional, e o [RodapeCurador](auli-frontend/src/tributum/RodapeCurador.tsx)
-renderiza o nome sozinho — sem erro, sem aviso. Quem lê o critério e vai ao rodapé não encontra o que
-foi prometido.
-
-**Resolvido como pendência de dado, não de código (22/08/2026):** o mantenedor informará o contato
-de Wagner Bomfim mais tarde. Até lá o rodapé fica com o nome sozinho — e **o assunto não volta à
-pauta**; ele entra quando o dado chegar.
-
-O custo, quando chegar, é **uma linha por estante no JSON**, sem deploy: o rodapé já decide sozinho
-entre `mailto:`, link e texto puro. O dado é de outra pessoa, e endereço alheio não se publica por
-conta própria — tem de vir de quem será contactado.
-
-O teste `"as quatro estantes declaram curador"` ([types.test.ts](auli-frontend/src/tributum/types.test.ts))
-confere o **nome**, não o contato, de propósito — o nome é obrigatório pelo desenho, o contato não.
-Se a decisão for exigir contato, a guarda muda no mesmo commit.
-
-### 38.2 O catálogo real (✅ feito — 2026-08-22)
-
-Entrou em 22/08/2026, pela [TAREFA-TRIBUTUM-CONTEUDO.md](TAREFA-TRIBUTUM-CONTEUDO.md) sem o regime de conservação
-(§38.3): os 71 itens da TAREFA (`4fafe92`, 70 publicados), os 11 da rodada 3 (`7e79828`) e a estante Livros (#167,
-D-TRIB-22..26). Em 23/12/2026 são **85 itens, 81 publicados**; os 4 exemplos são 1 análise e os 3 livros. Os links
-foram conferidos uma vez, em 22/08 (o `_leia_me` do `tributum.json` registra a data); conferi-los de novo cabe ao
-Curador quando ele mexe no catálogo (§38.3).
-
-### 38.3 A decisão: não haverá revalidação trimestral nem issue automática (2026-08-22)
-
-**Decidido pelo mantenedor.** Cai a **D-TRIB-17..21 inteira**: revalidação trimestral,
-`verificado_em`, `link_status` bloqueando o merge, o script e o `tributum-links.yml` com `cron` e
-`gh issue create`. Do §3 da TAREFA não entra nada. O **conteúdo** — os 71 itens — não depende disso
-e segue executável.
-
-**O que se perde, dito sem eufemismo.** A podridão de link é real e é silenciosa: `gov.br` roda
-Plone e troca UID de página sem redirecionar, o Ipea migrou de `handle` para `items/uuid`, revistas
-OJS movem volumes de lugar. Sem a rodada trimestral, **nada no repositório detecta isso** — o
-primeiro a perceber é o leitor que clica, numa estante que afirma curadoria. Um link morto aqui é
-pior que uma estante vazia, e essa continua sendo a razão pela qual a TAREFA propôs o regime.
-
-**O que sustenta a decisão.** É a mesma conta da §33.1, e ela pesa mais aqui: o gate da D-TRIB-20
-**bloqueia o `main`** até alguém resolver cada `link_status`, de três em três meses, para sempre.
-Um `cron` que abre issue que ninguém fecha vira ruído; um gate que ninguém limpa vira `main`
-travado. O projeto tem um mantenedor, e o Tributum tem Curador nomeado — cuja tarefa, pelo próprio
-critério editorial, é justamente ler, escolher e apresentar. A conferência dos links cabe nessa
-pessoa **quando ela mexe no catálogo**, que é quando ela já está com o arquivo aberto, e não numa
-data do calendário em que talvez não esteja.
-
-Conferir um link continua possível a qualquer momento — quem edita o catálogo abre o endereço, e
-nada disso precisa estar versionado. O que esta decisão recusa é o **regime**: a data no calendário,
-a issue que se abre sozinha e o gate que trava o merge.
-
-**Se um dia reabrir**, os fatos que mudariam a conta: um segundo Curador, um link morto encontrado
-em produção, ou o catálogo crescer além do que uma pessoa relê ao mexer nele.
+- **Sem revalidação trimestral nem issue automática** (D-TRIB-17..21 caídas em 22/08/2026): um gate que trava o `main`
+  de três em três meses custa mais que a podridão de link que ele pegaria; conferir os links cabe a quem edita o catálogo.
+- **O contato do Curador é dado, não código:** o texto publicado só promete o contato quando ele estiver no
+  `tributum.json` — uma linha por estante, e o rodapé já escolhia sozinho entre `mailto:`, link e texto.
 
 ---
 

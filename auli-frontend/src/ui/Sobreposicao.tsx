@@ -31,11 +31,11 @@ const irPara = (alvo: HTMLElement | undefined) => {
 /**
  * Uma camada sobre o app (I6 do docs/ESTUDO-frontend-organizacao.md): o véu que fecha ao clicar, o
  * Esc que fecha, e o painel por cima — o esqueleto dos dois drawers (seções e "Minhas perguntas")
- * e dos dois modais (log da pergunta e leitor de PDF).
+ * e do modal do log da pergunta.
  *
  * **Prende o foco** enquanto está aberta: ao abrir, o foco vai para o primeiro focável do painel;
- * o Tab e o Shift+Tab dão a volta nas pontas; o foco que escapa (o Tab que sai do iframe do PDF,
- * por exemplo) volta para dentro. Ao fechar, por qualquer caminho, o foco volta a quem abriu.
+ * o Tab e o Shift+Tab dão a volta nas pontas; o foco que escapa volta para
+ * dentro. Ao fechar, por qualquer caminho, o foco volta a quem abriu.
  *
  * Feita à mão, e não com o `Drawer`/`Dialog` do Chakra, para não depender da API da versão
  * instalada. Os ouvintes são do DOCUMENTO: é por ele que passa toda tecla e todo foco.

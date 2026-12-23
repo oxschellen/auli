@@ -1,5 +1,8 @@
 # TAREFA-TRIBUTUM-LIVROS — a quinta estante: Livros
 
+> **Aposentado em 23/12/2026.** O Tributum saiu do site; o código descrito aqui está na tag `tributum-aposentado`
+> ([auli_pendencias.md §38](auli_pendencias.md#38-tributum-saiu-do-site---fechada-2026-12-23)).
+
 **Data:** 22/08/2026
 **Base:** `801e288`.
 **Doutrina:** o repositório vence.
