@@ -361,5 +361,6 @@ O texto mostrou mais do que o §5.2 descreve:
 Rodado sem rede sobre a lista baixada: **126 ementas, nenhuma fora**. O resumo de 125 traz o dispositivo; o da
 51514971/2026, em texto corrido, traz o resultado e o cabeçalho.
 
-**Falta a 1ª coleta com o AuliBot:** o §3 deixou em aberto se o portal manda o texto a ele. Se a ementa vier vazia,
-a guarda para a rodada antes de gravar.
+**A 1ª coleta com o AuliBot (23/12/2026)** respondeu à pergunta do §3: o portal mandou o texto inteiro. Foram 14
+pedidos, em menos de 1 min, e as 126 ementas saíram iguais, byte a byte, às da rodada sem rede. Ficou numa pasta de
+teste, fora de `data/mt`.

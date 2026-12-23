@@ -3706,6 +3706,7 @@ o arquivo no Google Drive na forma `https://drive.google.com/file/d/<id>/view` (
 - AuliBot (o UA das FAQs), 1 s antes de cada pedido, 3 tentativas no POST (5 e 10 s).
 - Testes: uma página com seis ementas reais (nomes trocados por inventados), paginação, guardas, o resultado, o começo,
   a ementa numa linha só, as linhas quebradas, as assinaturas e as formas do link. 9 testes. Rodado sem rede sobre a
-  lista de 23/12: **126 ementas, nenhuma fora**.
+  lista de 23/12 e na 1ª coleta com o AuliBot, no mesmo dia: **126 ementas, nenhuma fora**, iguais nas duas. O portal
+  manda o texto ao AuliBot.
 - Pipeline: `auli-scraper-mt acordaos` → `scripts/build-packs.sh mt acordaos`, sem sinopse. No registry, a `mt` tem
   `acordaos` (`tribunal = "CCMT"`, `prompts/mt-acordaos.txt`).

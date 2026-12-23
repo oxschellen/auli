@@ -88,8 +88,7 @@ const FERRAMENTAS: Ferramenta[] = [
       <>
         Quais estados têm acervo e o que cada um tem (consultas formais, acórdãos do TARF/RS, do
         TAT/SC, do CCRF/PR, do TIT/SP, do CCMG/MG, do TATE/PE e do CCMT/MT, legislação, serviços,
-        FAQs), com os
-        totais. Sem parâmetros.
+        FAQs), com os totais. Sem parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),
@@ -138,9 +137,9 @@ const FERRAMENTAS: Ferramenta[] = [
       <>
         Busca por sentido nos <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no
         RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT): decisões caso a
-        caso, que não
-        valem como norma geral. Devolve número, assunto, resumo e link, sem o corpo. Parâmetros:{" "}
-        <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
+        caso, que não valem como norma geral. Devolve número, assunto, resumo e link, sem o corpo.
+        Parâmetros: <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e{" "}
+        <Text as="code">top_k</Text>.
       </>
     ),
     exemplo: frase("O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"),
