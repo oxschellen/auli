@@ -27,7 +27,9 @@ Além das consultas, há os **acórdãos** dos tribunais administrativos estadua
 Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
 2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, o CCMG (Conselho de Contribuintes
 do Estado de Minas Gerais) em MG, com 6.879, e o TATE (Tribunal Administrativo Tributário do Estado
-de Pernambuco) em PE, com 3.938, todos de 2020 em diante. Para consultá-los, peça em português mesmo
+de Pernambuco) em PE, com 3.938, todos de 2020 em diante. Desde dezembro de 2025, há também os do
+CCMT (Conselho de Contribuintes do Estado de Mato Grosso) em MT, com 126. Para consultá-los, peça em
+português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, o Claude usa `buscar_acordaos`. São
 decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
 publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
@@ -36,7 +38,9 @@ ementa (o inteiro teor fica no PDF da consulta do TIT). O número dos do CCMG te
 julgou: 1ª, 2ª ou 3ª Câmara de Julgamento, ou CE, a Câmara Especial (ex.: Acórdão 25.293/26/1ª).
 O número dos do TATE traz o colegiado que julgou: o Pleno ou uma das cinco Turmas Julgadoras (ex.:
 Acórdão 3ª TJ nº 0119/2026). Alguns do TATE, quase todos de 2020 a 2022, trazem só a ementa e o
-dispositivo, porque o inteiro teor é imagem escaneada.
+dispositivo, porque o inteiro teor é imagem escaneada. Os do CCMT trazem só a ementa, a única parte
+que o Conselho publica, e se identificam pelo número do processo (ex.: Acórdão CCMT – Processo nº
+51521148/2026). Neles, o resultado fala da cobrança: "Procedente" quer dizer que ela foi mantida.
 
 > **Mudanças de nome.** Até 12/12/2026 as ferramentas das consultas se chamavam `buscar_pareceres`
 > e `obter_parecer`; hoje são `buscar_consultas` e `obter_consulta`, e os acórdãos têm as suas,
@@ -124,7 +128,7 @@ ou perguntar qual.
 | `listar_entidades` | Quais estados têm acervo e o que cada um tem, com os totais. Sem parâmetros. | *"Quais estados têm acervo no Auli, e o que cada um tem?"* |
 | `buscar_consultas` | Busca por sentido nas **consultas formais** de uma UF — a resposta da Receita à dúvida de um contribuinte sobre a legislação. Devolve número, assunto, sinopse e link — **sem o corpo**. Aceita `top_k` (1 a 20, padrão 5). | *"Em Santa Catarina, o que já foi respondido sobre crédito de ICMS na energia elétrica?"* Quer mais? *"Traga os 15 mais próximos."* |
 | `obter_consulta` | O texto integral de **uma** consulta, pelo número exato que o `buscar_consultas` devolveu. O Claude só a usa se você pedir o texto completo. | *"Me mostre o texto completo do mais relevante."* — ou *"Abra a íntegra do segundo da lista."* |
-| `buscar_acordaos` | Busca por sentido nos **acórdãos** do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE): decisões caso a caso, que não valem como norma geral. Aceita `top_k`. | *"O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"* |
+| `buscar_acordaos` | Busca por sentido nos **acórdãos** do tribunal administrativo (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT): decisões caso a caso, que não valem como norma geral. Aceita `top_k`. | *"O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"* |
 | `obter_acordao` | O texto integral de **um** acórdão, pelo número exato que o `buscar_acordaos` devolveu. | *"Abra a íntegra do primeiro acórdão."* |
 | `consultar_servicos_faqs` | Para dúvidas de **como fazer**: até 5 serviços e 10 FAQs da UF mais próximos da pergunta, num bloco só. | *"No Rio Grande do Sul, como faço para emitir a segunda via da guia do IPVA?"* |
 | `buscar_legislacao` | Para o que a **lei** diz: pares pergunta/resposta com o dispositivo citado e o link oficial. Disponível só onde `listar_entidades` o reporta. | *"O que a lei do RS exige de uma locadora para pagar a alíquota menor de IPVA?"* |

@@ -26,7 +26,9 @@ Além das consultas, há os **acórdãos** dos tribunais administrativos estadua
 Tributário) em SC, com 3.599, o CCRF (Conselho de Contribuintes e Recursos Fiscais) no PR, com
 2.594, o TIT (Tribunal de Impostos e Taxas) em SP, com 13.760, o CCMG (Conselho de Contribuintes
 do Estado de Minas Gerais) em MG, com 6.879, e o TATE (Tribunal Administrativo Tributário do Estado
-de Pernambuco) em PE, com 3.938, todos de 2020 em diante. Para consultá-los, peça em português mesmo
+de Pernambuco) em PE, com 3.938, todos de 2020 em diante. Desde dezembro de 2025, há também os do
+CCMT (Conselho de Contribuintes do Estado de Mato Grosso) em MT, com 126. Para consultá-los, peça em
+português mesmo
 (*"o que o TARF do RS já decidiu sobre..."*); por baixo, o ChatGPT usa `buscar_acordaos`. São
 decisões de casos concretos, não interpretação normativa. Os do CCRF trazem o que o Diário Oficial
 publica, a ementa e a decisão, sem o voto do relator. Os do TIT não têm número: cada um se identifica
@@ -35,7 +37,9 @@ ementa (o inteiro teor fica no PDF da consulta do TIT). O número dos do CCMG te
 julgou: 1ª, 2ª ou 3ª Câmara de Julgamento, ou CE, a Câmara Especial (ex.: Acórdão 25.293/26/1ª).
 O número dos do TATE traz o colegiado que julgou: o Pleno ou uma das cinco Turmas Julgadoras (ex.:
 Acórdão 3ª TJ nº 0119/2026). Alguns do TATE, quase todos de 2020 a 2022, trazem só a ementa e o
-dispositivo, porque o inteiro teor é imagem escaneada.
+dispositivo, porque o inteiro teor é imagem escaneada. Os do CCMT trazem só a ementa, a única parte
+que o Conselho publica, e se identificam pelo número do processo (ex.: Acórdão CCMT – Processo nº
+51521148/2026). Neles, o resultado fala da cobrança: "Procedente" quer dizer que ela foi mantida.
 
 > **Mudanças de nome.** Até 12/12/2026 as ferramentas das consultas se chamavam `buscar_pareceres`
 > e `obter_parecer`; hoje são `buscar_consultas` e `obter_consulta`, e os acórdãos têm as suas,
