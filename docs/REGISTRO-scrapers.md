@@ -3743,9 +3743,12 @@ da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a vo
 
 1. **O número se repete no mesmo ano:** cada Câmara numera do 1, e o Pleno numera à parte a revista e o voluntário. A
    identidade leva o órgão e, no Pleno, o tipo, que vem da subpasta e é conferido com a 1ª linha do bloco.
-2. **A pasta, o nome do arquivo e o rótulo erram:** o 035/2025 traz "035/2024" no título do bloco; o 193/2026 está
-   também na pasta de 2024; o rótulo do 227/2023 diz 226. A identidade sai da linha "Publica Acórdão nº NNN/AAAA, da
-   <órgão>"; o órgão da pasta é conferido com o do texto.
+2. **Todas as fontes do número erram às vezes:** a linha "Publica Acórdão nº NNN/AAAA" vem copiada do arquivo
+   anterior (20 vezes) ou digitada errado ("1490/2021"); o título do bloco fica com o ano do modelo ("013/2010" num de
+   2021); o 035/2025 e o 036/2025 trazem "2024" no título e no nome do arquivo; o 193/2026 está também na pasta de
+   2024; o rótulo do 227/2023 diz 226. A "Publica" e o título do bloco propõem o número e o ano, o nome do arquivo só
+   confirma; vale a leitura com o ano da pasta e, entre elas, a mais repetida; o empate é problema (D-CERF-3, revista;
+   estudo §11). O órgão sai do título do bloco e é conferido com a pasta.
 3. **A pasta de 2020 tem duas cópias de 2021** (`2020/2021`, `2020/2021 - Copia`, 1.005 arquivos): a subpasta com
    nome de ano dentro de um ano é pulada sem baixar. As 6 erratas avulsas ("Errata AC049-2020.htm") também.
 4. **A versão corrigida** (`AC049_2020-ERRATA.htm`, ao lado do original) fica no lugar do original; o resumo traz a
@@ -3754,27 +3757,35 @@ da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a vo
 5. **"Provido" depende de quem recorreu** (a Fazenda, na revista; a Turma, no recurso de ofício). O resultado sai da
    ação fiscal: "cobrança mantida (ação fiscal procedente)", "cobrança cancelada (ação fiscal improcedente)",
    "cobrança mantida em parte (ação fiscal parcialmente procedente)"; com a ação fiscal procedente e o auto de
-   infração parcialmente subsistente (a multa reduzida), "cobrança mantida em parte". Da decisão ou, se ela não diz,
-   da manchete; as duas que discordam são problema. Sem nenhuma (anulação, diligência, recurso não conhecido), "sem
-   decisão sobre a cobrança", e o resumo repete a decisão.
+   infração parcialmente subsistente (a multa reduzida), "cobrança mantida em parte". A decisão manda sobre a
+   manchete, que diz outra coisa em 9 dos 4.519; com duas votações, vale a última; a manchete só conta quando a
+   decisão não diz. Sem nenhuma (anulação, diligência, recurso não conhecido), "sem decisão sobre a cobrança", e o
+   resumo repete a decisão.
 6. **O acórdão anulado** (258/2020) traz "Acórdão258/2020 NULO" depois do DIO: fica de fora.
 7. **O fim:** a intimação (em 2020), a lista de quem participou da sessão, o local, a data e as assinaturas saem; o
-   `<title>` do `<head>` não entra no texto.
+   `<title>` do `<head>` não entra no texto. A lista às vezes vem com sobra do Word (".Participaram", "PParticiparam",
+   "Par Participaram") ou não vem, e o fim é o "Vitória, <data>".
+8. **O Word varia o resto** (86 arquivos na 1ª coleta, estudo §11): o rótulo EMENTA sozinho na linha, com sobra na
+   frente ou ausente; a decisão sem o rótulo DECISÃO; a "Publica" grudada na linha anterior; o tipo do recurso grudado
+   no "Art. 1.º" ou sem o R; o título do bloco sem o A ("CÓRDÃO N.º"). O bloco começa no título "ACÓRDÃO N.º …", com o
+   tipo na linha antes.
 
 ## Guardas e transporte
 
-- A rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a linha "Publica" que falta, o órgão ou o
-  tipo da pasta que não bate com o do texto, o bloco que não começa pelo tipo do recurso, a EMENTA sem manchete, a
-  DECISÃO ou o fim que faltam, o resultado ambíguo, a mesma identidade com texto diferente (fora da versão corrigida),
-  o "parte 02" sem o acórdão principal. Com a lista não vazia, nada é gravado. A lista vazia, ou uma pasta de ano que
+- A rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: o título do bloco que falta, o número em
+  que as fontes empatam, o órgão ou o tipo da pasta que não bate com o do texto, o bloco sem o tipo do recurso, a
+  EMENTA sem manchete, a DECISÃO ou o fim que faltam, dois resultados numa votação só, a manchete com dois resultados
+  quando a decisão não diz nenhum, a mesma identidade com texto diferente (fora da versão corrigida), o "parte 02" sem
+  o acórdão principal. Com a lista não vazia, nada é gravado. A lista vazia, ou uma pasta de ano que
   não é ano, também param.
 - **A lista vem sempre da rede**; o HTML fica em `data/es/raw/cache/acordaos/`, por endereço, e a rodada de
   atualização só baixa os endereços novos. O documento que já tem `.md` é pulado. O `--usecache` lê tudo do cache.
-- AuliBot (o UA das FAQs da `es`), 1 s antes de cada pedido, 3 tentativas (5 e 10 s). A 1ª coleta são ~4.525 pedidos,
-  ~1 h 40 min.
+- AuliBot (o UA das FAQs da `es`), 1 s antes de cada pedido, 3 tentativas (5 e 10 s). A 1ª coleta (23/12) baixou as
+  4.528 páginas em 1 h 23 min, sem nenhum aviso de rede.
 - Testes: 9 acórdãos e súmulas reais (os nomes, a inscrição e os números do processo trocados por inventados), a
   seleção da lista, o endereço, o Windows-1252, a identidade, o Pleno, o resultado, a intimação, a errata, o nulo, a
-  súmula e a rodada inteira com as guardas. 12 testes; 26 defeitos reintroduzidos de propósito, todos pegos. Rodado
-  sem rede sobre a amostra do estudo (36 arquivos de acórdãos e as 5 súmulas): 33 acórdãos e 5 súmulas, o nulo fora.
+  súmula, as variações do Word e a rodada inteira com as guardas. 13 testes; 26 defeitos reintroduzidos de propósito
+  no PR #281 e 17 no PR do leitor, todos pegos. Rodado sem rede sobre o cache da 1ª coleta (4.523 arquivos de
+  acórdãos e as 5 súmulas): **4.524 documentos**, 4.519 acórdãos e 5 súmulas, o nulo fora.
 - Pipeline: `auli-scraper-es acordaos` → `scripts/build-packs.sh es acordaos`, sem sinopse. No registry, a `es` tem
   `acordaos` (`tribunal = "CERF"`, `prompts/es-acordaos.txt`).
