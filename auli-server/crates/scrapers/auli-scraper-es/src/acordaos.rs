@@ -1,0 +1,1201 @@
+//! acordaos — os acórdãos do Conselho Estadual de Recursos Fiscais do Espírito Santo (CERF), a segunda instância
+//! administrativa do ES (o par do TARF do RS, do TAT de SC, do CCRF do PR, do TIT de SP, do CCMG de MG, do TATE de PE e
+//! do CCMT de MT), e as súmulas do Conselho. Estudo e decisões D-CERF-1..10: `docs/ESTUDO-ES-Acordaos.md`.
+//!
+//! FONTE (D-CERF-2) — a "Consulta On-line aos Acórdãos" (`www3.sefaz.es.gov.br/cerf/`): a árvore inteira num JSON
+//! (`/cerf/api/menu`), sempre da rede, e um HTML do Word por acórdão, em Windows-1252, no endereço que o `menu.js` do
+//! site monta, com o caminho codificado inteiro (as barras viram `%2F`). O HTML fica em cache por endereço: a rodada
+//! de atualização só baixa os endereços novos.
+//!
+//! RECORTE (D-CERF-1, D-CERF-4, D-CERF-9) — as pastas de 2020 em diante, menos as cópias de outro ano dentro delas
+//! (`2020/2021`, `2020/2021 - Copia`) e as erratas avulsas; as súmulas, de qualquer ano. Ficam de fora também o
+//! acórdão que o site marca como NULO e o de antes de 2020 que esteja numa pasta nova.
+//!
+//! IDENTIDADE (D-CERF-3, D-CERF-5) — (ano, órgão, tipo no Pleno, número), lida da linha "Publica Acórdão nº NNN/AAAA,
+//! da <órgão>" do texto, e não da pasta, do nome do arquivo ou do rótulo da lista, que erram. É o título:
+//! `Acórdão CERF 2ª Câmara nº 288/2026`, `Acórdão CERF Pleno (Revista) nº 001/2026`, `Súmula CERF nº 004/2015`. O
+//! mesmo título duas vezes: com o texto igual, fica um; a versão corrigida (`-ERRATA` no nome) fica no lugar da
+//! original; o resto para a rodada. O "parte 02" (os votos do 140/2021) vai para o fim do corpo do acórdão do mesmo
+//! nome.
+//!
+//! DOCUMENTO (D-CERF-6, D-CERF-7) — `ementa` = a manchete da EMENTA; `## resumo` = o resultado por extenso, a votação,
+//! a publicação no DIO/ES e a ementa, sem LLM; `## corpo` = do tipo do recurso ao fim da decisão, sem a instrução de
+//! serviço do começo nem a intimação, a sessão e as assinaturas do fim. O resultado fala da cobrança e sai da "ação
+//! fiscal procedente / improcedente / parcialmente procedente", nunca do "provido" sozinho, que depende de quem
+//! recorreu.
+//!
+//! GUARDAS — a rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a linha "Publica" que falta, o
+//! órgão da pasta que não bate com o do texto, o resultado ambíguo, a mesma identidade com texto diferente. Com a
+//! lista não vazia, nada é gravado. O `--usecache` lê a lista e os acórdãos do cache, sem rede.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
+use std::sync::LazyLock;
+use std::thread::sleep;
+use std::time::Duration;
+
+use anyhow::{Context, Result, anyhow, bail};
+use regex::Regex;
+use serde_json::Value;
+
+use auli_contract::mddoc::{self, DocHeader};
+use auli_scraper_kit::cache;
+use auli_scraper_kit::html::{Opcoes, html_para_texto};
+use auli_scraper_kit::http::GetOpts;
+
+const BASE: &str = "https://www3.sefaz.es.gov.br/cerf";
+const DOCS_DIR: &str = "../data/es/docs/acordaos";
+const CACHE: &str = "acordaos";
+/// Antes de cada pedido (D-FROTA-ROBOTS).
+const CORTESIA: Duration = Duration::from_secs(1);
+const TENTATIVAS: u32 = 3;
+const ESPERA: Duration = Duration::from_secs(5);
+/// O corte de ano dos acórdãos (D-CERF-1); as súmulas não têm corte.
+const ANO_MINIMO: u32 = 2020;
+const ACORDAOS: &str = "ACÓRDÃOS";
+const SUMULAS: &str = "SÚMULAS";
+const LOG: &str = "ES acórdãos";
+
+type Doc = (DocHeader, Option<String>, String);
+
+pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
+    let agente = (!use_cache)
+        .then(|| auli_scraper_kit::build_agent(crate::UA, Some(Duration::from_secs(60))));
+    let s = selecionar(&lista(agente.as_ref(), data_dir)?)?;
+    let sumulas = s.arquivos.iter().filter(|a| a.sumula).count();
+    println!(
+        "📇 Lista do CERF: {} arquivos de acórdãos de {ANO_MINIMO} em diante e {sumulas} súmulas; fora: {} cópias de \
+         outro ano e {} erratas avulsas.",
+        s.arquivos.len() - sumulas,
+        s.copias,
+        s.erratas
+    );
+    let (docs, fora) = ler(&s.arquivos, |a| html(agente.as_ref(), data_dir, &a.url()))?;
+    for (motivo, n) in &fora {
+        println!("   fora: {n} {motivo}");
+    }
+
+    let dir = Path::new(DOCS_DIR);
+    std::fs::create_dir_all(dir).with_context(|| format!("criar {DOCS_DIR}"))?;
+    let (criados, pulados) = mddoc::escrever_lote_se_ausente_com_resumo(dir, &docs)?;
+    println!(
+        "✅ árvore {}: {criados} novo(s), {pulados} já existente(s) (pulados). Rode `scripts/build-packs.sh es \
+         acordaos` para indexar.",
+        dir.display()
+    );
+    Ok(())
+}
+
+// ───────────────────────────── rede ─────────────────────────────
+
+/// A árvore inteira do site (JSON, UTF-8). Sempre da rede, fora do `--usecache`.
+fn lista(agente: Option<&ureq::Agent>, data_dir: &str) -> Result<Value> {
+    let url = format!("{BASE}/api/menu");
+    let json = match agente {
+        None => cache::read(data_dir, CACHE, &url)
+            .ok_or_else(|| anyhow!("cache miss para {url} (modo --usecache, sem rede)"))?,
+        Some(agente) => {
+            sleep(CORTESIA);
+            let json = auli_scraper_kit::http::get_string(
+                agente,
+                &url,
+                &GetOpts {
+                    log_prefix: LOG,
+                    accept: Some("application/json"),
+                    base_delay: ESPERA,
+                    ..Default::default()
+                },
+            )?;
+            cache::write(data_dir, CACHE, &url, &json);
+            json
+        }
+    };
+    serde_json::from_str(&json).with_context(|| format!("{url}: a lista não é JSON"))
+}
+
+/// O HTML de um acórdão, do cache ou da rede, já decodificado: o Word grava em Windows-1252, e o cabeçalho da
+/// resposta declara dois charsets.
+fn html(agente: Option<&ureq::Agent>, data_dir: &str, url: &str) -> Result<String> {
+    if let Some(html) = cache::read(data_dir, CACHE, url) {
+        return Ok(html);
+    }
+    let Some(agente) = agente else {
+        bail!("cache miss para {url} (modo --usecache, sem rede)");
+    };
+    let html = cp1252(&baixar(agente, url)?);
+    cache::write(data_dir, CACHE, url, &html);
+    Ok(html)
+}
+
+/// O Word do CERF grava em Windows-1252, qualquer que seja o charset que o cabeçalho declare.
+fn cp1252(bytes: &[u8]) -> String {
+    encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned()
+}
+
+fn baixar(agente: &ureq::Agent, url: &str) -> Result<Vec<u8>> {
+    println!("Fetching: {url}");
+    let mut espera = ESPERA;
+    let mut ultimo = anyhow!("sem tentativa");
+    for tentativa in 1..=TENTATIVAS {
+        sleep(CORTESIA);
+        match agente
+            .get(url)
+            .call()
+            .and_then(|mut r| r.body_mut().read_to_vec())
+        {
+            Ok(b) if !b.is_empty() => return Ok(b),
+            Ok(_) => ultimo = anyhow!("resposta vazia"),
+            Err(e) => ultimo = anyhow!(e),
+        }
+        if tentativa < TENTATIVAS {
+            eprintln!(
+                "⚠️  {LOG}: {url}: tentativa {tentativa} falhou ({ultimo}); de novo em {espera:?}"
+            );
+            sleep(espera);
+            espera *= 2;
+        }
+    }
+    Err(anyhow!("{url}: {TENTATIVAS} tentativas falharam: {ultimo}"))
+}
+
+/// O `encodeURIComponent` do JavaScript, que o `menu.js` aplica a cada parte do endereço.
+fn componente(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+// ───────────────────────────── a lista ─────────────────────────────
+
+/// Um arquivo da árvore.
+#[derive(Debug)]
+struct Arquivo {
+    /// A pasta do ano ("2025"); vazia nas súmulas, que ficam na raiz da categoria.
+    ano: String,
+    /// O caminho dentro da pasta do ano, com o nome do arquivo ("Segunda Câmara/AC024_2025 V Bismarck.htm").
+    caminho: String,
+    sumula: bool,
+}
+
+impl Arquivo {
+    fn url(&self) -> String {
+        let categoria = if self.sumula { SUMULAS } else { ACORDAOS };
+        let ano = if self.ano.is_empty() {
+            String::new()
+        } else {
+            format!("{}/", componente(&self.ano))
+        };
+        format!(
+            "{BASE}/doc/{}/{ano}{}",
+            componente(categoria),
+            componente(&self.caminho)
+        )
+    }
+
+    fn nome(&self) -> &str {
+        self.caminho.rsplit('/').next().unwrap_or_default()
+    }
+
+    /// A pasta do ano e as subpastas, sem o nome do arquivo.
+    fn pasta(&self) -> String {
+        let sub = self.caminho.rsplit_once('/').map_or("", |(p, _)| p);
+        format!("{}/{sub}", self.ano)
+    }
+}
+
+struct Selecao {
+    arquivos: Vec<Arquivo>,
+    copias: usize,
+    erratas: usize,
+}
+
+/// A subpasta com nome de ano dentro da pasta de um ano é cópia (`2020/2021`, `2020/2021 - Copia`).
+static COPIA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{4}\b").unwrap());
+/// A errata avulsa ("Errata AC049-2020.htm"), que corrige um campo de outro acórdão.
+static ERRATA_AVULSA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^errata\b").unwrap());
+
+/// Os arquivos a ler: as pastas de acórdãos de 2020 em diante, sem as cópias e as erratas avulsas, e as súmulas.
+fn selecionar(menu: &Value) -> Result<Selecao> {
+    let mut s = Selecao {
+        arquivos: Vec::new(),
+        copias: 0,
+        erratas: 0,
+    };
+    let acordaos = menu[ACORDAOS]
+        .as_object()
+        .ok_or_else(|| anyhow!("a lista não traz a categoria {ACORDAOS}"))?;
+    for (ano, pasta) in acordaos {
+        let n: u32 = ano
+            .parse()
+            .map_err(|_| anyhow!("{ACORDAOS}: a pasta {ano:?} não é um ano"))?;
+        if n < ANO_MINIMO {
+            continue;
+        }
+        for (caminho, nome) in arquivos_de(pasta)? {
+            if caminho.first().is_some_and(|p| COPIA.is_match(p)) {
+                s.copias += 1;
+            } else if ERRATA_AVULSA.is_match(&nome) {
+                s.erratas += 1;
+            } else {
+                s.arquivos.push(Arquivo {
+                    ano: ano.clone(),
+                    caminho: juntar(&caminho, &nome),
+                    sumula: false,
+                });
+            }
+        }
+    }
+    if s.arquivos.is_empty() {
+        bail!("a lista não trouxe nenhum acórdão de {ANO_MINIMO} em diante");
+    }
+    // As súmulas ficam na pasta `_ROOT_`, que o `menu.js` tira do endereço.
+    for (caminho, nome) in arquivos_de(&menu[SUMULAS])? {
+        let caminho: Vec<String> = caminho.into_iter().filter(|p| p != "_ROOT_").collect();
+        s.arquivos.push(Arquivo {
+            ano: String::new(),
+            caminho: juntar(&caminho, &nome),
+            sumula: true,
+        });
+    }
+    Ok(s)
+}
+
+fn juntar(caminho: &[String], nome: &str) -> String {
+    caminho
+        .iter()
+        .map(String::as_str)
+        .chain([nome])
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// Os arquivos de uma pasta da árvore, com as subpastas de cada um: cada pasta é um objeto, e a lista `_FILES_`
+/// traz os arquivos dela.
+fn arquivos_de(pasta: &Value) -> Result<Vec<(Vec<String>, String)>> {
+    fn andar(
+        no: &Value,
+        caminho: &mut Vec<String>,
+        out: &mut Vec<(Vec<String>, String)>,
+    ) -> Result<()> {
+        let no = no
+            .as_object()
+            .ok_or_else(|| anyhow!("a pasta {caminho:?} da lista não é um objeto"))?;
+        for (k, v) in no {
+            if k == "_FILES_" {
+                for f in v.as_array().into_iter().flatten() {
+                    let nome = f["file"]
+                        .as_str()
+                        .ok_or_else(|| anyhow!("um arquivo da pasta {caminho:?} não tem `file`"))?;
+                    out.push((caminho.clone(), nome.to_string()));
+                }
+            } else {
+                caminho.push(k.clone());
+                andar(v, caminho, out)?;
+                caminho.pop();
+            }
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    andar(pasta, &mut Vec::new(), &mut out)?;
+    Ok(out)
+}
+
+// ───────────────────────────── a leitura ─────────────────────────────
+
+/// O que a leitura de um arquivo deu: um documento, com o ano da identidade, ou o motivo de ficar de fora.
+enum Leitura {
+    Doc(u32, Box<Doc>),
+    Fora(&'static str),
+}
+
+/// O "parte 02" de um acórdão ("AC140_2021-parte 02.htm"): o principal é o mesmo nome sem o sufixo.
+static PARTE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*?)\s*-\s*parte\s*0*2\s*\.htm$").unwrap());
+/// A versão corrigida de um acórdão ("AC049_2020-ERRATA.htm").
+static CORRIGIDA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)errata").unwrap());
+
+/// Lê todos os arquivos e devolve os documentos e quantos ficaram de fora, por motivo. O que não foi reconhecido vai
+/// para uma lista; com a lista não vazia, a rodada para sem devolver nada.
+fn ler(
+    arquivos: &[Arquivo],
+    mut buscar: impl FnMut(&Arquivo) -> Result<String>,
+) -> Result<(Vec<Doc>, BTreeMap<&'static str, usize>)> {
+    let mut lidos: Vec<(&Arquivo, u32, Doc)> = Vec::new();
+    let mut partes: Vec<(&Arquivo, Vec<String>)> = Vec::new();
+    let mut fora: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut problemas: Vec<String> = Vec::new();
+    for a in arquivos {
+        let linhas = linhas(&buscar(a)?);
+        if PARTE.is_match(a.nome()) {
+            partes.push((a, linhas));
+            continue;
+        }
+        let leitura = if a.sumula {
+            sumula(a, &linhas)
+        } else {
+            acordao(a, &linhas)
+        };
+        match leitura {
+            Ok(Leitura::Doc(ano, doc)) => lidos.push((a, ano, *doc)),
+            Ok(Leitura::Fora(motivo)) => *fora.entry(motivo).or_default() += 1,
+            Err(e) => problemas.push(format!("{}: {e:#}", a.url())),
+        }
+    }
+    // O "parte 02" vai para o documento do acórdão principal depois de tirar os repetidos: o principal pode ter uma
+    // cópia, com o mesmo texto, em outra pasta.
+    let mut votos: Vec<(String, Vec<String>)> = Vec::new();
+    for (p, linhas) in partes {
+        let principal = PARTE.replace(p.nome(), "$1.htm");
+        match lidos
+            .iter()
+            .find(|(a, _, _)| a.pasta() == p.pasta() && a.nome() == principal)
+        {
+            Some((_, _, doc)) => votos.push((doc.0.titulo.clone(), linhas)),
+            None => problemas.push(format!(
+                "{}: o acórdão `{principal}` não está na mesma pasta",
+                p.url()
+            )),
+        }
+    }
+    let mut docs = sem_repetidos(lidos, &mut problemas);
+    for (titulo, linhas) in votos {
+        if let Some(doc) = docs.iter_mut().find(|d| d.0.titulo == titulo) {
+            anexar_parte(&mut doc.2, &linhas);
+        }
+    }
+    if !problemas.is_empty() {
+        for p in &problemas {
+            eprintln!("❌ {p}");
+        }
+        bail!(
+            "{} arquivo(s) do CERF não reconhecido(s), listados acima: nada foi gravado",
+            problemas.len()
+        );
+    }
+    Ok((docs, fora))
+}
+
+/// Um documento por título. Com o texto igual, fica o da pasta do próprio ano, ou o primeiro; com o texto
+/// diferente, a versão corrigida fica no lugar da original, e o resto é problema.
+fn sem_repetidos(lidos: Vec<(&Arquivo, u32, Doc)>, problemas: &mut Vec<String>) -> Vec<Doc> {
+    let mut docs: Vec<(&Arquivo, u32, Doc)> = Vec::with_capacity(lidos.len());
+    let mut indice: HashMap<String, usize> = HashMap::new();
+    for (a, ano, doc) in lidos {
+        let Some(&i) = indice.get(&doc.0.titulo) else {
+            indice.insert(doc.0.titulo.clone(), docs.len());
+            docs.push((a, ano, doc));
+            continue;
+        };
+        let (b, _, anterior) = &docs[i];
+        let mesmo_texto =
+            anterior.0.ementa == doc.0.ementa && anterior.1 == doc.1 && anterior.2 == doc.2;
+        let trocar = if mesmo_texto {
+            b.ano.parse() != Ok(ano) && a.ano.parse() == Ok(ano)
+        } else {
+            match (CORRIGIDA.is_match(b.nome()), CORRIGIDA.is_match(a.nome())) {
+                (true, false) => false,
+                (false, true) => true,
+                _ => {
+                    problemas.push(format!(
+                        "{} aparece duas vezes, com textos diferentes: {} e {}",
+                        doc.0.titulo,
+                        b.url(),
+                        a.url()
+                    ));
+                    false
+                }
+            }
+        };
+        if trocar {
+            docs[i] = (a, ano, doc);
+        }
+    }
+    docs.into_iter().map(|(_, _, d)| d).collect()
+}
+
+static CORPO_HTML: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?is)<body\b[^>]*>(.*)</body>").unwrap());
+
+/// As linhas do texto, um parágrafo do Word por linha. Só o `<body>`: o `<title>` do `<head>` não é texto.
+fn linhas(html: &str) -> Vec<String> {
+    let corpo = CORPO_HTML
+        .captures(html)
+        .map_or(html, |c| c.get(1).unwrap().as_str());
+    html_para_texto(corpo, Opcoes::default())
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+/// Os votos do "parte 02" no fim do corpo, sem a linha da instrução de serviço que os abre.
+fn anexar_parte(corpo: &mut String, linhas: &[String]) {
+    let inicio = usize::from(
+        linhas
+            .first()
+            .is_some_and(|l| l.starts_with("INSTRUÇÃO DE SERVIÇO")),
+    );
+    corpo.push_str("\n\nVotos publicados à parte, no arquivo \"parte 02\":\n");
+    corpo.push_str(&linhas[inicio..].join("\n"));
+}
+
+// ───────────────────────────── o acórdão ─────────────────────────────
+
+static PUBLICA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^publica\s+(?:o\s+)?ac[óo]rd[ãa]o\s+n\s*[º°o.]*\s*(\d{1,4})\s*/\s*(\d{4})\s*,?\s*d[oa]s?\s+(.+?)\s*\.?$")
+        .unwrap()
+});
+static ART_1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^art\.?\s*1\b").unwrap());
+/// O tipo do recurso, que abre o bloco do acórdão ("RECURSO VOLUNTÁRIO", "RECURSOS DE OFÍCIO E VOLUNTÁRIO").
+static TIPO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^RECURSOS?\b").unwrap());
+static EMENTA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^EMENTA\s*:?\s*(.*)$").unwrap());
+static DECISAO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^DECIS[ÃA]O\s*:?$").unwrap());
+/// O que vem depois da decisão: a intimação, a lista de quem participou da sessão, o local, a data e as assinaturas.
+static FIM: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:participaram\b|intima[çc][ãa]o\s*:?$)").unwrap());
+/// A marca que o site põe no acórdão anulado ("Acórdão258/2020 NULO").
+static NULO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bNULO\b").unwrap());
+static DIO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"DIO/ES\s*:\s*(\d{2}/\d{2}/\d{4})").unwrap());
+
+/// O termo do resultado: o da ação fiscal decide a cobrança (§5.3 do estudo).
+const TERMO: &str = r"(parcialmente\s+procedente|procedente\s+em\s+parte|improcedente|procedente)";
+static AF_NA_DECISAO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?i)\b{TERMO}\s+a\s+a[çc][ãa]o\s+fiscal\b|\ba\s+a[çc][ãa]o\s+fiscal\s+{TERMO}"
+    ))
+    .unwrap()
+});
+static AF_NA_MANCHETE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!(r"(?i)\ba[çc][ãa]o\s+fiscal\s+{TERMO}")).unwrap());
+/// O auto de infração parcialmente subsistente com a ação fiscal procedente: a multa foi reduzida.
+static AUTO_PARCIAL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\bparcialmente\s+subsistente\s+o\s+auto\b").unwrap());
+static VOTACAO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?:à|a|por)\s+unanimidade|\bpor\s+maioria|\bvoto\s+(?:de\s+)?(?:desempate|qualidade)").unwrap()
+});
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum AcaoFiscal {
+    Procedente,
+    Parcial,
+    Improcedente,
+}
+
+impl AcaoFiscal {
+    fn de(termo: &str) -> Self {
+        let t = termo.to_lowercase();
+        if t.starts_with("improcedente") {
+            Self::Improcedente
+        } else if t.contains("parcial") || t.contains("em parte") {
+            Self::Parcial
+        } else {
+            Self::Procedente
+        }
+    }
+}
+
+/// Os termos distintos de ação fiscal em `texto`, na ordem.
+fn acoes_fiscais(re: &Regex, texto: &str) -> Vec<AcaoFiscal> {
+    let mut out = Vec::new();
+    for c in re.captures_iter(texto) {
+        let termo = c.iter().skip(1).flatten().next().unwrap().as_str();
+        let af = AcaoFiscal::de(termo);
+        if !out.contains(&af) {
+            out.push(af);
+        }
+    }
+    out
+}
+
+fn orgao_do_texto(s: &str) -> Option<&'static str> {
+    let s = s.to_lowercase();
+    if s.starts_with("primeira câmara") || s.starts_with("1ª câmara") {
+        Some("1ª Câmara")
+    } else if s.starts_with("segunda câmara") || s.starts_with("2ª câmara") {
+        Some("2ª Câmara")
+    } else if s.starts_with("pleno") {
+        Some("Pleno")
+    } else {
+        None
+    }
+}
+
+fn orgao_da_pasta(pasta: &str) -> Option<&'static str> {
+    let p = pasta.to_lowercase();
+    if p.contains("pleno") {
+        Some("Pleno")
+    } else if p.contains("primeira") {
+        Some("1ª Câmara")
+    } else if p.contains("segunda") {
+        Some("2ª Câmara")
+    } else {
+        None
+    }
+}
+
+/// O tipo do recurso no Pleno, que tem uma numeração para cada um: o da pasta e o do texto.
+fn tipo_no_pleno(s: &str) -> Option<&'static str> {
+    let s = s.to_lowercase();
+    if s.contains("revista") {
+        Some("Revista")
+    } else if s.contains("volunt") {
+        Some("Voluntário")
+    } else {
+        None
+    }
+}
+
+/// A posição da primeira linha de `linhas[desde..]` que casa com `re`.
+fn achar(linhas: &[String], desde: usize, re: &Regex) -> Option<usize> {
+    linhas
+        .get(desde..)?
+        .iter()
+        .position(|l| re.is_match(l))
+        .map(|i| desde + i)
+}
+
+fn acordao(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
+    let p = achar(linhas, 0, &PUBLICA)
+        .ok_or_else(|| anyhow!("sem a linha \"Publica Acórdão nº NNN/AAAA, da <órgão>\""))?;
+    let c = PUBLICA.captures(&linhas[p]).unwrap();
+    let numero: u32 = c[1].parse()?;
+    let ano: u32 = c[2].parse()?;
+    let orgao = orgao_do_texto(&c[3]).ok_or_else(|| anyhow!("órgão desconhecido: {:?}", &c[3]))?;
+    let pasta = orgao_da_pasta(&a.pasta())
+        .ok_or_else(|| anyhow!("a pasta {:?} não diz o órgão", a.pasta()))?;
+    if pasta != orgao {
+        bail!("a pasta diz {pasta}, e o texto diz {orgao}");
+    }
+
+    let inicio = achar(linhas, p, &ART_1)
+        .map(|i| i + 1)
+        .ok_or_else(|| anyhow!("sem o \"Art. 1.º Publicar o Acórdão…\""))?;
+    let tipo = linhas
+        .get(inicio)
+        .filter(|l| TIPO.is_match(l))
+        .ok_or_else(|| {
+            anyhow!(
+                "o acórdão não começa pelo tipo do recurso: {:?}",
+                linhas.get(inicio)
+            )
+        })?;
+    let rotulo = if orgao == "Pleno" {
+        let da_pasta = tipo_no_pleno(&a.pasta());
+        let do_texto = tipo_no_pleno(tipo);
+        if da_pasta.is_none() || da_pasta != do_texto {
+            bail!("no Pleno, a pasta diz {da_pasta:?} e o texto diz {tipo:?}");
+        }
+        format!("Pleno ({})", do_texto.unwrap())
+    } else {
+        orgao.to_string()
+    };
+    let titulo = format!("Acórdão CERF {rotulo} nº {numero:03}/{ano}");
+
+    let e = achar(linhas, inicio, &EMENTA).ok_or_else(|| anyhow!("sem a EMENTA"))?;
+    let d = achar(linhas, e, &DECISAO).ok_or_else(|| anyhow!("sem a DECISÃO depois da ementa"))?;
+    let f = achar(linhas, d, &FIM)
+        .ok_or_else(|| anyhow!("sem o fim da decisão (\"Participaram da sessão…\")"))?;
+    if linhas[f..].iter().any(|l| NULO.is_match(l)) {
+        return Ok(Leitura::Fora("acórdãos marcados como NULO"));
+    }
+    if ano < ANO_MINIMO {
+        return Ok(Leitura::Fora("acórdãos de antes de 2020 nas pastas novas"));
+    }
+
+    // A manchete é o resto da linha "EMENTA:"; os parágrafos seguintes, até a DECISÃO, são as razões.
+    let manchete = EMENTA.captures(&linhas[e]).unwrap()[1].to_string();
+    if manchete.is_empty() {
+        bail!("a EMENTA não traz a manchete na mesma linha");
+    }
+    let razoes = e + 1;
+    let decisao = &linhas[d + 1..f];
+    if decisao.is_empty() {
+        bail!("a DECISÃO está vazia");
+    }
+
+    let texto_decisao = decisao.join(" ");
+    let na_decisao = acoes_fiscais(&AF_NA_DECISAO, &texto_decisao);
+    let na_manchete = acoes_fiscais(&AF_NA_MANCHETE, &manchete);
+    if na_decisao.len() > 1
+        || na_manchete.len() > 1
+        || (!na_decisao.is_empty() && !na_manchete.is_empty() && na_decisao != na_manchete)
+    {
+        bail!("resultado ambíguo: a decisão diz {na_decisao:?}, e a manchete, {na_manchete:?}");
+    }
+    let resultado = match na_decisao.first().or(na_manchete.first()) {
+        Some(AcaoFiscal::Procedente) if AUTO_PARCIAL.is_match(&texto_decisao) => {
+            "cobrança mantida em parte (ação fiscal procedente; auto de infração parcialmente subsistente)"
+        }
+        Some(AcaoFiscal::Procedente) => "cobrança mantida (ação fiscal procedente)",
+        Some(AcaoFiscal::Parcial) => {
+            "cobrança mantida em parte (ação fiscal parcialmente procedente)"
+        }
+        Some(AcaoFiscal::Improcedente) => "cobrança cancelada (ação fiscal improcedente)",
+        None => "sem decisão sobre a cobrança",
+    };
+
+    let mut cabeca = format!("Resultado: {resultado}.");
+    let mut votos: Vec<&str> = Vec::new();
+    for m in VOTACAO.find_iter(&texto_decisao) {
+        let t = m.as_str().to_lowercase();
+        let voto = if t.contains("unanimidade") {
+            "por unanimidade"
+        } else if t.contains("maioria") {
+            "por maioria"
+        } else {
+            "pelo voto de desempate do presidente"
+        };
+        if !votos.contains(&voto) {
+            votos.push(voto);
+        }
+    }
+    if !votos.is_empty() {
+        let rotulo = if votos.len() == 1 {
+            "Votação"
+        } else {
+            "Votações"
+        };
+        cabeca.push_str(&format!(" {rotulo}: {}.", votos.join("; ")));
+    }
+    let datas: Vec<&str> = linhas[f..]
+        .iter()
+        .filter_map(|l| DIO.captures(l).map(|c| c.get(1).unwrap().as_str()))
+        .collect();
+    if let Some(publicacao) = datas.first() {
+        cabeca.push_str(&format!(" Publicação no DIO/ES: {publicacao}"));
+        let errata = datas.last().filter(|e| *e != publicacao);
+        if let Some(errata) = errata.filter(|_| linhas[f..].iter().any(|l| l.starts_with("ERRATA")))
+        {
+            cabeca.push_str(&format!("; errata: {errata}"));
+        }
+        cabeca.push('.');
+    }
+
+    let mut resumo = vec![cabeca];
+    if na_decisao.is_empty() && na_manchete.is_empty() {
+        resumo.push(decisao[0].clone());
+    }
+    resumo.push(manchete.clone());
+    if razoes < d {
+        resumo.push(linhas[razoes..d].join("\n"));
+    }
+    let corpo = linhas[inicio..f].join("\n");
+    Ok(Leitura::Doc(
+        ano,
+        Box::new((
+            mddoc::cabecalho_jurisprudencia(&titulo, &manchete, &a.url()),
+            Some(resumo.join("\n\n")),
+            corpo,
+        )),
+    ))
+}
+
+// ───────────────────────────── a súmula ─────────────────────────────
+
+/// "SÚMULA N.º 001 DO CONSELHO …, APROVADA, À UNANIMIDADE, EM SESSÃO PLENÁRIA REALIZADA NO DIA 18/02/2005"; o ano
+/// pode vir partido ("07/12/201 0").
+static SUMULA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^s[úu]mula\s+n\s*[º°o.]*\s*(\d{1,4})\b.*?\bno\s+dia\s+(\d{1,2})[./](\d{1,2})[./]((?:\d\s*){4})")
+        .unwrap()
+});
+static ENUNCIADO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^enunciado\s*:?\s*(.*)$").unwrap());
+
+fn sumula(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
+    let s = achar(linhas, 0, &SUMULA).ok_or_else(|| anyhow!("sem a linha \"SÚMULA N.º …\""))?;
+    let c = SUMULA.captures(&linhas[s]).unwrap();
+    let numero: u32 = c[1].parse()?;
+    let ano: String = c[4].split_whitespace().collect();
+    let data = format!("{:0>2}/{:0>2}/{ano}", &c[2], &c[3]);
+    let unanime = linhas[s].to_lowercase().contains("unanimidade");
+
+    let e = achar(linhas, s, &ENUNCIADO).ok_or_else(|| anyhow!("sem o ENUNCIADO"))?;
+    // As assinaturas começam pelo nome do presidente, na linha antes de "Presidente".
+    let presidente = linhas[e..]
+        .iter()
+        .position(|l| l == "Presidente")
+        .map(|i| e + i)
+        .filter(|&i| i > e + 1)
+        .ok_or_else(|| anyhow!("sem a assinatura do presidente depois do enunciado"))?;
+    let resto = ENUNCIADO.captures(&linhas[e]).unwrap()[1].to_string();
+    let enunciado: Vec<&str> = std::iter::once(resto.as_str())
+        .filter(|r| !r.is_empty())
+        .chain(linhas[e + 1..presidente - 1].iter().map(String::as_str))
+        .collect();
+    if enunciado.is_empty() {
+        bail!("o ENUNCIADO está vazio");
+    }
+    let enunciado = enunciado.join("\n");
+
+    let titulo = format!("Súmula CERF nº {numero:03}/{ano}");
+    let aprovada = if unanime {
+        "aprovada por unanimidade"
+    } else {
+        "aprovada"
+    };
+    let resumo = format!(
+        "Súmula do Conselho Estadual de Recursos Fiscais, {aprovada} em sessão plenária de {data}.\n\n{enunciado}"
+    );
+    let corpo = linhas[s..presidente - 1].join("\n");
+    Ok(Leitura::Doc(
+        ano.parse()?,
+        Box::new((
+            mddoc::cabecalho_jurisprudencia(&titulo, &enunciado.replace('\n', " "), &a.url()),
+            Some(resumo),
+            corpo,
+        )),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    // Acórdãos reais do CERF, com os nomes, a inscrição estadual e os números do processo trocados.
+    const CAMARA: &str = include_str!("../tests/fixtures/es-cerf-camara.htm");
+    const PLENO_REVISTA: &str = include_str!("../tests/fixtures/es-cerf-pleno-revista.htm");
+    const PLENO_VOLUNTARIO: &str = include_str!("../tests/fixtures/es-cerf-pleno-voluntario.htm");
+    const AUTO_PARCIAL: &str = include_str!("../tests/fixtures/es-cerf-auto-parcial.htm");
+    const INTIMACAO: &str = include_str!("../tests/fixtures/es-cerf-intimacao.htm");
+    const SEM_COBRANCA: &str = include_str!("../tests/fixtures/es-cerf-sem-cobranca.htm");
+    const CORRIGIDO: &str = include_str!("../tests/fixtures/es-cerf-corrigido.htm");
+    const NULO: &str = include_str!("../tests/fixtures/es-cerf-nulo.htm");
+    const SUMULA: &str = include_str!("../tests/fixtures/es-cerf-sumula.htm");
+
+    fn arq(ano: &str, caminho: &str) -> Arquivo {
+        Arquivo {
+            ano: ano.into(),
+            caminho: caminho.into(),
+            sumula: ano.is_empty(),
+        }
+    }
+
+    fn ler_um(html: &str, ano: &str, caminho: &str) -> Result<Leitura> {
+        let a = arq(ano, caminho);
+        if a.sumula {
+            sumula(&a, &linhas(html))
+        } else {
+            acordao(&a, &linhas(html))
+        }
+    }
+
+    fn doc(html: &str, ano: &str, caminho: &str) -> (DocHeader, String, String) {
+        match ler_um(html, ano, caminho).unwrap() {
+            Leitura::Doc(_, d) => {
+                let (h, r, c) = *d;
+                (h, r.unwrap(), c)
+            }
+            Leitura::Fora(m) => panic!("ficou de fora: {m}"),
+        }
+    }
+
+    fn erro(html: &str, ano: &str, caminho: &str) -> String {
+        match ler_um(html, ano, caminho) {
+            Err(e) => format!("{e:#}"),
+            Ok(_) => panic!("devia ter falhado"),
+        }
+    }
+
+    const PRIMEIRA_2020: &str = "Acórdãos - Primeira Câmara - 2020";
+
+    #[test]
+    fn o_endereco_e_o_do_menu_js() {
+        assert_eq!(
+            arq("2020", &format!("{PRIMEIRA_2020}/AC260_2020.htm")).url(),
+            "https://www3.sefaz.es.gov.br/cerf/doc/AC%C3%93RD%C3%83OS/2020/Ac%C3%B3rd%C3%A3os%20-%20Primeira%20C%C3%A2mara%20-%202020%2FAC260_2020.htm"
+        );
+        assert_eq!(
+            arq("", "Súmula 0004_2015.htm").url(),
+            "https://www3.sefaz.es.gov.br/cerf/doc/S%C3%9AMULAS/S%C3%BAmula%200004_2015.htm"
+        );
+        assert_eq!(componente("a-b_c.d!~*'()"), "a-b_c.d!~*'()");
+        assert_eq!(componente("a/b c&d"), "a%2Fb%20c%26d");
+    }
+
+    #[test]
+    fn o_texto_vem_em_windows_1252() {
+        assert_eq!(
+            cp1252(b"DECIS\xc3O \x96 Ac\xf3rd\xe3o"),
+            "DECISÃO – Acórdão"
+        );
+    }
+
+    #[test]
+    fn a_selecao_da_lista() {
+        let arquivos = |nomes: &[&str]| json!({"_FILES_": nomes.iter().map(|n| json!({"display": n, "file": n})).collect::<Vec<_>>()});
+        let menu = json!({
+            "ACÓRDÃOS": {
+                "2019": {"Primeira Câmara": arquivos(&["AC001_2019.htm"])},
+                "2020": {
+                    "2021": {"Primeira camara": arquivos(&["AC001_2021.htm", "AC002_2021.htm"])},
+                    "2021 - Copia": {"Pleno": {"Recurso de revista": arquivos(&["AC001_2021.htm"])}},
+                    PRIMEIRA_2020: arquivos(&["AC001_2020.htm", "Errata AC001-2020.htm"]),
+                },
+                "2026": {"Pleno": {"REVISTA": arquivos(&["AC001_2026 Arthur.htm"])}},
+            },
+            "PAUTAS": {"2026": arquivos(&["Pauta N.º 001.htm"])},
+            "SÚMULAS": {"_ROOT_": arquivos(&["Súmula 0004_2015.htm"])},
+        });
+        let s = selecionar(&menu).unwrap();
+        assert_eq!((s.copias, s.erratas), (3, 1));
+        let caminhos: Vec<(&str, &str, bool)> = s
+            .arquivos
+            .iter()
+            .map(|a| (a.ano.as_str(), a.caminho.as_str(), a.sumula))
+            .collect();
+        assert_eq!(
+            caminhos,
+            [
+                ("2020", &*format!("{PRIMEIRA_2020}/AC001_2020.htm"), false),
+                ("2026", "Pleno/REVISTA/AC001_2026 Arthur.htm", false),
+                ("", "Súmula 0004_2015.htm", true),
+            ]
+        );
+        assert_eq!(s.arquivos[1].pasta(), "2026/Pleno/REVISTA");
+        assert_eq!(s.arquivos[1].nome(), "AC001_2026 Arthur.htm");
+
+        let mut sem_ano = menu.clone();
+        sem_ano["ACÓRDÃOS"]["Antigos"] = json!({});
+        assert!(format!("{:#}", selecionar(&sem_ano).err().unwrap()).contains("não é um ano"));
+        let so_antigos =
+            json!({"ACÓRDÃOS": {"2019": menu["ACÓRDÃOS"]["2019"].clone()}, "SÚMULAS": {}});
+        assert!(format!("{:#}", selecionar(&so_antigos).err().unwrap()).contains("nenhum acórdão"));
+    }
+
+    #[test]
+    fn o_acordao_de_uma_camara() {
+        let caminho = format!("{PRIMEIRA_2020}/AC260_2020.htm");
+        // O `<title>` do `<head>` não entra no texto.
+        assert!(linhas(CAMARA)[0].starts_with("INSTRUÇÃO DE SERVIÇO N.º CERF – 260.1AC"));
+        let (h, resumo, corpo) = doc(CAMARA, "2020", &caminho);
+        assert_eq!(h.titulo, "Acórdão CERF 1ª Câmara nº 260/2020");
+        assert_eq!(h.link, arq("2020", &caminho).url());
+        assert!(
+            h.ementa
+                .starts_with("FALTA DE RECOLHIMENTO DO ICMS – DIFERENCIAL DE ALIQUOTAS")
+        );
+        assert!(
+            h.ementa
+                .ends_with("DECISÃO DE PRIMEIRA INSTÂNCIA REFORMADA.")
+        );
+
+        // O resumo: o resultado, a votação e a publicação, a manchete e os parágrafos da ementa.
+        assert!(resumo.starts_with(
+            "Resultado: cobrança mantida em parte (ação fiscal parcialmente procedente). Votação: por unanimidade. \
+             Publicação no DIO/ES: 11/12/2020.\n\nFALTA DE RECOLHIMENTO DO ICMS"
+        ));
+        assert!(
+            resumo
+                .contains("REFORMADA.\n\nO Conselho Estadual de Recursos Fiscais não é competente")
+        );
+        assert!(resumo.ends_with("exigindo-se o ICMS, além da multa e acréscimo legais."));
+
+        // O corpo: do tipo do recurso ao fim da decisão, com as partes como publicadas (D-CERF-8).
+        assert!(corpo.starts_with(
+            "RECURSO VOLUNTÁRIO\nACÓRDÃO N.º 260/2020 DA PRIMEIRA CÂMARA DE JULGAMENTO\n"
+        ));
+        assert!(
+            corpo.contains("\nRECORRENTE: EMPRESA EXEMPLO LTDA\n")
+                && corpo.contains("\nADVOGADA: FULANO DE TAL\n")
+        );
+        assert!(corpo.contains("\nDECISÃO\nACORDA a Primeira Câmara"));
+        assert!(corpo.ends_with("que ficam fazendo parte integrante do presente julgado."));
+        for fora in [
+            "INSTRUÇÃO DE SERVIÇO",
+            "Publica Acórdão",
+            "Participaram",
+            "Vitória,",
+            "Assinado",
+            "DIO/ES",
+        ] {
+            assert!(!corpo.contains(fora), "{fora}");
+        }
+    }
+
+    #[test]
+    fn a_identidade_vem_da_linha_publica() {
+        // O nome do arquivo e a pasta do ano erram; o título sai do texto.
+        let (h, _, _) = doc(CAMARA, "2024", "Primeira Câmara/AC261_2024 V Fulano.htm");
+        assert_eq!(h.titulo, "Acórdão CERF 1ª Câmara nº 260/2020");
+        // O bloco também erra o ano (o 035/2025 diz "035/2024"): vale a linha "Publica".
+        let bloco_errado = CAMARA.replace("260/2020 DA PRIMEIRA", "260/2019 DA PRIMEIRA");
+        assert_eq!(
+            doc(&bloco_errado, "2020", &format!("{PRIMEIRA_2020}/x.htm"))
+                .0
+                .titulo,
+            "Acórdão CERF 1ª Câmara nº 260/2020"
+        );
+        // O órgão da pasta confere o do texto.
+        assert!(
+            erro(CAMARA, "2020", "Segunda Câmara/AC260_2020.htm")
+                .contains("a pasta diz 2ª Câmara, e o texto diz 1ª Câmara")
+        );
+        assert!(erro(CAMARA, "2020", "Outros/AC260_2020.htm").contains("não diz o órgão"));
+        let sem_manchete = CAMARA.replace("EMENTA:", "EMENTA:</p><p>");
+        assert!(
+            erro(&sem_manchete, "2020", &format!("{PRIMEIRA_2020}/x.htm"))
+                .contains("não traz a manchete")
+        );
+        // Sem a linha "Publica" (a errata avulsa, um formato novo), o arquivo não é reconhecido.
+        let sem = CAMARA.replace("Publica", "Publicou");
+        assert!(
+            erro(&sem, "2020", &format!("{PRIMEIRA_2020}/x.htm")).contains("sem a linha \"Publica")
+        );
+        // O acórdão de antes de 2020 numa pasta nova fica de fora.
+        let antigo = CAMARA.replace("260/2020, da primeira", "260/2019, da primeira");
+        assert_ne!(antigo, CAMARA);
+        assert!(matches!(
+            ler_um(&antigo, "2020", &format!("{PRIMEIRA_2020}/x.htm")).unwrap(),
+            Leitura::Fora(m) if m.contains("antes de 2020")
+        ));
+    }
+
+    #[test]
+    fn o_pleno_numera_a_revista_e_o_voluntario_a_parte() {
+        let (h, resumo, corpo) = doc(PLENO_REVISTA, "2026", "Pleno/REVISTA/AC001_2026 Arthur.htm");
+        assert_eq!(h.titulo, "Acórdão CERF Pleno (Revista) nº 001/2026");
+        // A Fazenda recorreu e ganhou: "provido" com a cobrança mantida.
+        assert!(resumo.starts_with(
+            "Resultado: cobrança mantida (ação fiscal procedente). Votação: por maioria. Publicação no DIO/ES: 24/08/2026."
+        ));
+        assert!(
+            corpo.starts_with("RECURSO DE REVISTA\n")
+                && corpo.contains("\nRECORRENTE: FAZENDA PÚBLICA\n")
+        );
+        assert!(!corpo.contains("Vencido"));
+
+        let (h, resumo, corpo) = doc(
+            PLENO_VOLUNTARIO,
+            "2025",
+            "Pleno/RECURSO VOLUNTARIO/AC003_2025 Fulana - Beltrano.htm",
+        );
+        assert_eq!(h.titulo, "Acórdão CERF Pleno (Voluntário) nº 003/2025");
+        // A decisão não fala da ação fiscal; a manchete fala.
+        assert!(resumo.starts_with("Resultado: cobrança mantida em parte (ação fiscal parcialmente procedente). Votação: por maioria."));
+        assert!(corpo.starts_with("RECURSO VOLUNTÁRIO AO PLENO\n"));
+
+        // O tipo da pasta confere o do texto.
+        assert!(
+            erro(PLENO_REVISTA, "2026", "Pleno/VOLUNTARIO/AC001_2026.htm")
+                .contains("no Pleno, a pasta diz Some(\"Voluntário\")")
+        );
+        assert!(
+            erro(PLENO_REVISTA, "2026", "Pleno/AC001_2026.htm")
+                .contains("no Pleno, a pasta diz None")
+        );
+    }
+
+    #[test]
+    fn o_resultado_fala_da_cobranca() {
+        // A ação fiscal procedente com o auto parcialmente subsistente: a multa foi reduzida.
+        let (_, resumo, _) = doc(
+            AUTO_PARCIAL,
+            "2026",
+            "Segunda câmara/AC261_2026 V Fulano.htm",
+        );
+        assert!(resumo.starts_with(
+            "Resultado: cobrança mantida em parte (ação fiscal procedente; auto de infração parcialmente subsistente). \
+             Votação: por unanimidade."
+        ));
+        // Anulação: sem decisão sobre a cobrança, e o resumo repete a decisão antes da manchete.
+        let (_, resumo, _) = doc(
+            SEM_COBRANCA,
+            "2024",
+            "Pleno/RECURSO DE REVISTA/AC001_2024.htm",
+        );
+        assert!(resumo.starts_with(
+            "Resultado: sem decisão sobre a cobrança. Votação: pelo voto de desempate do presidente. Publicação no \
+             DIO/ES: 14/08/2024.\n\nACORDAM as Câmaras de Julgamento"
+        ));
+        assert!(resumo.contains(
+            "presente julgado.\n\nICMS – DEIXAR DE RECOLHER O IMPOSTO DEVIDO – PRELIMINAR"
+        ));
+        // A decisão e a manchete que não concordam param a rodada.
+        let ambiguo = CAMARA.replace(
+            "AÇÃO FISCAL PARCIALMENTE PROCEDENTE",
+            "AÇÃO FISCAL IMPROCEDENTE",
+        );
+        assert!(
+            erro(&ambiguo, "2020", &format!("{PRIMEIRA_2020}/x.htm")).contains("resultado ambíguo")
+        );
+        let dois = CAMARA.replace(
+            "julgando parcialmente procedente a ação fiscal",
+            "julgando parcialmente procedente a ação fiscal, que a 1ª instância julgou improcedente a ação fiscal",
+        );
+        assert!(
+            erro(&dois, "2020", &format!("{PRIMEIRA_2020}/x.htm")).contains("resultado ambíguo")
+        );
+        // "Provido" sozinho não decide nada.
+        assert_eq!(AcaoFiscal::de("procedente em parte"), AcaoFiscal::Parcial);
+        assert_eq!(
+            acoes_fiscais(&AF_NA_DECISAO, "julgou a ação fiscal improcedente"),
+            [AcaoFiscal::Improcedente]
+        );
+        assert!(acoes_fiscais(&AF_NA_DECISAO, "dar-lhe provimento").is_empty());
+    }
+
+    #[test]
+    fn a_intimacao_sai_do_corpo() {
+        let (_, resumo, corpo) = doc(
+            INTIMACAO,
+            "2020",
+            &format!("{PRIMEIRA_2020}/AC263_2020.htm"),
+        );
+        assert!(resumo.starts_with("Resultado: cobrança mantida (ação fiscal procedente)."));
+        assert!(corpo.starts_with("RECURSO DE OFÍCIO\n"));
+        assert!(corpo.ends_with("que ficam fazendo parte integrante do presente julgado."));
+        assert!(!corpo.contains("INTIMAÇÃO") && !corpo.contains("Fica o sujeito passivo"));
+        // A pessoa física, com o CPF, fica como publicada (D-CERF-8).
+        assert!(corpo.contains("\nCPF: 000.000.000-00\n"));
+    }
+
+    #[test]
+    fn a_versao_corrigida_traz_a_data_da_errata() {
+        let (h, resumo, _) = doc(
+            CORRIGIDO,
+            "2020",
+            "Acórdãos - Segunda Câmara - 2020/AC049_2020-ERRATA.htm",
+        );
+        assert_eq!(h.titulo, "Acórdão CERF 2ª Câmara nº 049/2020");
+        assert!(resumo.starts_with(
+            "Resultado: cobrança mantida (ação fiscal procedente). Votação: por unanimidade. Publicação no DIO/ES: \
+             29/04/2020; errata: 05/01/2023.\n\n"
+        ));
+    }
+
+    #[test]
+    fn o_acordao_nulo_fica_de_fora() {
+        assert!(matches!(
+            ler_um(NULO, "2020", &format!("{PRIMEIRA_2020}/AC258_2020 -nulo.htm")).unwrap(),
+            Leitura::Fora(m) if m.contains("NULO")
+        ));
+    }
+
+    #[test]
+    fn a_sumula() {
+        let (h, resumo, corpo) = doc(SUMULA, "", "Súmula 0003_2010.htm");
+        // O ano vem partido no Word ("07/12/201 0").
+        assert_eq!(h.titulo, "Súmula CERF nº 003/2010");
+        assert_eq!(h.link, arq("", "Súmula 0003_2010.htm").url());
+        assert!(
+            h.ementa
+                .starts_with("A inscrição no Cadastro de Contribuintes do ICMS")
+        );
+        assert!(resumo.starts_with(
+            "Súmula do Conselho Estadual de Recursos Fiscais, aprovada por unanimidade em sessão plenária de \
+             07/12/2010.\n\nA inscrição"
+        ));
+        assert!(corpo.starts_with("SÚMULA N.º 003 DO CONSELHO ESTADUAL DE RECURSOS FISCAIS"));
+        assert!(corpo.ends_with("perante o Fisco."));
+        assert!(!corpo.contains("FULANO") && !corpo.contains("GOVERNO DO ESTADO"));
+        let sem_assinatura = SUMULA.replace(">Presidente<", ">Presidenta da sessão<");
+        assert!(
+            erro(&sem_assinatura, "", "Súmula 0003_2010.htm").contains("assinatura do presidente")
+        );
+    }
+
+    #[test]
+    fn a_rodada_inteira_e_as_guardas() {
+        let p = |n: &str| format!("{PRIMEIRA_2020}/{n}");
+        let s = |n: &str| format!("Acórdãos - Segunda Câmara - 2020/{n}");
+        let original = CORRIGIDO
+            .replace("314.402.26-9", "314.402.20-9")
+            .replace("ERRATA:", "")
+            .replace("DIO/ES:05/01/2023", "");
+        let parte = "<html><body><p>INSTRUÇÃO DE SERVIÇO N.º CERF – 260.1AC</p><p>a) Voto do Conselheiro Relator:</p>\
+                     <p>Voto.</p></body></html>";
+        let paginas: HashMap<String, &str> = [
+            (arq("2020", &p("AC260_2020.htm")).url(), CAMARA),
+            (arq("2020", &p("AC260_2020-parte 02.htm")).url(), parte),
+            // A cópia de outro ano na pasta de 2024, com o mesmo texto: fica a da pasta de 2020.
+            (
+                arq("2024", "Primeira Câmara/AC260_2020 OK.htm").url(),
+                CAMARA,
+            ),
+            (arq("2020", &s("AC049_2020-ERRATA.htm")).url(), CORRIGIDO),
+            (arq("2020", &s("AC049_2020.htm")).url(), &original),
+            (arq("2020", &p("AC258_2020 -nulo.htm")).url(), NULO),
+            (arq("", "Súmula 0003_2010.htm").url(), SUMULA),
+        ]
+        .into_iter()
+        .collect();
+        let buscar = |a: &Arquivo| Ok(paginas[&a.url()].to_string());
+
+        let arquivos = vec![
+            arq("2024", "Primeira Câmara/AC260_2020 OK.htm"),
+            arq("2020", &p("AC260_2020.htm")),
+            arq("2020", &p("AC260_2020-parte 02.htm")),
+            arq("2020", &s("AC049_2020-ERRATA.htm")),
+            arq("2020", &s("AC049_2020.htm")),
+            arq("2020", &p("AC258_2020 -nulo.htm")),
+            arq("", "Súmula 0003_2010.htm"),
+        ];
+        let (docs, fora) = ler(&arquivos, buscar).unwrap();
+        let titulos: Vec<&str> = docs.iter().map(|d| d.0.titulo.as_str()).collect();
+        assert_eq!(
+            titulos,
+            [
+                "Acórdão CERF 1ª Câmara nº 260/2020",
+                "Acórdão CERF 2ª Câmara nº 049/2020",
+                "Súmula CERF nº 003/2010"
+            ]
+        );
+        assert_eq!(
+            fora.into_iter().collect::<Vec<_>>(),
+            [("acórdãos marcados como NULO", 1)]
+        );
+        // A cópia da pasta de 2024 foi lida primeiro, mas o link é o da pasta de 2020, com o "parte 02" no fim.
+        assert_eq!(docs[0].0.link, arq("2020", &p("AC260_2020.htm")).url());
+        assert!(docs[0].2.ends_with(
+            "presente julgado.\n\nVotos publicados à parte, no arquivo \"parte 02\":\na) Voto do Conselheiro Relator:\nVoto."
+        ));
+        // A versão corrigida fica no lugar da original, em qualquer ordem.
+        assert!(docs[1].0.link.contains("ERRATA") && docs[1].2.contains("314.402.26-9"));
+        let invertidos = vec![
+            arq("2020", &s("AC049_2020.htm")),
+            arq("2020", &s("AC049_2020-ERRATA.htm")),
+        ];
+        let (docs, _) = ler(&invertidos, buscar).unwrap();
+        assert!(docs.len() == 1 && docs[0].0.link.contains("ERRATA"));
+
+        // Os problemas vão todos para a lista, e nada volta: o texto diferente com a mesma identidade, o "parte 02"
+        // sem o principal e o arquivo sem a linha "Publica".
+        let outro = CAMARA.replace("à unanimidade", "por maioria de votos");
+        let sem_publica = CAMARA.replace("Publica", "Publicou");
+        let ruins: HashMap<String, String> = [
+            (arq("2020", &p("AC260_2020.htm")).url(), CAMARA.to_string()),
+            (arq("2020", &p("AC260_2020 rep.htm")).url(), outro),
+            (
+                arq("2020", &p("AC999_2020-parte 02.htm")).url(),
+                parte.to_string(),
+            ),
+            (arq("2020", &p("AC261_2020.htm")).url(), sem_publica),
+        ]
+        .into_iter()
+        .collect();
+        let arquivos: Vec<Arquivo> = [
+            "AC260_2020.htm",
+            "AC260_2020 rep.htm",
+            "AC999_2020-parte 02.htm",
+            "AC261_2020.htm",
+        ]
+        .iter()
+        .map(|n| arq("2020", &p(n)))
+        .collect();
+        let e = ler(&arquivos, |a| Ok(ruins[&a.url()].clone()))
+            .err()
+            .unwrap();
+        assert!(
+            format!("{e:#}").contains("3 arquivo(s) do CERF não reconhecido(s)"),
+            "{e:#}"
+        );
+    }
+}

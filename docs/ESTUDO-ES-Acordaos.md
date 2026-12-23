@@ -1,6 +1,7 @@
 # ESTUDO — Acórdãos do Conselho Estadual de Recursos Fiscais do Espírito Santo (coleção `acordaos` da entidade `es`)
 
-**Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026.
+**Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026 e estão implementadas no PR do
+`auli-scraper-es acordaos` (§10).
 **Órgão:** o CERF (Conselho Estadual de Recursos Fiscais) julga em 2ª instância os autos de infração da SEFAZ-ES, em
 duas Câmaras de Julgamento e no Pleno. A 1ª instância são as Turmas de Julgamento da SUJUP/GETRI. O CERF faz no ES o
 papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG, do TATE em PE e do CCMT em MT.
@@ -198,7 +199,8 @@ A mediana é de 3.065 caracteres de texto e cresce com os anos: 2.412 em 2020, 2
 - **O nome do arquivo muda com o fluxo interno.** O cache por endereço refaz o download, e a guarda de identidade
   impede o repetido.
 - **Errata publicada depois da coleta:** a avulsa fica de fora (D-CERF-4), então a correção não chega ao `.md`. A versão
-  corrigida que substitui o arquivo chega, se vier num endereço novo.
+  corrigida, num endereço novo, fica no lugar da original na rodada, mas o `.md` que já existe não é regravado: a
+  correção só chega se o arquivo for apagado e coletado de novo.
 - **Sem o relatório e o voto**, a fundamentação completa não está no acervo. O prompt deixa isso claro.
 
 ## 9. Achados laterais (fora do escopo)
@@ -208,3 +210,27 @@ A mediana é de 3.065 caracteres de texto e cresce com os anos: 2.412 em 2020, 2
 - **Informativos GETRI:** os PDFs mensais citam pareceres das consultas; podem render um estudo próprio se as consultas
   continuarem fechadas.
 - **O acervo de 1999 a 2019** (10.095 arquivos) está na mesma lista, se o corte de 2020 um dia mudar.
+
+## 10. Implementação (23/12/2026)
+
+O `auli-scraper-es acordaos` (`acordaos.rs`) segue o §3 e as decisões do §1. Para escrever o leitor, além dos 38
+acórdãos do estudo, foram baixados com o nome genérico as 5 súmulas e o acórdão 258/2020, que a lista marca como NULO
+(6 pedidos; 51 no total).
+
+O texto mostrou quatro coisas que o estudo não tinha:
+
+- **O acórdão anulado.** O 258/2020 (rótulo "ACÓRDÃO N.º 258/2020-NULO", 1 dos 4.529) traz, depois do DIO,
+  "Acórdão258/2020 NULO" e "EDITAL 08.04.2021". Fica de fora: um acórdão nulo não é jurisprudência.
+- **A ação fiscal procedente com o auto de infração parcialmente subsistente** (3 de 34, todos de 2026): a infração
+  ficou, e a multa foi limitada por retroatividade benigna. "Cobrança mantida" seria falso; o resultado diz "cobrança
+  mantida em parte (ação fiscal procedente; auto de infração parcialmente subsistente)". É um refinamento da D-CERF-6,
+  que lê o resultado da ação fiscal; o resto dela fica como aprovado.
+- **O formato das súmulas** (D-CERF-9): o timbre, a linha "SÚMULA N.º 001 DO CONSELHO …, APROVADA, À UNANIMIDADE, EM
+  SESSÃO PLENÁRIA REALIZADA NO DIA 18/02/2005", às vezes o processo, o ENUNCIADO e as assinaturas. Cabe: `ementa` = o
+  enunciado, o resumo diz a data da aprovação, e o corpo vai da linha da súmula ao fim do enunciado.
+- **A intimação depois da decisão** (2 de 34, de 2020): "Fica o sujeito passivo intimado …". Sai do corpo com a sessão.
+
+Rodado sem rede sobre a amostra (36 arquivos de acórdãos e as 5 súmulas; as 3 erratas avulsas da amostra ficam de fora
+sem baixar): **33 acórdãos e 5 súmulas**, o nulo fora, o 049/2020 com a versão corrigida e as duas datas, o "parte 02"
+no fim do 140/2021. Os resultados: 16 cobranças mantidas, 3 mantidas em parte com o auto parcialmente subsistente, 8
+mantidas em parte, 4 canceladas e 2 sem decisão sobre a cobrança (a anulação do 001/2024 e a diligência do 140/2021).

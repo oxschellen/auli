@@ -87,8 +87,8 @@ const FERRAMENTAS: Ferramenta[] = [
     oQueFaz: (
       <>
         Quais estados têm acervo e o que cada um tem (consultas formais, acórdãos do TARF/RS, do
-        TAT/SC, do CCRF/PR, do TIT/SP, do CCMG/MG, do TATE/PE e do CCMT/MT, legislação, serviços,
-        FAQs), com os totais. Sem parâmetros.
+        TAT/SC, do CCRF/PR, do TIT/SP, do CCMG/MG, do TATE/PE, do CCMT/MT e do CERF/ES, legislação,
+        serviços, FAQs), com os totais. Sem parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),
@@ -136,9 +136,9 @@ const FERRAMENTAS: Ferramenta[] = [
     oQueFaz: (
       <>
         Busca por sentido nos <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no
-        RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT): decisões caso a
-        caso, que não valem como norma geral. Devolve número, assunto, resumo e link, sem o corpo.
-        Parâmetros: <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e{" "}
+        RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES):
+        decisões caso a caso, que não valem como norma geral. Devolve número, assunto, resumo e
+        link, sem o corpo. Parâmetros: <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e{" "}
         <Text as="code">top_k</Text>.
       </>
     ),
@@ -249,10 +249,10 @@ export function McpList() {
                 pareceres. A coleção dos acórdãos, que se chamava <Text as="code">tarf</Text>,
                 passou a se chamar <Text as="code">acordaos</Text>, porque hoje guarda os do TARF
                 (RS), os do TAT (SC), os do CCRF (PR), os do TIT (SP), os do CCMG (MG), os do TATE
-                (PE) e os do CCMT (MT); para eles, use <Text as="code">buscar_acordaos</Text> e{" "}
-                <Text as="code">obter_acordao</Text>. Os nomes antigos — as duas ferramentas,{" "}
-                <Text as="code">{`colecao: "pareceres"`}</Text> e{" "}
-                <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
+                (PE), os do CCMT (MT) e os do CERF (ES); para eles, use{" "}
+                <Text as="code">buscar_acordaos</Text> e <Text as="code">obter_acordao</Text>. Os
+                nomes antigos — as duas ferramentas, <Text as="code">{`colecao: "pareceres"`}</Text>{" "}
+                e <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
                 resultado <Text as="strong">até {PRAZO_APELIDOS}</Text>, e cada chamada com eles
                 recebe um aviso da troca. Depois dessa data, serão recusados. Se você os escreveu
                 nas instruções ou na configuração do seu assistente, troque pelos novos. Quem só

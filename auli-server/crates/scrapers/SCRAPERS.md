@@ -24,7 +24,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`; MT aceita `faqs`, `all`, `consultas` e `acordaos`).
+- **CLI uniforme:** `auli-scraper-<id> [--usecache] servicos` (RS, SC, PR, SP e RJ também aceitam `faqs`, `all` e `consultas` — `pareceres`, o nome antigo, até 31/03/2027; MG aceita `faqs`, `all`, `consultas`, `acordaos` e `acordaos-materias`; PE aceita `faqs`, `all`, `consultas` e `acordaos`; MT aceita `faqs`, `all`, `consultas` e `acordaos`; ES aceita `faqs`, `all` e `acordaos`).
 - **Saída:** `data/<id>/<id>-servicos-snapshot.json` (schema v3), gravado por
   `kit::snapshot::write_servicos`. Cache de páginas/respostas em `data/<id>/raw/cache/` (gitignored).
 - **Pipeline downstream:** `auli-collections <id>` (deriva `raw/*.json` + `.txt`) →
@@ -587,6 +587,15 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   conversor do kit (`kit::html`); trilha `Categoria | Assunto [| Subassunto]` (a categoria some quando tem um assunto só, de
   mesmo nome); link = página + `#heading{ID}_…`. `ureq`/rustls, UA AuliBot, 52 GETs com 1 s. 1.003 perguntas
   (07/11/2026), 20 testes. `docs/REGISTRO-scrapers.md#es-faqs`.
+- **Acórdãos do CERF** (`auli-scraper-es acordaos`, `acordaos.rs`, D-CERF-1..10): a "Consulta On-line aos Acórdãos"
+  (`www3.sefaz.es.gov.br/cerf/`). A árvore inteira vem num JSON (`/cerf/api/menu`, sempre da rede) e cada acórdão é um
+  HTML do Word em Windows-1252, no endereço que o `menu.js` monta com o caminho inteiro codificado (`%2F` nas barras;
+  com a barra normal, 404); o HTML fica em cache por endereço. Pastas de 2020 em diante, sem as cópias de 2021 dentro
+  de 2020 e as erratas avulsas, e as 5 súmulas. Identidade = (ano, órgão, tipo no Pleno, número) da linha "Publica
+  Acórdão nº NNN/AAAA, da <órgão>", porque a pasta, o nome e o rótulo erram; título `Acórdão CERF 2ª Câmara nº
+  288/2026`. O resultado sai da "ação fiscal procedente / improcedente / parcialmente procedente", por extenso
+  ("cobrança mantida"), nunca do "provido". Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista
+  cheia nada é gravado. 12 testes. `docs/REGISTRO-scrapers.md#es-acordaos`.
 
 ### ro — SEFIN-RO (Rondônia)
 

@@ -247,7 +247,13 @@ name = "SEFAZ-ES"
 uf = "ES"
 state = "Espírito Santo"
 prompt = "prompts/es.txt"
-collections = ["servicos", "faqs"]
+# Os acórdãos e as súmulas do Conselho Estadual de Recursos Fiscais vivem na coleção `acordaos`, com o
+# tribunal desta entidade (D-CERF-1..10, docs/ESTUDO-ES-Acordaos.md). O site publica a ementa e a decisão.
+# A árvore vem do `auli-scraper-es acordaos`.
+tribunal = "CERF"
+tribunal_nome = "Conselho Estadual de Recursos Fiscais do Espírito Santo"
+prompt_acordaos = "prompts/es-acordaos.txt"
+collections = ["servicos", "faqs", "acordaos"]
 
 [[entities]]
 id = "ro"

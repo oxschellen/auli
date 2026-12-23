@@ -62,6 +62,7 @@
 - [PE acórdãos — os acórdãos do TATE pelas bibliotecas de inteiro teor (www.sefaz.pe.gov.br/Servicos/TATE)](#pe-acordaos)
 - [MT consultas — as respostas às consultas tributárias pela base Domino da SEFAZ (app1.sefaz.mt.gov.br)](#mt-consultas)
 - [MT acórdãos — as ementas do Conselho de Contribuintes pela Plenária Virtual (conecta.sefaz.mt.gov.br)](#mt-acordaos)
+- [ES acórdãos — os acórdãos e as súmulas do CERF pela Consulta On-line (www3.sefaz.es.gov.br/cerf)](#es-acordaos)
 
 ---
 
@@ -3710,3 +3711,70 @@ o arquivo no Google Drive na forma `https://drive.google.com/file/d/<id>/view` (
   manda o texto ao AuliBot.
 - Pipeline: `auli-scraper-mt acordaos` → `scripts/build-packs.sh mt acordaos`, sem sinopse. No registry, a `mt` tem
   `acordaos` (`tribunal = "CCMT"`, `prompts/mt-acordaos.txt`).
+
+---
+
+<a id="es-acordaos"></a>
+
+# ES acórdãos — os acórdãos e as súmulas do CERF pela Consulta On-line (www3.sefaz.es.gov.br/cerf)
+
+**Discovery e implementação:** 23/12/2026. Estudo e decisões D-CERF-1..10 (aprovadas em 23/12):
+[`docs/ESTUDO-ES-Acordaos.md`](ESTUDO-ES-Acordaos.md), §10. Coleção `acordaos` do `auli-scraper-es`
+(`auli-scraper-es acordaos`, fora do `all`): um `.md` por acórdão ou súmula em `data/es/docs/acordaos/`, com o
+`## resumo` montado na coleta, sem LLM. A lista de 23/12 tem **4.529 arquivos de 2020 em diante** (sem as 1.005 cópias
+de 2021 que estão na pasta de 2020) e **5 súmulas**.
+
+## Fonte
+
+A "Consulta On-line aos Acórdãos" do Conselho Estadual de Recursos Fiscais (`https://www3.sefaz.es.gov.br/cerf/`). A
+árvore inteira — acórdãos por ano e órgão, pautas e súmulas — vem de `GET /cerf/api/menu` (JSON, 1,6 MB): cada pasta é
+um objeto, e a lista `_FILES_` traz os arquivos (`display`, `file`). Cada acórdão é um HTML do Word, em Windows-1252
+(o cabeçalho da resposta declara `charset=windows-1252; charset=utf-8`), em
+`/cerf/doc/<categoria>/<ano>/<caminho>`, com `encodeURIComponent` em cada parte, como no `menu.js` do site: as barras
+do caminho viram `%2F`, e com a barra normal o endereço dá 404. As súmulas ficam na pasta `_ROOT_`, que sai do
+endereço. Sem login, sem desafio; TLS 1.2 com a cadeia completa (Sectigo).
+
+Título (D-CERF-5): `Acórdão CERF 1ª Câmara nº 260/2020`, `Acórdão CERF 2ª Câmara nº 288/2026`, `Acórdão CERF Pleno
+(Revista) nº 001/2026`, `Acórdão CERF Pleno (Voluntário) nº 003/2025`, `Súmula CERF nº 004/2015`. `ementa` = a manchete
+da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a votação, a publicação no DIO/ES e a ementa
+(D-CERF-6, D-CERF-7); corpo = do tipo do recurso ao fim da decisão. Link = o endereço do HTML. `trilha` vazia.
+
+## As armadilhas
+
+1. **O número se repete no mesmo ano:** cada Câmara numera do 1, e o Pleno numera à parte a revista e o voluntário. A
+   identidade leva o órgão e, no Pleno, o tipo, que vem da subpasta e é conferido com a 1ª linha do bloco.
+2. **A pasta, o nome do arquivo e o rótulo erram:** o 035/2025 traz "035/2024" no título do bloco; o 193/2026 está
+   também na pasta de 2024; o rótulo do 227/2023 diz 226. A identidade sai da linha "Publica Acórdão nº NNN/AAAA, da
+   <órgão>"; o órgão da pasta é conferido com o do texto.
+3. **A pasta de 2020 tem duas cópias de 2021** (`2020/2021`, `2020/2021 - Copia`, 1.005 arquivos): a subpasta com
+   nome de ano dentro de um ano é pulada sem baixar. As 6 erratas avulsas ("Errata AC049-2020.htm") também.
+4. **A versão corrigida** (`AC049_2020-ERRATA.htm`, ao lado do original) fica no lugar do original; o resumo traz a
+   data da errata. O **"parte 02"** (`AC140_2021-parte 02.htm`, os votos do 140/2021) vai para o fim do corpo do
+   acórdão do mesmo nome.
+5. **"Provido" depende de quem recorreu** (a Fazenda, na revista; a Turma, no recurso de ofício). O resultado sai da
+   ação fiscal: "cobrança mantida (ação fiscal procedente)", "cobrança cancelada (ação fiscal improcedente)",
+   "cobrança mantida em parte (ação fiscal parcialmente procedente)"; com a ação fiscal procedente e o auto de
+   infração parcialmente subsistente (a multa reduzida), "cobrança mantida em parte". Da decisão ou, se ela não diz,
+   da manchete; as duas que discordam são problema. Sem nenhuma (anulação, diligência, recurso não conhecido), "sem
+   decisão sobre a cobrança", e o resumo repete a decisão.
+6. **O acórdão anulado** (258/2020) traz "Acórdão258/2020 NULO" depois do DIO: fica de fora.
+7. **O fim:** a intimação (em 2020), a lista de quem participou da sessão, o local, a data e as assinaturas saem; o
+   `<title>` do `<head>` não entra no texto.
+
+## Guardas e transporte
+
+- A rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a linha "Publica" que falta, o órgão ou o
+  tipo da pasta que não bate com o do texto, o bloco que não começa pelo tipo do recurso, a EMENTA sem manchete, a
+  DECISÃO ou o fim que faltam, o resultado ambíguo, a mesma identidade com texto diferente (fora da versão corrigida),
+  o "parte 02" sem o acórdão principal. Com a lista não vazia, nada é gravado. A lista vazia, ou uma pasta de ano que
+  não é ano, também param.
+- **A lista vem sempre da rede**; o HTML fica em `data/es/raw/cache/acordaos/`, por endereço, e a rodada de
+  atualização só baixa os endereços novos. O documento que já tem `.md` é pulado. O `--usecache` lê tudo do cache.
+- AuliBot (o UA das FAQs da `es`), 1 s antes de cada pedido, 3 tentativas (5 e 10 s). A 1ª coleta são ~4.525 pedidos,
+  ~1 h 40 min.
+- Testes: 9 acórdãos e súmulas reais (os nomes, a inscrição e os números do processo trocados por inventados), a
+  seleção da lista, o endereço, o Windows-1252, a identidade, o Pleno, o resultado, a intimação, a errata, o nulo, a
+  súmula e a rodada inteira com as guardas. 12 testes; 26 defeitos reintroduzidos de propósito, todos pegos. Rodado
+  sem rede sobre a amostra do estudo (36 arquivos de acórdãos e as 5 súmulas): 33 acórdãos e 5 súmulas, o nulo fora.
+- Pipeline: `auli-scraper-es acordaos` → `scripts/build-packs.sh es acordaos`, sem sinopse. No registry, a `es` tem
+  `acordaos` (`tribunal = "CERF"`, `prompts/es-acordaos.txt`).

@@ -329,6 +329,10 @@ mod tests {
             // CCMT/MT: o número do processo, que tem o ano em que foi aberto, não o do julgamento.
             ("Acórdão CCMT – Processo nº 51521148/2026", (2026, 51521148)),
             ("Acórdão CCMT – Processo nº 5838446/2020", (2020, 5838446)),
+            // CERF/ES: o órgão antes do número; o Pleno com o tipo do recurso entre parênteses.
+            ("Acórdão CERF 2ª Câmara nº 288/2026", (2026, 288)),
+            ("Acórdão CERF Pleno (Revista) nº 001/2026", (2026, 1)),
+            ("Súmula CERF nº 004/2015", (2015, 4)),
             // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
             (
                 "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",

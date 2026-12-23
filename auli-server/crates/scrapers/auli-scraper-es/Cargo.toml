@@ -20,3 +20,5 @@ anyhow = "1"
 scraper = "0.27.0"
 # As FAQs (`faqs.rs`, portal Receita Orienta) leem os ids do acordeão e convertem o HTML das respostas por regex.
 regex = "1"
+# Os acórdãos do CERF (`acordaos.rs`) são HTML do Word em Windows-1252 — docs/ESTUDO-ES-Acordaos.md.
+encoding_rs = "0.8"

@@ -368,7 +368,7 @@ scripts/build-packs.sh <id>      → packs/<id>-consultas.json     (embedding; l
                                  → raw/<id>-consultas-index.json (índice leve da tab; idem)
 ```
 
-**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF), **sp** (TIT), **mg** (CCMG), **pe** (TATE) e **mt** (CCMT), na mesma coleção `acordaos`,
+**Acórdãos de tribunal administrativo** — **rs** (TARF), **sc** (TAT), **pr** (CCRF), **sp** (TIT), **mg** (CCMG), **pe** (TATE), **mt** (CCMT) e **es** (CERF), na mesma coleção `acordaos`,
 com o rótulo do tribunal de cada entidade (`tribunal` no registry, D-TAT-4). São **2 passos**: não
 há sinopse por LLM.
 
@@ -407,6 +407,11 @@ auli-scraper-mt acordaos             → docs/acordaos/<slug>.md      (rede; a C
                                                                      do CC/MT, a lista inteira em
                                                                      14 pedidos, menos de 1 min)
 scripts/build-packs.sh mt acordaos   → packs/mt-acordaos.json + raw/mt-acordaos-index.json
+
+auli-scraper-es acordaos             → docs/acordaos/<slug>.md      (rede; a árvore do CERF, 2020+
+                                                                     e as súmulas, os endereços novos;
+                                                                     a 1ª vez ~1 h 40 min)
+scripts/build-packs.sh es acordaos   → packs/es-acordaos.json + raw/es-acordaos-index.json
 ```
 
 O argumento do scraper é o nome da **coleção**, como `faqs` e `consultas`; `tarf` (RS) e `tat` (SC)
@@ -423,7 +428,9 @@ com `trilha`, a matéria da consulta por matéria do CC/MG (`docs/ESTUDO-MG-Cons
 escaneado, pelo Ementário do TATE), e o assunto é a caixa alta do começo dela ou, quando ela é só o
 rótulo do tributo, as primeiras frases (`docs/ESTUDO-PE-Consultas-Acordaos.md`). No CCMT, que publica só a ementa,
 é o resultado por extenso, a data de publicação, o cabeçalho, o dispositivo e a tese, e o assunto é o cabeçalho
-(`docs/ESTUDO-MT-Consultas-Acordaos.md`). Por isso a coleção **não depende de passo LLM**
+(`docs/ESTUDO-MT-Consultas-Acordaos.md`). No CERF, que publica a ementa e a decisão, é o resultado por extenso, a
+votação, a publicação no DIO/ES e a ementa, e o assunto é a manchete da ementa (`docs/ESTUDO-ES-Acordaos.md`). Por
+isso a coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/consultas/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.

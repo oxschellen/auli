@@ -153,8 +153,8 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-ES",
     uf: "ES",
     state: "Espírito Santo",
-    collections: ["servicos", "faqs"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "acordaos"],
+    tribunal: { sigla: "CERF", nome: "Conselho Estadual de Recursos Fiscais do Espírito Santo" },
   },
   {
     id: "ro",
