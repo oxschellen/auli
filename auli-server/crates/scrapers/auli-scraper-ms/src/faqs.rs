@@ -28,8 +28,9 @@ use auli_scraper_kit::http::GetOpts;
 const API: &str = "https://www.faleconosco.ms.gov.br/faq/recursos/faq";
 const FAQ: &str = "https://www.faleconosco.ms.gov.br/faq/";
 
-/// A identidade das FAQs da frota (D-MSFAQ-4): o portal não barra robô e o `robots.txt` não existe.
-const UA: &str =
+/// A identidade das FAQs da frota (D-MSFAQ-4): o portal não barra robô e o `robots.txt` não existe. Os acórdãos
+/// (`acordaos.rs`, D-TATMS-2) usam a mesma.
+pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 const COURTESY: Duration = Duration::from_millis(1000);
 

@@ -419,6 +419,14 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   inteira é `getrespostafaq` por pergunta (1.656 POSTs, ~30 min). Link = subtema + `?idFaq=`; HTML do Word → texto
   pelo parser. Sempre à rede. 1.200 perguntas (02/11/2026), 9 testes. Descoberta em
   `docs/REGISTRO-scrapers.md#ms-faqs`.
+- **Acórdãos do TAT** (`auli-scraper-ms acordaos`, `acordaos.rs`, D-TATMS-1..11): a "Pesquisa de Acórdãos"
+  (`www.sefaz.ms.gov.br/pesquisa-de-acordaos/`), o mesmo WordPress dos serviços. O menu dá o `post_id` de cada ano, e a
+  página do ano traz o texto de todos os acórdãos dele, como saíram no DOE; todas vão à rede em toda rodada (9
+  pedidos com o PDF das súmulas). Identidade = (número, ano) do cabeçalho "ACÓRDÃO n. 001/2026 –" (o "n." às vezes
+  falta); título `Acórdão TAT/MS nº 1/2026`. O resultado sai da manchete ("EXIGÊNCIA FISCAL PROCEDENTE"), por extenso
+  e com o escopo, nunca do "provido"; sem ele, a decisão. As 17 súmulas vigentes vêm da Resolução/TAT/MS nº 8/2022
+  (`kit::pdf`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 24
+  testes. `docs/REGISTRO-scrapers.md#ms-acordaos`.
 
 ### mt — SEFAZ-MT (Mato Grosso)
 

@@ -64,6 +64,7 @@
 - [MT acórdãos — as ementas do Conselho de Contribuintes pela Plenária Virtual (conecta.sefaz.mt.gov.br)](#mt-acordaos)
 - [ES acórdãos — os acórdãos e as súmulas do CERF pela Consulta On-line (www3.sefaz.es.gov.br/cerf)](#es-acordaos)
 - [GO consultas — os pareceres da GEOT pela árvore por assunto (appasp.economia.go.gov.br/pareceres)](#go-consultas)
+- [MS acórdãos — os acórdãos e as súmulas do TAT pela Pesquisa de Acórdãos (www.sefaz.ms.gov.br)](#ms-acordaos)
 
 ---
 
@@ -3855,3 +3856,68 @@ n/aaaa" até a data (ou até o "É o parecer."); link = o arquivo no primeiro as
   testes, `consultas.rs` 9; 15 defeitos reintroduzidos de propósito nessa correção, todos pegos.
 - Pipeline: `auli-scraper-go consultas` → `auli-collections go sinopse` → `scripts/build-packs.sh go consultas`. No
   registry, a `go` tem `consultas` (`rotulo_consulta = "Parecer"`, `prompts/go-consultas.txt`).
+
+<a id="ms-acordaos"></a>
+
+# MS acórdãos — os acórdãos e as súmulas do TAT pela Pesquisa de Acórdãos (www.sefaz.ms.gov.br)
+
+**Discovery e implementação:** 24/12/2026. Estudo e decisões D-TATMS-1..11 (aprovadas em 24/12):
+[`docs/ESTUDO-MS-Acordaos.md`](ESTUDO-MS-Acordaos.md), §10. Coleção `acordaos` do `auli-scraper-ms`
+(`auli-scraper-ms acordaos`, fora do `all`): um `.md` por acórdão ou súmula em `data/ms/docs/acordaos/`, com o
+`## resumo` montado na coleta, sem LLM. A medição de 24/12 tem **2.826 acórdãos de 2020 a 2026** e **17 súmulas
+vigentes**.
+
+## Fonte
+
+A "Pesquisa de Acórdãos" do Tribunal Administrativo Tributário (`https://www.sefaz.ms.gov.br/pesquisa-de-acordaos/`),
+um WordPress atrás de um Envoy. A página sem parâmetro traz o menu dos anos ("Acórdãos TAT 2026", com o `post_id` no
+`href`, 10 anos por página do menu); a página de cada ano (`?post_id=<id>`, de 1,2 a 2,6 MB) traz no
+`div.entry-content` o texto de todos os acórdãos do ano, como saíram no DOE, um `<p>` por parágrafo e `<br>` no
+cabeçalho. Não há arquivo por acórdão. As súmulas vêm da Resolução/TAT/MS nº 8/2022, que as consolida (PDF de texto, 4
+páginas, lido pelo `kit::pdf`). Sem login, sem desafio; TLS 1.2 com a cadeia completa (Let's Encrypt YR1).
+
+Título (D-TATMS-4): `Acórdão TAT/MS nº 1/2026`, sem os zeros à esquerda que o site escreve em 2026; `Súmula TAT/MS nº
+14`. `ementa` = a manchete depois de "EMENTA:" (o enunciado, na súmula); `## resumo` = o resultado por extenso (ou a
+decisão), o tipo do recurso e a decisão de 1ª instância, a votação, a publicação no DOE e a ementa (D-TATMS-6,
+D-TATMS-7); corpo = do cabeçalho ao fim da decisão. Link = a página do ano com o fragmento `#:~:text=` do cabeçalho
+(D-TATMS-10); o PDF, na súmula. `trilha` vazia.
+
+## As armadilhas
+
+1. **O cabeçalho sem "n."** ("ACÓRDÃO 594/2026 –", 128 vezes, quase todas em 2026): a leitura que exige o "n." perde
+   um em cada cinco acórdãos de 2026.
+2. **O fim do conteúdo:** depois do último acórdão vem a frase "Nenhum resultado encontrado para essa busca." (da
+   caixa de busca) e o rodapé; o conteúdo é cortado antes dela.
+3. **A mesma identidade duas vezes:** 3 cópias iguais na mesma página (193/2026, 463/2025, 386/2024) viram uma; o
+   328/2023 volta na página de 2025, republicado com o nome da parte corrigido, e fica a versão de publicação mais
+   recente, com aviso. Com o mesmo dia, é problema.
+4. **"Provido" depende de quem recorreu** (o contribuinte no voluntário, a 1ª instância de ofício no reexame). O
+   resultado sai só da manchete, quando ela diz "EXIGÊNCIA FISCAL PROCEDENTE / IMPROCEDENTE / PROCEDENTE EM PARTE"
+   (também "PARCIALMENTE", "INTEGRALMENTE"), com o escopo que vier ("na parte recorrida"): "cobrança mantida na parte
+   recorrida (exigência fiscal procedente na parte recorrida)". Com mais de um na manchete, todos, na ordem. Sem
+   nenhum (42%), o resumo começa por "Decisão:" e repete a decisão depois da votação.
+5. **As variações do texto:** o rótulo "EMENTA." ou nenhum (a manchete é a linha depois do cabeçalho); o cabeçalho
+   partido em duas linhas; a decisão sem a linha "ACÓRDÃO" antes, ou continuada num parágrafo que começa em
+   minúscula; "à unanimidade" e "por unanimidade de votos"; o dia 1 como "1º/9/2021"; o especial como "RECURSO:
+   Especial" e "RECURSOS ESPECIAIS".
+6. **O que sai do corpo:** as linhas de publicação (vão para o resumo), o local e a data, as assinaturas e o "Tomaram
+   parte no julgamento", com os nomes dos conselheiros.
+7. **Os números que faltam:** o 75/2024 e o 348/2025 não saíram no DOE.
+
+## Guardas e transporte
+
+- A rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a linha fora de um acórdão (antes do 1º
+  cabeçalho, ou a publicação sem acórdão depois), o acórdão sem o "Vistos…" ou sem a manchete, o tipo de recurso
+  desconhecido, a página de ano sem acórdão (salvo a do ano mais novo) ou com mais de 5 números faltando (se o site
+  passar a paginar o conteúdo), duas versões diferentes do mesmo acórdão com a mesma data, as súmulas que não se leem.
+  Com a lista não vazia, nada é gravado. O menu sem um dos anos de 2020 em diante para a rodada antes das páginas.
+- **Todas as páginas vão à rede em toda rodada** (o menu, os 7 anos e o PDF: 9 pedidos, ~13 MB); o cache
+  (`data/ms/raw/cache/acordaos/`) guarda a última cópia, e o texto já extraído do PDF, para o `--usecache`. O
+  documento que já tem `.md` é pulado: a republicação posterior à coleta não chega ao `.md`.
+- AuliBot (o UA das FAQs da `ms`), 1 s antes de cada pedido, 3 tentativas (5 e 10 s).
+- Testes: 7 acórdãos reais (os nomes das partes, dos advogados e dos conselheiros e os números do processo, do ALIM,
+  da inscrição e da OAB trocados por fictícios), o menu, o PDF das súmulas até a 9 e as guardas da rodada. 24 testes;
+  39 defeitos reintroduzidos de propósito, todos pegos. Rodado sem rede sobre as 7 páginas e o PDF da medição:
+  **2.843 documentos**, 2.826 acórdãos e 17 súmulas; a rodada seguinte não grava nada.
+- Pipeline: `auli-scraper-ms acordaos` → `scripts/build-packs.sh ms acordaos`, sem sinopse. No registry, a `ms` tem
+  `acordaos` (`tribunal = "TAT"`, `prompts/ms-acordaos.txt`).

@@ -190,7 +190,13 @@ name = "SEFAZ-MS"
 uf = "MS"
 state = "Mato Grosso do Sul"
 prompt = "prompts/ms.txt"
-collections = ["servicos", "faqs"]
+# Os acórdãos e as súmulas do Tribunal Administrativo Tributário vivem na coleção `acordaos`, com o tribunal desta
+# entidade (D-TATMS-1..11, docs/ESTUDO-MS-Acordaos.md). O site publica a ementa e a decisão. A árvore vem do
+# `auli-scraper-ms acordaos`.
+tribunal = "TAT"
+tribunal_nome = "Tribunal Administrativo Tributário do Estado de Mato Grosso do Sul"
+prompt_acordaos = "prompts/ms-acordaos.txt"
+collections = ["servicos", "faqs", "acordaos"]
 
 [[entities]]
 id = "mt"
