@@ -342,6 +342,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   alta seguido da pergunta esperada abre seção, o mês da criação vai na trilha ("Alíquota (abr/2020)", D-BAFAQ-2) e o
   link leva `#page=N`; nas páginas, o mês do `Last-Modified` só quando posterior à migração de 08/2023 (o ITD). Transporte: `native-tls` no portal (o dos serviços), o R36 como âncora no `www` (o do AC);
   AuliBot (`crate::UA`); 37 GETs. 830 perguntas (07/11/2026), 22 testes. `docs/REGISTRO-scrapers.md#ba-faqs`.
+- **Acórdãos do CONSEF** (`auli-scraper-ba acordaos`, `acordaos.rs`, D-CONSEF-1..12): os das Câmaras de Julgamento
+  Fiscal de 2020 em diante, em PDF. A listagem `/CONSEF/index.txt` do `mbusca.sefaz.ba.gov.br` (um CSV com todos os
+  arquivos, refeito todo dia) vai à rede em toda rodada; cada PDF é pedido uma vez, e o cache guarda o texto
+  (`kit::pdf`). A identidade é o título dentro do PDF, conferido com o rodapé das páginas e o nome do arquivo; a
+  retificação ("0037-11/24-A") é outro documento. `## resumo` = o resultado do lançamento, o recurso, o julgamento, a
+  votação, a ementa e a resolução, sem LLM; os CPFs são mascarados. Fora do `all`. A 1ª coleta é de ~5.420 PDFs (~4 h);
+  sem restart entre ela e o pack. 36 testes. `docs/REGISTRO-scrapers.md#ba-acordaos`.
 
 ### rj — SEFAZ-RJ (Rio de Janeiro)
 

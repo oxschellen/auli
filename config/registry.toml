@@ -164,7 +164,13 @@ name = "SEFAZ-BA"
 uf = "BA"
 state = "Bahia"
 prompt = "prompts/ba.txt"
-collections = ["servicos", "faqs"]
+# Os acórdãos das Câmaras de Julgamento Fiscal do Conselho de Fazenda Estadual vivem na coleção `acordaos`, com o
+# tribunal desta entidade (D-CONSEF-1..12, docs/ESTUDO-BA-Acordaos.md). As Juntas, a 1ª instância, ficam de fora. A
+# árvore vem do `auli-scraper-ba acordaos`.
+tribunal = "CONSEF"
+tribunal_nome = "Conselho de Fazenda Estadual da Bahia"
+prompt_acordaos = "prompts/ba-acordaos.txt"
+collections = ["servicos", "faqs", "acordaos"]
 
 [[entities]]
 id = "rj"

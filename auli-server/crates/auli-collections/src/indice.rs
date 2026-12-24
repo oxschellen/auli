@@ -152,6 +152,8 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 ///   `0001-A/2025`). Ano de 4 ou 2 dígitos.
 /// - **`<seq>/<AA>/<câmara>`** — os acórdãos do CCMG (`Acórdão 25.293/26/1ª`, `6.090/26/CE`): a
 ///   câmara (`1ª`, `2ª`, `3ª` ou `CE`) sai, e o ponto de milhar da sequência também.
+/// - **`<seq>-<câmara>/<AA>`** — os acórdãos do CONSEF/BA (`Acórdão CJF nº 0120-11/23`, a retificação
+///   `0037-11/24-A`): a câmara são os dois dígitos depois do hífen (`11` = a 1ª, `12` = a 2ª) e sai.
 /// - **`<AA><NNN>` colado** — RS (`PARECER Nº 99028` = 1999 nº 028; `PARECER Nº 00070` = 2000 nº
 ///   070). Exige os 5 dígitos zero-padded: com menos, não há como distinguir ano+sequência de uma
 ///   sequência solta, e chutar seria pior que mandar para o fim.
@@ -182,6 +184,15 @@ fn chave_cronologica(numero: &str) -> Option<(i32, u32)> {
         let seq = antes
             .strip_suffix(|c: char| c.is_ascii_uppercase())
             .map_or(antes.as_str(), |s| s.strip_suffix('-').unwrap_or(s));
+        // CONSEF/BA: `0120-11` é o nº 120 da câmara 11.
+        let seq = seq
+            .rsplit_once('-')
+            .filter(|(n, c)| {
+                c.len() == 2
+                    && c.bytes().all(|b| b.is_ascii_digit())
+                    && n.ends_with(|c: char| c.is_ascii_digit())
+            })
+            .map_or(seq, |(n, _)| n);
         return Some((ano_pleno(ano_bruto, digitos)?, digitos_finais(seq)?.0));
     }
     // TAT/SC: `AA70NNNNNNNNN`, 13 dígitos com o `70` fixo.
@@ -343,6 +354,10 @@ mod tests {
             ("Acórdão TARF/DF 1ª Câmara nº 173/2024", (2024, 173)),
             ("Acórdão TARF/DF Pleno nº 97/2026", (2026, 97)),
             ("Súmula TARF/DF nº 12/2025", (2025, 12)),
+            // CONSEF/BA: a câmara depois do hífen, e o "-A" da retificação depois do ano (D-CONSEF-4, D-CONSEF-5).
+            ("Acórdão CJF nº 0120-11/23", (2023, 120)),
+            ("Acórdão CJF nº 0529-12/24", (2024, 529)),
+            ("Acórdão CJF nº 0037-11/24-A", (2024, 37)),
             // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
             (
                 "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",

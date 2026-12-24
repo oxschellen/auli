@@ -66,6 +66,7 @@
 - [GO consultas — os pareceres da GEOT pela árvore por assunto (appasp.economia.go.gov.br/pareceres)](#go-consultas)
 - [MS acórdãos — os acórdãos e as súmulas do TAT pela Pesquisa de Acórdãos (www.sefaz.ms.gov.br)](#ms-acordaos)
 - [DF acórdãos — os acórdãos do TARF pela consulta da Receita e as súmulas do portal do TARF](#df-acordaos)
+- [BA acórdãos — os acórdãos das Câmaras do CONSEF pela listagem de arquivos da SEFAZ](#ba-acordaos)
 
 ---
 
@@ -3992,3 +3993,68 @@ acórdão (D-TARFDF-11); a página de súmulas, na súmula. `trilha` vazia.
 - Pipeline: `auli-scraper-df acordaos` → `scripts/build-packs.sh df acordaos`, sem sinopse e **sem restart entre os
   dois** (a pasta nova sem manifesto barra o boot). No registry, a `df` tem `acordaos` (`tribunal = "TARF"`,
   `prompts/df-acordaos.txt`).
+
+<a id="ba-acordaos"></a>
+
+# BA acórdãos — os acórdãos das Câmaras do CONSEF pela listagem de arquivos da SEFAZ
+
+**Discovery e implementação:** 24/12/2026. Estudo e decisões D-CONSEF-1..12 (aprovadas em 24/12):
+[`docs/ESTUDO-BA-Acordaos.md`](ESTUDO-BA-Acordaos.md), §10. Coleção `acordaos` do `auli-scraper-ba`
+(`auli-scraper-ba acordaos`, fora do `all`): um `.md` por acórdão em `data/ba/docs/acordaos/`, com o `## resumo` montado
+na coleta, sem LLM. A listagem de 24/12 tem **5.420 PDFs das Câmaras de 2020 a 2026**, de 5.398 números diferentes. As
+Juntas de Julgamento Fiscal, a 1ª instância, ficam de fora.
+
+## Fonte
+
+A listagem `https://mbusca.sefaz.ba.gov.br/CONSEF/index.txt` (~4,9 MB): um CSV do PowerShell, com BOM e CRLF, a 1ª linha
+`#TYPE …`, o cabeçalho `"FullName","LastWriteTime"` e uma linha por arquivo, refeito todo dia às 19 h. Cada acórdão é um
+PDF (`/CONSEF/2023 acórdãos câmaras/A-0120-11.23-VD.pdf`), com o texto extraído pelo `pdftotext -layout` do kit. A
+pesquisa do site do CONSEF é de um terceiro (`searchbar.org`) e não é usada (D-CONSEF-2).
+
+Título (D-CONSEF-4): `Acórdão CJF nº 0120-11/23` (nº 120 da 1ª Câmara em 2023; o 12 é a 2ª); a retificação, `Acórdão CJF
+nº 0037-11/24-A`. `ementa` = a manchete em maiúsculas da ementa; `## resumo` = o resultado do lançamento, o recurso, a
+câmara, o julgamento, a votação e a publicação, a ementa e a resolução; corpo = o cabeçalho, a ementa, o relatório, os
+votos e a resolução. Link = o PDF. `trilha` vazia.
+
+## As armadilhas
+
+1. **O número tem três testemunhas, e as três erram:** o título, o rodapé de cada página e o nome do arquivo. Vale o do
+   título; quando o rodapé e o nome dizem juntos outro número ("0940-11/24" no 0094-11/24), vale o deles. Dois PDFs com
+   o mesmo título e o mesmo texto são cópias, mesmo com nomes diferentes (o "A-0261-11.25-VD.pdf" é o 0262-11/25); com
+   textos diferentes, o que tem outro número no nome do arquivo, livre, fica com ele. O acórdão com o título de um PDF
+   que não baixou espera a próxima rodada: o `.md` gravado com o número do outro não seria corrigido depois. Cada caso é
+   um aviso na saída.
+2. **A pasta não basta:** 15 acórdãos da 2ª Câmara de 2020 (0073 a 0087-12/20) só estão na pasta das Juntas. Entram os
+   PDFs de qualquer pasta de ano com o código 11 ou 12 no nome.
+3. **A letra no fim** é quase sempre a retificação, e o resumo diz que é quando o PDF diz ("RETIFICAÇÃO DE ACÓRDÃO"); o
+   0216-11/26-A é outro processo com o mesmo número.
+4. **O resultado sai da resolução, e só o do lançamento** (D-CONSEF-7): o último "julgou"/"julgar" antes de "Auto de
+   Infração" ou "Notificação Fiscal". "Decretar NULA a Decisão recorrida" anula a decisão da Junta, e não a cobrança:
+   nesses, e nos prejudicados, o resumo começa por "Decisão:" com as palavras da resolução. Também quando ela só
+   "modifica a Decisão recorrida que julgou …", sem dizer o novo resultado: o dito é o da Junta.
+5. **A resolução transcrita:** o relatório e o voto às vezes trazem a resolução da Junta inteira; vale a última do PDF.
+6. **O que sai:** o timbre e o rodapé das páginas, as assinaturas depois da data da sessão, os comentários de revisão do
+   Word na margem ("Comentado [VC1]: …") e os CPFs ("[CPF omitido]", D-CONSEF-9): com pontos, também partido no fim da
+   linha, e sem pontos ou com outro separador, quando os dígitos verificadores conferem. As partes ficam, como o CONSEF as publica.
+7. **Os erros de digitação do cabeçalho:** "RECUROS", "RECORRRENTE", "RECURSOS1", "ACÓRDAÕ", "1º/12/2021"; o mês
+   "agsoto" e o ano "21023" ficam sem data no resumo.
+8. **Os PDFs que não se leem** ficam de fora, com o motivo na saída, em toda rodada: o pedaço solto
+   (`A-0226-11.20-VD 14.09.pdf`), o cortado na 1ª página (o 0025-11/23) e a minuta sem número (o 0124-11/23).
+
+## Guardas e transporte
+
+- Param a rodada sem gravar nada: a listagem sem o cabeçalho, com uma linha fora do formato, com menos de 5.000 PDFs das
+  Câmaras ou sem a pasta de um ano; 5 PDFs seguidos que não baixam; mais de 2 em 100 sem as marcas do acórdão. O PDF
+  isolado que não baixa não impede o resto, a rodada termina em erro, e a seguinte tenta só os que faltam. A listagem
+  cujo PDF mais novo tem mais de 60 dias é um aviso.
+- **A listagem vai à rede em toda rodada;** cada PDF é pedido uma vez, e o cache (`data/ba/raw/cache/acordaos/`) guarda
+  o texto, não o PDF. O PDF sem texto (só imagem; nenhum na amostra) não fica no cache e é pedido de novo a cada rodada.
+  A 1ª coleta é de 5.420 PDFs (~3,2 GB, ~4 h 20 min); interrompida, continua do cache.
+- AuliBot (`crate::UA`), 1 s antes de cada PDF, o `bytes` das FAQs (com as tentativas dele).
+- Testes: 6 acórdãos reais sem o miolo (os nomes das partes, dos conselheiros e dos procuradores, os números dos autos e
+  o CPF trocados por fictícios) e 18 linhas da listagem. 36 testes; 59 defeitos reintroduzidos de propósito, todos
+  pegos. Rodado sem rede sobre 332 PDFs das Câmaras da medição: 326 acórdãos, 3 PDFs de fora.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na RESOLUÇÃO.
+- Pipeline: `auli-scraper-ba acordaos` → `scripts/build-packs.sh ba acordaos`, sem sinopse e **sem restart entre os
+  dois** (a pasta nova sem manifesto barra o boot). O `indice.rs` lê o ano e o número de "0120-11/23" (o "-11" é a
+  câmara). No registry, a `ba` tem `acordaos` (`tribunal = "CONSEF"`, `prompts/ba-acordaos.txt`).

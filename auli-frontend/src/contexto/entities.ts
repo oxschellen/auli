@@ -81,8 +81,8 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-BA",
     uf: "BA",
     state: "Bahia",
-    collections: ["servicos", "faqs"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "acordaos"],
+    tribunal: { sigla: "CONSEF", nome: "Conselho de Fazenda Estadual da Bahia" },
   },
   {
     id: "rj",

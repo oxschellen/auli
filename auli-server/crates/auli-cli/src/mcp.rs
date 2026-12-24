@@ -182,7 +182,7 @@ pub struct BuscarPareceresArgs {
     pub top_k: Option<usize>,
     /// Acervo a consultar: "consultas" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
     /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES,
-    /// TAT em MS, TARF no DF —, disponível só onde
+    /// TAT em MS, TARF no DF, CONSEF na BA —, disponível só onde
     /// `listar_entidades` o reporta). Os nomes antigos "pareceres" e "tarf" ainda são aceitos até
     /// 31/03/2027, com um aviso na resposta.
     #[serde(default)]
@@ -462,7 +462,7 @@ impl AuliMcp {
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
         Auli, informando o que cada uma tem e os totais: consultas tributárias respondidas e \
         acórdãos do tribunal administrativo estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em \
-        SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES, TAT em MS, TARF no DF (as consultas para `buscar_consultas`/`obter_consulta`, os \
+        SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA (as consultas para `buscar_consultas`/`obter_consulta`, os \
         acórdãos para \
         `buscar_acordaos`/`obter_acordao`), legislação (para `buscar_legislacao`), serviços de \
         atendimento e FAQs (para `consultar_servicos_faqs`)."
@@ -533,7 +533,8 @@ impl AuliMcp {
         ementa, o CERF (Conselho Estadual de Recursos Fiscais) no ES, que publica a ementa e a \
         decisão, o TAT (Tribunal Administrativo Tributário) em MS, que também publica a ementa e a \
         decisão, o TARF (Tribunal Administrativo de Recursos Fiscais) no DF, que também publica a \
-        ementa e a decisão —: decisões em recursos de contribuintes, \
+        ementa e a decisão, o CONSEF (Conselho de Fazenda Estadual) na BA, com os acórdãos das Câmaras de \
+        Julgamento Fiscal —: decisões em recursos de contribuintes, \
         caso a caso, \
         que não valem como norma geral. Disponível só nas UFs em que `listar_entidades` reporta \
         acórdãos. Devolve para cada resultado: número, assunto (ementa), resumo, link oficial e \
@@ -594,7 +595,7 @@ impl AuliMcp {
     #[tool(
         description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
         de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em \
-        MT, CERF no ES, TAT em MS, TARF no DF), dado o \
+        MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA), dado o \
         número \
         exato como \
         devolvido por \
