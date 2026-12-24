@@ -3,9 +3,11 @@
 //! linha nova; a tabulação (`w:tab`), `\t`. Os pareceres da GEOT de Goiás (`docs/ESTUDO-GO-Consultas.md` §5.3).
 //!
 //! A numeração automática do Word (`w:numPr`) não está no texto: o número é escrito aqui, pelo `word/numbering.xml`,
-//! contando por lista e nível. Só a decimal, o único formato que a amostra do estudo usa (4 parágrafos em 36
-//! documentos). Outro formato, a caixa de texto e a tabela dentro de tabela, que a amostra não tem, são erro: o
-//! documento vai para a lista do coletor em vez de sair com o texto faltando.
+//! contando por lista e nível — decimal, romano e letra, maiúsculos ou minúsculos (o "I." do "RELATÓRIO", o "a)" das
+//! alíneas); o marcador sai como o símbolo dele. A caixa de texto (`w:txbxContent`) vira linhas logo depois do
+//! parágrafo em que está ancorada, sem a cópia que o Word guarda no `mc:Fallback`: nos pareceres de 2020 da GEOT, é lá
+//! que ficam as assinaturas. Outro formato de número (o ordinal, por exemplo), a caixa de texto dentro de tabela e a
+//! tabela dentro de tabela são erro: o documento vai para a lista do coletor em vez de sair com o texto faltando.
 
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
@@ -14,6 +16,7 @@ use anyhow::{Context, Result, bail};
 use roxmltree::{Document, Node};
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const MC: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
 /// O texto do `.docx`, uma linha por parágrafo ou linha de tabela.
 pub fn texto(docx: &[u8]) -> Result<String> {
@@ -82,8 +85,11 @@ impl Leitor {
     fn bloco(&mut self, no: Node) -> Result<()> {
         for filho in no.children() {
             if e(&filho, "p") {
-                let p = self.paragrafo(filho)?;
+                let (p, caixas) = self.paragrafo(filho)?;
                 self.linhas.push(p);
+                for caixa in caixas {
+                    self.bloco(caixa)?;
+                }
             } else if e(&filho, "tbl") {
                 for tr in filhos(filho, "tr") {
                     let mut celulas = Vec::new();
@@ -110,29 +116,21 @@ impl Leitor {
             }
         }
         for p in filhos(tc, "p") {
-            partes.push(self.paragrafo(p)?.replace('\n', " "));
+            let (texto, caixas) = self.paragrafo(p)?;
+            if !caixas.is_empty() {
+                bail!("caixa de texto dentro de tabela");
+            }
+            partes.push(texto.replace('\n', " "));
         }
         Ok(partes.join(" "))
     }
 
-    fn paragrafo(&mut self, p: Node) -> Result<String> {
+    /// O texto do parágrafo e as caixas de texto ancoradas nele.
+    fn paragrafo<'a, 'i>(&mut self, p: Node<'a, 'i>) -> Result<(String, Vec<Node<'a, 'i>>)> {
         let mut s = self.numero(p)?;
-        for n in p.descendants() {
-            if e(&n, "txbxContent") {
-                bail!("caixa de texto");
-            }
-            let no_run = n.parent().is_some_and(|pai| e(&pai, "r"));
-            if e(&n, "t") {
-                s.push_str(n.text().unwrap_or(""));
-            } else if no_run && e(&n, "tab") {
-                s.push('\t');
-            } else if no_run && (e(&n, "br") || e(&n, "cr")) {
-                s.push('\n');
-            } else if no_run && e(&n, "noBreakHyphen") {
-                s.push('-');
-            }
-        }
-        Ok(s)
+        let mut caixas = Vec::new();
+        texto_de(p, &mut s, &mut caixas);
+        Ok((s, caixas))
     }
 
     /// O número automático do parágrafo, com um espaço depois; vazio se ele não tem.
@@ -166,13 +164,83 @@ impl Leitor {
                 continue;
             }
             let nv = &niveis[k - 1];
-            if nv.formato != "decimal" {
+            let n = cont[k - 1].unwrap_or(nv.inicio);
+            let Some(escrito) = escrever(n, &nv.formato) else {
                 bail!("numeração automática no formato {}", nv.formato);
-            }
-            texto = texto.replace(&marca, &cont[k - 1].unwrap_or(nv.inicio).to_string());
+            };
+            texto = texto.replace(&marca, &escrito);
         }
         Ok(if texto.is_empty() { texto } else { texto + " " })
     }
+}
+
+/// O texto sob `no`, na ordem; a caixa de texto não entra no texto, vai para `caixas`. O `mc:Fallback` é a cópia do
+/// `mc:Choice` para os programas antigos, e fica de fora.
+fn texto_de<'a, 'i>(no: Node<'a, 'i>, s: &mut String, caixas: &mut Vec<Node<'a, 'i>>) {
+    let no_run = e(&no, "r");
+    for n in no.children().filter(Node::is_element) {
+        if n.tag_name().namespace() == Some(MC) && n.tag_name().name() == "Fallback" {
+            continue;
+        }
+        if e(&n, "txbxContent") {
+            caixas.push(n);
+        } else if e(&n, "t") {
+            s.push_str(n.text().unwrap_or(""));
+        } else if no_run && e(&n, "tab") {
+            s.push('\t');
+        } else if no_run && (e(&n, "br") || e(&n, "cr")) {
+            s.push('\n');
+        } else if no_run && e(&n, "noBreakHyphen") {
+            s.push('-');
+        } else {
+            texto_de(n, s, caixas);
+        }
+    }
+}
+
+/// O número `n` no formato do Word; `None` para os outros formatos.
+fn escrever(n: u32, formato: &str) -> Option<String> {
+    Some(match formato {
+        "decimal" => n.to_string(),
+        "upperRoman" => romano(n),
+        "lowerRoman" => romano(n).to_lowercase(),
+        "upperLetter" => letra(n),
+        "lowerLetter" => letra(n).to_lowercase(),
+        _ => return None,
+    })
+}
+
+fn romano(mut n: u32) -> String {
+    const VALORES: [(u32, &str); 13] = [
+        (1000, "M"),
+        (900, "CM"),
+        (500, "D"),
+        (400, "CD"),
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ];
+    let mut s = String::new();
+    for (v, r) in VALORES {
+        while n >= v {
+            s.push_str(r);
+            n -= v;
+        }
+    }
+    s
+}
+
+/// A, B, …, Z, AA, BB, …: como o Word conta as alíneas depois da 26ª.
+fn letra(n: u32) -> String {
+    let i = n.max(1) - 1;
+    let c = char::from(b'A' + (i % 26) as u8);
+    c.to_string().repeat((i / 26 + 1) as usize)
 }
 
 #[derive(Clone, Default)]
@@ -279,7 +347,14 @@ mod tests {
 <w:abstractNum w:abstractNumId="8"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1)"/></w:lvl></w:abstractNum>
 <w:num w:numId="3"><w:abstractNumId w:val="7"/></w:num>
 <w:num w:numId="4"><w:abstractNumId w:val="7"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="5"/></w:lvlOverride></w:num>
+<w:abstractNum w:abstractNumId="9"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:lvlText w:val="%1."/></w:lvl>
+<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="%2)"/></w:lvl></w:abstractNum>
+<w:abstractNum w:abstractNumId="10"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/></w:lvl></w:abstractNum>
 <w:num w:numId="5"><w:abstractNumId w:val="8"/></w:num>
+<w:num w:numId="6"><w:abstractNumId w:val="9"/></w:num>
+<w:abstractNum w:abstractNumId="11"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="ordinal"/><w:lvlText w:val="%1"/></w:lvl></w:abstractNum>
+<w:num w:numId="7"><w:abstractNumId w:val="10"/></w:num>
+<w:num w:numId="8"><w:abstractNumId w:val="11"/></w:num>
 </w:numbering>"#;
 
     #[test]
@@ -334,20 +409,66 @@ mod tests {
     }
 
     #[test]
+    fn numeracao_romana_e_por_letra() {
+        let xml = doc(&[
+            p_num("6", 0, "RELATÓRIO"),
+            p_num("6", 0, "FUNDAMENTAÇÃO"),
+            p_num("6", 1, "sub"),
+            p_num("6", 1, "sub 2"),
+            p_num("5", 0, "alínea"),
+            p_num("5", 0, "outra"),
+        ]
+        .concat());
+        assert_eq!(
+            texto_dos_xml(&xml, Some(NUMERACAO)).unwrap(),
+            "I. RELATÓRIO\nII. FUNDAMENTAÇÃO\ni) sub\nii) sub 2\na) alínea\nb) outra"
+        );
+        assert_eq!(romano(1994), "MCMXCIV");
+        assert_eq!(romano(4), "IV");
+        assert_eq!(romano(49), "XLIX");
+        assert_eq!(letra(26), "Z");
+        assert_eq!(letra(27), "AA");
+        assert_eq!(letra(53), "AAA");
+    }
+
+    #[test]
+    fn caixa_de_texto_vira_linhas_depois_do_paragrafo() {
+        let caixa = |t: &str| format!("<w:txbxContent>{}</w:txbxContent>", p(t));
+        let xml = doc(&format!(
+            "{}<w:p><w:r><w:t>ancora</w:t><mc:AlternateContent xmlns:mc=\"{MC}\"><mc:Choice Requires=\"wps\">\
+             <w:drawing>{}</w:drawing></mc:Choice><mc:Fallback><w:pict>{}</w:pict></mc:Fallback></mc:AlternateContent>\
+             </w:r></w:p><w:p><w:r><w:pict>{}</w:pict></w:r></w:p>{}",
+            p("antes"),
+            caixa("Documento assinado eletronicamente"),
+            caixa("Documento assinado eletronicamente"),
+            caixa("Referência: Processo"),
+            p("depois")
+        ));
+        assert_eq!(
+            texto_dos_xml(&xml, None).unwrap(),
+            "antes\nancora\nDocumento assinado eletronicamente\n\nReferência: Processo\ndepois"
+        );
+    }
+
+    #[test]
     fn o_que_a_amostra_nao_tem_e_erro() {
-        let letra = doc(&p_num("5", 0, "item"));
-        let erro = texto_dos_xml(&letra, Some(NUMERACAO)).unwrap_err();
-        assert!(erro.to_string().contains("lowerLetter"), "{erro}");
+        // O marcador não tem número: sai o próprio símbolo.
+        let marcador = doc(&p_num("7", 0, "item"));
+        assert_eq!(texto_dos_xml(&marcador, Some(NUMERACAO)).unwrap(), "• item");
+        let ordinal = doc(&p_num("8", 0, "item"));
+        let erro = texto_dos_xml(&ordinal, Some(NUMERACAO)).unwrap_err();
+        assert!(erro.to_string().contains("ordinal"), "{erro}");
         let sem_numbering = doc(&p_num("3", 0, "item"));
         assert!(texto_dos_xml(&sem_numbering, None).is_err());
-        let caixa = doc(
-            "<w:p><w:r><w:txbxContent><w:p><w:r><w:t>x</w:t></w:r></w:p></w:txbxContent></w:r></w:p>",
+        let caixa_na_tabela = doc(
+            "<w:tbl><w:tr><w:tc><w:p><w:r><w:pict><w:txbxContent><w:p><w:r><w:t>x</w:t></w:r></w:p>\
+             </w:txbxContent></w:pict></w:r></w:p></w:tc></w:tr></w:tbl>",
         );
         assert!(
-            texto_dos_xml(&caixa, None)
+            texto_dos_xml(&caixa_na_tabela, None)
                 .unwrap_err()
                 .to_string()
-                .contains("caixa de texto")
+                .contains("caixa de texto dentro de tabela")
         );
         let aninhada = doc(&format!(
             "<w:tbl><w:tr><w:tc><w:tbl><w:tr><w:tc>{}</w:tc></w:tr></w:tbl>{}</w:tc></w:tr></w:tbl>",

@@ -491,8 +491,8 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
 - **Consultas** (`auli-scraper-go consultas`, `consultas.rs`, D-GOCON-1..9): os pareceres da GEOT pela árvore por
   assunto (`appasp.economia.go.gov.br/pareceres/`), uma página em ISO-8859-1, inteira e sempre à rede, e um `.docx`
   por parecer, lido pelo `kit::docx` (zip + XML, sem LibreOffice). Números de 2020 em diante (695 em 23/12/2026).
-  Identidade (número, ano) do nome do arquivo, conferida com o texto; o mesmo parecer em vários assuntos é um
-  documento só. Trilha = os assuntos da árvore; ementa = a linha "Assunto:"; o CNPJ vira "(...)". O texto lido fica
+  Identidade (número, ano) do texto, não do nome do arquivo (5 nomes errados e 2 cópias na 1ª coleta: 693
+  documentos); o mesmo parecer em vários assuntos é um documento só. Trilha = os assuntos da árvore; ementa = a linha "Assunto:"; o CNPJ vira "(...)". O texto lido fica
   em `cache/consultas/` (mudar o `kit::docx` pede apagar o cache). Descoberta em
   `docs/REGISTRO-scrapers.md#go-consultas`.
 
