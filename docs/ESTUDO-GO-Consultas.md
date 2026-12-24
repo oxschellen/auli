@@ -1,7 +1,7 @@
 # ESTUDO — Pareceres da Gerência de Orientação Tributária de Goiás (coleção `consultas` da entidade `go`)
 
 **Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026 e estão implementadas no PR do
-`auli-scraper-go consultas` (§10).
+`auli-scraper-go consultas` (§10). A 1ª coleta reviu a D-GOCON-3 e a D-GOCON-5 (§11).
 **Órgão:** a GEOT (Gerência de Orientação Tributária) da Secretaria de Estado da Economia de Goiás responde às
 consultas dos contribuintes com um parecer numerado por ano ("PARECER ECONOMIA/GEOT-15962 Nº 124/2023"). Faz em Goiás o
 papel da COPAT em SC e da Consultoria Tributária em SP.
@@ -26,7 +26,8 @@ AuliBot não foi testado neste endereço, porque o UA dele leva um e-mail que a 
 > - **695 de 2020 em diante, todos `.docx` com o sufixo `_SEI`** (~22 KB, 0,30 s). Os 190 de 2015 a 2019 são quase
 >   todos `.doc` antigo, que só o LibreOffice lê. A biblioteca do SharePoint que as FAQs usam é o arquivo de 2000 a
 >   2019.
-> - **O número e o ano batem** entre o nome do arquivo e a linha "PARECER … Nº n/aaaa" do texto (36 de 36). O mesmo
+> - **O número e o ano batem** entre o nome do arquivo e a linha "PARECER … Nº n/aaaa" do texto (36 de 36; na coleta,
+>   7 de 695 não batem, §11). O mesmo
 >   parecer aparece em até 7 assuntos (194 dos 695 em mais de um); as cópias são o mesmo arquivo.
 > - **O texto é o parecer inteiro:** assunto, relatório, fundamentação e conclusão. A mediana é de ~11 mil caracteres,
 >   de 4 mil a 32 mil, porque o parecer transcreve a legislação.
@@ -41,9 +42,9 @@ AuliBot não foi testado neste endereço, porque o UA dele leva um e-mail que a 
 | --- | --- | --- |
 | **D-GOCON-1** | **Os pareceres da GEOT de 2020 em diante entram na coleção `consultas` da `go`, num PR só** (scraper, leitor de `.docx` no kit, registry, prompt, aba e MCP), como as consultas do MT e do PE. São 695. Ficam de fora os 190 de 2015 a 2019 da árvore (185 em `.doc`) e os 1.243 de 2000 a 2019 do SharePoint, como o corte de 2020 do SP e do RS. | user |
 | **D-GOCON-2** | **Fonte:** `GET https://appasp.economia.go.gov.br/pareceres/` (a árvore inteira, 553 KB, ISO-8859-1) e um `GET` por parecer no caminho do link, com as barras invertidas trocadas por `/` e cada parte codificada em UTF-8 (`%C3%A9`). AuliBot do coletor da `go` e 1 s entre as requisições. A árvore vai sempre à rede, inteira (a lição do SC, PR #248); o `.docx` fica em `cache/consultas/`, e a rodada de atualização só baixa os (número, ano) que ainda não têm `.md`. | medição |
-| **D-GOCON-3** | **Identidade = (número, ano), lida da linha "PARECER … Nº n/aaaa" do texto** e conferida com o nome do arquivo (`P_124_2023_SEI.docx`, `P_ 015_2020_SEI.docx`). Na amostra os dois batem nos 36. Se divergirem, o coletor lista o caso e não grava, sem adivinhar. O mesmo (número, ano) em vários assuntos é um documento só, baixado uma vez. | medição |
+| **D-GOCON-3** | **Identidade = (número, ano), lida da linha "PARECER … Nº n/aaaa" do texto** e conferida com o nome do arquivo (`P_124_2023_SEI.docx`, `P_ 015_2020_SEI.docx`). Na amostra os dois batem nos 36. Se divergirem, o coletor lista o caso e não grava, sem adivinhar. O mesmo (número, ano) em vários assuntos é um documento só, baixado uma vez. **Revista na 1ª coleta (§11):** vale o número do texto, e o nome só propõe; 5 nomes traziam outro número, e 2 arquivos eram cópia de outro. Entre dois arquivos com o mesmo número no texto, fica o que o tem também no nome; o outro fica de fora, com aviso. | medição |
 | **D-GOCON-4** | **Título `Parecer GEOT nº 124/2023`**, com o número como o texto o escreve, sem zeros à esquerda (`Parecer GEOT nº 9/2025`). O código da unidade no SEI (`ECONOMIA/GEOT-15962`) sai do título. O índice da aba lê (2023, 124) sem mudar o `indice.rs`, que ganha o caso de teste. | user |
-| **D-GOCON-5** | **Texto gravado:** `ementa` = a linha "Assunto:" do começo, sem o rótulo (35 de 36; vazia no que não tem). `## resumo` = sinopse do LLM, como nas consultas dos outros estados. `## corpo` = da linha "PARECER … Nº" até a data, inclusive. Sai o cabeçalho de cima (Estado, Secretaria, Gerência, o processo e o assunto, que já está na ementa) e, de baixo, o nome e o cargo digitados, as assinaturas eletrônicas, a linha da autenticidade e a "Referência: Processo nº". Da data sai o trecho de modelo não preenchido `<< Cargo do Titular >> do (a)` (6 de 36). | medição |
+| **D-GOCON-5** | **Texto gravado:** `ementa` = a linha "Assunto:" do começo, sem o rótulo (35 de 36; vazia no que não tem). `## resumo` = sinopse do LLM, como nas consultas dos outros estados. `## corpo` = da linha "PARECER … Nº" até a data, inclusive. Sai o cabeçalho de cima (Estado, Secretaria, Gerência, o processo e o assunto, que já está na ementa) e, de baixo, o nome e o cargo digitados, as assinaturas eletrônicas, a linha da autenticidade e a "Referência: Processo nº". Da data sai o trecho de modelo não preenchido `<< Cargo do Titular >> do (a)` (6 de 36). **Revista na 1ª coleta (§11):** sem a data (1 de 695), o corpo vai até o "É o parecer."; o modelo sai também como `<< Cargo do Titular >> da` (1). | medição |
 | **D-GOCON-6** | **`trilha` = os assuntos da árvore em que o parecer aparece**, com os níveis separados por ` \| ` (como nas FAQs da `go`) e os assuntos por ` · ` (como na D-MTCON-8), na ordem da página: `Benefício Fiscal \| Isenção concedida por Prazo Indeterminado - Art. 6º \| CXXXII · Benefício Fiscal \| …`. A alternativa é só o primeiro assunto. | user |
 | **D-GOCON-7** | **O CNPJ no texto vira "(...)"**, a marca que o próprio texto usa para esconder o consulente. Na amostra, o CNPJ escapou do anonimato em 2 de 36 ("recolhido sob o CNPJ nº …", "unidade industrial de …, CNPJ nº …"), e ele identifica a empresa que o Estado quis esconder. O número do processo SEI fica fora com o cabeçalho (D-GOCON-5). A alternativa é gravar como publicado, que é o que se faz com as partes nos acórdãos, onde o tribunal não as esconde. | user |
 | **D-GOCON-8** | **`link` = o endereço do arquivo no primeiro assunto em que aparece**, codificado: `https://appasp.economia.go.gov.br/pareceres/arquivos/Armaz%C3%A9m%20Geral/Opera%C3%A7%C3%B5es%20Interestaduais/P_100_2025_SEI.docx`. Abre o download do Word; não há página HTML do parecer. | medição |
@@ -232,4 +233,34 @@ cita.
   mais (o 104/2022) e as células de vários parágrafos numa linha. A rodada sem rede sobre a árvore cortada nos 36 (51
   links) gravou 36 documentos, nenhum fora; a seguinte, nenhum. 10 testes; 21 defeitos reintroduzidos de propósito,
   todos pegos.
-- **Falta:** a 1ª coleta com o AuliBot (~15 min), a sinopse e o pack, depois do merge.
+- **A 1ª coleta:** §11.
+
+## 11. A 1ª coleta (23/12/2026)
+
+A rodada com o AuliBot levou ~14 min, sem falha de rede. A árvore bateu com a do estudo: 1.206 links, 696 pareceres,
+695 de 2020 em diante. Gravou 683 e deixou 12 de fora, cada um com o motivo, casos que a amostra de 36 não tinha. Seis
+saíram sem "Assunto:" (95/2021, 73/2021, 208/2022, 11/2021, 146/2020 e 1/2021; o 73/2021 tem o rótulo vazio).
+
+| Caso | Pareceres | A correção |
+| --- | --- | --- |
+| O nome traz outro número | `P_100_2025` (é o 102/2025), `P_38_2025` (39/2025), `P_277_2023` (278/2023), `P_197_2023` (198/2023), `P_251_2024` (252/2024) | D-GOCON-3: vale o número do texto. Nenhum dos 5 tem outro arquivo na árvore. |
+| Cópia de outro arquivo | `P_104_2021` (= 104/2020) e `P_173_2023` (= 171/2023): o mesmo processo e a mesma data, o texto a ~20 caracteres do original | D-GOCON-3: fica o arquivo que tem o número também no nome; a cópia fica de fora, com aviso. |
+| Caixa de texto | 3/2020, 4/2020 e 5/2020: as assinaturas e a "Referência" do SEI estão em caixas ancoradas depois da data | `kit::docx`: a caixa vira linhas logo depois do parágrafo, sem a cópia que o Word guarda no `mc:Fallback`. Como vêm depois da data, saem do corpo. |
+| Numeração romana e por letra | 4/2020 (`upperRoman`, `lowerLetter` e o decimal "%1-") e 209/2022 (o "I." do RELATÓRIO e da FUNDAMENTAÇÃO) | `kit::docx`: romano e letra, maiúsculos e minúsculos; o marcador sai como o símbolo dele. O ordinal e os outros seguem erro. |
+| Sem a data | 93/2021, que termina em "É o parecer." e nas assinaturas | D-GOCON-5: sem a data, o corpo vai até o último "É o parecer." antes das assinaturas. |
+
+E um entrou com sobra: o 196/2022 traz o modelo como `<< Cargo do Titular >> da`, que o estudo só tinha visto como
+`do (a)`. O `.md` dele foi apagado antes da sinopse; a correção tira as duas formas (D-GOCON-5).
+
+**O incremental.** O arquivo de nome errado grava o `.md` do número do texto, e o `.md` do número do nome nunca existe.
+Para não baixar e ler de novo esses 5 a cada rodada, o coletor pula também o arquivo cujo link já está num `.md` da
+árvore. E o número do texto que já tem `.md` vindo de outro arquivo é cópia (o 104/2020, quando o `P_104_2021` é lido
+numa rodada posterior): fica de fora, com o aviso. As 2 cópias são lidas do cache a cada rodada, sem rede.
+
+**Validação.** Rodadas sem rede sobre o cache da coleta, de dois pontos de partida. Com os 682 (os 683 menos o
+196/2022), a rodada grava os 11 que faltam (os 5 de nome errado, 3/2020, 4/2020, 5/2020, 209/2022, 93/2021 e
+196/2022) e avisa as 2 cópias. Com a pasta vazia, grava os mesmos 693, byte a byte. A rodada seguinte não grava nada nos
+dois casos. **693 documentos = 695 − 2 cópias.** Para o que o kit antigo já lia, o novo dá o mesmo texto: ele só lê o
+que antes era erro, e por isso o cache da coleta segue válido. 16 testes (7 no kit, 9 no coletor); 15 defeitos
+reintroduzidos de propósito, todos pegos. Sem o pulo pelo link, a rodada seguinte relê os 5 de nome errado e os chama
+de cópia.

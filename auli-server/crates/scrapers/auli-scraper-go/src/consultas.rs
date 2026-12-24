@@ -6,21 +6,24 @@
 //!
 //! RECORTE (D-GOCON-1) — o ano do número, de 2020 em diante: 695 na árvore de 23/12/2026, todos `.docx`.
 //!
-//! IDENTIDADE (D-GOCON-3) — (número, ano) do nome do arquivo (`P_124_2023_SEI.docx`, `P_ 015_2020_SEI.docx`),
-//! conferido com a linha "PARECER … Nº n/aaaa" do texto. O mesmo parecer em vários assuntos é um documento só,
-//! baixado uma vez.
+//! IDENTIDADE (D-GOCON-3, revista na 1ª coleta) — (número, ano) da linha "PARECER … Nº n/aaaa" do texto. O nome do
+//! arquivo (`P_124_2023_SEI.docx`, `P_ 015_2020_SEI.docx`) só propõe: em 23/12/2026, 5 arquivos traziam outro número
+//! no texto (o `P_100_2025` é o 102/2025), e 2 eram cópia de outro arquivo da árvore (o `P_104_2021` é o 104/2020).
+//! Entre dois arquivos com o mesmo número no texto, fica o que o tem também no nome. O mesmo parecer em vários assuntos
+//! é um documento só, baixado uma vez.
 //!
 //! DOCUMENTO (D-GOCON-4..8) — título `Parecer GEOT nº 124/2023`; `ementa` = a linha "Assunto:" do cabeçalho; `trilha`
 //! = os assuntos da árvore, com os níveis separados por ` | ` e os assuntos por ` · `; `## corpo` = da linha do número
-//! até a data, sem o cabeçalho de cima e sem o que vem depois da data (o nome digitado, as assinaturas eletrônicas, a
-//! autenticidade e a referência ao processo); o CNPJ vira "(...)"; `link` = o arquivo no primeiro assunto da árvore. O
-//! `## resumo` é a sinopse do `auli-collections go sinopse`.
+//! até a data (ou até o "É o parecer.", no que não tem data), sem o cabeçalho de cima e sem o que vem depois do fim (o
+//! nome digitado, as assinaturas eletrônicas, a autenticidade e a referência ao processo); o CNPJ vira "(...)"; `link`
+//! = o arquivo no primeiro assunto da árvore. O `## resumo` é a sinopse do `auli-collections go sinopse`.
 //!
-//! INCREMENTAL — a árvore vai sempre à rede, inteira (a lição do SC, PR #248); o parecer que já tem `.md` nem baixa. O
+//! INCREMENTAL — a árvore vai sempre à rede, inteira (a lição do SC, PR #248); o parecer que já tem `.md` nem baixa:
+//! o `.md` do número do nome, ou um `.md` com o link do arquivo (o de nome errado gravou o do número do texto). O
 //! texto de cada `.docx` fica em `cache/consultas/` — o texto, não o arquivo, como os PDFs do TIT/SP: mudar o
 //! `kit::docx` pede apagar esse cache. O `--usecache` lê a árvore e os textos do cache, sem rede.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::LazyLock;
 use std::thread::sleep;
@@ -50,15 +53,22 @@ const MAX_FALHAS_SEGUIDAS: usize = 5;
 struct Parecer {
     numero: u32,
     ano: u32,
+    /// O nome do arquivo no primeiro assunto, para as mensagens.
+    arquivo: String,
     /// O endereço do arquivo no primeiro assunto, já codificado (D-GOCON-8).
     url: String,
     assuntos: Vec<String>,
 }
 
 impl Parecer {
+    /// O título pelo nome do arquivo: é o que decide, antes de baixar, se o parecer já tem `.md`.
     fn titulo(&self) -> String {
-        format!("Parecer GEOT nº {}/{}", self.numero, self.ano)
+        titulo(self.numero, self.ano)
     }
+}
+
+fn titulo(numero: u32, ano: u32) -> String {
+    format!("Parecer GEOT nº {numero}/{ano}")
 }
 
 /// O que a árvore lista.
@@ -79,6 +89,9 @@ enum Obtido {
 
 #[derive(Debug, PartialEq)]
 struct Lido {
+    /// O número e o ano do texto, que valem sobre os do nome do arquivo.
+    numero: u32,
+    ano: u32,
     ementa: String,
     corpo: String,
 }
@@ -101,16 +114,16 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
         recorte.len()
     );
 
-    // 2) Os que ainda não têm `.md`.
+    // 2) Os que ainda não estão na árvore: nem o `.md` do número do nome, nem um `.md` com o link do arquivo (o de nome
+    // errado gravou o `.md` do número do texto).
     let dir = Path::new(DOCS_DIR);
     std::fs::create_dir_all(dir).with_context(|| format!("criar {DOCS_DIR}"))?;
+    let links = links_na_arvore(dir)?;
+    let existe = |titulo: &str| dir.join(format!("{}.md", mddoc::slug(titulo))).exists();
     let pendentes: Vec<&Parecer> = recorte
         .iter()
         .copied()
-        .filter(|p| {
-            !dir.join(format!("{}.md", mddoc::slug(&p.titulo())))
-                .exists()
-        })
+        .filter(|p| !links.contains(&p.url) && !existe(&p.titulo()))
         .collect();
     let pulados = recorte.len() - pendentes.len();
     let mut fora: Vec<(String, String)> = lista
@@ -132,7 +145,14 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
             Ok(obtido) => {
                 seguidas = 0;
                 match obtido {
-                    Obtido::Texto(t) => match ler(&t, p) {
+                    Obtido::Texto(t) => match ler(&t) {
+                        Ok(l) if l.ano < ANO_MINIMO => fora.push((
+                            p.titulo(),
+                            format!(
+                                "o texto é o nº {}/{}, de antes de {ANO_MINIMO}",
+                                l.numero, l.ano
+                            ),
+                        )),
                         Ok(l) => lidos.push((p, l)),
                         Err(motivo) => fora.push((p.titulo(), motivo)),
                     },
@@ -157,11 +177,18 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
         }
     }
 
-    // 3) Os `.md` novos, pendentes de sinopse.
+    // 3) Um documento por número do texto, e os `.md` novos, pendentes de sinopse. O número do texto que já tem `.md`
+    // veio de outro arquivo: este é cópia.
+    let (lidos, mut avisos) = sem_os_da_arvore(lidos, existe);
+    let (lidos, mais) = um_por_numero(lidos);
+    avisos.extend(mais);
+    for aviso in &avisos {
+        println!("  ↪️  {aviso}");
+    }
     let sem_ementa: Vec<String> = lidos
         .iter()
         .filter(|(_, l)| l.ementa.is_empty())
-        .map(|(p, _)| p.titulo())
+        .map(|(_, l)| titulo(l.numero, l.ano))
         .collect();
     if !sem_ementa.is_empty() {
         println!("  Sem \"Assunto:\" no texto: {}", sem_ementa.join(", "));
@@ -169,7 +196,8 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     let lote: Vec<(DocHeader, String)> = lidos
         .iter()
         .map(|(p, l)| {
-            let mut h = mddoc::cabecalho_jurisprudencia(&p.titulo(), &l.ementa, &p.url);
+            let mut h =
+                mddoc::cabecalho_jurisprudencia(&titulo(l.numero, l.ano), &l.ementa, &p.url);
             h.trilha = p.assuntos.join(SEPARADOR_TRILHA);
             (h, l.corpo.clone())
         })
@@ -314,6 +342,7 @@ fn listar(html: &str) -> Result<Lista> {
                 pareceres.push(Parecer {
                     numero: chave.0,
                     ano: chave.1,
+                    arquivo: arquivo.to_string(),
                     url: url(&partes),
                     assuntos: vec![assunto],
                 });
@@ -366,11 +395,14 @@ static ASSINATURA: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)Documento assinado eletronicamente por").unwrap());
 /// O trecho do modelo do SEI que ficou sem preencher na data (6 de 36 na amostra).
 static MODELO: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"<<\s*Cargo do Titular\s*>>\s*do\s*\(a\)\s*").unwrap());
+    LazyLock::new(|| Regex::new(r"<<\s*Cargo do Titular\s*>>\s*(?:do\s*\(a\)|da|do)\s*").unwrap());
+/// O fim do parecer que não tem a data (o 93/2021).
+static E_O_PARECER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^[ÉE]\s+o\s+parecer\b").unwrap());
 static CNPJ: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b").unwrap());
 
-fn ler(texto: &str, p: &Parecer) -> Result<Lido, String> {
+fn ler(texto: &str) -> Result<Lido, String> {
     let linhas: Vec<String> = texto
         .lines()
         .map(clean)
@@ -382,31 +414,117 @@ fn ler(texto: &str, p: &Parecer) -> Result<Lido, String> {
         .ok_or("sem a linha \"PARECER … Nº n/aaaa\"")?;
     let n = NUMERO.captures(&linhas[inicio]).expect("casou acima");
     let (numero, ano): (u32, u32) = (n[1].parse().unwrap_or(0), n[2].parse().unwrap_or(0));
-    if (numero, ano) != (p.numero, p.ano) {
-        return Err(format!("o texto diz nº {numero}/{ano}: {}", linhas[inicio]));
-    }
     let ementa = linhas[..inicio]
         .iter()
         .find_map(|l| ASSUNTO.captures(l).map(|c| c[1].trim().to_string()))
         .unwrap_or_default();
-    // A data é a última antes da primeira assinatura eletrônica (o único de 2026 da amostra não tem nenhuma).
+    // A data é a última antes da primeira assinatura eletrônica (o único de 2026 da amostra não tem nenhuma); sem
+    // data, o último "É o parecer.".
     let assinaturas = linhas
         .iter()
         .position(|l| ASSINATURA.is_match(l))
         .unwrap_or(linhas.len());
-    let fim = (inicio + 1..assinaturas)
-        .rev()
-        .find(|&i| DATA.is_match(&linhas[i]))
-        .ok_or("sem a linha do local e da data")?;
+    let ultima = |re: &Regex| {
+        (inicio + 1..assinaturas)
+            .rev()
+            .find(|&i| re.is_match(&linhas[i]))
+    };
+    let fim = ultima(&DATA)
+        .or_else(|| ultima(&E_O_PARECER))
+        .ok_or("sem a data nem o \"É o parecer.\" antes das assinaturas")?;
     let corpo = linhas[inicio..=fim]
         .iter()
         .map(|l| sem_cnpj(&MODELO.replace_all(l, "")))
         .collect::<Vec<_>>()
         .join("\n");
     Ok(Lido {
+        numero,
+        ano,
         ementa: sem_cnpj(&ementa),
         corpo,
     })
+}
+
+/// Os links dos `.md` da árvore.
+fn links_na_arvore(dir: &Path) -> Result<HashSet<String>> {
+    let mut out = HashSet::new();
+    for entrada in std::fs::read_dir(dir)? {
+        let caminho = entrada?.path();
+        if caminho.extension().is_none_or(|e| e != "md") {
+            continue;
+        }
+        let (h, _, _) = mddoc::parse_doc(&std::fs::read_to_string(&caminho)?)
+            .with_context(|| format!("{} ilegível", caminho.display()))?;
+        out.insert(h.link);
+    }
+    Ok(out)
+}
+
+/// Tira os lidos cujo número do texto já tem `.md` (`existe`): o arquivo não está na árvore pelo link, então o `.md`
+/// veio de outro arquivo, e este é cópia. Devolve também os avisos.
+fn sem_os_da_arvore(
+    lidos: Vec<(&Parecer, Lido)>,
+    existe: impl Fn(&str) -> bool,
+) -> (Vec<(&Parecer, Lido)>, Vec<String>) {
+    let mut avisos = Vec::new();
+    let mut ficam = Vec::new();
+    for (p, l) in lidos {
+        let t = titulo(l.numero, l.ano);
+        if existe(&t) {
+            avisos.push(format!(
+                "{} traz o {t}, que já está na árvore por outro arquivo: cópia, fica de fora.",
+                p.arquivo
+            ));
+        } else {
+            ficam.push((p, l));
+        }
+    }
+    (ficam, avisos)
+}
+
+/// Um documento por número do texto. Entre dois arquivos com o mesmo número no texto, fica o que o tem também no
+/// nome (o outro é cópia); no empate, o primeiro da árvore. Devolve também os avisos, um por arquivo cujo nome não
+/// confere com o texto.
+fn um_por_numero(lidos: Vec<(&Parecer, Lido)>) -> (Vec<(&Parecer, Lido)>, Vec<String>) {
+    let confere = |p: &Parecer, l: &Lido| (p.numero, p.ano) == (l.numero, l.ano);
+    let mut unicos: Vec<(&Parecer, Lido)> = Vec::new();
+    let mut copias: Vec<(&Parecer, u32, u32)> = Vec::new();
+    for (p, l) in lidos {
+        match unicos
+            .iter()
+            .position(|(_, u)| (u.numero, u.ano) == (l.numero, l.ano))
+        {
+            None => unicos.push((p, l)),
+            Some(i) if confere(p, &l) && !confere(unicos[i].0, &unicos[i].1) => {
+                let (q, u) = std::mem::replace(&mut unicos[i], (p, l));
+                copias.push((q, u.numero, u.ano));
+            }
+            Some(_) => copias.push((p, l.numero, l.ano)),
+        }
+    }
+    let mut avisos = Vec::new();
+    for (p, l) in &unicos {
+        if !confere(p, l) {
+            avisos.push(format!(
+                "{} traz o {}: vale o texto.",
+                p.arquivo,
+                titulo(l.numero, l.ano)
+            ));
+        }
+    }
+    for (p, numero, ano) in copias {
+        let (q, _) = unicos
+            .iter()
+            .find(|(_, u)| (u.numero, u.ano) == (numero, ano))
+            .expect("a cópia tem o original");
+        avisos.push(format!(
+            "{} traz o {}, que já vem de {}: cópia, fica de fora.",
+            p.arquivo,
+            titulo(numero, ano),
+            q.arquivo
+        ));
+    }
+    (unicos, avisos)
 }
 
 /// O CNPJ que escapou do anonimato vira a marca que o próprio texto usa (D-GOCON-7).
@@ -439,6 +557,7 @@ mod tests {
         Parecer {
             numero,
             ano,
+            arquivo: format!("P_{numero}_{ano}_SEI.docx"),
             url: String::new(),
             assuntos: Vec::new(),
         }
@@ -475,6 +594,7 @@ mod tests {
             ]
         );
         assert!(l.pareceres[1].url.ends_with("/CXXXII/P_051_2023_SEI.docx"));
+        assert_eq!(l.pareceres[1].arquivo, "P_051_2023_SEI.docx");
         assert_eq!(
             l.pareceres[2].assuntos,
             vec!["Recuperação de Crédito | Lei n 22.935_24 Convalidação"]
@@ -514,7 +634,8 @@ Referência: Processo nº 202300004000001 | ";
 
     #[test]
     fn le_o_parecer_do_numero_ate_a_data() {
-        let l = ler(P_2023, &parecer(124, 2023)).unwrap();
+        let l = ler(P_2023).unwrap();
+        assert_eq!((l.numero, l.ano), (124, 2023));
         assert_eq!(
             l.ementa,
             "Contribuição ao FUNDEINFRA. Decreto nº 10.187/2022; Art. 79-A do RCTE"
@@ -545,7 +666,7 @@ I – RELATÓRIO:
 (...) formula consulta.
 Gerência de Orientação Tributária da SECRETARIA DE ESTADO DA ECONOMIA, aos 31 dias do mês de janeiro de 2020.
  | Documento assinado eletronicamente por FULANA DE TAL, em 29/03/2020.";
-        let l = ler(t, &parecer(146, 2020)).unwrap();
+        let l = ler(t).unwrap();
         assert_eq!(l.ementa, "");
         assert!(
             l.corpo.ends_with("aos 31 dias do mês de janeiro de 2020."),
@@ -553,13 +674,18 @@ Gerência de Orientação Tributária da SECRETARIA DE ESTADO DA ECONOMIA, aos 3
             l.corpo
         );
 
-        // 2022: o modelo do SEI sem preencher sai da data.
+        // 2022: o modelo do SEI sem preencher sai da data, com "do (a)" ou com "da".
+        let t = "PARECER ECONOMIA/GEOT-15962 Nº 196/2022
+Gabinete do << Cargo do Titular >> da SECRETARIA DE ESTADO DA ECONOMIA, aos 19 dias do mês de maio de 2022.";
+        assert!(ler(t).unwrap().corpo.ends_with(
+            "\nGabinete do SECRETARIA DE ESTADO DA ECONOMIA, aos 19 dias do mês de maio de 2022."
+        ));
         let t = "Assunto: ICMS. Aplicação analógica.
 PARECER ECONOMIA/GEOT-15962 Nº 3/2022
 Posto isso, está correto o procedimento.
 Gabinete do << Cargo do Titular >> do (a) SECRETARIA DE ESTADO DA ECONOMIA, aos 03 dias do mês de janeiro de 2022.
  | Documento assinado eletronicamente por BELTRANO DA SILVA, Gerente, em 07/01/2022.";
-        let l = ler(t, &parecer(3, 2022)).unwrap();
+        let l = ler(t).unwrap();
         assert!(
             l.corpo
                 .ends_with("\nGabinete do SECRETARIA DE ESTADO DA ECONOMIA, aos 03 dias do mês de janeiro de 2022."),
@@ -576,7 +702,7 @@ A Consulente recolheu o ICMS-ST sob o CNPJ nº 12.345.678/0001-90, e o processo 
 FULANA DE TAL
 [Cargo/função do usuário]
  | Documento assinado eletronicamente por FULANA DE TAL, em 20/01/2025.";
-        let l = ler(t, &parecer(9, 2025)).unwrap();
+        let l = ler(t).unwrap();
         assert_eq!(
             l.ementa,
             "ICMS. Substituição Tributária. Pneus. Contribuinte (...)."
@@ -596,7 +722,7 @@ A (...), solicita reanálise do PARECER ECONOMIA/GEOT-15962 Nº 201/2022, exarad
  GOIANIA, 11 de março de 2026.
 FULANO DE TAL
 Auditor Fiscal da Receita Estadual";
-        let l = ler(t, &parecer(62, 2026)).unwrap();
+        let l = ler(t).unwrap();
         assert!(
             l.corpo
                 .ends_with("É o parecer.\nGOIANIA, 11 de março de 2026."),
@@ -606,25 +732,121 @@ Auditor Fiscal da Receita Estadual";
     }
 
     #[test]
-    fn o_que_nao_se_reconhece_fica_fora() {
-        let outro_numero = ler(P_2023, &parecer(125, 2023)).unwrap_err();
-        assert!(outro_numero.contains("124/2023"), "{outro_numero}");
-        assert!(ler(P_2023, &parecer(124, 2022)).is_err());
-        let sem_data = "PARECER ECONOMIA/GEOT-15962 Nº 1/2024\nÉ o parecer.\n | Documento assinado eletronicamente por X";
+    fn sem_data_o_fim_e_o_e_o_parecer() {
+        let t = "PARECER GEOT- 15962 Nº 93/2021
+III - CONCLUSÃO
+Concluímos que sim. É o parecer de que trata o item 2.
+É o parecer.
+ | Documento assinado eletronicamente por BELTRANO DA SILVA, Gerente, em 19/10/2021.";
         assert!(
-            ler(sem_data, &parecer(1, 2024))
-                .unwrap_err()
-                .contains("data")
+            ler(t)
+                .unwrap()
+                .corpo
+                .ends_with("trata o item 2.\nÉ o parecer.")
         );
+    }
+
+    #[test]
+    fn o_que_nao_se_reconhece_fica_fora() {
+        let sem_fim = "PARECER ECONOMIA/GEOT-15962 Nº 1/2024\nConcluímos.\n | Documento assinado eletronicamente por X";
+        assert!(ler(sem_fim).unwrap_err().contains("data"));
         // A data tem de vir antes da assinatura, e depois da linha do número.
         let data_depois = "PARECER ECONOMIA/GEOT-15962 Nº 1/2024\n | Documento assinado eletronicamente por X\n GOIANIA, 05 de janeiro de 2024.";
-        assert!(ler(data_depois, &parecer(1, 2024)).is_err());
-        assert!(
-            ler(
-                "Assunto: x\nsem número\n GOIANIA, 05 de janeiro de 2024.",
-                &parecer(1, 2024)
-            )
-            .is_err()
+        assert!(ler(data_depois).is_err());
+        assert!(ler("Assunto: x\nsem número\n GOIANIA, 05 de janeiro de 2024.").is_err());
+    }
+
+    fn lido(numero: u32, ano: u32) -> Lido {
+        Lido {
+            numero,
+            ano,
+            ementa: String::new(),
+            corpo: format!("corpo {numero}/{ano}"),
+        }
+    }
+
+    #[test]
+    fn os_links_da_arvore() {
+        let dir = std::env::temp_dir().join(format!("auli-go-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // O `P_100_2025` gravou o 102/2025: o link é o do arquivo, o título é o do texto.
+        let link = format!("{HOST}/pareceres/arquivos/X/P_100_2025_SEI.docx");
+        let h = mddoc::cabecalho_jurisprudencia(&titulo(102, 2025), "", &link);
+        mddoc::escrever_se_ausente(&dir, &h, "corpo").unwrap();
+        std::fs::write(dir.join("notas.txt"), "não é .md").unwrap();
+        let links = links_na_arvore(&dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(links, HashSet::from([link]));
+    }
+
+    #[test]
+    fn o_numero_que_ja_tem_md_e_copia() {
+        let (p104_21, p100) = (parecer(104, 2021), parecer(100, 2025));
+        let (ficam, avisos) = sem_os_da_arvore(
+            vec![(&p104_21, lido(104, 2020)), (&p100, lido(102, 2025))],
+            |t| t == "Parecer GEOT nº 104/2020",
         );
+        assert_eq!(ficam.len(), 1);
+        assert_eq!(ficam[0].0.arquivo, "P_100_2025_SEI.docx");
+        assert_eq!(
+            avisos,
+            vec![
+                "P_104_2021_SEI.docx traz o Parecer GEOT nº 104/2020, que já está na árvore por outro arquivo: \
+                 cópia, fica de fora."
+            ]
+        );
+    }
+
+    #[test]
+    fn vale_o_numero_do_texto_e_a_copia_fica_de_fora() {
+        let (p100, p104_21, p104_20, p7) = (
+            parecer(100, 2025),
+            parecer(104, 2021),
+            parecer(104, 2020),
+            parecer(7, 2024),
+        );
+        let lidos = vec![
+            (&p100, lido(102, 2025)),
+            // A cópia vem antes do original na árvore.
+            (&p104_21, lido(104, 2020)),
+            (&p104_20, lido(104, 2020)),
+            (&p7, lido(7, 2024)),
+        ];
+        let (unicos, avisos) = um_por_numero(lidos);
+        let ficam: Vec<(String, String)> = unicos
+            .iter()
+            .map(|(p, l)| (p.arquivo.clone(), titulo(l.numero, l.ano)))
+            .collect();
+        assert_eq!(
+            ficam,
+            vec![
+                (
+                    "P_100_2025_SEI.docx".to_string(),
+                    "Parecer GEOT nº 102/2025".to_string()
+                ),
+                (
+                    "P_104_2020_SEI.docx".to_string(),
+                    "Parecer GEOT nº 104/2020".to_string()
+                ),
+                (
+                    "P_7_2024_SEI.docx".to_string(),
+                    "Parecer GEOT nº 7/2024".to_string()
+                ),
+            ]
+        );
+        assert_eq!(
+            avisos,
+            vec![
+                "P_100_2025_SEI.docx traz o Parecer GEOT nº 102/2025: vale o texto.",
+                "P_104_2021_SEI.docx traz o Parecer GEOT nº 104/2020, que já vem de P_104_2020_SEI.docx: cópia, fica \
+                 de fora.",
+            ]
+        );
+        // Sem nenhum com o número no nome, fica o primeiro.
+        let (a, b) = (parecer(5, 2023), parecer(6, 2023));
+        let (unicos, _) = um_por_numero(vec![(&a, lido(9, 2023)), (&b, lido(9, 2023))]);
+        assert_eq!(unicos.len(), 1);
+        assert_eq!(unicos[0].0.arquivo, "P_5_2023_SEI.docx");
     }
 }

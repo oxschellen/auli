@@ -3796,9 +3796,10 @@ da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a vo
 # GO consultas — os pareceres da GEOT pela árvore por assunto (appasp.economia.go.gov.br/pareceres)
 
 **Discovery e implementação:** 23/12/2026. Estudo e decisões D-GOCON-1..9 (aprovadas em 23/12):
-[`docs/ESTUDO-GO-Consultas.md`](ESTUDO-GO-Consultas.md), §10. Coleção `consultas` do `auli-scraper-go`
-(`auli-scraper-go consultas`, fora do `all`): um `.md` por parecer em `data/go/docs/consultas/`, pendente de sinopse. A
-árvore de 23/12 tem **695 pareceres de 2020 em diante**, todos `.docx`.
+[`docs/ESTUDO-GO-Consultas.md`](ESTUDO-GO-Consultas.md), §10 e §11 (a 1ª coleta). Coleção `consultas` do
+`auli-scraper-go` (`auli-scraper-go consultas`, fora do `all`): um `.md` por parecer em `data/go/docs/consultas/`,
+pendente de sinopse. A árvore de 23/12 tem **695 pareceres de 2020 em diante**, todos `.docx`: **693 documentos**, mais
+2 cópias.
 
 ## Fonte
 
@@ -3812,7 +3813,7 @@ atrás de um F5 BigIP; TLS 1.2 com a cadeia completa (Let's Encrypt). A bibliote
 
 Título (D-GOCON-4): `Parecer GEOT nº 124/2023`, o número sem zeros à esquerda. `ementa` = a linha "Assunto:" do
 cabeçalho; `trilha` = os assuntos da árvore, níveis por ` | ` e assuntos por ` · `; corpo = da linha "PARECER … Nº
-n/aaaa" até a data; link = o arquivo no primeiro assunto, com cada parte codificada em UTF-8.
+n/aaaa" até a data (ou até o "É o parecer."); link = o arquivo no primeiro assunto, com cada parte codificada em UTF-8.
 
 ## As armadilhas
 
@@ -3820,16 +3821,24 @@ n/aaaa" até a data; link = o arquivo no primeiro assunto, com cada parte codifi
    vez. O nome do arquivo varia entre as cópias (`P_051_2023` e `P_51_2023`); a identidade é (número, ano).
 2. **Quatro nomes de 2020 têm um espaço depois do `P_`** (`P_ 015_2020_SEI.docx`). O endereço leva o espaço (`%20`).
 3. **A pasta tem o nome do assunto, salvo por espaços em dobro** (6 dos 1.206 links): a trilha os junta.
-4. **O texto tem de dizer o mesmo número do arquivo** (36 de 36 na amostra); se não disser, o parecer fica fora da
-   rodada, com o motivo.
+4. **Vale o número do texto, não o do nome** (D-GOCON-3 revista): na coleta de 23/12, 5 nomes traziam outro número (o
+   `P_100_2025` é o 102/2025), e 2 arquivos eram cópia de outro (o `P_104_2021` é o 104/2020). Entre dois arquivos com
+   o mesmo número no texto, fica o que o tem também no nome; o outro fica de fora, com aviso. O de nome errado grava o
+   `.md` do número do texto, então a rodada pula também o arquivo cujo link já está num `.md`, para não o reler; o
+   número do texto que já tem `.md` vindo de outro arquivo é cópia.
 5. **O fim do corpo é a data, não "É o parecer."**, que falta em 8 de 36. A data é a última antes da primeira
    assinatura eletrônica: o texto cita datas de outros atos. O único de 2026 não tem assinatura eletrônica, só o nome.
-6. **O modelo do SEI às vezes fica sem preencher** ("Gabinete do << Cargo do Titular >> do (a) …", 6 de 36): o
-   trecho sai da data. O marcador "[Cargo/função do usuário]" vem depois da data e sai com as assinaturas.
+   Sem a data (o 93/2021), o fim é o último "É o parecer." antes das assinaturas.
+6. **O modelo do SEI às vezes fica sem preencher** ("Gabinete do << Cargo do Titular >> do (a) …", 6 de 36; "… da …"
+   no 196/2022): o trecho sai da data. O marcador "[Cargo/função do usuário]" vem depois da data e sai com as
+   assinaturas.
 7. **O consulente vem escondido como "(...)", mas o CNPJ escapou em 2 de 36:** todo CNPJ com pontuação vira "(...)"
    (D-GOCON-7). O processo SEI fica no cabeçalho, que não entra.
-8. **A numeração automática do Word** (4 parágrafos de 1 documento) não está no texto: o `kit::docx` a escreve. Outro
-   formato que não o decimal, caixa de texto e tabela dentro de tabela são erro do leitor, e o parecer fica fora.
+8. **A numeração automática do Word** não está no texto: o `kit::docx` a escreve, decimal, romana ("I. RELATÓRIO" no
+   209/2022) ou por letra ("a)"). As caixas de texto, onde os de 2020 guardam as assinaturas (3, 4 e 5/2020), viram
+   linhas depois do parágrafo, sem a cópia do `mc:Fallback`, e saem com o que vem depois da data. Outro formato de
+   número (o ordinal), caixa de texto dentro de tabela e tabela dentro de tabela são erro do leitor, e o parecer fica
+   fora.
 9. **Desafio ou erro com 200:** a árvore sem `ListaGrupo` e o arquivo que não começa por `PK` são falha, e nada vai
    para o cache.
 
@@ -3840,5 +3849,9 @@ n/aaaa" até a data; link = o arquivo no primeiro assunto, com cada parte codifi
 - `consultas.rs`: 5 testes (a árvore, as formas de 2020 a 2026, o que fica fora). 21 defeitos reintroduzidos de
   propósito no kit e no coletor, todos pegos. Rodado sem rede sobre a árvore cortada nos 36 da amostra (51 links):
   **36 documentos**, nenhum fora, 1 sem "Assunto:" (o 146/2020); a rodada seguinte não grava nada.
+- A 1ª coleta (23/12, AuliBot, ~14 min, sem falha de rede): 683 gravados e 12 fora, os casos das armadilhas 4, 5 e
+  8. Com a correção, sem rede e sobre o cache, a rodada parte dos 682 e grava os 11 que faltam (com o 196/2022
+  regravado sem o modelo); da pasta vazia, grava os mesmos 693, byte a byte. A seguinte não grava nada. `kit::docx` 7
+  testes, `consultas.rs` 9; 15 defeitos reintroduzidos de propósito nessa correção, todos pegos.
 - Pipeline: `auli-scraper-go consultas` → `auli-collections go sinopse` → `scripts/build-packs.sh go consultas`. No
   registry, a `go` tem `consultas` (`rotulo_consulta = "Parecer"`, `prompts/go-consultas.txt`).
