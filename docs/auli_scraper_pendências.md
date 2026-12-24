@@ -30,6 +30,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
 | 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | PR #287 aberto (24/12): 2.826 acórdãos + 17 súmulas na validação sem rede; falta a 1ª coleta |
+| 28 | DF | Acórdãos do Tribunal Administrativo de Recursos Fiscais (consulta da Receita, de 2020+) e as 9 súmulas vigentes, D-TARFDF-1..12 | PR #288 aberto (24/12): as 169 páginas da medição e as 9 súmulas na validação sem rede; falta a 1ª coleta |
 
 ---
 
@@ -554,3 +555,16 @@ _Aberta em 24/12/2026; estudo [ESTUDO-MS-Acordaos.md](ESTUDO-MS-Acordaos.md)._
 - **Validação sem rede** (estudo §10) sobre as páginas e o PDF da medição: 2.826 acórdãos de 2020 em diante e as 17
   súmulas vigentes; a rodada seguinte não grava nada.
 - **Falta:** o merge, a 1ª coleta (9 pedidos), o pack, o restart e o deploy, e os manuais.
+
+## 28. DF — acórdãos do Tribunal Administrativo de Recursos Fiscais (D-TARFDF-1..12) (PR aberto — 2026-12-24)
+
+_Aberta em 24/12/2026; estudo [ESTUDO-DF-Acordaos.md](ESTUDO-DF-Acordaos.md)._
+
+- **D-TARFDF-1..12** aprovadas como propostas (mantenedor, 24/12), com a D-TARFDF-9 (os nomes das partes e dos
+  advogados não são gravados): `auli-scraper-df acordaos`, o registry (`tribunal = "TARF"`, `prompts/df-acordaos.txt`),
+  a aba e o MCP, no PR #288. `docs/REGISTRO-scrapers.md#df-acordaos`.
+- **Validação sem rede** (estudo §10) sobre as 21 listas, as 169 páginas e a página de súmulas da medição: 4.039
+  acórdãos de 2020 em diante nas listas, as 169 páginas lidas sem problema e as 9 súmulas vigentes; a rodada seguinte
+  não grava nada.
+- **Falta:** o merge, a 1ª coleta (~4.060 pedidos, 70–100 min), o pack (sem restart entre a coleta e o pack), o restart
+  e o deploy, e os manuais.

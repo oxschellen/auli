@@ -748,6 +748,15 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   com o id (`#collapse<id>`) ou a seção (`#<slug>`): há perguntas de texto repetido. Conversor das FAQs do SP/GO, só
   `http(s)`/`mailto` no texto, sem o prefixo "R.". 993 perguntas (900 + 93, 02/11/2026), 15 testes. Descoberta em
   `docs/REGISTRO-scrapers.md#df-faqs`.
+- **Acórdãos do TARF** (`auli-scraper-df acordaos`, `acordaos.rs`, D-TARFDF-1..12): a consulta de acórdãos da Receita
+  (mesmo host, mesmo WAF → curl). A lista de cada órgão (1ª Câmara, 2ª Câmara, Pleno) e ano vem numa página, com a
+  contagem, e vai à rede em toda rodada (21 pedidos); a página do acórdão só para o que falta na árvore, e o cache
+  guarda o trecho. Identidade = (órgão, número, ano) da URL, conferida com o título; título `Acórdão TARF/DF 1ª Câmara
+  nº 173/2024`. A página repetida por recurso vira um documento. Os nomes das partes e dos advogados não são gravados
+  ("o contribuinte", "a Fazenda Pública do Distrito Federal"); o resultado não é traduzido, e o resumo diz quem
+  recorreu. As 9 súmulas vigentes vêm do portal do TARF pelo `ureq`, com o intermediário YR2 embutido (o servidor
+  manda o errado). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 22
+  testes. `docs/REGISTRO-scrapers.md#df-acordaos`.
 
 ---
 

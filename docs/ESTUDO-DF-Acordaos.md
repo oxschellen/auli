@@ -1,6 +1,7 @@
 # ESTUDO — Acórdãos do Tribunal Administrativo de Recursos Fiscais do Distrito Federal (coleção `acordaos` da entidade `df`)
 
-**Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026.
+**Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026 e estão
+implementadas no PR do `auli-scraper-df acordaos` (§10).
 **Órgão:** o TARF/DF (Tribunal Administrativo de Recursos Fiscais, da Secretaria de Economia do DF) julga em 2ª
 instância os processos tributários do DF: o recurso voluntário contra o lançamento, o reexame necessário da decisão de
 1ª instância contrária à Fazenda, o recurso de jurisdição voluntária contra o indeferimento de um pedido do
@@ -254,3 +255,44 @@ três vezes, igual. A mais recente, a 12/2025, trata da visão monocular na isen
 - **Boletins de jurisprudência** do TARF (PDFs no portal), com os acórdãos que o tribunal destaca por tema.
 - **Dado de saúde nos acórdãos já no ar:** os pedidos de isenção por deficiência existem em outros estados; o ES e o MS
   guardam a parte como publicada (D-CERF-8, D-TATMS-8). Não foi medido aqui.
+
+## 10. Implementação (24/12/2026)
+
+O `auli-scraper-df acordaos` (`acordaos.rs`) segue o §3 e as decisões do §1. O leitor foi escrito e conferido sobre as
+21 listas, as 169 páginas (a amostra do §4 e a página do 173/2024 da 1ª Câmara do §5) e a página de súmulas desta
+medição. O único pedido novo foi um ao portal do TARF, para conferir a âncora do YR2 com o `ureq` 3.5.1 do workspace (a
+do §3 foi com o 3.3.0): 200, com as mesmas 14 súmulas na página.
+
+Rodado sem rede sobre elas, com um `.md` de marcação para cada acórdão das listas fora da amostra (para que só as 169
+páginas fossem lidas): **4.039 acórdãos nas listas, as 169 páginas lidas sem nenhum problema e sem rótulo
+desconhecido, e as 9 súmulas vigentes**; a rodada seguinte não grava nada. A leitura mostrou:
+
+- **As cópias (D-TARFDF-5):** as 6 páginas repetidas viraram um documento cada, com os recursos na 1ª linha do resumo
+  ("Recurso Voluntário nº 72/2026, Recurso Voluntário nº 73/2026 e Reexame Necessário nº 29/2026, do contribuinte,
+  julgados pela 2ª Câmara …") e uma linha "Recurso" por recurso no corpo.
+- **As partes (D-TARFDF-9):** nenhum nome das linhas "Recorrentes", "Recorridas" e "Advogado" das 169 páginas ficou
+  no texto gravado. No reexame necessário a linha "Advogado" às vezes traz o procurador (o 8/2021 da 2ª Câmara), que
+  fica pela linha "Representante da Fazenda". Nos embargos e no recurso extraordinário a recorrida é a câmara do TARF
+  ("1.ª Câmara do TARF"), e fica como está escrita. O site escreve "null" no lugar do advogado ausente.
+- **A 1ª linha do resumo (D-TARFDF-7, D-TARFDF-8):** "Recurso Voluntário nº 159/2022, do contribuinte, julgado pela 1ª
+  Câmara do TARF/DF em 10/12/2024, por unanimidade; acórdão publicado em 27/01/2025." As 169 dizem quem recorreu e a
+  votação ("por unanimidade e por maioria" quando a preliminar e o mérito são votados à parte).
+- **A manchete:** nenhuma vazia; mediana de 146 caracteres, a maior com 660 (o 137/2026 da 2ª Câmara), como no §5.2.
+- **A nota do DODF** vem também em maiúsculas ("(PUBLICADO NO DODF Nº 55, …)") e antes do ponto final ("… (Publicado
+  no DODF nº 184, de 02/10/2026, pág. 3)."); sai nos dois casos, e o ponto fica.
+- **As aspas:** o site escreve "?" no lugar das aspas curvas em algumas ementas ("ART. 65, IV, ?F?"); o texto fica
+  como o site o publica.
+- **As súmulas:** o título do grupo do ano ("2. ANO 2023") vem numa linha própria; a 011/2023 vem 3 vezes, igual, e
+  vira uma; o "CANCELADA" da 009/2019 vem na linha do título; o enunciado da 12/2025 e o da 011/2023 dividem o
+  parágrafo com a referência; a 001 e a 002/2014 têm "Data do Julgamento" no lugar da data de aprovação. A assinatura
+  da 12/2025 e as linhas "Publicado no DODF" e "Endereço" ficam fora do corpo.
+
+A ordem da rodada: as 21 listas, a página de súmulas (o outro host, com a outra cadeia TLS: a falha dele para a rodada
+antes dos ~4.000 pedidos, e não depois) e as páginas dos acórdãos que ainda não estão na árvore. O cache guarda o
+trecho do acórdão (~4 KB) e o trecho das súmulas; as listas vão à rede em toda rodada.
+
+Testes: 8 acórdãos reais (o comum, com a página inteira; as 2 e as 3 cópias; o sem "Processo"; o do Pleno com
+desempate; os embargos; o reexame da Fazenda; o extraordinário), com os nomes das partes, dos advogados, dos
+conselheiros e dos procuradores e os números dos processos trocados por fictícios; a lista da 2ª Câmara de 2022 com os
+recorrentes trocados; a lista vazia; o trecho das súmulas, com o nome dos presidentes trocado. 22 testes; 20 defeitos
+reintroduzidos de propósito, todos pegos.
