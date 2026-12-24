@@ -818,7 +818,10 @@ fn unicos<'a>(
             .iter()
             .any(|o| o.ac == l.ac && o.arquivo.chave_do_nome() == Some(do_titulo));
         let livre = !lidos.iter().any(|o| o.ac.chave == do_nome);
-        let fica = if de_outro && !copia && livre {
+        let fica = if copia {
+            trocas.push((i, None));
+            "o PDF com esse número no nome, de que este é uma cópia".to_string()
+        } else if de_outro && livre {
             trocas.push((i, Some(do_nome)));
             format!(
                 "com o número do nome, {}, porque o do título é de outro acórdão (se o .md do {} já estava na árvore, \
@@ -910,7 +913,7 @@ fn primeira_linha(ac: &Acordao) -> String {
             original.numero_como_publicado()
         ));
     }
-    partes.push(match resultado(&ac.resolucao) {
+    partes.push(match resultado(&ac.resolucao, &ac.ementa) {
         Some(r) => format!("Resultado: {r}."),
         None => format!("Decisão: {}.", decisao(&ac.resolucao)),
     });
@@ -945,25 +948,34 @@ fn primeira_linha(ac: &Acordao) -> String {
 
 /// O que a resolução diz do lançamento (D-CONSEF-7): o último "julgou"/"julgar" sobre o auto de infração ou a notificação
 /// fiscal, que é o da Câmara. `None` quando ela não o diz (anula a decisão da Junta, dá o recurso por prejudicado, ou só
-/// "modifica a Decisão recorrida que julgou …", em que o dito é o da Junta).
-fn resultado(resolucao: &str) -> Option<String> {
+/// "modifica a Decisão recorrida que julgou …" e a ementa também não o diz).
+fn resultado(resolucao: &str, ementa: &str) -> Option<String> {
     static LANCAMENTO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
             r"(?i)\b(PROCEDENTES?\s+EM\s+PARTE|PARCIALMENTE\s+PROCEDENTES?|IMPROCEDENTES?|PROCEDENTES?|NUL[OA]S?|NULIDADE)[\s,]*(?:d?[oa]s?\s+)?(Autos?\s+de\s+Infra[çc]|Notifica[çc])",
         )
         .unwrap()
     });
-    static DA_JUNTA_MODIFICADA: LazyLock<Regex> = LazyLock::new(|| {
+    // O dito pode ser o da Junta ou, com o "que julgou" no lugar de "e julgar" (0045-11/24), o da Câmara.
+    static QUE_JULGOU: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
             r"(?i)\b(?:modific|reform|alter)\w+\s[^.;]{0,30}?Decis[ãa]o[^.;]{0,20}?\bque\s+julg\w+\s*$",
         )
         .unwrap()
     });
+    static NA_EMENTA: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"(?i)\b(Auto\s+de\s+Infra[çc]\p{L}+|Notifica[çc]\p{L}+\s+Fiscal)\s+(PROCEDENTE\s+EM\s+PARTE|PARCIALMENTE\s+PROCEDENTE|IMPROCEDENTE|PROCEDENTE|NUL[OA])\b",
+        )
+        .unwrap()
+    });
     let c = LANCAMENTO.captures_iter(resolucao).last()?;
-    if DA_JUNTA_MODIFICADA.is_match(&resolucao[..c.get(0).unwrap().start()]) {
-        return None;
-    }
-    let dito = c[1].to_uppercase();
+    let (dito, peca) = if QUE_JULGOU.is_match(&resolucao[..c.get(0).unwrap().start()]) {
+        let c = NA_EMENTA.captures_iter(ementa).last()?;
+        (c[2].to_uppercase(), c[1].to_lowercase())
+    } else {
+        (c[1].to_uppercase(), c[2].to_lowercase())
+    };
     let (cobranca, lancamento) = if dito.contains("PARTE") || dito.contains("PARCIAL") {
         ("mantida em parte", "procedente em parte")
     } else if dito.starts_with("IMPROCEDENTE") {
@@ -973,7 +985,7 @@ fn resultado(resolucao: &str) -> Option<String> {
     } else {
         ("anulada", "nulo")
     };
-    let peca = if c[2].to_lowercase().starts_with("notifica") {
+    let peca = if peca.starts_with("notifica") {
         "notificação fiscal"
     } else {
         "auto de infração"
@@ -1604,7 +1616,7 @@ mod tests {
                 "NÃO PROVER o Recurso Voluntário e, reconhecer, DE OFÍCIO, a NULIDADE do Auto de Infração nº 1",
                 Some("cobrança anulada (auto de infração nulo)"),
             ),
-            // O "que julgou" é o da Junta, e a resolução, que o modifica, não diz o novo.
+            // A resolução só diz que modifica a decisão "que julgou": o dito pode ser o da Junta ou o da Câmara.
             (
                 "PROVER o Recurso Voluntário apresentado para modificar a Decisão recorrida, que julgou PROCEDENTE o Auto de \
                  Infração nº 1",
@@ -1629,8 +1641,41 @@ mod tests {
                 None,
             ),
         ] {
-            assert_eq!(resultado(resolucao).as_deref(), esperado, "{resolucao}");
+            assert_eq!(resultado(resolucao, "").as_deref(), esperado, "{resolucao}");
         }
+    }
+
+    #[test]
+    fn a_resolucao_que_so_modifica_a_decisao_que_julgou_deixa_o_resultado_para_a_ementa() {
+        // No 0045-11/24 a Junta julgou PROCEDENTE, e o "que julgou PROCEDENTE EM PARTE" já é o da Câmara.
+        let resolucao = "PROVER o Recurso Voluntário apresentado para modificar a Decisão recorrida, que julgou PROCEDENTE \
+                         o Auto de Infração nº 1";
+        for (ementa, esperado) in [
+            (
+                "Modificada a Decisão recorrida. Recurso PROVIDO. Auto de Infração Procedente em Parte. Decisão unânime.",
+                Some("cobrança mantida em parte (auto de infração procedente em parte)"),
+            ),
+            (
+                "Recurso PROVIDO. Notificação Fiscal IMPROCEDENTE.",
+                Some("cobrança cancelada (notificação fiscal improcedente)"),
+            ),
+            ("Modificada a Decisão recorrida. Recurso PROVIDO.", None),
+        ] {
+            assert_eq!(
+                resultado(resolucao, ementa).as_deref(),
+                esperado,
+                "{ementa}"
+            );
+        }
+        // A resolução que diz o resultado não consulta a ementa.
+        assert_eq!(
+            resultado(
+                "manter a Decisão recorrida que julgou PROCEDENTE o Auto de Infração nº 1",
+                "Auto de Infração NULO."
+            )
+            .as_deref(),
+            Some("cobrança mantida (auto de infração procedente)")
+        );
     }
 
     #[test]
@@ -1792,16 +1837,24 @@ mod tests {
             avisos[0].contains("se o .md do 0120-11/23 já estava na árvore"),
             "{avisos:?}"
         );
+        let mut copia = b.clone();
+        copia.gravado = "20991231000000".to_string();
         // A cópia com o nome errado continua cópia quando o acórdão também foi republicado com outro texto.
-        let r = arquivo("/CONSEF/2023 acórdãos câmaras/A-0120-11.23-VD 2.pdf");
+        // E, gravada por último, não toma o lugar da republicação.
+        let mut r = arquivo("/CONSEF/2023 acórdãos câmaras/A-0120-11.23-VD 2.pdf");
+        r.gravado = "20990101000000".to_string();
         let (v, _) = unicos(
-            vec![lido(&a, COMUM), lido(&r, &outro), lido(&b, COMUM)],
+            vec![lido(&a, COMUM), lido(&r, &outro), lido(&copia, COMUM)],
             &HashSet::new(),
         );
-        assert_eq!(v.len(), 1);
-        // O mesmo texto com o nome errado é cópia, e não outro acórdão.
-        let (v, _) = unicos(vec![lido(&a, COMUM), lido(&b, COMUM)], &HashSet::new());
-        assert_eq!(v.len(), 1);
+        assert_eq!((v.len(), v[0].arquivo), (1, &r));
+        // O mesmo texto com o nome errado é cópia, e não outro acórdão, e fica o PDF com o nome certo.
+        let (v, avisos) = unicos(vec![lido(&a, COMUM), lido(&copia, COMUM)], &HashSet::new());
+        assert_eq!((v.len(), v[0].arquivo), (1, &a));
+        assert!(
+            avisos.len() == 1 && avisos[0].contains("este é uma cópia"),
+            "{avisos:?}"
+        );
         // O número do nome já é de outro PDF: não se inventa um terceiro.
         let c = arquivo("/CONSEF/2023 acórdãos câmaras/A-0121-11.23-VD 2.pdf");
         let dono = COMUM.replace("0120-11/23", "0121-11/23");

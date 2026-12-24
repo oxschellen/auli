@@ -260,10 +260,11 @@ O que a amostra maior e a revisão corrigiram neste estudo:
   "123.456.789/09"), como nos acórdãos de outros estados. Todas são mascaradas; a sem pontuação e a com outro separador,
   só quando os dígitos verificadores conferem, para não apagar números de processo.
 
-O resultado (D-CONSEF-7) saiu da resolução em 318 dos 326: mantida em parte 160, mantida 83, cancelada 50, anulada 25.
-Os 8 sem resultado começam por "Decisão:": 5 recursos prejudicados, 1 que anulou a decisão da Junta e 2 em que a
-resolução só "modifica a Decisão recorrida que julgou PROCEDENTE EM PARTE" (0045-11/24 e 0002-11/25): o que vem depois
-do "que julgou" é o da Junta, e o novo ela não diz. A ementa também
+O resultado (D-CONSEF-7) saiu em 319 dos 326: mantida em parte 161, mantida 83, cancelada 50, anulada 25. Os 7 sem
+resultado começam por "Decisão:": 5 recursos prejudicados, 1 que anulou a decisão da Junta e o 0002-11/25. Neste e no
+0045-11/24 a resolução só "modifica a Decisão recorrida que julgou PROCEDENTE EM PARTE", e o dito pode ser o da Junta ou
+o da Câmara (no 0045-11/24 é o da Câmara: a Junta tinha julgado procedente). Nessa forma o resultado sai da ementa, se
+ela o disser. A ementa também
 diz o resultado do auto em 42 dos 326, e nos 42 é o mesmo. A votação saiu nos 326. A data da publicação falta em 21: 16
 não a trazem, e 5 a trazem com o ano digitado errado ("21023"); a da sessão falta em 1 ("14 de agsoto de 2026"). Em 19 a
 publicação é anterior à sessão, como está no PDF ("15/02/2020" num julgado de 16/12/2020). A manchete tem mediana de 115
@@ -283,6 +284,6 @@ são 3 de 332.
 
 Testes: 6 acórdãos reais sem o miolo do relatório e do voto (o comum; a retificação; os dois recursos com voto de
 qualidade; o pedido de reconsideração, com a resolução da Junta transcrita; o prejudicado; o do CPF), com os nomes e os
-números dos autos trocados por fictícios, e 18 linhas da listagem. 38 testes; 73 defeitos reintroduzidos de propósito,
+números dos autos trocados por fictícios, e 18 linhas da listagem. 39 testes; 75 defeitos reintroduzidos de propósito,
 todos pegos. No `indice.rs`, a chave cronológica ganhou o formato "0120-11/23": nenhum dos 63.036 títulos que já estão
 nos índices o tem.

@@ -4030,8 +4030,9 @@ votos e a resolução. Link = o PDF. `trilha` vazia.
    0216-11/26-A é outro processo com o mesmo número.
 4. **O resultado sai da resolução, e só o do lançamento** (D-CONSEF-7): o último "julgou"/"julgar" antes de "Auto de
    Infração" ou "Notificação Fiscal". "Decretar NULA a Decisão recorrida" anula a decisão da Junta, e não a cobrança:
-   nesses, e nos prejudicados, o resumo começa por "Decisão:" com as palavras da resolução. Também quando ela só
-   "modifica a Decisão recorrida que julgou …", sem dizer o novo resultado: o dito é o da Junta.
+   nesses, e nos prejudicados, o resumo começa por "Decisão:" com as palavras da resolução. Quando ela só
+   "modifica a Decisão recorrida que julgou …", o dito pode ser o da Junta ou o da Câmara: vale o que a ementa disser do
+   auto, e, sem ele, "Decisão:".
 5. **A resolução transcrita:** o relatório e o voto às vezes trazem a resolução da Junta inteira; vale a última do PDF.
 6. **O que sai:** o timbre e o rodapé das páginas, as assinaturas depois da data da sessão, os comentários de revisão do
    Word na margem ("Comentado [VC1]: …") e os CPFs ("[CPF omitido]", D-CONSEF-9): com pontos, também partido no fim da
