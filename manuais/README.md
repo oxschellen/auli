@@ -63,6 +63,7 @@ caso, que não valem como norma geral:
 | TIT — Tribunal de Impostos e Taxas | SP | 13.760 | 2020 |
 | CCMG — Conselho de Contribuintes do Estado de Minas Gerais | MG | 6.879 | 2020 |
 | TARF — Tribunal Administrativo de Recursos Fiscais | RS | 4.746 | 2020 |
+| CERF — Conselho Estadual de Recursos Fiscais | ES | 4.519 | 2020 |
 | TATE — Tribunal Administrativo Tributário do Estado de Pernambuco | PE | 3.938 | 2020 |
 | TAT — Tribunal Administrativo Tributário | SC | 3.599 | 2020 |
 | CCRF — Conselho de Contribuintes e Recursos Fiscais | PR | 2.594 | 2020 |
@@ -78,6 +79,9 @@ Acórdão 3ª TJ nº 0119/2026). Alguns do TATE, quase todos de 2020 a 2022, tra
 dispositivo, porque o inteiro teor é imagem escaneada. Os do CCMT trazem só a ementa, a única parte
 que o Conselho publica, e se identificam pelo número do processo (ex.: Acórdão CCMT – Processo nº
 51521148/2026). Neles, o resultado fala da cobrança: "Procedente" quer dizer que ela foi mantida.
+Os do CERF trazem a ementa e a decisão. O número traz o colegiado: a 1ª ou a 2ª Câmara, que numeram a
+partir do 1 a cada ano, ou o Pleno, que numera à parte os recursos de revista e os voluntários (ex.:
+Acórdão CERF Pleno (Revista) nº 003/2026). Vêm junto as 5 súmulas do Conselho, de 2005 a 2017.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 

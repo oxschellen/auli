@@ -28,7 +28,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, 4.529 de 2020+) e as 5 súmulas, D-CERF-1..10 | aprovadas (23/12); implementadas no PR #281, mergeado (23/12); a 1ª coleta parou na guarda (86 arquivos, nada gravado); o leitor refeito no PR #282, aberto (estudo §11) |
+| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
 
 ---
 
@@ -529,21 +529,14 @@ _Aberta em 07/11/2026, no estudo das FAQs do PA ([ESTUDO-PA-Faqs.md](faqs/ESTUDO
 WordPress headless do site novo da SEFA e os 3 serviços que só o paradigital tem: público único "Serviços", classe =
 tema. As páginas-índice são as que o site lista no bundle ([ESTUDO-PA-Servicos-pis.md](ESTUDO-PA-Servicos-pis.md) §6).
 
-## 26. ES — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERF-1..10) (aberta — 2026-12-23)
+## 26. ES — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERF-1..10) (✅ em produção — 2026-12-23)
 
-_Aberta em 23/12/2026, no estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acordaos.md)._
+_Aberta e fechada em 23/12/2026; estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acordaos.md)._
 
-O CERF publica a ementa e a decisão de cada acórdão num HTML do Word, listado num JSON aberto: **4.529** arquivos de
-2020 em diante (o 5.534 da triagem de 21/12 contava duas cópias de 2021) e **5 súmulas**. As consultas formais do ES não
-são públicas.
-
-**Decisão (mantenedor, 23/12/2026): D-CERF-1..10 aprovadas como propostas.** O `auli-scraper-es acordaos`
-(`acordaos.rs`), o registry (`tribunal = "CERF"`, `prompts/es-acordaos.txt`), a aba e o MCP estão no PR #281, mergeado em 23/12 (estudo §10).
-Rodado sem rede sobre a amostra do estudo: 33 acórdãos e 5 súmulas, o nulo fora. `docs/REGISTRO-scrapers.md#es-acordaos`.
-
-**A 1ª coleta (23/12)** baixou as 4.528 páginas em 1 h 23 min e parou na guarda: 86 arquivos com formas que a amostra
-não tinha, nada gravado. O PR #282 (estudo §11) os reconhece e revê a D-CERF-3 (o número de três fontes) e a
-D-CERF-6 (a decisão manda sobre a manchete); sem rede sobre o cache, 4.524 documentos e nenhum problema.
-
-**Próximo passo.** Depois do merge, a coleta de novo (só a lista e os arquivos novos vêm da rede), o
-`build-packs es acordaos`, o restart, o deploy e a linha do CERF no índice dos manuais.
+- **D-CERF-1..10** aprovadas como propostas (mantenedor, 23/12): `auli-scraper-es acordaos`, o registry
+  (`tribunal = "CERF"`, `prompts/es-acordaos.txt`), a aba e o MCP, no PR #281. `docs/REGISTRO-scrapers.md#es-acordaos`.
+- **D-CERF-3 e D-CERF-6 revistas na 1ª coleta** (PR #282, estudo §11): o número vem de três fontes — a linha "Publica" e
+  o título propõem, o nome do arquivo só confirma, vale o ano da pasta; a decisão manda sobre a manchete, e com
+  "segunda votação" vale a última.
+- **Em produção em 23/12:** 4.519 acórdãos de 2020 em diante (4.425 das Câmaras, 94 do Pleno) e as 5 súmulas
+  (2005–2017). As consultas formais do ES não são públicas.
