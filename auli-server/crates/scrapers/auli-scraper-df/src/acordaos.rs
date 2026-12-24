@@ -537,7 +537,9 @@ fn copias(linhas: &[&str]) -> Result<Vec<Copia>> {
                 }
             }
             Estado::Assinaturas => {
-                if l.chars().count() > ASSINATURA_MAX {
+                // O portal às vezes põe no nome de quem assina o começo da própria decisão (o Pleno 8/2022): é
+                // cópia, não texto que se perde.
+                if l.chars().count() > ASSINATURA_MAX && !atual.decisao.starts_with(l) {
                     bail!("texto depois da decisão: \"{}\"", trecho(l));
                 }
             }
@@ -1203,6 +1205,23 @@ mod tests {
         );
         let e = erro(&longo, k("1", 173, 2024));
         assert!(e.contains("texto depois da decisão"), "{e}");
+    }
+
+    #[test]
+    fn a_assinatura_com_o_comeco_da_decisao_nao_para() {
+        // O Pleno 8/2022: o nome do presidente é o começo da decisão, cortado em 100 caracteres.
+        let r = recorte(PAGINA_173);
+        let de = "<b>VERA EXEMPLO </b>";
+        assert_eq!(r.matches(de).count(), 1);
+        let copia = r.replace(
+            de,
+            "<b>Acorda a 1.ª Câmara do TARF, à unanimidade, em conhecer do recurso, para, também à unanimidade, negar-lhe</b>",
+        );
+        let k173 = || k("1", 173, 2024);
+        assert_eq!(
+            format!("{:?}", ler(&copia, k173())),
+            format!("{:?}", ler(r, k173()))
+        );
     }
 
     #[test]
