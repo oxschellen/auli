@@ -29,7 +29,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
-| 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | PR aberto (24/12): 2.826 acórdãos + 17 súmulas na validação sem rede; falta a 1ª coleta |
+| 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | PR #287 aberto (24/12): 2.826 acórdãos + 17 súmulas na validação sem rede; falta a 1ª coleta |
 
 ---
 
@@ -550,7 +550,7 @@ _Aberta e fechada em 23/12/2026; estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acorda
 _Aberta em 24/12/2026; estudo [ESTUDO-MS-Acordaos.md](ESTUDO-MS-Acordaos.md)._
 
 - **D-TATMS-1..11** aprovadas como propostas (mantenedor, 24/12): `auli-scraper-ms acordaos`, o registry
-  (`tribunal = "TAT"`, `prompts/ms-acordaos.txt`), a aba e o MCP, num PR só. `docs/REGISTRO-scrapers.md#ms-acordaos`.
+  (`tribunal = "TAT"`, `prompts/ms-acordaos.txt`), a aba e o MCP, no PR #287. `docs/REGISTRO-scrapers.md#ms-acordaos`.
 - **Validação sem rede** (estudo §10) sobre as páginas e o PDF da medição: 2.826 acórdãos de 2020 em diante e as 17
   súmulas vigentes; a rodada seguinte não grava nada.
 - **Falta:** o merge, a 1ª coleta (9 pedidos), o pack, o restart e o deploy, e os manuais.
