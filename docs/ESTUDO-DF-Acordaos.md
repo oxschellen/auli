@@ -296,3 +296,9 @@ desempate; os embargos; o reexame da Fazenda; o extraordinário), com os nomes d
 conselheiros e dos procuradores e os números dos processos trocados por fictícios; a lista da 2ª Câmara de 2022 com os
 recorrentes trocados; a lista vazia; o trecho das súmulas, com o nome dos presidentes trocado. 22 testes; 20 defeitos
 reintroduzidos de propósito, todos pegos.
+
+**A 1ª coleta (24/12/2026)** leu as 4.039 páginas e parou num problema, sem gravar nada: no 8/2022 do Pleno, o portal
+pôs no nome do presidente, debaixo da decisão, os primeiros 100 caracteres da própria decisão, e a linha passou do
+tamanho de uma assinatura. A linha longa depois da decisão que é o começo da decisão passou a ser lida como cópia; a
+que não é continua parando a rodada. Nas 4.039 páginas só essa tem a cópia (outras 2 têm um nome mais longo que 60
+caracteres, abaixo do limite). Com o ajuste, a rodada sobre o cache leu os 4.039 acórdãos e as 9 súmulas sem problema.
