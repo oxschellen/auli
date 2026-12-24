@@ -9,7 +9,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 |---|---|---|---|
 | 1 | MT | FAQs fase 2 — PDFs e hub do site institucional (`www5`) | ✅ feita (07/11): D-MTFAQ-10 = A — as páginas de perguntas das áreas do `www5` (48) + o Portal MT (11); o MT vai de 135 a 194 |
 | 2 | MT | Outras bases de conhecimento não sondadas (`conecta`, CITSmart) | nenhuma sondagem feita |
-| 3 | GO | Pareceres da GEOT como coleção `consultas` (D-GOCON-1..9) | estudo feito e aprovado (23/12): a biblioteca do SharePoint é o arquivo de 2000–2019; a fonte é a árvore `appasp`, 695 de 2020+; PR do `auli-scraper-go consultas` aberto |
+| 3 | GO | Pareceres da GEOT como coleção `consultas` (D-GOCON-1..9) | ✅ em produção (23/12): 693 pareceres de 2020 em diante; PRs #285 e #286 |
 | 4 | RJ | FAQs — Fale Conosco e outros subsites | v1 coletada em 11/12 (110 perguntas, 3 páginas); o Fale Conosco e os outros subsites ficaram fora (D-RJFAQ-5) |
 | 5 | AM | Descrição rica do detalhe (D-AM-V2) | especificada, não feita |
 | 6 | PA | `portal-digital` da SEFA (D-PA-PORTALDIGITAL) | reavaliar se voltar do ar |
@@ -54,14 +54,18 @@ O site institucional `www5.sefaz.mt.gov.br` (Liferay). Referência: [ESTUDO-MT-F
 
 Referência: [ESTUDO-MT-Faqs.md](faqs/ESTUDO-MT-Faqs.md) §1 e §4.
 
-## 3. GO — os pareceres da GEOT (D-GOFAQ-7, D-GOCON-1..9)
+## 3. GO — os pareceres da GEOT (D-GOFAQ-7, D-GOCON-1..9) (✅ em produção — 2026-12-23)
 
-Estudo [ESTUDO-GO-Consultas.md](ESTUDO-GO-Consultas.md), decisões aprovadas em 23/12/2026. A biblioteca **Pareceres**
-do SharePoint das FAQs (1.266 documentos) é o arquivo de 2000 a 2019, com 1 só de 2020 em diante. A fonte atual é a
-árvore por assunto `appasp.economia.go.gov.br/pareceres/`: 695 pareceres de 2020 em diante, todos `.docx`, que o
-`kit::docx` lê sem LibreOffice. Implementação no PR do `auli-scraper-go consultas` (estudo §10); falta a 1ª coleta.
+_Estudo [ESTUDO-GO-Consultas.md](ESTUDO-GO-Consultas.md); a pendência nasceu da D-GOFAQ-7
+([ESTUDO-GO-Faqs.md](faqs/ESTUDO-GO-Faqs.md))._
 
-Referência: [ESTUDO-GO-Faqs.md](faqs/ESTUDO-GO-Faqs.md), D-GOFAQ-7.
+- **D-GOCON-1..9** aprovadas (mantenedor, 23/12): a árvore `appasp.economia.go.gov.br/pareceres/` (a biblioteca do
+  SharePoint é o arquivo de 2000–2019), de 2020 em diante, o `kit::docx`, `auli-scraper-go consultas`, o registry
+  (`rotulo_consulta = "Parecer"`, `prompts/go-consultas.txt`), a aba e o MCP, no PR #285.
+  `docs/REGISTRO-scrapers.md#go-consultas`.
+- **D-GOCON-3 e D-GOCON-5 revistas na 1ª coleta** (PR #286, estudo §11): vale o número do texto, não o do nome do
+  arquivo, e a cópia de outro arquivo fica de fora; sem a data, o corpo vai até o "É o parecer.".
+- **Em produção em 23/12:** 693 pareceres (695 na árvore, menos 2 cópias).
 
 ## 4. RJ: o portal da SEFAZ-RJ barra coleta automatizada — serviços e FAQs de volta pela D-RJ-WAF (aberta — 2026-11-02)
 

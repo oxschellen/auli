@@ -31,7 +31,7 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 Esta seção é o único lugar com os números do acervo; os manuais não os repetem, e o `listar_entidades` dá os
 de cada momento. Documentos públicos, cada resultado com o link da fonte oficial, que prevalece sobre a cópia.
 
-**15.286 consultas formais** — pareceres e consultas tributárias — de oito secretarias estaduais da fazenda:
+**15.979 consultas formais** — pareceres e consultas tributárias — de nove secretarias estaduais da fazenda:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
@@ -40,6 +40,7 @@ de cada momento. Documentos públicos, cada resultado com o link da fonte oficia
 | Santa Catarina | SEF-SC | 1.761 |
 | Mato Grosso | SEFAZ-MT | 1.529 |
 | Minas Gerais | SEF-MG | 1.194 |
+| Goiás | SEFAZ-GO | 693 |
 | Rio de Janeiro | SEFAZ-RJ | 560 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
 | Pernambuco | SEFAZ-PE | 328 |
