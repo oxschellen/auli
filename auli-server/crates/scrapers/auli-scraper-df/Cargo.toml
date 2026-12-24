@@ -10,6 +10,8 @@ edition = "2024"
 # (Cidadão/Empresa). Gotcha WAF (JA3): o host reseta o ureq mas responde ao curl → coleta via
 # `kit::http::get_via_curl` (requer curl no PATH), como o GO. Decisões em docs/descobertas.md#df.
 # As FAQs (`faqs.rs`, docs/faqs/ESTUDO-DF-Faqs.md): Receita pelo mesmo curl (GET + POST de formulário), ISS pelo ureq.
+# Os acórdãos e as súmulas do TARF/DF (`acordaos.rs`, docs/ESTUDO-DF-Acordaos.md): a Receita pelo curl; o portal do TARF
+# pelo ureq, com o intermediário TLS certo embutido.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
 auli-scraper-kit = { path = "../auli-scraper-kit" }
@@ -17,3 +19,4 @@ anyhow = "1"
 scraper = "0.27.0"   # html5ever: corpo do serviço (panels do accordion) + entidades
 regex = "1"          # parse da árvore JS da listagem (tuplos url/desc + chave-pai = classe); HTML das FAQs
 serde_json = "1"     # a árvore das FAQs (`faqs.rs`) para o frontend
+ureq = "3"           # o agente do portal do TARF com o intermediário YR2 como âncora (`acordaos.rs`)

@@ -311,7 +311,13 @@ name = "SEFAZ-DF"
 uf = "DF"
 state = "Distrito Federal"
 prompt = "prompts/df.txt"
-collections = ["servicos", "faqs"]
+# Os acórdãos e as súmulas do Tribunal Administrativo de Recursos Fiscais vivem na coleção `acordaos`, com o tribunal
+# desta entidade (D-TARFDF-1..12, docs/ESTUDO-DF-Acordaos.md). O site publica a ementa e a decisão; os nomes das partes
+# não são gravados. A árvore vem do `auli-scraper-df acordaos`.
+tribunal = "TARF"
+tribunal_nome = "Tribunal Administrativo de Recursos Fiscais do Distrito Federal"
+prompt_acordaos = "prompts/df-acordaos.txt"
+collections = ["servicos", "faqs", "acordaos"]
 
 [[entities]]
 id = "rn"

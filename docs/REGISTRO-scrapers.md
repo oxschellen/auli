@@ -65,6 +65,7 @@
 - [ES acórdãos — os acórdãos e as súmulas do CERF pela Consulta On-line (www3.sefaz.es.gov.br/cerf)](#es-acordaos)
 - [GO consultas — os pareceres da GEOT pela árvore por assunto (appasp.economia.go.gov.br/pareceres)](#go-consultas)
 - [MS acórdãos — os acórdãos e as súmulas do TAT pela Pesquisa de Acórdãos (www.sefaz.ms.gov.br)](#ms-acordaos)
+- [DF acórdãos — os acórdãos do TARF pela consulta da Receita e as súmulas do portal do TARF](#df-acordaos)
 
 ---
 
@@ -3921,3 +3922,73 @@ D-TATMS-7); corpo = do cabeçalho ao fim da decisão. Link = a página do ano co
   **2.843 documentos**, 2.826 acórdãos e 17 súmulas; a rodada seguinte não grava nada.
 - Pipeline: `auli-scraper-ms acordaos` → `scripts/build-packs.sh ms acordaos`, sem sinopse. No registry, a `ms` tem
   `acordaos` (`tribunal = "TAT"`, `prompts/ms-acordaos.txt`).
+
+<a id="df-acordaos"></a>
+
+# DF acórdãos — os acórdãos do TARF pela consulta da Receita e as súmulas do portal do TARF
+
+**Discovery e implementação:** 24/12/2026. Estudo e decisões D-TARFDF-1..12 (aprovadas em 24/12):
+[`docs/ESTUDO-DF-Acordaos.md`](ESTUDO-DF-Acordaos.md), §10. Coleção `acordaos` do `auli-scraper-df`
+(`auli-scraper-df acordaos`, fora do `all`): um `.md` por acórdão ou súmula em `data/df/docs/acordaos/`, com o
+`## resumo` montado na coleta, sem LLM. A medição de 24/12 tem **4.039 acórdãos de 2020 a 2026** (1.041 da 1ª Câmara,
+999 da 2ª e 1.999 do Pleno) e **9 súmulas vigentes**.
+
+## Fonte
+
+A consulta de acórdãos do Tribunal Administrativo de Recursos Fiscais na Receita do DF
+(`https://www.receita.fazenda.df.gov.br/aplicacoes/tarf/`), em ColdFusion, o mesmo host dos serviços e das FAQs. A
+lista `TelaSaidaListaAcordaos.cfm?FromRec=1&NumeroResultados=1000&TipoRecurso=0&CamaraAcordao=<1|2|P>&NumeroAcordaoAno=<ano>`
+traz numa página todos os acórdãos de um órgão e um ano, com a contagem ("de <b>86</b> encontrado(s)") e três links por
+linha; a página de cada acórdão, `TelaSaidaAcordao.cfm?Camara=1&Acordao=173&AnoAcordao=2024`, traz o cabeçalho
+(`<p>Rótulo : <b>valor</b></p>`), o título, a EMENTA e a DECISÃO, como saíram no DODF. As súmulas vêm da página de
+súmulas do portal do TARF (`https://tarf.economia.df.gov.br/jurisprudencia/sumulas`, Liferay), no artigo "Súmulas".
+
+Título (D-TARFDF-4): `Acórdão TARF/DF 1ª Câmara nº 173/2024`, `Acórdão TARF/DF 2ª Câmara nº …`, `Acórdão TARF/DF Pleno
+nº 97/2026` (cada órgão numera os seus); `Súmula TARF/DF nº 12/2025`. `ementa` = a manchete em maiúsculas da ementa (o
+enunciado, na súmula); `## resumo` = os recursos, quem recorreu, o órgão, o julgamento, a votação e a publicação, a
+ementa e a decisão (D-TARFDF-7, D-TARFDF-8); corpo = o cabeçalho, o título, a ementa e a decisão. Link = a página do
+acórdão (D-TARFDF-11); a página de súmulas, na súmula. `trilha` vazia.
+
+## As armadilhas
+
+1. **O WAF por impressão TLS:** o host derruba o `ureq` (como nos serviços); tudo vai pelo curl do kit.
+2. **O intermediário errado no portal do TARF:** o `tarf.economia.df.gov.br` manda o R12 no lugar do YR2, que emitiu o
+   certificado; nem o curl nem o rustls acham a cadeia. O `acordaos.rs` embute o YR2 (válido até 02/09/2028) como
+   âncora do `ureq`, como o R36 do AC. Quando o certificado do portal for renovado por outro intermediário, a página de
+   súmulas para a rodada: trocar o PEM.
+3. **A página repetida:** o acórdão que julga dois ou três recursos juntos vem inteiro uma vez por recurso, e as cópias
+   diferem só na linha "Recurso" (6 de 168 na amostra); vira um documento com os recursos listados. Cópias que diferem
+   em outra linha são problema.
+4. **As partes (D-TARFDF-9):** os nomes de "Recorrentes" e "Recorridas" viram "o contribuinte" ou "a Fazenda Pública
+   do Distrito Federal", e a linha "Advogado" sai; ~8% dos acórdãos são pedidos de isenção por deficiência, com o nome
+   e a condição de saúde. A recorrida dos embargos e do extraordinário é a câmara ("1.ª Câmara do TARF") e fica. Um
+   rótulo de cabeçalho desconhecido sai do corpo, e a rodada avisa.
+5. **"Provido" depende de quem recorreu:** o cabeçalho não traz a decisão de 1ª instância, e o resultado não é
+   traduzido; a 1ª linha do resumo diz quem recorreu ("do contribuinte", "da Fazenda Pública do Distrito Federal").
+6. **O que sai:** o menu e o rodapé do site, as assinaturas, o aviso "Somente produzem efeito legais…" e a nota
+   "(Publicado no DODF nº …)" do fim da decisão, em maiúsculas ou em minúsculas, antes ou depois do ponto final.
+7. **As súmulas:** o grupo do ano ("2. ANO 2023") numa linha própria, a 011/2023 três vezes igual, a situação
+   ("CANCELADA", "(Revogada pela …)") na linha do título ou na seguinte, o enunciado no mesmo parágrafo da referência,
+   "Data do Julgamento" nas de 2014.
+
+## Guardas e transporte
+
+- A rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a lista sem a contagem, com menos ou mais
+  acórdãos do que anuncia, ou com acórdão de outro órgão ou ano; a lista vazia (salvo no ano corrente); a página sem o
+  título, com o título de outro acórdão, sem a ementa, sem a decisão, com texto depois da decisão que não é assinatura
+  (mais de 80 caracteres), ou com cópias que diferem fora da linha "Recurso"; a súmula que não se lê, ou a mesma súmula
+  com textos diferentes. Com a lista não vazia, nada é gravado.
+- **As listas vão à rede em toda rodada** (21 pedidos, um por órgão e ano de 2020 ao ano corrente), e a página de
+  súmulas logo depois (1 pedido, antes das páginas dos acórdãos: a falha do outro host para a rodada no começo). A
+  página do acórdão só é pedida quando o `.md` dele ainda não está na árvore; o cache
+  (`data/df/raw/cache/acordaos/`) guarda o trecho do acórdão (~4 KB, sem o menu) e o trecho das súmulas, e a rodada
+  seguinte não volta à rede para a página que já veio. A 1ª coleta é de ~4.060 pedidos (70–100 min).
+- AuliBot (`crate::UA`), 1 s antes de cada pedido, 3 tentativas (5 e 10 s).
+- Testes: 8 acórdãos reais (os nomes das partes, dos advogados, dos conselheiros e dos procuradores e os números dos
+  processos trocados por fictícios), a lista da 2ª Câmara de 2022 com os recorrentes trocados, a lista vazia, o trecho
+  das súmulas e as guardas da rodada. 22 testes; 20 defeitos reintroduzidos de propósito, todos pegos. Rodado sem rede
+  sobre as 21 listas, as 169 páginas e a página de súmulas da medição: as 169 lidas sem problema e as 9 súmulas; a
+  rodada seguinte não grava nada.
+- Pipeline: `auli-scraper-df acordaos` → `scripts/build-packs.sh df acordaos`, sem sinopse e **sem restart entre os
+  dois** (a pasta nova sem manifesto barra o boot). No registry, a `df` tem `acordaos` (`tribunal = "TARF"`,
+  `prompts/df-acordaos.txt`).

@@ -339,6 +339,10 @@ mod tests {
             // TAT/MS: o "/MS" do tribunal antes do número, sem zeros à esquerda (D-TATMS-4).
             ("Acórdão TAT/MS nº 1/2026", (2026, 1)),
             ("Acórdão TAT/MS nº 594/2026", (2026, 594)),
+            // TARF/DF: o órgão entre o tribunal e o número; a súmula com o ano (D-TARFDF-4, D-TARFDF-10).
+            ("Acórdão TARF/DF 1ª Câmara nº 173/2024", (2024, 173)),
+            ("Acórdão TARF/DF Pleno nº 97/2026", (2026, 97)),
+            ("Súmula TARF/DF nº 12/2025", (2025, 12)),
             // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
             (
                 "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",
