@@ -9,7 +9,11 @@
 //
 // As FAQs vêm de outro host, o SharePoint "Orientação Tributária" da Economia-GO (`_api` anônima) —
 // `faqs.rs`.
+//
+// Os pareceres da GEOT (`consultas.rs`) vão direto para a árvore `data/go/docs/consultas/`, sem snapshot
+// (docs/ESTUDO-GO-Consultas.md).
 
+mod consultas;
 mod faqs;
 mod go;
 
@@ -23,7 +27,7 @@ pub(crate) fn scraper_info() -> auli_contract::ScraperInfo {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-go [--usecache] servicos|faqs|all   (omitido -> servicos)
+    // CLI: auli-scraper-go [--usecache] servicos|faqs|all|consultas   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -44,9 +48,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
+        // Os pareceres da GEOT (D-GOCON-1..9): grava a árvore `docs/consultas/` e retorna, sem snapshot. Fora do
+        // `all`, como nos outros estados.
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas",
                 other
             )
             .into());

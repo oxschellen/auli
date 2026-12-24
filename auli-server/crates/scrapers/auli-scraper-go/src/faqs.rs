@@ -33,7 +33,7 @@ const FONTE: &str = "Orientação Tributária";
 const NOME_DO_TERMO: &str = "m611689e352b49adae244c5880ecdf12";
 
 /// A identidade das FAQs da frota (D-GOFAQ-5); o site não tem `robots.txt` (404).
-const UA: &str =
+pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 const COURTESY: Duration = Duration::from_millis(1000);
 

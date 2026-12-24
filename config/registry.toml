@@ -215,7 +215,11 @@ name = "SEFAZ-GO"
 uf = "GO"
 state = "Goiás"
 prompt = "prompts/go.txt"
-collections = ["servicos", "faqs"]
+# Os pareceres da GEOT, de 2020 em diante (D-GOCON-1..9, docs/ESTUDO-GO-Consultas.md). A árvore vem do
+# `auli-scraper-go consultas`.
+prompt_consultas = "prompts/go-consultas.txt"
+rotulo_consulta = "Parecer"
+collections = ["servicos", "faqs", "consultas"]
 
 [[entities]]
 id = "pi"

@@ -323,6 +323,9 @@ mod tests {
             // MT: a área, que também tem barra, vem antes do número (D-MTCON-4).
             ("Solução de Consulta UDCR/UNERC nº 207/2026", (2026, 207)),
             ("Informação CDCR/SUCOR nº 353-A/2022", (2022, 353)),
+            // GO: o número sem zeros à esquerda (D-GOCON-4).
+            ("Parecer GEOT nº 124/2023", (2023, 124)),
+            ("Parecer GEOT nº 9/2025", (2025, 9)),
             ("Despacho DLO nº 001/2024", (2024, 1)),
             ("Acórdão 1ª TJ nº 0084/2025", (2025, 84)),
             ("Acórdão Pleno nº 0001-A/2025", (2025, 1)),
