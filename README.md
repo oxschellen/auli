@@ -305,7 +305,7 @@ This table is the one place that says which state has what; the other documents 
 
 | Type          | What it is                                     | Where it appears today                          | Coverage |
 | ------------- | ---------------------------------------------- | ----------------------------------------------- | -------- |
-| **Acórdãos**  | Rulings of the state tax courts (2nd instance) | Chat (dedicated query type) + tab + **MCP**     | RS (TARF), SC (TAT), PR (CCRF), SP (TIT), MG (CCMG), PE (TATE), MT (CCMT), ES (CERF) |
+| **Acórdãos**  | Rulings of the state tax courts (2nd instance) | Chat (dedicated query type) + tab + **MCP**     | RS (TARF), SC (TAT), PR (CCRF), SP (TIT), MG (CCMG), PE (TATE), MT (CCMT), ES (CERF), MS (TAT) |
 | **Consultas** | Formal tax rulings (_pareceres_ in RS)         | Chat (dedicated query type) + tab + **MCP**     | SP, PR, SC, RS, RJ, MG, PE, MT, GO |
 | **Serviços**  | The secretariat's service catalog, by audience | Chat (RAG) + Serviços tab                       | all 27 states |
 | **FAQs**      | Official frequently-asked questions            | Chat (RAG) + FAQs tab                           | RS, SC, PR, SP, MG, MS, MT, GO, DF, AM, MA, PE, CE, RN, ES, PB, PA, RO, PI, AC, BA, RJ |

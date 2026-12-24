@@ -400,8 +400,10 @@ escaneado, pelo Ementário do TATE), e o assunto é a caixa alta do começo dela
 rótulo do tributo, as primeiras frases (`docs/ESTUDO-PE-Consultas-Acordaos.md`). No CCMT, que publica só a ementa,
 é o resultado por extenso, a data de publicação, o cabeçalho, o dispositivo e a tese, e o assunto é o cabeçalho
 (`docs/ESTUDO-MT-Consultas-Acordaos.md`). No CERF, que publica a ementa e a decisão, é o resultado por extenso, a
-votação, a publicação no DIO/ES e a ementa, e o assunto é a manchete da ementa (`docs/ESTUDO-ES-Acordaos.md`). Por
-isso a coleção **não depende de passo LLM**
+votação, a publicação no DIO/ES e a ementa, e o assunto é a manchete da ementa (`docs/ESTUDO-ES-Acordaos.md`). No
+TAT/MS, que também publica a ementa e a decisão, é o resultado por extenso quando a manchete o diz (senão, a decisão),
+o tipo do recurso e a decisão de 1ª instância, a votação, a publicação no DOE e a ementa, e o assunto é a manchete da
+ementa (`docs/ESTUDO-MS-Acordaos.md`). Por isso a coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/consultas/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.

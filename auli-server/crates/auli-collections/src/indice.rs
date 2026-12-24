@@ -336,6 +336,9 @@ mod tests {
             ("Acórdão CERF 2ª Câmara nº 288/2026", (2026, 288)),
             ("Acórdão CERF Pleno (Revista) nº 001/2026", (2026, 1)),
             ("Súmula CERF nº 004/2015", (2015, 4)),
+            // TAT/MS: o "/MS" do tribunal antes do número, sem zeros à esquerda (D-TATMS-4).
+            ("Acórdão TAT/MS nº 1/2026", (2026, 1)),
+            ("Acórdão TAT/MS nº 594/2026", (2026, 594)),
             // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
             (
                 "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",

@@ -1,6 +1,7 @@
 # ESTUDO — Acórdãos do Tribunal Administrativo Tributário de Mato Grosso do Sul (coleção `acordaos` da entidade `ms`)
 
-**Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026.
+**Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026 e estão
+implementadas no PR do `auli-scraper-ms acordaos` (§10).
 **Órgão:** o TAT/MS (Tribunal Administrativo Tributário do Estado de Mato Grosso do Sul) julga em 2ª instância os
 lançamentos da SEFAZ-MS: o recurso voluntário do contribuinte, o reexame necessário da decisão de 1ª instância
 contrária à Fazenda, o pedido de esclarecimento, o recurso especial e o ato de revisão do lançamento. Faz no MS o papel
@@ -226,3 +227,39 @@ acórdãos não citam súmula acima da 22.
 - **Acórdãos de 2007 a 2019** na mesma pesquisa, com o mesmo formato, para o caso de o corte de 2020 mudar.
 - **As pautas de julgamento** (`/informativo/pautas-de-julgamentos/`) e a **composição do TAT**.
 - **As resoluções do TAT** (regimento das câmaras, julgamento em lote, sessões) na busca da legislação.
+
+## 10. Implementação (24/12/2026)
+
+O `auli-scraper-ms acordaos` (`acordaos.rs`) segue o §3 e as decisões do §1. Nenhum pedido novo ao site: o leitor foi
+escrito e conferido sobre as 7 páginas e o PDF desta medição.
+
+Rodado sem rede sobre elas: **2.826 acórdãos e 17 súmulas**, as 3 cópias iguais juntadas, o 328/2023 com a versão da
+página de 2025 (publicada em 20/03/2025) e o aviso; a rodada seguinte não grava nada. O texto mostrou o que a medição
+do §4 e do §5 tinha contado de outro jeito:
+
+- **Os tipos (D-TATMS-5):** 178 pedidos de esclarecimento e 48 recursos especiais, e não 181 e 45. O cabeçalho escreve
+  o especial também como "RECURSO: Especial n. 14/2025" e "RECURSOS ESPECIAIS n. 1/2025 e n. 2/2025", e a contagem do
+  estudo tinha posto 3 deles entre os pedidos de esclarecimento.
+- **O resultado (D-TATMS-6):** a manchete escreve também "EXIGÊNCIA FISCAL INTEGRALMENTE PROCEDENTE",
+  "INTEGRALMENTE IMPROCEDENTE", "PARCIALMENTE IMPROCEDENTE" e "IMPROCEDENTE EM PARTE" (12 vezes), que dizem a mesma
+  coisa com outras palavras e são traduzidos do mesmo jeito. São **1.652** acórdãos com o resultado por extenso
+  (58%): 888 com a cobrança mantida, 485 cancelada e 279 mantida em parte, pelo 1º resultado da manchete. A manchete
+  traz **mais de um resultado em 34** (a parte recorrida e a reexaminada, ou duas infrações): o resumo traz todos, na
+  ordem, cada um com o escopo como está escrito ("na parte recorrida", "nessa parte", "quanto à parte recorrida").
+  Os outros 1.174 começam por "Decisão:" e repetem a decisão depois da votação.
+- **A votação:** a decisão escreve também "à unanimidade" e "por unanimidade de votos". Com elas, só 5 acórdãos ficam
+  sem a votação, e não 34, como os que convertem o julgamento em diligência.
+- **A data de publicação:** o dia 1 vem como "1º/9/2021" em 67 linhas de publicação. Com isso, todos os 2.826 têm a
+  data.
+- **A decisão de 1ª instância:** 11 cabeçalhos não têm o campo (o agravo, alguns atos de revisão, um "DECISÃO:" sem a
+  instância); o resumo fica sem ela.
+
+A guarda da página que perde acórdãos (§8) aceita até 5 números faltando na página de um ano, porque em 2024 e em 2025
+falta um (o 75 e o 348), que não saiu no DOE. A página vazia é problema, menos a do ano mais novo, que o site pode abrir
+em janeiro antes da 1ª publicação. O menu mostra 10 anos por página: em 2030 o 2020 passa para a 2ª, e a rodada para,
+porque o menu não traz um dos anos de 2020 em diante.
+
+Testes: 7 acórdãos reais (o comum, o reexame com o cabeçalho sem "n.", o pedido de esclarecimento, o ato de revisão,
+a manchete com dois resultados, o cabeçalho em duas linhas e a manchete sem o rótulo), com os nomes das partes, dos
+advogados e dos conselheiros e os números do processo, do ALIM, da inscrição e da OAB trocados por fictícios; o menu;
+o PDF das súmulas até a 9; e as guardas da rodada. 24 testes; 39 defeitos reintroduzidos de propósito, todos pegos.
