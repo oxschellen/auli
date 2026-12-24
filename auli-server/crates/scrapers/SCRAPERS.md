@@ -1,7 +1,7 @@
 # Scrapers por entidade (`auli-scraper-<id>`)
 
 Referência das 9 implementações de scraper da frota Auli. Cada crate é um **binário por
-entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP, no RJ, em MG, em PE e no MT, também FAQs e consultas; no MS, no GO, no DF, no AM, no MA, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
+entidade** que raspa o catálogo de serviços (e, no RS, na SC, no PR, em SP, no RJ, em MG, em PE, no MT e no GO, também FAQs e consultas; no MS, no DF, no AM, no MA, no CE, no RN, no ES, na PB e no PA, FAQs) de uma SEFAZ estadual
 e grava um **snapshot v3** que o `auli-collections` deriva em artefatos e o `auli update` vetoriza.
 
 Fonte da verdade das entidades: [`config/registry.toml`](../../../config/registry.toml). Este doc
@@ -488,6 +488,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   `Orientação Tributária (até <ano>) | <tema> | <termo>` (a FAQ está parada desde 2022); HTML do editor
   SharePoint → texto como no SP. Sempre à rede. 1.298 perguntas (02/11/2026), 15 testes. Descoberta em
   `docs/REGISTRO-scrapers.md#go-faqs`.
+- **Consultas** (`auli-scraper-go consultas`, `consultas.rs`, D-GOCON-1..9): os pareceres da GEOT pela árvore por
+  assunto (`appasp.economia.go.gov.br/pareceres/`), uma página em ISO-8859-1, inteira e sempre à rede, e um `.docx`
+  por parecer, lido pelo `kit::docx` (zip + XML, sem LibreOffice). Números de 2020 em diante (695 em 23/12/2026).
+  Identidade (número, ano) do nome do arquivo, conferida com o texto; o mesmo parecer em vários assuntos é um
+  documento só. Trilha = os assuntos da árvore; ementa = a linha "Assunto:"; o CNPJ vira "(...)". O texto lido fica
+  em `cache/consultas/` (mudar o `kit::docx` pede apagar o cache). Descoberta em
+  `docs/REGISTRO-scrapers.md#go-consultas`.
 
 ### pi — SEFAZ-PI (Piauí)
 

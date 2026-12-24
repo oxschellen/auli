@@ -121,7 +121,7 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-GO",
     uf: "GO",
     state: "Goiás",
-    collections: ["servicos", "faqs"],
+    collections: ["servicos", "faqs", "consultas"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
   },
   {

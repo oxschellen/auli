@@ -9,7 +9,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 |---|---|---|---|
 | 1 | MT | FAQs fase 2 — PDFs e hub do site institucional (`www5`) | ✅ feita (07/11): D-MTFAQ-10 = A — as páginas de perguntas das áreas do `www5` (48) + o Portal MT (11); o MT vai de 135 a 194 |
 | 2 | MT | Outras bases de conhecimento não sondadas (`conecta`, CITSmart) | nenhuma sondagem feita |
-| 3 | GO | Biblioteca **Pareceres** (1.266 documentos) como coleção `pareceres` | estudo próprio — são arquivos |
+| 3 | GO | Pareceres da GEOT como coleção `consultas` (D-GOCON-1..9) | estudo feito e aprovado (23/12): a biblioteca do SharePoint é o arquivo de 2000–2019; a fonte é a árvore `appasp`, 695 de 2020+; PR do `auli-scraper-go consultas` aberto |
 | 4 | RJ | FAQs — Fale Conosco e outros subsites | v1 coletada em 11/12 (110 perguntas, 3 páginas); o Fale Conosco e os outros subsites ficaram fora (D-RJFAQ-5) |
 | 5 | AM | Descrição rica do detalhe (D-AM-V2) | especificada, não feita |
 | 6 | PA | `portal-digital` da SEFA (D-PA-PORTALDIGITAL) | reavaliar se voltar do ar |
@@ -54,13 +54,12 @@ O site institucional `www5.sefaz.mt.gov.br` (Liferay). Referência: [ESTUDO-MT-F
 
 Referência: [ESTUDO-MT-Faqs.md](faqs/ESTUDO-MT-Faqs.md) §1 e §4.
 
-## 3. GO — biblioteca Pareceres (D-GOFAQ-7)
+## 3. GO — os pareceres da GEOT (D-GOFAQ-7, D-GOCON-1..9)
 
-O mesmo SharePoint das FAQs do GO (`orientacaotributaria.sefaz.go.gov.br`, `_api` anônima) tem a biblioteca
-**Pareceres** com 1.266 documentos — seria a 5ª fonte de pareceres do acervo.
-
-**Próximo passo.** Estudo próprio: formatos dos arquivos, extração de texto, metadados disponíveis na `_api`
-(número, data, assunto) e se o conteúdo também para em 2022, como as FAQs.
+Estudo [ESTUDO-GO-Consultas.md](ESTUDO-GO-Consultas.md), decisões aprovadas em 23/12/2026. A biblioteca **Pareceres**
+do SharePoint das FAQs (1.266 documentos) é o arquivo de 2000 a 2019, com 1 só de 2020 em diante. A fonte atual é a
+árvore por assunto `appasp.economia.go.gov.br/pareceres/`: 695 pareceres de 2020 em diante, todos `.docx`, que o
+`kit::docx` lê sem LibreOffice. Implementação no PR do `auli-scraper-go consultas` (estudo §10); falta a 1ª coleta.
 
 Referência: [ESTUDO-GO-Faqs.md](faqs/ESTUDO-GO-Faqs.md), D-GOFAQ-7.
 

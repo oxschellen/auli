@@ -1,6 +1,7 @@
 # ESTUDO — Pareceres da Gerência de Orientação Tributária de Goiás (coleção `consultas` da entidade `go`)
 
-**Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026.
+**Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026 e estão implementadas no PR do
+`auli-scraper-go consultas` (§10).
 **Órgão:** a GEOT (Gerência de Orientação Tributária) da Secretaria de Estado da Economia de Goiás responde às
 consultas dos contribuintes com um parecer numerado por ano ("PARECER ECONOMIA/GEOT-15962 Nº 124/2023"). Faz em Goiás o
 papel da COPAT em SC e da Consultoria Tributária em SP.
@@ -170,8 +171,8 @@ cita.
 - **Índice da aba:** o título da D-GOCON-4 ordena por (ano, número) sem mudar o `indice.rs`, que ganha o caso
   `Parecer GEOT nº 124/2023` → (2023, 124).
 - **Leitor novo no kit, `kit::docx`:** o zip pelo crate `zip`, que o workspace já usa no `auli-cli` (8.6, só
-  `deflate`), e o XML pelo `quick-xml`, dependência nova. Devolve o texto em linhas, com as tabelas e a numeração da
-  §5.3. Fica no kit, como o `kit::pdf`, para o próximo estado que publicar em Word.
+  `deflate`), e o XML pelo `roxmltree`, dependência nova (§10). Devolve o texto em linhas, com as tabelas e a numeração
+  da §5.3. Fica no kit, como o `kit::pdf`, para o próximo estado que publicar em Word.
 - **Sinopse:** `auli-collections go sinopse`, depois `build-packs.sh go consultas`.
 - **Manuais:** Goiás entra na tabela de consultas do `manuais/README.md`.
 
@@ -211,3 +212,24 @@ cita.
   são `.doc`, que pedem LibreOffice.
 - **Acórdãos de Goiás:** a triagem de 21/12 achou 3.586 em dois PDFs de 8.803 e 10.993 páginas, só de 2021 e 2023.
   Fora deste estudo.
+
+## 10. Implementação (23/12/2026)
+
+- **`kit::docx`** (`auli-scraper-kit/src/docx.rs`): o `word/document.xml` e o `word/numbering.xml` do zip, lidos com o
+  `roxmltree` e não com o `quick-xml` da §6. O `roxmltree` monta a árvore do XML, como o leitor em Python do estudo, e
+  resolve as entidades; o `quick-xml` 0.38 as entrega como eventos à parte. Um parágrafo por linha; a linha de tabela
+  numa linha só, células por ` | `; `w:br` vira linha nova e `w:tab`, tabulação, só dentro do texto (não as paradas
+  de tabulação do parágrafo). A numeração automática decimal é escrita contando por lista e nível, com o início e o
+  `startOverride` do `numbering.xml`. Outro formato, caixa de texto e tabela dentro de tabela são erro.
+- **`auli-scraper-go consultas`** (`consultas.rs`), fora do `all`: a árvore sempre da rede, o texto de cada `.docx` em
+  `cache/consultas/` (o texto, não o arquivo, como os PDFs do TIT/SP), e um `.md` por parecer que ainda não tem
+  arquivo, pendente de sinopse. O parecer que o leitor não reconhece (número diferente, sem a data, o `.docx` que o
+  kit recusa) fica fora da rodada com o motivo; a resposta que não é `.docx` é falha, e cinco falhas seguidas param a
+  rodada.
+- **Registry** (D-GOCON-9): `prompt_consultas = "prompts/go-consultas.txt"`, `rotulo_consulta = "Parecer"` e `consultas`
+  em `collections`; o `entities.ts` regerado. O prompt diz que só parte é publicada e que o link baixa o Word.
+- **Validação:** o leitor em Rust deu o mesmo texto do Python nos 36 `.docx` da amostra, com a numeração automática a
+  mais (o 104/2022) e as células de vários parágrafos numa linha. A rodada sem rede sobre a árvore cortada nos 36 (51
+  links) gravou 36 documentos, nenhum fora; a seguinte, nenhum. 10 testes; 21 defeitos reintroduzidos de propósito,
+  todos pegos.
+- **Falta:** a 1ª coleta com o AuliBot (~15 min), a sinopse e o pack, depois do merge.

@@ -63,6 +63,7 @@
 - [MT consultas — as respostas às consultas tributárias pela base Domino da SEFAZ (app1.sefaz.mt.gov.br)](#mt-consultas)
 - [MT acórdãos — as ementas do Conselho de Contribuintes pela Plenária Virtual (conecta.sefaz.mt.gov.br)](#mt-acordaos)
 - [ES acórdãos — os acórdãos e as súmulas do CERF pela Consulta On-line (www3.sefaz.es.gov.br/cerf)](#es-acordaos)
+- [GO consultas — os pareceres da GEOT pela árvore por assunto (appasp.economia.go.gov.br/pareceres)](#go-consultas)
 
 ---
 
@@ -3789,3 +3790,55 @@ da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a vo
   acórdãos e as 5 súmulas): **4.524 documentos**, 4.519 acórdãos e 5 súmulas, o nulo fora.
 - Pipeline: `auli-scraper-es acordaos` → `scripts/build-packs.sh es acordaos`, sem sinopse. No registry, a `es` tem
   `acordaos` (`tribunal = "CERF"`, `prompts/es-acordaos.txt`).
+
+<a id="go-consultas"></a>
+
+# GO consultas — os pareceres da GEOT pela árvore por assunto (appasp.economia.go.gov.br/pareceres)
+
+**Discovery e implementação:** 23/12/2026. Estudo e decisões D-GOCON-1..9 (aprovadas em 23/12):
+[`docs/ESTUDO-GO-Consultas.md`](ESTUDO-GO-Consultas.md), §10. Coleção `consultas` do `auli-scraper-go`
+(`auli-scraper-go consultas`, fora do `all`): um `.md` por parecer em `data/go/docs/consultas/`, pendente de sinopse. A
+árvore de 23/12 tem **695 pareceres de 2020 em diante**, todos `.docx`.
+
+## Fonte
+
+A árvore de pareceres por assunto da Gerência de Orientação Tributária (`https://appasp.economia.go.gov.br/pareceres/`),
+uma página ASP clássica em ISO-8859-1 que lista todos os arquivos: `href='\pareceres\arquivos\<assunto>\<sub>\<arquivo>'`,
+com barras invertidas e aspas simples. O menu "Pareceres" do site novo da Orientação Tributária
+(`orientacaotributaria.economia.go.gov.br/spo-web`) aponta para ela. Cada parecer é um `.docx` exportado do SEI
+(`P_124_2023_SEI.docx`), lido pelo `kit::docx` (o zip e o XML do Word, sem LibreOffice). Sem login, sem desafio; IIS
+atrás de um F5 BigIP; TLS 1.2 com a cadeia completa (Let's Encrypt). A biblioteca "Pareceres" do SharePoint das FAQs
+(`orientacaotributaria.sefaz.go.gov.br`) é o arquivo de 2000 a 2019 e não é lida.
+
+Título (D-GOCON-4): `Parecer GEOT nº 124/2023`, o número sem zeros à esquerda. `ementa` = a linha "Assunto:" do
+cabeçalho; `trilha` = os assuntos da árvore, níveis por ` | ` e assuntos por ` · `; corpo = da linha "PARECER … Nº
+n/aaaa" até a data; link = o arquivo no primeiro assunto, com cada parte codificada em UTF-8.
+
+## As armadilhas
+
+1. **O mesmo parecer em até 7 assuntos** (194 dos 695): um documento só, com todos os assuntos na trilha, baixado uma
+   vez. O nome do arquivo varia entre as cópias (`P_051_2023` e `P_51_2023`); a identidade é (número, ano).
+2. **Quatro nomes de 2020 têm um espaço depois do `P_`** (`P_ 015_2020_SEI.docx`). O endereço leva o espaço (`%20`).
+3. **A pasta tem o nome do assunto, salvo por espaços em dobro** (6 dos 1.206 links): a trilha os junta.
+4. **O texto tem de dizer o mesmo número do arquivo** (36 de 36 na amostra); se não disser, o parecer fica fora da
+   rodada, com o motivo.
+5. **O fim do corpo é a data, não "É o parecer."**, que falta em 8 de 36. A data é a última antes da primeira
+   assinatura eletrônica: o texto cita datas de outros atos. O único de 2026 não tem assinatura eletrônica, só o nome.
+6. **O modelo do SEI às vezes fica sem preencher** ("Gabinete do << Cargo do Titular >> do (a) …", 6 de 36): o
+   trecho sai da data. O marcador "[Cargo/função do usuário]" vem depois da data e sai com as assinaturas.
+7. **O consulente vem escondido como "(...)", mas o CNPJ escapou em 2 de 36:** todo CNPJ com pontuação vira "(...)"
+   (D-GOCON-7). O processo SEI fica no cabeçalho, que não entra.
+8. **A numeração automática do Word** (4 parágrafos de 1 documento) não está no texto: o `kit::docx` a escreve. Outro
+   formato que não o decimal, caixa de texto e tabela dentro de tabela são erro do leitor, e o parecer fica fora.
+9. **Desafio ou erro com 200:** a árvore sem `ListaGrupo` e o arquivo que não começa por `PK` são falha, e nada vai
+   para o cache.
+
+## Validação
+
+- `kit::docx`: 5 testes; nos 36 `.docx` da amostra, o texto bate linha a linha com o do leitor em Python do estudo,
+  salvo a numeração automática, que o Python não escrevia, e as células com mais de um parágrafo, que o Rust junta.
+- `consultas.rs`: 5 testes (a árvore, as formas de 2020 a 2026, o que fica fora). 21 defeitos reintroduzidos de
+  propósito no kit e no coletor, todos pegos. Rodado sem rede sobre a árvore cortada nos 36 da amostra (51 links):
+  **36 documentos**, nenhum fora, 1 sem "Assunto:" (o 146/2020); a rodada seguinte não grava nada.
+- Pipeline: `auli-scraper-go consultas` → `auli-collections go sinopse` → `scripts/build-packs.sh go consultas`. No
+  registry, a `go` tem `consultas` (`rotulo_consulta = "Parecer"`, `prompts/go-consultas.txt`).

@@ -24,3 +24,6 @@ scraper = "0.27.0"
 # As FAQs (`faqs.rs`) vêm do SharePoint "Orientação Tributária": o regex converte o HTML do editor e
 # acha a categoria no formulário do item.
 regex = "1"
+# As consultas (`consultas.rs`) vêm da árvore de pareceres da GEOT (`appasp.economia.go.gov.br`), uma página em
+# ISO-8859-1, e de um .docx por parecer, lido pelo `kit::docx` — docs/ESTUDO-GO-Consultas.md.
+encoding_rs = "0.8"

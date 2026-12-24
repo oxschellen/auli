@@ -287,7 +287,7 @@ precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 > renomeia o documento. Não quebra nada (a árvore é delete + rebuild), mas o MG "troca" documentos a
 > cada coleta em que isso acontecer — e links salvos por usuários apodrecem rápido lá.
 
-> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG/PE/MT)
+> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG/PE/MT e os pareceres da GEOT de GO)
 > têm scraper dedicado **e** um passo de **sinopse por LLM** entre o derive e a vetorização. O fluxo é
 > mais longo que o de serviços e tem regras próprias de cota, cache e idempotência: **ver §4.5**.
 
