@@ -294,7 +294,11 @@ echo "✅ 5/8  CONCLUÍDO — dist/ ok ($(du -sh "$FRONT/dist" | cut -f1))"
 #        casar com o do `$WEBROOT`, e o hard link não sairia. Assim, o arquivo que não mudou fica
 #        com a data antiga, e o navegador que já o tem não baixa de novo: o ETag do Apache é
 #        tamanho + data (`"26df1f6-66351a394aef6"` no rs.zip), e até aqui todo deploy mudava todos.
-#   sem -p  arquivo novo ganha a permissão pela umask do servidor (644/755), como no `scp`.
+#   --chmod=D755,F644  pasta 755 e arquivo 644 no servidor, seja qual for a permissão local. Sem `-p`
+#        o rsync não usa só a umask do servidor: ele a aplica sobre a permissão de ORIGEM. Em
+#        23/12/2026 um `dist/` gerado num terminal com `umask 077` subiu 30 pastas 700 e o Apache
+#        (`www-data`) deu 403 em tudo fora da raiz; o smoke pegou e reverteu. Continua sem `-p`: o
+#        arquivo que não mudou é hard link do `$WEBROOT` e fica com a permissão dele.
 #   -l   o `dist/` não tem symlink hoje; se vier a ter, sobe como symlink em vez de ser pulado.
 #   sem --delete  o staging acabou de ser esvaziado; o que saiu do `dist/` simplesmente não chega.
 #
@@ -311,7 +315,7 @@ if [ "$DRY_RUN" = 1 ]; then
   echo "   [dry-run] rsync: dist/ -> $DEPLOY_HOST:$STAGING/ (o que não mudou vira link de $WEBROOT)"
 else
   # `dist/` com a barra no fim copia o CONTEÚDO do diretório, inclusive arquivo sem extensão.
-  rsync -rlc --stats -h -e "ssh -p $DEPLOY_PORT" --link-dest="$WEBROOT" \
+  rsync -rlc --chmod=D755,F644 --stats -h -e "ssh -p $DEPLOY_PORT" --link-dest="$WEBROOT" \
     "$FRONT/dist/" "$DEPLOY_HOST:$STAGING/"
 fi
 
