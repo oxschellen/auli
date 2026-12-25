@@ -3963,7 +3963,8 @@ acórdão (D-TARFDF-11); a página de súmulas, na súmula. `trilha` vazia.
 4. **As partes (D-TARFDF-9):** os nomes de "Recorrentes" e "Recorridas" viram "o contribuinte" ou "a Fazenda Pública
    do Distrito Federal", e a linha "Advogado" sai; ~8% dos acórdãos são pedidos de isenção por deficiência, com o nome
    e a condição de saúde. A recorrida dos embargos e do extraordinário é a câmara ("1.ª Câmara do TARF") e fica. Um
-   rótulo de cabeçalho desconhecido sai do corpo, e a rodada avisa.
+   rótulo de cabeçalho desconhecido sai do corpo, e a rodada avisa. O nome de pessoa física que a ementa ou a decisão
+   repetem vira "[NOME OMITIDO]" (31 acórdãos), e a placa de um veículo, "[PLACA OMITIDA]" (4); o nome de empresa fica.
 5. **"Provido" depende de quem recorreu:** o cabeçalho não traz a decisão de 1ª instância, e o resultado não é
    traduzido; a 1ª linha do resumo diz quem recorreu ("do contribuinte", "da Fazenda Pública do Distrito Federal").
 6. **O que sai:** o menu e o rodapé do site, as assinaturas, o aviso "Somente produzem efeito legais…" e a nota

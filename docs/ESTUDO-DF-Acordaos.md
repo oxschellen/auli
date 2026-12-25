@@ -49,7 +49,7 @@ porque o UA dele leva um e-mail que a sessão do Claude não envia; o coletor da
 | **D-TARFDF-6** | **Entram todos os tipos.** Na amostra: recurso voluntário 70, recurso de jurisdição voluntária 33, embargos de declaração 27, reexame necessário 20, recurso extraordinário 16, recurso contra decisão do presidente 1 (de 167). O formulário do site lista mais cinco (pedido de avocação, recurso especial, recurso de ofício, recurso de ofício ao Pleno, reexame necessário ao Pleno), e o último aparece numa das páginas repetidas. O tipo vai para o resumo. | medição |
 | **D-TARFDF-7** | **Sem resultado por extenso.** A ementa fecha no recurso ("Recurso Voluntário conhecido e desprovido", "Recurso de Jurisdição Voluntária conhecido e provido") em 139 de 167, e diz o que houve com o lançamento em 2. "Provido" e "desprovido" falam do recurso, e o recurso pode ser do contribuinte ou da Fazenda (§5.3): traduzir sem saber o lado inverte a resposta. O resumo diz **quem recorreu** ("do contribuinte" ou "da Fazenda Pública", lido da linha "Recorrentes") e traz a decisão como está; o prompt explica como ler o provimento em cada tipo. Precedente: "provido" nunca é traduzido sozinho (D-CERF-6, D-TATMS-6). | medição, precedente |
 | **D-TARFDF-8** | **Texto gravado:** `ementa` = a manchete em maiúsculas da ementa (os temas, até a 1ª frase em texto corrido); quando a ementa não tem manchete, a 1ª frase. `## resumo` = uma linha com o tipo do recurso e quem recorreu, o órgão, a votação e as datas de julgamento e de publicação, e depois a ementa inteira e a decisão, sem LLM, como o CERF e o TAT/MS. `## corpo` = o cabeçalho (processo, recurso, partes conforme a D-TARFDF-9, representante da Fazenda, relator, datas), a ementa e a decisão. Saem o menu e o rodapé do site, as assinaturas, o aviso "Somente produzem efeito legais os textos publicados no D.O.D.F." e a nota "(Publicado no DODF nº …)" do fim da decisão, que está em 97 de 167; a data de publicação vem do campo "Data da Publicação", que todas têm. | medição, precedente |
-| **D-TARFDF-9** | **Os nomes das partes e dos advogados não são gravados:** "Recorrentes" e "Recorridas" viram "o contribuinte" ou "a Fazenda Pública do Distrito Federal", e a linha "Advogado" sai. **Esta é a decisão que muda o precedente** (D-CERF-8 e D-TATMS-8 guardam a parte como publicada). O motivo: 14 dos 167 da amostra (8%, ~340 no acervo) são pedidos de isenção de IPVA ou ICMS por deficiência, com o nome da pessoa e a condição de saúde (autismo, visão monocular, "artrite reumatóide CID 10: M05"). Dado de saúde é dado sensível na LGPD (art. 11). Cerca de 35 dos 167 nomeiam uma pessoa física. O nome não ajuda a achar a tese, e não se repete na ementa nem na decisão (0 de 167): tirar a linha basta. O relator, o procurador e os conselheiros citados na decisão ficam, como agentes públicos. **A alternativa** é guardar como publicado, como o ES e o MS. | medição, user |
+| **D-TARFDF-9** | **Os nomes das partes e dos advogados não são gravados:** "Recorrentes" e "Recorridas" viram "o contribuinte" ou "a Fazenda Pública do Distrito Federal", e a linha "Advogado" sai. **Esta é a decisão que muda o precedente** (D-CERF-8 e D-TATMS-8 guardam a parte como publicada). O motivo: 14 dos 167 da amostra (8%, ~340 no acervo) são pedidos de isenção de IPVA ou ICMS por deficiência, com o nome da pessoa e a condição de saúde (autismo, visão monocular, "artrite reumatóide CID 10: M05"). Dado de saúde é dado sensível na LGPD (art. 11). Cerca de 35 dos 167 nomeiam uma pessoa física. O nome não ajuda a achar a tese. A amostra não o repete na ementa nem na decisão (0 de 167), mas o acervo inteiro repete o de pessoa física em 31 acórdãos: ali ele vira "[NOME OMITIDO]" (§10). O relator, o procurador e os conselheiros citados na decisão ficam, como agentes públicos. **A alternativa** é guardar como publicado, como o ES e o MS. | medição, user |
 | **D-TARFDF-10** | **As 9 súmulas vigentes do TARF entram na mesma coleção**, lidas da página de súmulas do portal do TARF (`tarf.economia.df.gov.br/jurisprudencia/sumulas`, 1 pedido), com o título `Súmula TARF/DF nº 12/2025` (número e ano, como o site as escreve e como o `Súmula CERF nº 004/2015` do ES) e o link para a página. São as de nº 1 a 5, 8, 10, 11 e 12; as 6, 7 e 9 estão canceladas ou revogadas e ficam de fora. Estão fora do corte de ano, como as do CERF e do TAT/MS. O `## corpo` traz o enunciado, a referência, os precedentes e a indexação. | medição, precedente |
 | **D-TARFDF-11** | **`link` = a página do acórdão** (`TelaSaidaAcordao.cfm?Camara=1&Acordao=173&AnoAcordao=2024`): cada acórdão tem endereço próprio e estável, sem login. | medição |
 | **D-TARFDF-12** | **Registry:** `tribunal = "TARF"`, `tribunal_nome = "Tribunal Administrativo de Recursos Fiscais do Distrito Federal"`, `prompt_acordaos = "prompts/df-acordaos.txt"` e `acordaos` em `collections`. O prompt explica a jurisdição voluntária, o reexame necessário, o recurso extraordinário ao Pleno, como ler o provimento (D-TARFDF-7), que só a ementa e a decisão são publicadas e os tributos do DF (ICMS, ISS, IPTU/TLP, IPVA, ITBI, ITCD). O texto do MCP passa a citar o "TARF no DF". | precedente |
@@ -193,8 +193,8 @@ O relatório e o voto não são publicados nesta página, nem em outra que se te
   MONOCULAR", "DEFICIENTE FÍSICO", "artrite reumatóide CID 10: M05"). O site e o DODF publicam assim (D-TARFDF-9).
 - **Os advogados**, com a OAB, em 113 de 167; "Não identificado" em 31.
 - **Nenhum CPF nem CNPJ** no texto (0 de 167). O número do processo está no cabeçalho.
-- **O nome da parte não aparece fora do cabeçalho:** a ementa e a decisão dizem "a recorrente" (0 de 167 repetem o
-  nome).
+- **O nome da parte não aparece fora do cabeçalho na amostra:** a ementa e a decisão dizem "a recorrente" (0 de 167
+  repetem o nome). No acervo inteiro aparece (§10).
 - Os conselheiros aparecem no relator, na decisão (ausentes e substitutos) e nas assinaturas; o procurador, no
   "Representante da Fazenda".
 
@@ -302,3 +302,27 @@ pôs no nome do presidente, debaixo da decisão, os primeiros 100 caracteres da 
 tamanho de uma assinatura. A linha longa depois da decisão que é o começo da decisão passou a ser lida como cópia; a
 que não é continua parando a rodada. Nas 4.039 páginas só essa tem a cópia (outras 2 têm um nome mais longo que 60
 caracteres, abaixo do limite). Com o ajuste, a rodada sobre o cache leu os 4.039 acórdãos e as 9 súmulas sem problema.
+
+**Os nomes de pessoa no texto (24/12/2026, depois da coleta).** A amostra de 167 não tinha nenhum, e a leitura só tirava
+as linhas do cabeçalho. Nas 4.039 páginas, 31 acórdãos (de 2021 e de 2024 a 2026) nomeiam uma pessoa física na ementa ou
+na decisão ("do contribuinte FULANO DE TAL", "da pessoa física (FULANO DE TAL)"), quase todos sobre a compra de
+mercadorias em nome de pessoa física. A D-TARFDF-9 passou a valer também ali (decisão do mantenedor, 24/12):
+
+- **O nome que está nas linhas "Recorrentes" e "Recorridas"** sai de onde o texto o repete, inteiro, sem distinguir
+  maiúsculas, acentos e o "de", e fica "[NOME OMITIDO]". As linhas misturam nomes e papéis ("FULANO e VIA S/A - Solidária
+  a FULANO", "ESPÓLIO DE …", "Autuada Revel: …"), e a leitura separa um do outro.
+- **O nome que não está nelas** (2 acórdãos: outro contribuinte e uma solidária) sai quando vem depois de "contribuinte
+  Sr." ou entre parênteses depois de "pessoa física".
+- **O do advogado não é procurado no texto:** nenhuma das 4.039 páginas o traz ali, e há ex-advogado que hoje é
+  conselheiro, com o nome entre os que votam ou se declaram impedidos.
+- **O nome de empresa fica:** não é dado pessoal, e a decisão às vezes só se entende com ele ("excluir a VIA S/A do polo
+  passivo"). O empresário individual tem o nome da pessoa, e sai.
+- **Os conselheiros, os procuradores e quem lavra o extrato** ficam, como agentes públicos.
+- **A placa do veículo** ("o veículo de placa ABC-1234"), em 4 acórdãos do Pleno, um deles ao lado da condição de saúde
+  do dono, vira "[PLACA OMITIDA]" (decisão do mantenedor, 24/12).
+
+Rodado sem rede sobre as 4.039 páginas, só esses 35 acórdãos mudam, e só nos nomes e nas placas. Duas buscas
+independentes nos 4.048 documentos, uma a partir dos cabeçalhos e outra só pelo texto, não acharam nome de parte nem de
+advogado que tenha ficado. Os 35 `.md` foram regravados e o pack refeito antes de a coleção ir ao ar.
+
+Testes do coletor: 29 nos acórdãos; 52 defeitos reintroduzidos de propósito nesta leitura, todos pegos.
