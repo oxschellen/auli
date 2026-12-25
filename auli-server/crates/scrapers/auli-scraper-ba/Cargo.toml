@@ -4,7 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 # Scraper da SEFAZ-BA (Carta de Serviços ao Cidadão; ASP clássico server-side — HTML pronto). SEM
-# headless_chrome (classe do SC). Coleta = listagem única (206 serviços) + fichas de detalhe.
+# headless_chrome (classe do SC). Coleta = listagem única (206 serviços) + fichas de detalhe. FAQs e os acórdãos das
+# Câmaras do CONSEF (PDFs, pelo `pdftotext` do kit) nos módulos `faqs.rs` e `acordaos.rs`.
 # Depende de auli-contract + o kit — nunca de fastembed/ort.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }

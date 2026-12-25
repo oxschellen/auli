@@ -405,7 +405,9 @@ TAT/MS, que também publica a ementa e a decisão, é o resultado por extenso qu
 o tipo do recurso e a decisão de 1ª instância, a votação, a publicação no DOE e a ementa, e o assunto é a manchete da
 ementa (`docs/ESTUDO-MS-Acordaos.md`). No TARF/DF, que também publica a ementa e a decisão, são os recursos e quem
 recorreu, o órgão, o julgamento, a votação e a publicação, a ementa e a decisão, e o assunto é a manchete da ementa
-(`docs/ESTUDO-DF-Acordaos.md`). Por isso a coleção **não depende de passo LLM**
+(`docs/ESTUDO-DF-Acordaos.md`). No CONSEF/BA, cujos PDFs trazem o acórdão inteiro, são o resultado do lançamento, o
+recurso, o julgamento, a votação e a publicação, a ementa e a resolução (`docs/ESTUDO-BA-Acordaos.md`). Por isso a
+coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/consultas/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o
 `auli update` recusa a vetorização dizendo exatamente isso.

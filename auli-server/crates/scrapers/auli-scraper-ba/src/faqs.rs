@@ -547,8 +547,8 @@ fn last_modified(v: &str) -> Option<(u32, u32)> {
     Some((partes.get(3)?.parse().ok()?, mes))
 }
 
-/// GET em bytes, com 3 tentativas, e o `Last-Modified` da resposta.
-fn bytes(agent: &Agent, url: &str) -> Result<(Vec<u8>, Option<String>)> {
+/// GET em bytes, com 3 tentativas, e o `Last-Modified` da resposta. Os acórdãos (`acordaos.rs`) também o usam.
+pub(crate) fn bytes(agent: &Agent, url: &str) -> Result<(Vec<u8>, Option<String>)> {
     println!("Fetching: {url}");
     let mut espera = Duration::from_millis(800);
     let mut ultimo = anyhow!("sem tentativa");
@@ -569,7 +569,7 @@ fn bytes(agent: &Agent, url: &str) -> Result<(Vec<u8>, Option<String>)> {
             Err(e) => ultimo = anyhow!(e.to_string()),
         }
         if tentativa < 3 {
-            eprintln!("⚠️  BA FAQs: tentativa {tentativa} falhou em {url} ({ultimo}); retentando…");
+            eprintln!("⚠️  BA: tentativa {tentativa} falhou em {url} ({ultimo}); retentando…");
             sleep(espera);
             espera *= 2;
         }

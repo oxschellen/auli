@@ -31,6 +31,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
 | 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | PR #287 aberto (24/12): 2.826 acórdãos + 17 súmulas na validação sem rede; falta a 1ª coleta |
 | 28 | DF | Acórdãos do Tribunal Administrativo de Recursos Fiscais (consulta da Receita, de 2020+) e as 9 súmulas vigentes, D-TARFDF-1..12 | PR #288 aberto (24/12): as 169 páginas da medição e as 9 súmulas na validação sem rede; falta a 1ª coleta |
+| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | PR #290 aberto (24/12): 332 PDFs da medição na validação sem rede; falta a 1ª coleta (5.420 PDFs, ~4 h 20 min) |
 
 ---
 
@@ -568,3 +569,14 @@ _Aberta em 24/12/2026; estudo [ESTUDO-DF-Acordaos.md](ESTUDO-DF-Acordaos.md)._
   não grava nada.
 - **Falta:** o merge, a 1ª coleta (~4.060 pedidos, 70–100 min), o pack (sem restart entre a coleta e o pack), o restart
   e o deploy, e os manuais.
+
+## 29. BA — acórdãos das Câmaras do Conselho de Fazenda Estadual (D-CONSEF-1..12) (PR aberto — 2026-12-24)
+
+_Aberta em 24/12/2026; estudo [ESTUDO-BA-Acordaos.md](ESTUDO-BA-Acordaos.md)._
+
+- **D-CONSEF-1..12** aprovadas como propostas (mantenedor, 24/12): `auli-scraper-ba acordaos`, o registry
+  (`tribunal = "CONSEF"`, `prompts/ba-acordaos.txt`), a aba e o MCP, no PR #290. `docs/REGISTRO-scrapers.md#ba-acordaos`.
+- **Validação sem rede** (estudo §10) sobre 332 PDFs das Câmaras: 326 acórdãos; 3 PDFs sem as marcas do acórdão ficaram
+  de fora, com o motivo; a rodada seguinte não grava nada.
+- **Falta:** o merge, a 1ª coleta (5.420 PDFs, ~4 h 20 min), o pack (sem restart entre a coleta e o pack), o restart e o
+  deploy, e os manuais.

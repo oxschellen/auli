@@ -1,7 +1,7 @@
 # ESTUDO — Acórdãos das Câmaras de Julgamento Fiscal do CONSEF da Bahia (coleção `acordaos` da entidade `ba`)
 
-**Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026; o PR do
-`auli-scraper-ba acordaos` vem a seguir.
+**Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026 e
+estão implementadas no PR do `auli-scraper-ba acordaos` (§10).
 **Órgão:** o CONSEF (Conselho de Fazenda Estadual, da Secretaria da Fazenda da Bahia) julga os processos
 administrativos fiscais da Bahia nas duas instâncias. A 1ª é a das Juntas de Julgamento Fiscal (JJF, hoje sete), que
 julgam a defesa contra o auto de infração e a notificação fiscal; a 2ª é a das Câmaras de Julgamento Fiscal (CJF, hoje
@@ -36,7 +36,7 @@ porque o UA dele leva um e-mail que a sessão do Claude não envia. Nada foi gra
 >   "provido" (D-CONSEF-7).
 > - **As partes são empresas quase sempre**, e a amostra não tem dado de saúde. Fica a parte como publicada, como no
 >   ES e no MS; os CPFs de terceiros que aparecem no relatório (4 de 63) são mascarados (D-CONSEF-9).
-> - **Não há súmulas publicadas** (D-CONSEF-10).
+> - **O texto oficial das súmulas não foi achado publicado** (D-CONSEF-10); alguns acórdãos as citam (§10).
 
 ## 1. Decisões (aprovadas em 24/12/2026)
 
@@ -51,7 +51,7 @@ porque o UA dele leva um e-mail que a sessão do Claude não envia. Nada foi gra
 | **D-CONSEF-7** | **O resultado por extenso sai da resolução, nunca do "provido".** A resolução diz o que ficou do lançamento ("manter a Decisão recorrida que julgou PROCEDENTE o Auto de Infração", "julgar PROCEDENTE EM PARTE", "IMPROCEDENTE", "NULO") em 42 de 42; vale o último, que é o da Câmara. Procedente → cobrança mantida; em parte → mantida em parte; improcedente → cancelada; nulo → anulada. Sem ele, o resumo começa por "Decisão:" com as palavras da resolução. "Provido" fala do recurso, e o recurso de ofício é da Fazenda: traduzir pelo "provido" inverte a resposta (D-TATMS-6, D-TARFDF-7). | medição, precedente |
 | **D-CONSEF-8** | **Texto gravado:** `ementa` = a manchete em maiúsculas da ementa (os temas, até a 1ª frase em texto corrido), como no DF. `## resumo` = uma linha com o tipo do recurso, a câmara, a data do julgamento ("Sala Virtual das Sessões do CONSEF, 28 de abril de 2023", nos 42, escrito também "de Sessões", "das sessões", "Sala virtual" e, em 1, "Sala das Sessões"), a votação, a publicação ("INTERNET 15/05/2023") e o resultado; depois a ementa inteira e a resolução. Sem LLM. `## corpo` = o cabeçalho, a ementa, o relatório, o voto (e o voto divergente, vencido ou em separado) e a resolução. Saem o rodapé de cada página ("ACÓRDÃO CJF Nº 0120-11/23-VD   4") e as assinaturas depois da data. O embedding é do título, da ementa e do resumo: o corpo longo (mediana de 30 mil caracteres) não pesa na busca. | medição, precedente |
 | **D-CONSEF-9** | **A parte fica como publicada, e os CPFs são mascarados.** As partes são empresas quase sempre (2 de 42 nas Câmaras são firmas individuais com o nome do dono), e nenhum dos 63 tem dado de saúde. O nome da parte se repete no corpo uma vez na mediana (até 5), quase sempre na resolução ("lavrado contra" a empresa). Precedente: D-CERF-8 e D-TATMS-8 guardam a parte. Mas 4 de 63 trazem no relatório o CPF de um terceiro (o contador, o produtor, o motorista do caminhão): todo número no formato `000.000.000-00` vira "[CPF omitido]". **A alternativa** é a do DF (D-TARFDF-9): trocar o nome do cabeçalho por "o contribuinte" no texto inteiro, que pega a resolução mas deixa escapar as grafias diferentes. | medição, precedente |
-| **D-CONSEF-10** | **Sem súmulas.** O regimento interno do CONSEF prevê súmulas aprovadas pela Câmara Superior, mas não há nenhuma na listagem do CONSEF nem publicada em outro lugar que a busca tenha achado. | medição |
+| **D-CONSEF-10** | **Sem súmulas.** O regimento interno do CONSEF prevê súmulas aprovadas pela Câmara Superior, mas não há nenhuma na listagem do CONSEF nem publicada em outro lugar que a busca tenha achado. (Elas existem, e os acórdãos as citam: §10.) | medição |
 | **D-CONSEF-11** | **`link` = o PDF** (`https://mbusca.sefaz.ba.gov.br/CONSEF/2023%20ac%C3%B3rd%C3%A3os%20c%C3%A2maras/A-0120-11.23-VD.pdf`): cada acórdão tem endereço próprio e estável, sem login, o mesmo que a busca do site mostra. | medição |
 | **D-CONSEF-12** | **Registry:** `tribunal = "CONSEF"`, `tribunal_nome = "Conselho de Fazenda Estadual da Bahia"`, `prompt_acordaos = "prompts/ba-acordaos.txt"` e `acordaos` em `collections`. O prompt explica as duas instâncias (só as Câmaras estão no acervo), o recurso de ofício, a representação da PGE, a numeração ("0120-11/23" = nº 120 da 1ª Câmara em 2023; 12 = a 2ª), a retificação e como ler o resultado (D-CONSEF-7). O texto do MCP passa a citar o "CONSEF na BA". | precedente |
 
@@ -111,7 +111,7 @@ período, 1.624, 1.610, 1.515, 1.543, 3.245, 1.739 e 1.366 arquivos (12.642). An
   Por isso a identidade vem do título (D-CONSEF-3).
 - 6 arquivos estão na pasta de outro ano: "A-0319-12.19A.pdf" (2019) e "A-0372-11.12-VD.pdf" na de 2020,
   "A-0059-11 03.pdf" na de 2021, "A-0062-12.03-VD.pdf" e "A-0145-11.11-VD.pdf" na de 2022, e "A-0025-11.22-VD.pdf" na
-  de 2023, que também está na de 2022.
+  de 2023 (há outro, com o mesmo nome, na de 2022: são acórdãos diferentes, §10).
 - A pasta muda de nome: "2002 acórdão câmara", "2014 acórdãos câmara", "2023 acórdãos câmaras", "2024 - acórdãos
   câmaras". Há uma `Teste_PDFs_2026` com 4 arquivos, que não é pasta de Câmara.
 - Nas Juntas de 2024, a 7ª Junta (notificações fiscais) tem 1.407 arquivos, 670 com o nome da parte no nome do
@@ -120,7 +120,7 @@ período, 1.624, 1.610, 1.515, 1.543, 3.245, 1.739 e 1.366 arquivos (12.642). An
 ### 4.3 Os dois arquivos
 
 Das 11 identidades com dois arquivos, 9 são uma retificação com "A" no nome, 1 é o mesmo arquivo em duas pastas e 1
-é uma cópia com uma data no nome. O par medido, o do 0037-11/24, mostra o que é a retificação: o "-A" é a "RETIFICAÇÃO
+é uma cópia com uma data no nome (estes 2 últimos, conferidos no §10, não são cópias). O par medido, o do 0037-11/24, mostra o que é a retificação: o "-A" é a "RETIFICAÇÃO
 DA RESOLUÇÃO", com outra data de publicação (11.06.2024 contra 19/03/2024), outra data de sessão e outro valor devido
 (D-CONSEF-5).
 
@@ -176,7 +176,7 @@ O texto do `pdftotext -layout`, nos 63 da amostra:
 
 ### 5.5 Súmulas
 
-Nenhuma na listagem nem publicada (D-CONSEF-10).
+Nenhuma na listagem, e o texto oficial não foi achado publicado (D-CONSEF-10). Elas existem: os acórdãos as citam (§10).
 
 ## 6. Encaixe no Auli
 
@@ -221,3 +221,69 @@ Nenhuma na listagem nem publicada (D-CONSEF-10).
 - **As Juntas** (12.642 arquivos de 2020 a 2026) podem entrar depois, pela mesma listagem e pelo mesmo leitor, com
   "AUTUADO"/"NOTIFICADO" no cabeçalho e o resultado do auto na ementa em 15 de 21 da amostra.
 - **O acervo antigo** vai a 2002 (cerca de 47 mil arquivos antes de 2020).
+
+## 10. Implementação (24/12/2026)
+
+O `auli-scraper-ba acordaos` (`acordaos.rs`) segue as decisões do §1. O leitor foi escrito e conferido sobre 332 PDFs
+das Câmaras: os 42 da amostra do §5 e mais 290, 44 com as formas mais raras de nome de arquivo, 35 sorteados por ano e 1
+buscado para conferir um par. Rodado sem rede sobre eles: **326 acórdãos**, 1 de 2019 (a retificação
+"A-0319-12.19A.pdf", na pasta de 2020), 3 PDFs fora e 2 repetidos. A rodada seguinte não grava nada. Depois, 100 dos 326
+foram lidos contra o PDF por revisores independentes: o resultado, o número, o recurso e a votação conferem nos 100.
+
+O que a amostra maior e a revisão corrigiram neste estudo:
+
+- **São 5.420 PDFs, e não 5.394** (§4.1): 26 com o código de uma Câmara no nome estão em pastas de Junta. 11 são de 2025
+  e também estão na pasta das Câmaras; os outros 15, da 2ª Câmara de 2020 (0073 a 0087-12/20), só estão lá. Os números
+  diferentes, pelo nome do arquivo, são 5.398, e não 5.383.
+- **O título também erra** (D-CONSEF-3): em 3 dos 332 ele traz outro número (0940-11/24 no 0094-11/24, 0328-12/24 no
+  0328-11/24 e 0401-11/24 no 0401-12/24). O rodapé das páginas repete o número, e erra em 7. O título vale, salvo quando
+  o nome do arquivo e o rodapé dizem juntos outro número: aí vale o deles, como nesses 3. Se dois acórdãos de textos
+  diferentes têm o mesmo título, o que tem outro número no nome do arquivo fica com o do nome (não aconteceu na
+  amostra). Sempre com aviso.
+- **O nome do arquivo também erra:** o "A-0261-11.25-VD.pdf" é o 0262-11/25, publicado duas vezes com dois nomes. Os
+  textos são iguais, e vira um documento.
+- **Os dois "A-0025-11.22-VD.pdf" são acórdãos diferentes** (§4.2, §4.3): o da pasta de 2023 é o 0025-11/23, cortado na
+  1ª página, e fica de fora.
+- **O "A-0226-11.20-VD 14.09.pdf" não é uma cópia:** é a última página solta do 0226-11/20, e fica de fora.
+- **A letra não é sempre a retificação** (D-CONSEF-5): o 0216-11/26-A é outro processo com o mesmo número. O resumo diz
+  "Retificação do Acórdão CJF nº …" só quando o PDF diz "RETIFICAÇÃO". E o "A-0219-11.22- A- VD.pdf" não tem a letra no
+  título: é o 0219-11/22 republicado, e vale por ser o gravado por último.
+- **O terceiro PDF de fora** é o "A-0124-11.23-VD.pdf": uma minuta publicada sem o número, com o rodapé "PAUTA DE
+  JULGAMENTO".
+- **O pedido de reconsideração** (7 de 326) é o 4º tipo de recurso (D-CONSEF-6), além da representação da PGE/PROFIS
+  (8).
+- **O CONSEF tem súmulas** (D-CONSEF-10, §5.5), aprovadas pela Câmara Superior: 30 dos 326 acórdãos citam a 1, a 7, a 8,
+  a 11 ou a 12, e alguns a transcrevem (o 0322-12/24, a nº 7, de 29/08/2019). O que falta é o texto oficial publicado, e
+  por isso elas seguem fora da coleção; o prompt manda citá-las pelo acórdão.
+- **O CPF tem outras formas** (D-CONSEF-9): sem pontuação, na razão social da firma individual (2 dos 326), e, embora
+  não na amostra, partido no hífen do fim da linha, colado ao "nº" ou com outro separador ("123456789-09",
+  "123.456.789/09"), como nos acórdãos de outros estados. Todas são mascaradas; a sem pontuação e a com outro separador,
+  só quando os dígitos verificadores conferem, para não apagar números de processo.
+
+O resultado (D-CONSEF-7) saiu em 319 dos 326: mantida em parte 161, mantida 83, cancelada 50, anulada 25. Os 7 sem
+resultado começam por "Decisão:": 5 recursos prejudicados, 1 que anulou a decisão da Junta e o 0002-11/25. Neste e no
+0045-11/24 a resolução só "modifica a Decisão recorrida que julgou PROCEDENTE EM PARTE", e o dito pode ser o da Junta ou
+o da Câmara (no 0045-11/24 é o da Câmara: a Junta tinha julgado procedente). Nessa forma o resultado sai da ementa, se
+ela o disser. A ementa também
+diz o resultado do auto em 42 dos 326, e nos 42 é o mesmo. A votação saiu nos 326. A data da publicação falta em 21: 16
+não a trazem, e 5 a trazem com o ano digitado errado ("21023"); a da sessão falta em 1 ("14 de agsoto de 2026"). Em 19 a
+publicação é anterior à sessão, como está no PDF ("15/02/2020" num julgado de 16/12/2020). A manchete tem mediana de 115
+caracteres. O título, a manchete e o resumo passam do teto de 6.000 caracteres do embedding em 1 (o 0244-11/24, com uma
+ementa de 5,5 mil).
+
+Alguns PDFs saíram do Word com os comentários de revisão na margem ("Comentado [VC1]: …", 3 dos 326), que o `pdftotext`
+põe na linha ao lado do texto; eles saem, com as linhas em que continuam. Os outros dados pessoais ficam como publicados (a CNH de um motorista, o
+endereço profissional de um contador, e-mails de advogados): a D-CONSEF-9 só trata do CPF.
+
+**O chat não recebe o `## resumo`**, só o título, a manchete e o corpo (o resumo vai para o embedding, a aba e o MCP).
+Por isso o prompt manda ler o resultado na RESOLUÇÃO, no fim do corpo, e a retificação no parágrafo logo depois do
+cabeçalho do processo.
+
+O corte de 2% de PDFs sem as marcas do acórdão dá ~108 dos 5.420; na amostra, que puxa para os nomes de arquivo raros,
+são 3 de 332.
+
+Testes: 6 acórdãos reais sem o miolo do relatório e do voto (o comum; a retificação; os dois recursos com voto de
+qualidade; o pedido de reconsideração, com a resolução da Junta transcrita; o prejudicado; o do CPF), com os nomes e os
+números dos autos trocados por fictícios, e 18 linhas da listagem. 39 testes; 75 defeitos reintroduzidos de propósito,
+todos pegos. No `indice.rs`, a chave cronológica ganhou o formato "0120-11/23": nenhum dos 63.036 títulos que já estão
+nos índices o tem.
