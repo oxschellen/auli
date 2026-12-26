@@ -32,7 +32,7 @@ use regex::Regex;
 use scraper::Html;
 use ureq::tls::{Certificate, RootCerts, TlsConfig};
 
-const USER_AGENT: &str =
+pub(crate) const USER_AGENT: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 const BASE: &str = "https://www.sefaz.ap.gov.br";
