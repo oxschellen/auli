@@ -1,5 +1,5 @@
 //! Os dados pessoais fora do texto dos acórdãos (D-TARFDF-9, decisão do mantenedor para todos os estados em 25/12/2026):
-//! o nome de pessoa, a placa do veículo e o CPF.
+//! o nome de pessoa, a placa do veículo, o RG e o CPF.
 //!
 //! Quem coleta dá as linhas das partes a [`pessoas`] e passa cada texto por [`sem_dados_pessoais`] e por [`sem_cpf`]. O
 //! nome da empresa fica, e também o de quem fala pelo Estado (conselheiro, julgador, procurador, auditor).
@@ -20,7 +20,7 @@ pub const CPF_OMITIDO: &str = "[CPF omitido]";
 /// controle), a Fazenda e as palavras que dizem o papel de cada um ("VIA S/A - Solidária a FULANO DE TAL").
 static ENTRE_NOMES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#"(?i)[;,:()\[\]"?\u{80}-\u{9f}]|\s[-–]|\b(?:resp|sol)\.|\b(?:fazenda\s+p[úu]blica(?:\s+do\s+(?:distrito\s+federal|df))?|magazine\s+luiza|(?:atual|nova)\s+denomina[çc][ãa]o|de\s+cujus|senhora?|inventariante|revel|principal|empresa|epp|me|devedora?|sujeito\s+passivo|curadora?|autuad[oa]|(?:benefici[áa]|subsidi[áa]|solid[áa])ri[oa]s?|solidariamente|herdeir[oa]s?|esp[óo]lio|respons[áa]ve(?:l|is)|represent(?:ante(?:\s+legal)?|ad[oa]\s+por))\b"#,
+        r#"(?i)[;,:()\[\]"?\u{80}-\u{9f}]|\s[-–]|\b(?:resp|sol)\.|\b(?:fazenda\s+p[úu]blica(?:\s+do\s+(?:distrito\s+federal|df))?|magazine\s+luiza|(?:atual|nova)\s+denomina[çc][ãa]o|(?:nova\s+)?raz[ãa]o(?:\s+social)?|de\s+cujus|senhora?|inventariante|revel|principal|empresa|epp|me|devedora?|sujeito\s+passivo|curadora?|autuad[oa]|(?:benefici[áa]|subsidi[áa]|solid[áa])ri[oa]s?|solidariamente|herdeir[oa]s?|esp[óo]lio|respons[áa]ve(?:l|is)|represent(?:ante(?:\s+legal)?|ad[oa]\s+por))\b"#,
     )
     .unwrap()
 });
@@ -28,7 +28,7 @@ static ENTRE_NOMES: LazyLock<Regex> = LazyLock::new(|| {
 /// empresa que não tem nenhuma sai do texto como se fosse pessoa; por isso a lista não tenta ser completa.
 static NAO_E_PESSOA: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)\b(?:\w*ltda|limitada|s\s?[/.]\s?a|eirell?i|cia|com(?:[ée]rcio|ercial)?|ind(?:[úu]strias?)?|dist|imp|exp|servi[çc]os?|produtos|distribui(?:dora|[çc][ãa]o)|(?:im|ex)porta(?:dora|[çc][ãa]o)|log[íi]stica|atacad(?:o|ista)|representa[çc](?:[ãa]o|[õo]es)|ve[íi]culos|transp(?:ortes?|ortadora)?|energia|petr[óo]leo|combust[íi]veis|m[óo]veis|materiais|varejo|(?:super)?mercado|mercantil|lojas?|restaurante|cervejaria|viagens|drogaria|laborat[óo]rio|alimentos|bebidas|equipamentos|m[áa]quinas|inform[áa]tica|engenharia|constru(?:tora|[çc][ãa]o|[çc][õo]es)|empreendimentos|advogados|associa[çc][ãa]o|coop(?:erativa)?|companhia|sindicato|institui[çc][ãa]o|instituto|sociedade|funda[çc][ãa]o|igreja|uni[ãa]o|centro|caixa|banco|do\s+brasil|registro|estado|estadual|fazenda|fpe|munic[íi]pio|secretaria|subsecretaria|procuradoria|auditoria|conselho|inst[âa]ncia|tate|sefin|divis[ãa]o|ger[êe]ncia|distrito|tarf|assist[êe]ncia|recupera[çc][ãa]o|judicial|constitu[íi]do|omitido|(?:identific|inform|encontr)ad[oa])\b|[^e]\s+s\s?a\.?$",
+        r"(?i)\b(?:\w*ltda?|limitada|s\s?[/.]\s?a|eirell?i|cia|com(?:[ée]rcio|ercia(?:l|is))?|ind(?:l|[úu]strias?)?|dist(?:rib)?|imp|exp|servi[çc]os?|produtos|distribui(?:dora|[çc][ãa]o)|(?:im|ex)por(?:ta(?:dora|[çc][ãa]o))?|log[íi]stica|atacad(?:o|ista)|representa[çc](?:[ãa]o|[õo]es)|ve[íi]culos|transp(?:ortes?|ortadora)?|energias?|petr[óo]leo|combust[íi]veis|m[óo]veis|materiais|varejo|(?:super)?mercado|mercantil|lojas?|restaurante|cervejaria|viagens|drogaria|laborat[óo]rio|alimentos|bebidas|equip(?:amentos)?|m[áa]quinas|inform[áa]tica|engenharia|constru(?:tora|[çc][ãa]o|[çc][õo]es)|empreendimentos|advogados|associa[çc][ãa]o|coop(?:erativa)?|companhia|sindicato|institui[çc][ãa]o|instituto|sociedade|funda[çc][ãa]o|igreja|uni[ãa]o|centro|caixa|banco|[dn]o\s+brasil|registro|estado|estadual|fazenda|fpe|munic[íi]pio|secretaria|subsecretaria|procuradoria|auditoria|conselho|inst[âa]ncia|tate|sefin|divis[ãa]o|ger[êe]ncia|distrito|tarf|assist[êe]ncia|recupera[çc][ãa]o|judicial|foods|caf[ée]|cereais|cerealista|agr[íi]cola|agro\w*|consultoria|assessoria|panificadora|nutri[çc][ãa]o|metais|parts|pe[çc]as|bar|posto|doces|express|hiper|magazine|g[áa]s|suprimentos|participa[çc][õo]es|nordeste|tecnologia|franchising|borrachas?|fibras|armazenadora|fundos?|correios|icms|fiscaliza[çc][ãa]o|telecom(?:unica[çc][õo]es)?|via[çc][ãa]o|minera[çc][ãa]o|av[íi]cola|hotel|perfumaria|cosm[ée]ticos?|pneus|recebedoria|executiva|p[úu]blica|obriga[çc][ãa]o|contribui[çc][ãa]o|apresenta[çc][ãa]o|execu[çc][ãa]o|ementa|baixada|conectividade|energisa|fretamento|t[ée]rmicos|pronta|keijo|refrigeradores|condicionado|convention|esgotos|loc(?:a[çc](?:[ãa]o|[õo]es))?|laboratorial|cer[âa]micos|metropolitana|acess[óo]rios|empresarial|industrial|verdade\s+material|constitu[íi]do|omitido|(?:identific|inform|encontr)ad[oa])\b|[^e]\s+s\s?a\.?$|^(?:armaz[ée]m|casa|mercearia|tintas|bairro|pb)\b",
     )
     .unwrap()
 });
@@ -36,22 +36,23 @@ static NAO_E_PESSOA: LazyLock<Regex> = LazyLock::new(|| {
 /// Os nomes de pessoa das linhas das partes (o valor de cada uma, com ou sem o rótulo), como expressões que acham o nome
 /// no texto. O advogado não precisa vir aqui: o texto o apresenta ([`sem_dados_pessoais`]).
 pub fn pessoas<'a>(partes: impl IntoIterator<Item = &'a str>) -> Vec<Regex> {
-    // O nome de empresa que acabou, ou o Estado: o "e" seguinte separa.
-    static FIM_DE_EMPRESA: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)\b(?:\w*ltda|limitada|s\s?[/.]?\s?a|eirell?i|cia|fazenda|fpe)\.?$|\bestad(?:o|ual)\b")
-            .unwrap()
-    });
     // Uma palavra comum, que o nome não tem: a linha não é a de uma parte ("Recorrente: por ser tempestivo").
     static COMUM: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?:^|\s)(?:\p{Ll}{4,}|os?|por|sua?)\s").unwrap());
     let mut nomes: Vec<String> = Vec::new();
     for linha in partes {
+        // O voto traz parágrafos que começam como a linha de uma parte; a mais comprida delas tem cinco palavras comuns.
+        if COMUM.find_iter(linha).count() > 8 {
+            continue;
+        }
         for trecho in ENTRE_NOMES.split(linha) {
-            // O "e" separa dois nomes, salvo dentro do nome de uma empresa ("Fulana Comércio e Serviços Ltda").
-            let mut aberto = false;
+            // O "e" separa dois nomes, mesmo depois de uma empresa ("FICTÍCIA FOODS E FULANO DE TAL"); só a palavra solta continua
+            // o nome dela ("FICTÍCIA COMÉRCIO E VARIEDADES E PRESENTES").
             for (i, parte) in E.split(trecho.trim()).enumerate() {
                 match nomes.last_mut() {
-                    Some(nome) if aberto => *nome = format!("{nome} e {parte}"),
+                    Some(nome) if i > 0 && !parte.contains(' ') && NAO_E_PESSOA.is_match(nome) => {
+                        *nome = format!("{nome} e {parte}")
+                    }
                     ultimo => {
                         // "FULANO DA COSTA E SILVA" é um nome só; o inteiro é procurado antes do que vem antes do "e".
                         if let Some(nome) = ultimo.filter(|_| i > 0 && !parte.contains(' ')) {
@@ -61,8 +62,6 @@ pub fn pessoas<'a>(partes: impl IntoIterator<Item = &'a str>) -> Vec<Regex> {
                         nomes.push(parte.to_string());
                     }
                 }
-                let nome = nomes.last().unwrap();
-                aberto = NAO_E_PESSOA.is_match(nome) && !FIM_DE_EMPRESA.is_match(nome);
             }
         }
     }
@@ -116,14 +115,14 @@ fn nome_no_texto(nome: &str) -> Option<Regex> {
 const NOMES: &str = r"(?:(?:\p{Lu}['’])?\p{Lu}\p{Ll}+(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?:(?:[dD][eao]s?|e)\s+)?(?:S[/.]A\b|\p{Lu}\b\.?|(?:\p{Lu}['’])?\p{Lu}\p{Ll}+))+|(?:\p{Lu}\.|(?:\p{Lu}['’])?\p{Lu}+\b)(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?:(?i:d[eao]s?|e)\s+)?(?:S[/.]A\b|\p{Lu}\.|(?:\p{Lu}['’])?\p{Lu}+\b))+)";
 /// O tratamento antes do nome.
 const TRATAMENTO: &str =
-    r"(?:[oa]s?\s+)?(?:(?i:sra?s?|dra?s?|senhor(?:es|as?)?|doutor(?:es|as?)?)\b[.ªº°]*\s*)?";
+    r"(?:[oa]s?\s+)?(?:(?i:sra?s?|dra?s?|senhor(?:es|as?)?|doutor(?:es|as?)?)(?:[.ªº°]+|\b)\s*)?";
 /// O cargo de quem fala pelo Estado, no começo da palavra.
-const CARGO: &str = r"(?:cons\b|conselheir|julgador|relator|auditor|procurador|promotor|ministr|min\b|desembargador|ju[íi]z|president|autuante|servidor|secret[áa]ri|inspetor|supervisor|governador|delegad|fiscal|agente|superintendente|coordenador|chefe|assessor|professor|prof\b)";
+const CARGO: &str = r"(?:cons\b|conselheir|julgador|relator|auditor|procurador|promotor|ministr|min\b|desembargador|ju[íi]z|president|autuante|servidor|secret[áa]ri|inspetor|supervisor|governador|delegad|fiscal|agente|superintendente|coordenador|chefe|assessor|professor|prof\b|exm|excelent[íi]ssim|af[rt]e\b)";
 
 /// A palavra que não faz parte de um nome: o que está escrito ao lado dele.
 static NAO_E_NOME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
-        r"(?i)^(?:{CARGO}.*|gerente|diretor[a]?|cpf|cic|rg|oab|crc|cnpj|cgc|cad|ie|cadastro|pessoas?|f[íi]sicas?|dados|doa[çc][ãa]o|recebid[oa]|adquirentes?|doador[a]?|donat[áa]ri[oa]|herdeir[oa]s?|inventariante|esp[óo]lio|s[óo]ci[oa]s?|advogad[oa]s?|contador[a]?|titular|administrador[a]?|recorrentes?|recorrid[oa]s?|interessad[oa]s?|autuad[oa]s?|respons[áa]ve(?:l|is)|representante|sra?s?|dra?s?|senhor(?:es|as?)?|processo|recurso|autos?|infra[çc][ãa]o|ac[óo]rd[ãa]o|ementa|relat[óo]rio|voto|lei|decreto|artigo|art|c[óo]digo|termo|nota|parecer|receita|tribunal|c[âa]mara|icms|impostos?|sujeito|princ[íi]pio|inscri[çc][ãa]o|apela[çc][ãa]o|exerc[íi]cio|controle|provimento|escrit[óo]rio|patron[oa]s?|avenida|rua|nome|tipo|outr[oa]s?|ou|pel[oa]s?|n[ºo°]?|com|por|para|que|foi|em|n[oa]s?|aos?|n[ãa]o|geral)$"
+        r"(?i)^(?:{CARGO}.*|gerente|diretor[a]?|cpf|cic|rg|oab|crc|cnpj|cgc|cad|ie|cadastro|pessoas?|f[íi]sicas?|dados|doa[çc][ãa]o|recebid[oa]|adquirentes?|doador[a]?|donat[áa]ri[oa]|herdeir[oa]s?|inventariante|esp[óo]lio|s[óo]ci[oa]s?|advogad[oa]s?|contador[a]?|titular|administrador[a]?|recorrentes?|recorrid[oa]s?|interessad[oa]s?|autuad[oa]s?|respons[áa]ve(?:l|is)|representante|sra?s?|dra?s?|senhor(?:es|as?)?|processo|recurso|autos?|infra[çc][ãa]o|ac[óo]rd[ãa]o|ementa|relat[óo]rio|voto|lei|decreto|artigo|art|c[óo]digo|termo|notas?|parecer|receita|tribunal|c[âa]mara|icms|impostos?|sujeito|princ[íi]pio|inscri[çc][ãa]o|apela[çc][ãa]o|exerc[íi]cio|controle|provimento|escrit[óo]rio|patron[oa]s?|avenida|rua|nome|tipo|outr[oa]s?|ou|pel[oa]s?|n[ºo°]?|com|por|para|que|foi|em|n[oa]s?|aos?|n[ãa]o|geral|ano|estabelecimento|requerimento|conforme|c[óo]pias?|cnae|motorista|placas?|produtos?|administradores|destinat[áa]ri[oa]s?|doad[oa]|efetuada|tem|nosso|conduzindo|havia|versus|cont[áa]bil|(?:afirm|confirm)ou)$"
     ))
     .unwrap()
 });
@@ -133,13 +132,13 @@ static NAO_E_NOME: LazyLock<Regex> = LazyLock::new(|| {
 pub fn pessoas_do_texto(texto: &str) -> Vec<Regex> {
     static ANTES: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(
-            r"\b(?:(?i:sra?s?\.[ªº°]?|senhor(?:es|as?)?:?)\s+|(?:[Ss][óo]ci[oa]s?(?:[ -](?:[Aa]dministrador|[Gg]erente|[Pp]roprietári)\p{{L}}*)?|[Pp]roprietári[oa]s?|[Aa]dvogad[oa]s?|[Pp]atron[oa]s?|[Cc]ontador[a]?|[Cc]ontabilistas?|[Tt]estemunhas?|[Cc]oobrigad[oa]s?|[Ss]olidári[oa]s?|[Rr]epresentantes? legal|[Mm]otorista|[Cc]ondutor[a]?|[Ii]nventariante|[Ee]spos[oa]|[Cc]ônjuge|[Pp]rodutor(?:a|es)? rura(?:l|is)|[Dd]oador[a]?|[Dd]onatári[oa]|[Ff]alecid[oa]|[Gg]enitor[a]?|[Ii]nventário d[eao]|[Ee]m nome d[eao]|(?:ADVOGAD|S[ÓO]CI|SOLID[ÁA]RI)[OA]S?(?:\([AS]+\))?\s*:)\s*[,:(]?\s*{TRATAMENTO}|(?i:pessoa física)(?: \p{{L}}+)? \(|[Pp]essoa física (?:\p{{Ll}}+ )?)({NOMES}(?:(?:,|\s+e)\s+{TRATAMENTO}{NOMES})*)"
+            r"\b(?:(?i:sra?s?[.,ªº°]*|senhor(?:es|as?)?:?)\s+|(?:[Ss][óo]ci[oa]s?(?:[ -](?:[Aa]dministrador|[Gg]erente|[Pp]roprietári)\p{{L}}*)?|[Pp]roprietári[oa]s?|[Aa]dvogad[oa]s?|[Pp]atron[oa]s?|[Cc]ontador[a]?|[Cc]ontabilistas?|[Ss](?:eu|ua) [Pp]rocurador[a]?|[Tt]estemunhas?|[Cc]oobrigad[oa]s?|[Ss]olidári[oa]s?|[Rr]epresentantes? legal|[Mm]otorista|[Cc]ondutor[a]?|[Ii]nventariante|[Ee]spos[oa]|[Cc]ônjuge|[Pp]rodutor(?:a|es)? rura(?:l|is)|produtor(?:a|es)?|[Dd]oador[a]?|[Dd]onatári[oa]|[Ff]alecid[oa]|[Gg]enitor[a]?|[Ii]nventário de|[Ee]m nome d[eao]|(?:ADVOGAD|S[ÓO]CI|SOLID[ÁA]RI)[OA]S?(?:\([AS]+\))?\s*:)\s*[,:(]?\s*{TRATAMENTO}|(?i:pessoa física)(?: \p{{L}}+)? \(|[Pp]essoa física (?:\p{{Ll}}+ )?)({NOMES}(?:(?:,|\s+e)\s+{TRATAMENTO}{NOMES})*)"
         ))
         .unwrap()
     });
     static DEPOIS: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(
-            r"({NOMES})[\s,(–-]{{1,4}}(?:(?:inscrit|portador)\p{{L}}*\s+(?:(?:n[oa]|d[oa])\s+)?)?(?:CPF|CIC|OAB)\b"
+            r"({NOMES})[\s,(–-]{{1,4}}(?:(?:inscrit|portador)\p{{L}}*\s+(?:(?:n[oa]|d[oa])\s+)?)?(?:C\.?P\.?F|CIC|OAB)\b"
         ))
         .unwrap()
     });
@@ -148,10 +147,17 @@ pub fn pessoas_do_texto(texto: &str) -> Vec<Regex> {
     // "Fulano da Costa e Silva" é um nome só.
     static E_SOBRENOME: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\s[eE]\s+(\p{L}+)(\s+[eE]\s|,|$)").unwrap());
+    // "em nome do Sócio Fulano de Tal", "o Senhor Contador Fulano de Tal".
+    static PAPEL: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)^(?:s[óo]ci[oa]|contador[a]?|advogad[oa])$").unwrap());
     static E_CARGO: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(&format!("(?i)^{CARGO}")).unwrap());
     let mut nomes = Vec::new();
-    for c in ANTES.captures_iter(texto) {
+    let mut inicio = 0;
+    while let Some(c) = ANTES.captures_at(texto, inicio) {
+        // "a Sra. Fulana de Tal e Sr. Beltrano": os nomes engolem o "e Sr", e a busca seguinte começa nele.
+        let engolido = c[1].rsplit(' ').next().filter(|p| p.starts_with("Sr"));
+        inicio = c.get(1).unwrap().end() - engolido.map_or(0, str::len);
         // "os Cons. Srs. Fulano de Tal, Beltrano de Tal e Sicrano de Tal"
         if tem_cargo(&texto[..c.get(1).unwrap().start()], "") {
             continue;
@@ -166,7 +172,10 @@ pub fn pessoas_do_texto(texto: &str) -> Vec<Regex> {
         }
         let trecho = E_SOBRENOME.replace_all(trecho, " $1$2");
         for nome in SEPARA.split(&trecho) {
-            let palavras: Vec<&str> = nome.split_whitespace().collect();
+            let palavras: Vec<&str> = nome
+                .split_whitespace()
+                .skip_while(|p| PAPEL.is_match(p))
+                .collect();
             let n = palavras
                 .iter()
                 .take_while(|p| !NAO_E_NOME.is_match(p.trim_end_matches('.')))
@@ -191,6 +200,8 @@ pub fn pessoas_do_texto(texto: &str) -> Vec<Regex> {
         let mut palavras: Vec<&str> = nome
             .split_whitespace()
             .rev()
+            // "FULANO DE TAL E OUTROS, CPF nº"
+            .skip_while(|p| p.eq_ignore_ascii_case("outros"))
             .take_while(|p| !NAO_E_NOME.is_match(p.trim_end_matches('.')))
             .collect();
         palavras.reverse();
@@ -220,14 +231,29 @@ pub fn pessoas_do_texto(texto: &str) -> Vec<Regex> {
 fn tem_cargo(antes: &str, depois: &str) -> bool {
     static ANTES: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(
-            r"(?i)\b{CARGO}\p{{L}}*(?:\([as]+\))?[.ªº°]*(?:\s+(?:{CARGO}\p{{L}}*|d[aeo]s?|estado|estadua(?:l|is)|fazenda|p[úu]blica|geral|tribut\p{{L}}*|titular|suplente|singular|substitut\p{{L}}*|designad\p{{L}}*))*[\s,:(–-]*{TRATAMENTO}$"
+            r"(?i)\b{CARGO}\p{{L}}*(?:\([as]+\))?[.ªº°]*(?:\s+(?-i:respons[áa]vel))?(?:\s+(?:{CARGO}\p{{L}}*|d[aeo]s?|estado|estadua(?:l|is)|fazenda|p[úu]blica|geral|tribut\p{{L}}*|titular|suplente|singular|substitut\p{{L}}*|designad\p{{L}}*|monocr[áa]tic[oa]|dest[ae]|primeira|inst[âa]ncia|c[âa]mara|recursos|fiscais))*[\s,:(–-]*{TRATAMENTO}$|\b{CARGO}\p{{L}}*s(?:\s+fiscais)?[\s,:]+(?:{TRATAMENTO}(?-i:{NOMES})(?:,|\s+e)\s+)+$"
         ))
         .unwrap()
     });
     static DEPOIS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(&format!(r"(?i)^[\s,(–-]{{1,4}}(?:[oa]\s+)?{CARGO}[^\n]*")).unwrap()
+        Regex::new(&format!(
+            r"(?i)^(?:[\s,(–-]{{1,4}}(?:[oa]\s+)?{CARGO}|\s\(matr[íi]cula)[^\n]*"
+        ))
+        .unwrap()
     });
-    let inicio = antes.char_indices().rev().nth(80).map_or(0, |(i, _)| i);
+    // O procurador da empresa, a nota fiscal de alguém e quem vem com o CPF ("os autuantes, o senhor Fulano de Tal, CPF nº").
+    static PARTICULAR: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"(?i)\b(?:(?:seu|sua)\s+procurador[a]?|nota\s+fiscal)[\s,:]*{TRATAMENTO}$"
+        ))
+        .unwrap()
+    });
+    static CPF: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[\s,(–-]{1,4}C\.?P\.?F\b").unwrap());
+    if PARTICULAR.is_match(antes) || CPF.is_match(depois) {
+        return false;
+    }
+    let inicio = antes.char_indices().rev().nth(200).map_or(0, |(i, _)| i);
     // "Advogado: FULANO DE TAL\nConselheiro relator: BELTRANO": o cargo é o rótulo da linha seguinte.
     ANTES.is_match(&antes[inicio..])
         || DEPOIS
@@ -236,12 +262,23 @@ fn tem_cargo(antes: &str, depois: &str) -> bool {
 }
 
 /// O texto sem os nomes de pessoa (os de [`pessoas`] e os de quem o próprio texto apresenta) e sem a placa do veículo ("o
-/// veículo de placa ABC-1234", "ABC1D23").
+/// veículo de placa ABC-1234", "ABC1D23") e o número da carteira de identidade ("RG - 1234567, SSP/XX").
 pub fn sem_dados_pessoais(texto: &str, nomes: &[Regex]) -> String {
     static PLACA: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)\b(placas?\s+(?:n[º°o.]*\s*)?)[a-z]{3}[\s-]?\d[a-z\d]\d{2}\b").unwrap()
     });
-    let mut t = PLACA.replace_all(texto, "${1}[PLACA OMITIDA]").into_owned();
+    // "RE-RG 123.456" e "Tema RG 1.234" são a repercussão geral, no STF.
+    static RG: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\b((?:re|are|agr?|resp|tema)\W{1,3})?((?:rg|(?:carteira|c[ée]dula|documento|t[íi]tulo)\s+de\s+identidade)\b(?:\s*\(rg\))?[\s:.–-]*(?:n[\s.º°o]*)?)\d[\d.]{4,}\d(?:-[\dx]{1,2}\b)?")
+            .unwrap()
+    });
+    let t = PLACA.replace_all(texto, "${1}[PLACA OMITIDA]");
+    let mut t = RG
+        .replace_all(&t, |c: &regex::Captures| match c.get(1) {
+            Some(_) => c[0].to_string(),
+            None => format!("{}[RG omitido]", &c[2]),
+        })
+        .into_owned();
     for n in nomes.iter().chain(&pessoas_do_texto(texto)) {
         t = n.replace_all(&t, NOME_OMITIDO).into_owned();
     }
@@ -503,6 +540,49 @@ mod tests {
     }
 
     #[test]
+    fn o_numero_da_carteira_de_identidade_sai_do_texto() {
+        for (texto, esperado) in [
+            (
+                "RG - 1234567, SSP/XX, condutor",
+                "RG - [RG omitido], SSP/XX, condutor",
+            ),
+            (
+                "RG: 1.234.567 SSP-XX Emissão: 1/1/2011",
+                "RG: [RG omitido] SSP-XX Emissão: 1/1/2011",
+            ),
+            (
+                "portador do\nRG n.º 123456, funcionário",
+                "portador do\nRG n.º [RG omitido], funcionário",
+            ),
+            (
+                "portadora da Carteira de Identidade n. 1234567-6-SESEG, de",
+                "portadora da Carteira de Identidade n. [RG omitido]-SESEG, de",
+            ),
+            (
+                "Cédula de\nIdentidade (RG) nº 12.345.678-X.",
+                "Cédula de\nIdentidade (RG) nº [RG omitido].",
+            ),
+            (
+                "documento de identidade n° 1234567 e título de identidade 1234567",
+                "documento de identidade n° [RG omitido] e título de identidade [RG omitido]",
+            ),
+        ] {
+            assert_eq!(limpo("null", texto), esperado);
+        }
+        // A repercussão geral no STF, o agravo regimental e o documento sem número.
+        for texto in [
+            "o RE-RG 123.456, o ARE-RG nº 1.234.567 e o RE (RG) 123.456",
+            "o RE 123.456 RG e o ARE 1234567 RG/XX",
+            "no Tema RG 1.234, na RG 1.234 e no tema RG nº 123.456",
+            "AG.RG. NO RESP 123.456/XX, AG.RG. 123.456",
+            "Requerimento; RG; NF-e n. 123456",
+            "por falta de identidade. 1234567",
+        ] {
+            assert_eq!(limpo("null", texto), texto);
+        }
+    }
+
+    #[test]
     fn a_empresa_e_o_estado_das_linhas_das_partes_ficam() {
         for (valor, texto) in [
             // Sem barra nem ponto, abreviada e colada, como as listas dos estados escrevem.
@@ -658,6 +738,333 @@ mod tests {
             "a Lei Fulano de Tal, o Código Tributário Nacional e a Fazenda Pública",
         ] {
             assert_eq!(limpo("", texto), texto);
+        }
+    }
+
+    /// Os jeitos de apresentar achados nas coleções: sem o ponto, com o grau e com a letra ordinal.
+    #[test]
+    fn quem_o_tratamento_sem_ponto_ou_o_produtor_apresentam_sai() {
+        for (texto, esperado) in [
+            (
+                "o Sr Fulano de Tal intermediou as vendas",
+                "o Sr [NOME OMITIDO] intermediou as vendas",
+            ),
+            (
+                "cópia da CNH do Sr° FULANO DE TAL; ",
+                "cópia da CNH do Sr° [NOME OMITIDO]; ",
+            ),
+            (
+                "recebera da Srª Beltrana Exemplo a mercadoria",
+                "recebera da Srª [NOME OMITIDO] a mercadoria",
+            ),
+            (
+                "a favor do produtor FULANO DE TAL, o qual",
+                "a favor do produtor [NOME OMITIDO], o qual",
+            ),
+            // O "e Sr" não faz parte do primeiro nome.
+            (
+                "solidária da Srª Beltrana Exemplo e Sr. Fulano de Tal. Infração",
+                "solidária da Srª [NOME OMITIDO] e Sr. [NOME OMITIDO]. Infração",
+            ),
+        ] {
+            assert_eq!(limpo("", texto), esperado);
+        }
+    }
+
+    #[test]
+    fn a_autoridade_apresentada_pelo_tratamento_fica() {
+        for texto in [
+            "contato com um Auditor responsável o Sr. Fulano de Tal; d)",
+            "a julgador monocrático Sr. FULANO DE TAL verifica",
+            "o eminente julgador desta Câmara, Sr. Fulano de Tal, no documento",
+            "o Julgador de Primeira Instancia, sr. Fulano de Tal, expõe",
+            "pela Conselheira da Primeira Câmara de Recursos Fiscais Sra. Beltrana Exemplo, conforme",
+            "A relatora, Srª Beltrana Exemplo vota pela procedência",
+            "Auditor Fiscal Srº.\nFulano de Tal com a chefia",
+            "o Exm°. Sr°. Fulano de Tal, pois entendia",
+            "pelo Sr. Fulano de Tal - AFTE/XX",
+            "em 1º.2.2021, sr. Fulano de Tal (matrícula 1), decidiu",
+            // A lista de cargos no plural, com o nome apresentado em outro lugar do texto.
+            "aos auditores Fulano de Tal e Beltrana Exemplo. A Sra. Beltrana Exemplo informou",
+            "os julgadores Fulano de Tal Exemplo da Silva Fictício, Sicrano Exemplo dos Santos Fictício e Beltrana \
+             Exemplo. A Sra. Beltrana Exemplo votou",
+        ] {
+            assert_eq!(limpo("", texto), texto);
+        }
+        // O rótulo da parte depois do cargo, e quem não está na lista.
+        for (texto, esperado) in [
+            (
+                "Auditor Fiscal\nResponsável: Sr. Fulano de Tal",
+                "Auditor Fiscal\nResponsável: Sr. [NOME OMITIDO]",
+            ),
+            (
+                "o domicílio fiscal do responsável, Sr. Fulano de Tal",
+                "o domicílio fiscal do responsável, Sr. [NOME OMITIDO]",
+            ),
+            (
+                "os auditores Sicrano Exemplo, Caio Exemplo e o Sr. Fulano de Tal, sócio",
+                "os auditores Sicrano Exemplo, Caio Exemplo e o Sr. [NOME OMITIDO], sócio",
+            ),
+        ] {
+            assert_eq!(limpo("", texto), esperado);
+        }
+    }
+
+    /// As palavras que só as coleções mostraram: o nome da empresa que não tem nenhuma outra.
+    #[test]
+    fn a_palavra_de_empresa_mantem_o_nome() {
+        for palavra in [
+            "Foods",
+            "Café",
+            "Cereais",
+            "Cerealista",
+            "Agrícola",
+            "Agro",
+            "Agronegócios",
+            "Consultoria",
+            "Assessoria",
+            "Panificadora",
+            "Nutrição",
+            "Metais",
+            "Parts",
+            "Peças",
+            "Bar",
+            "Posto",
+            "Doces",
+            "Express",
+            "Hiper",
+            "Magazine",
+            "Gás",
+            "Suprimentos",
+            "Participações",
+            "Nordeste",
+            "Tecnologia",
+            "Franchising",
+            "Borracha",
+            "Fibras",
+            "Armazenadora",
+            "Fundo",
+            "Correios",
+            "ICMS",
+            "Fiscalização",
+            "Telecom",
+            "Telecomunicações",
+            "Viação",
+            "Mineração",
+            "Avícola",
+            "Hotel",
+            "Perfumaria",
+            "Cosméticos",
+            "Pneus",
+            "Recebedoria",
+            "Executiva",
+            "Pública",
+            "Obrigação",
+            "Contribuição",
+            "Apresentação",
+            "Execução",
+            "Ementa",
+            "Baixada",
+            "Conectividade",
+            "Energias",
+            "no Brasil",
+            "Energisa",
+            "Fretamento",
+            "Térmicos",
+            "Pronta",
+            "Keijo",
+            "Refrigeradores",
+            "Condicionado",
+            "Convention",
+            "Esgotos",
+            "Locação",
+            "Loc.",
+            "Laboratorial",
+            "Cerâmicos",
+            "Metropolitana",
+            "Acessórios",
+            "Empresarial",
+            "Industrial",
+            "Comerciais",
+            "Indl.",
+            "Distrib.",
+            "Impor.",
+            "Equip.",
+            "Ltd",
+        ] {
+            let texto = format!("o solidário Fictícia {palavra} Exemplo recorreu");
+            assert_eq!(limpo(&format!("Fictícia {palavra} Exemplo"), &texto), texto);
+        }
+        // O ramo no começo é de uma empresa; no fim, vem depois do nome do dono.
+        for ramo in ["ARMAZÉM", "CASA", "MERCEARIA", "TINTAS", "PB"] {
+            let nome = format!("{ramo} EXEMPLO FICTÍCIO");
+            assert_eq!(limpo(&nome, &nome), nome);
+            let nome = format!("FULANO DE TAL {ramo}");
+            assert_eq!(limpo(&nome, &nome), NOME_OMITIDO);
+        }
+    }
+
+    /// A linha das partes não diz onde acaba a empresa e começa a pessoa: na dúvida, o nome sai.
+    #[test]
+    fn a_pessoa_que_divide_a_linha_com_a_empresa_sai() {
+        for (valor, nome) in [
+            (
+                "FICTÍCIA LTDA - CAIO EXEMPLO LAGO - VIA EXEMPLO LTDA",
+                "CAIO EXEMPLO LAGO",
+            ),
+            (
+                "NILO SERPA E CAIO EXEMPLO LAGO E VIA EXEMPLO LTDA",
+                "CAIO EXEMPLO LAGO",
+            ),
+            ("JOSÉ DA SILVA E VIA FICTÍCIA LTDA", "JOSÉ DA SILVA"),
+            ("JOSÉ DA SILVA E OUTROS - VIA FICTÍCIA S/A", "JOSÉ DA SILVA"),
+            ("NILO SERPA E FICTÍCIA COMERCIO LTDA", "NILO SERPA"),
+            (
+                "FULANO DE TAL EXEMPLO E COMÉRCIO DE ALIMENTOS FICTÍCIA LTDA",
+                "FULANO DE TAL EXEMPLO",
+            ),
+            (
+                "FICTÍCIA FOODS E FULANO DE TAL EXEMPLO",
+                "FULANO DE TAL EXEMPLO",
+            ),
+            ("POSTO FICTÍCIO e NILO SERPA", "NILO SERPA"),
+            (
+                "FICTÍCIA TRANSPORTES E FULANO DA COSTA E SILVA",
+                "FULANO DA COSTA E SILVA",
+            ),
+        ] {
+            assert_eq!(
+                limpo(valor, &format!("a exclusão de {nome}")),
+                "a exclusão de [NOME OMITIDO]"
+            );
+        }
+        // A que dá o nome à empresa sai, e o resto do nome fica.
+        for (valor, esperado) in [
+            ("NILO SERPA E CIA LTDA", "[NOME OMITIDO] E CIA LTDA"),
+            ("NILO SERPA E FILHOS LTDA", "[NOME OMITIDO] E FILHOS LTDA"),
+        ] {
+            assert_eq!(limpo(valor, valor), esperado);
+        }
+        // O "e" de dentro do nome da empresa, e o nome novo dela.
+        for (valor, texto) in [
+            (
+                "FICTÍCIA COMÉRCIO E VARIEDADES E PRESENTES",
+                "a FICTÍCIA COMÉRCIO E VARIEDADES E PRESENTES",
+            ),
+            (
+                "FICTÍCIA PETRÓLEO LTDA (NOVA RAZÃO SOCIAL - EXEMPLO ENERGIA S/A)",
+                "a FICTÍCIA PETRÓLEO LTDA (Nova Razão Social: EXEMPLO ENERGIA S/A)",
+            ),
+        ] {
+            assert_eq!(limpo(valor, texto), texto);
+        }
+    }
+
+    #[test]
+    fn quem_o_papel_ou_o_cpf_apresentam_sai() {
+        for (texto, esperado) in [
+            (
+                "pertencentes ao Sr, Fulano de Tal, foi",
+                "pertencentes ao Sr, [NOME OMITIDO], foi",
+            ),
+            (
+                "são Fulano Exemplo de Tal (C.P.F. nº 1) e",
+                "são [NOME OMITIDO] (C.P.F. nº 1) e",
+            ),
+            (
+                "como emitente FULANO DE TAL E OUTROS, CPF nº 1",
+                "como emitente [NOME OMITIDO] E OUTROS, CPF nº 1",
+            ),
+            (
+                "em nome do Sócio Fulano de Tal, com data",
+                "em nome do Sócio [NOME OMITIDO], com data",
+            ),
+            (
+                "para o Senhor Contador Fulano de Tal, porém",
+                "para o Senhor Contador [NOME OMITIDO], porém",
+            ),
+            // A palavra de um cargo que aqui não é um cargo.
+            (
+                "representada pelo seu procurador Fulano de Tal. Em seguida",
+                "representada pelo seu procurador [NOME OMITIDO]. Em seguida",
+            ),
+            (
+                "representante e procurador: FULANO DE TAL -\nCPF nº 1",
+                "representante e procurador: [NOME OMITIDO] -\nCPF nº 1",
+            ),
+            (
+                "pelos autuantes, o senhor Fulano de Tal, CPF 1, irmão",
+                "pelos autuantes, o senhor [NOME OMITIDO], CPF 1, irmão",
+            ),
+            (
+                "O destinatário da nota fiscal, Fulano de Tal, era funcionário. O Sr. FULANO DE TAL assinou",
+                "O destinatário da nota fiscal, [NOME OMITIDO], era funcionário. O Sr. [NOME OMITIDO] assinou",
+            ),
+        ] {
+            assert_eq!(limpo("", texto), esperado);
+        }
+        for texto in [
+            "PROCURADOR: Fulano de Tal (OAB/XX 1).",
+            "o Procurador do Estado, Dr. Fulano de Tal, OAB/XX 1",
+            "MALHA FISCAL DIMP VERSUS CPF DE SÓCIOS",
+            "CONTADOR OU ORGANIZAÇÃO CONTÁBIL\nC.P.F / C.N.P.J Nr. CRC:",
+        ] {
+            assert_eq!(limpo("", texto), texto);
+        }
+    }
+
+    #[test]
+    fn o_paragrafo_que_comeca_como_a_linha_de_uma_parte_nao_da_nomes() {
+        let texto = "a própria embargante, na Infração nº 1, disse que a nota fiscal foi emitida com erro de forma, uma \
+                     vez que a lei anterior, em regra, ainda valia para aquele período, ou seja, antes da mudança que veio depois";
+        assert_eq!(limpo(texto, texto), texto);
+    }
+
+    #[test]
+    fn a_expressao_escrita_como_nome_fica() {
+        for texto in [
+            "declaração da pessoa física Ano Base 2015",
+            "Em nome da Verdade Material, solicito",
+            "em nome do ESTABELECIMENTO DEPOSITANTE, sem destaque",
+            "o Inventário do Estoque Inicial e Final e o inventário da Fictícia Matriz",
+            "documentos do motorista, Requerimento de Fiel Depositário",
+            "pelo sócio, CONFORME REQUERIDO NA FL. 1",
+            "o Sr. Fictício, residente na Rua X, em nome de Bairro Exemplo",
+            "o advogado, Cópia Carteira",
+            "pessoa física, produtor rural, CNAE PRINCIPAL: 1",
+            "o motorista, Placa do Veículo",
+            "Pessoa física Produto Exemplo CPF",
+            "Sócios Administradores Contabilista",
+            "o sócio, Tem Fabricação de Azulejos",
+            "AOS SRS\n\nNosso Número: 1",
+            "O SR. FULANO HAVIA SE CONFUNDIDO",
+            "O SR FULANO AFIRMOU E A SRA BELTRANA CONFIRMOU AS HIPÓTESES",
+        ] {
+            assert_eq!(limpo("", texto), texto);
+        }
+        // Tais também é nome, e Verdade e Bairro, sobrenome.
+        for nome in [
+            "Maria Tais Exemplo da Silva",
+            "Fulana Verdade da Silva",
+            "Fulana Bairro da Silva",
+        ] {
+            assert_eq!(
+                limpo("", &format!("a sócia {nome} comprou")),
+                "a sócia [NOME OMITIDO] comprou"
+            );
+        }
+        for depois in ["TAIS NOTAS ACOMPANHAM A CARGA", "CONDUZINDO O VEÍCULO"] {
+            assert_eq!(
+                limpo("", &format!("O SR. FULANO DE TAL, {depois}")),
+                format!("O SR. [NOME OMITIDO], {depois}")
+            );
+        }
+        // O rótulo escrito antes do nome fica, e o nome sai.
+        for rotulo in ["CNH MOTORISTA", "DESTINATÁRIO", "DOADO A", "EFETUADA A"] {
+            assert_eq!(
+                limpo("", &format!("{rotulo} FULANO DE TAL, CPF nº 1")),
+                format!("{rotulo} [NOME OMITIDO], CPF nº 1")
+            );
         }
     }
 
