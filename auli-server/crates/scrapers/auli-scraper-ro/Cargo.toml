@@ -19,3 +19,5 @@ anyhow = "1"
 # rótulos "Pergunta:"/"Resposta:".
 regex = "1"
 scraper = "0.27.0"
+# Os acórdãos (`acordaos.rs`): o `numbering.xml` dos arquivos anuais de 2020 e 2021 é ajustado antes do `kit::docx`.
+zip = { version = "8.6", default-features = false, features = ["deflate"] }
