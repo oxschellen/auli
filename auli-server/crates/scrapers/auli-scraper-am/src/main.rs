@@ -3,9 +3,13 @@
 //
 // As FAQs são uma seção do detalhe de cada serviço, no flight RSC do detalhe — `faqs.rs`.
 //
+// Os acórdãos do CRF, o Conselho de Recursos Fiscais, vêm de outro sistema da SEFAZ — `acordaos.rs`. Ficam fora do `all`:
+// a coleta deles é a árvore `docs/`, não o snapshot.
+//
 // Conhece UMA entidade ("am"); não lê o registry. Grava o snapshot de serviços (v3); a derivação
 // dos artefatos é o `auli-collections am`.
 
+mod acordaos;
 mod am;
 mod faqs;
 
@@ -14,7 +18,7 @@ pub const ENTITY: &str = "am";
 const DATA_DIR: &str = "../data/am/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-am [--usecache] servicos|faqs|all   (omitido -> servicos)
+    // CLI: auli-scraper-am [--usecache] servicos|faqs|acordaos|all   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -31,13 +35,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match cmd {
         "servicos" => run_servicos(use_cache)?,
         "faqs" => faqs::run(DATA_DIR, use_cache)?,
+        // Emite um `.md` por acórdão em `data/am/docs/acordaos/`: não toca o snapshot, daí o retorno antecipado.
+        "acordaos" => {
+            acordaos::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         "all" => {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | acordaos | all",
                 other
             )
             .into());

@@ -23,7 +23,7 @@ use auli_scraper_kit::faqtree::{FaqItem, FaqNode, PageType};
 use crate::am;
 
 /// A identidade das FAQs da frota (D-FROTA-UA); o portal a aceita (sondagem de 02/11/2026).
-const UA: &str =
+pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 const COURTESY: Duration = Duration::from_millis(1000);
 
