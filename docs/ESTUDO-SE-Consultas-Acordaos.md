@@ -449,7 +449,7 @@ frases de decisão raras, comparou os documentos com os originais e regravou os 
 - **Texto:** as letras publicadas como entidade ("FUNDAMENTAC&#807;A&#771;O", 62 acórdãos); o rótulo solto no lugar da
   ementa ("DO RELATOR", 13). São 83 os acórdãos sem ementa.
 - **Dados pessoais:** saem agora o e-mail que não é do Estado (13), o telefone (10), o endereço da casa ou do imóvel
-  herdado (30 documentos) e o nome de quem deixou, doou ou recebeu os bens. São 794 documentos com "[NOME OMITIDO]".
+  herdado (30 documentos) e o nome de quem deixou, doou ou recebeu os bens. São 752 documentos com "[NOME OMITIDO]".
 
 **Fora, 6 acórdãos e 1 parecer.** Três PDFs só têm o voto do relator, sem certidão nem número (os autos 201110036,
 201578220 e 201725181). Outros três são acórdãos de 2012 a 2015 no modelo antigo, sem o "Certificamos" (201221330,
