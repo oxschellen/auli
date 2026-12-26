@@ -29,9 +29,9 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
 | 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
-| 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | PR #287 aberto (24/12): 2.826 acórdãos + 17 súmulas na validação sem rede; falta a 1ª coleta |
-| 28 | DF | Acórdãos do Tribunal Administrativo de Recursos Fiscais (consulta da Receita, de 2020+) e as 9 súmulas vigentes, D-TARFDF-1..12 | PRs #288 e #289 mergeados e coletado (24/12): 4.048 documentos, sem nome de parte nem placa no texto; falta o restart e o deploy |
-| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | PR #290 aberto (24/12): 332 PDFs da medição na validação sem rede; falta a 1ª coleta (5.420 PDFs, ~4 h 20 min) |
+| 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | ✅ em produção (25/12): 2.826 acórdãos + 17 súmulas; PR #287 |
+| 28 | DF | Acórdãos do Tribunal Administrativo de Recursos Fiscais (consulta da Receita, de 2020+) e as 9 súmulas vigentes, D-TARFDF-1..12 | ✅ em produção (25/12): 4.039 acórdãos + 9 súmulas; PRs #288, #289 e #292 |
+| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | ✅ em produção (25/12): 5.332 acórdãos; PR #290; 64 PDFs fora do leitor, a rever |
 
 ---
 
@@ -547,7 +547,7 @@ _Aberta e fechada em 23/12/2026; estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acorda
 - **Em produção em 23/12:** 4.519 acórdãos de 2020 em diante (4.425 das Câmaras, 94 do Pleno) e as 5 súmulas
   (2005–2017). As consultas formais do ES não são públicas.
 
-## 27. MS — acórdãos do Tribunal Administrativo Tributário (D-TATMS-1..11) (PR aberto — 2026-12-24)
+## 27. MS — acórdãos do Tribunal Administrativo Tributário (D-TATMS-1..11) (✅ em produção — 2026-12-25)
 
 _Aberta em 24/12/2026; estudo [ESTUDO-MS-Acordaos.md](ESTUDO-MS-Acordaos.md)._
 
@@ -555,9 +555,9 @@ _Aberta em 24/12/2026; estudo [ESTUDO-MS-Acordaos.md](ESTUDO-MS-Acordaos.md)._
   (`tribunal = "TAT"`, `prompts/ms-acordaos.txt`), a aba e o MCP, no PR #287. `docs/REGISTRO-scrapers.md#ms-acordaos`.
 - **Validação sem rede** (estudo §10) sobre as páginas e o PDF da medição: 2.826 acórdãos de 2020 em diante e as 17
   súmulas vigentes; a rodada seguinte não grava nada.
-- **Falta:** o merge, a 1ª coleta (9 pedidos), o pack, o restart e o deploy, e os manuais.
+- **Em produção em 25/12:** 2.826 acórdãos de 2020 em diante e as 17 súmulas.
 
-## 28. DF — acórdãos do Tribunal Administrativo de Recursos Fiscais (D-TARFDF-1..12) (coletado — 2026-12-24)
+## 28. DF — acórdãos do Tribunal Administrativo de Recursos Fiscais (D-TARFDF-1..12) (✅ em produção — 2026-12-25)
 
 _Aberta em 24/12/2026; estudo [ESTUDO-DF-Acordaos.md](ESTUDO-DF-Acordaos.md)._
 
@@ -570,9 +570,9 @@ _Aberta em 24/12/2026; estudo [ESTUDO-DF-Acordaos.md](ESTUDO-DF-Acordaos.md)._
 - **PRs #288 e #289 mergeados e 1ª coleta feita (24/12):** 4.039 acórdãos e 9 súmulas, e o pack.
 - **Os nomes de pessoa e as placas de veículo na ementa e na decisão** (35 acórdãos) saíram depois da coleta (estudo
   §10): os `.md` foram regravados do cache e o pack refeito antes de a coleção ir ao ar.
-- **Falta:** o restart e o deploy, e os manuais.
+- **Em produção em 25/12:** 4.039 acórdãos e as 9 súmulas.
 
-## 29. BA — acórdãos das Câmaras do Conselho de Fazenda Estadual (D-CONSEF-1..12) (PR aberto — 2026-12-24)
+## 29. BA — acórdãos das Câmaras do Conselho de Fazenda Estadual (D-CONSEF-1..12) (✅ em produção — 2026-12-25)
 
 _Aberta em 24/12/2026; estudo [ESTUDO-BA-Acordaos.md](ESTUDO-BA-Acordaos.md)._
 
@@ -580,5 +580,10 @@ _Aberta em 24/12/2026; estudo [ESTUDO-BA-Acordaos.md](ESTUDO-BA-Acordaos.md)._
   (`tribunal = "CONSEF"`, `prompts/ba-acordaos.txt`), a aba e o MCP, no PR #290. `docs/REGISTRO-scrapers.md#ba-acordaos`.
 - **Validação sem rede** (estudo §10) sobre 332 PDFs das Câmaras: 326 acórdãos; 3 PDFs sem as marcas do acórdão ficaram
   de fora, com o motivo; a rodada seguinte não grava nada.
-- **Falta:** o merge, a 1ª coleta (5.420 PDFs, ~4 h 20 min), o pack (sem restart entre a coleta e o pack), o restart e o
-  deploy, e os manuais.
+- **1ª coleta (25/12):** 5.414 dos 5.420 PDFs baixados; os outros 6 têm 0 byte no servidor da SEFAZ. Ficaram 5.332
+  acórdãos.
+- **Em aberto:** 64 PDFs fora, com o motivo no log da rodada: 17 sem o título "ACÓRDÃO CJF Nº …", 14 sem a resolução, 5
+  sem o relatório, 3 com a câmara desconhecida, 22 com uma linha estranha antes do cabeçalho e 3 com a "EMENTA" escrita
+  errada. Esses 25 últimos são quase todos erro de digitação ("CONSELHO DE FZENDA ESTADUAL", "EMETA"), que um ajuste no
+  leitor recupera.
+- **Em produção em 25/12:** 5.332 acórdãos.
