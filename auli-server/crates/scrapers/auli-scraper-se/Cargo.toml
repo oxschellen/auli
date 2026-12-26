@@ -13,4 +13,5 @@ auli-contract = { path = "../../auli-contract" }
 auli-scraper-kit = { path = "../auli-scraper-kit" }
 anyhow = "1"
 scraper = "0.27.0"   # html5ever: texto dos painéis + entidades
-regex = "1"          # parse do accordion (headings, painéis, temas)
+regex = "1"          # parse do accordion (headings, painéis, temas) e dos textos dos acórdãos e consultas
+ureq = "3"           # as bibliotecas do legislacaoonline (o TLS e a lista de 128 KB passam no ureq, medido em 25/12/2026)

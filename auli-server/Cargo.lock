@@ -656,6 +656,7 @@ dependencies = [
  "auli-scraper-kit",
  "regex",
  "scraper",
+ "ureq",
 ]
 
 [[package]]
