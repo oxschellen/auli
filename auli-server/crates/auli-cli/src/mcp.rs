@@ -182,7 +182,8 @@ pub struct BuscarPareceresArgs {
     pub top_k: Option<usize>,
     /// Acervo a consultar: "consultas" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
     /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES,
-    /// TAT em MS, TARF no DF, CONSEF na BA —, disponível só onde
+    /// TAT em MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, TARF no PI, TATE em RO, CRF no AM,
+    /// CRF em RR, CERF no AP, TARF no MA —, disponível só onde
     /// `listar_entidades` o reporta). Os nomes antigos "pareceres" e "tarf" ainda são aceitos até
     /// 31/03/2027, com um aviso na resposta.
     #[serde(default)]
@@ -462,7 +463,9 @@ impl AuliMcp {
         description = "Lista as UFs (secretarias estaduais de Fazenda) com acervo indexado no \
         Auli, informando o que cada uma tem e os totais: consultas tributárias respondidas e \
         acórdãos do tribunal administrativo estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em \
-        SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA (as consultas para `buscar_consultas`/`obter_consulta`, os \
+        SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA, \
+        CAT em GO, CONTRIB em SE, TARF no PI, TATE em RO, CRF no AM, CRF em RR, CERF no \
+        AP, TARF no MA (as consultas para `buscar_consultas`/`obter_consulta`, os \
         acórdãos para \
         `buscar_acordaos`/`obter_acordao`), legislação (para `buscar_legislacao`), serviços de \
         atendimento e FAQs (para `consultar_servicos_faqs`)."
@@ -478,7 +481,10 @@ impl AuliMcp {
         contribuinte (os Pareceres no RS, as Respostas à Consulta Tributária em SP, as Consultas \
         COPAT em SC, as Consultas no PR, as Consultas Tributárias no RJ, as Consultas de \
         Contribuinte em MG, as Resoluções de Consulta em PE, as Informações e Soluções de \
-        Consulta em MT, os Pareceres da GEOT em GO). Disponível só nas UFs \
+        Consulta em MT, os Pareceres da GEOT em GO, os da SEFAZ em SE, os da UNATRI no PI, os da \
+        GETRI no ES e os da GETRI em RO, as Soluções de Consulta da DPAF em RR, as da SEFAZ no MA \
+        e as da Gerência de Tributação em AL, as Soluções de Consulta e as Declarações de \
+        Ineficácia da COTRI no DF). Disponível só nas UFs \
         em que `listar_entidades` reporta consultas. Devolve para cada resultado: número, \
         assunto (ementa), sinopse, link oficial e score de proximidade (menor = mais próximo). \
         NÃO devolve o corpo integral — use `obter_consulta` com o número para lê-lo. Para os \
@@ -534,7 +540,13 @@ impl AuliMcp {
         decisão, o TAT (Tribunal Administrativo Tributário) em MS, que também publica a ementa e a \
         decisão, o TARF (Tribunal Administrativo de Recursos Fiscais) no DF, que também publica a \
         ementa e a decisão, o CONSEF (Conselho de Fazenda Estadual) na BA, com os acórdãos das Câmaras de \
-        Julgamento Fiscal —: decisões em recursos de contribuintes, \
+        Julgamento Fiscal, o CAT (Conselho Administrativo Tributário) em GO, com a ementa e a \
+        decisão, o CONTRIB (Conselho de Contribuintes) em SE, \
+        o TARF (Tribunal Administrativo de Recursos Fiscais) no PI, o TATE (Tribunal \
+        Administrativo de Tributos Estaduais) em RO, o CRF (Conselho de Recursos Fiscais) no AM, o \
+        CRF (Conselho de Recursos Fiscais) em RR, que chama as decisões de resoluções, o CERF \
+        (Conselho Estadual de Recursos Fiscais) no AP, que publica a ementa e a decisão, o TARF \
+        (Tribunal Administrativo de Recursos Fiscais) no MA —: decisões em recursos de contribuintes, \
         caso a caso, \
         que não valem como norma geral. Disponível só nas UFs em que `listar_entidades` reporta \
         acórdãos. Devolve para cada resultado: número, assunto (ementa), resumo, link oficial e \
@@ -595,7 +607,8 @@ impl AuliMcp {
     #[tool(
         description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
         de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em \
-        MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA), dado o \
+        MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, \
+        TARF no PI, TATE em RO, CRF no AM, CRF em RR, CERF no AP, TARF no MA), dado o \
         número \
         exato como \
         devolvido por \

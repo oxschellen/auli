@@ -231,7 +231,13 @@ prompt = "prompts/go.txt"
 # `auli-scraper-go consultas`.
 prompt_consultas = "prompts/go-consultas.txt"
 rotulo_consulta = "Parecer"
-collections = ["servicos", "faqs", "consultas"]
+# Os acórdãos e as súmulas do Conselho Administrativo Tributário vivem na coleção `acordaos`, com o tribunal desta
+# entidade (D-CATGO-1..12, docs/ESTUDO-GO-Acordaos.md). O texto é a ementa e a decisão; os nomes das partes não são
+# gravados. A árvore vem do `auli-scraper-go acordaos`.
+tribunal = "CAT"
+tribunal_nome = "Conselho Administrativo Tributário do Estado de Goiás"
+prompt_acordaos = "prompts/go-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "pi"
@@ -239,7 +245,15 @@ name = "SEFAZ-PI"
 uf = "PI"
 state = "Piauí"
 prompt = "prompts/pi.txt"
-collections = ["servicos", "faqs"]
+# Os pareceres da UNATRI (de 2022 a janeiro de 2025; D-PICON-1..8) e os acórdãos do Tribunal Administrativo de Recursos
+# Fiscais (D-TARFPI-1..12), os dois do Portal da Legislação da SEFAZ, de 2020 em diante
+# (docs/ESTUDO-PI-Consultas-Acordaos.md). As árvores vêm do `auli-scraper-pi consultas` e do `auli-scraper-pi acordaos`.
+prompt_consultas = "prompts/pi-consultas.txt"
+rotulo_consulta = "Parecer"
+tribunal = "TARF"
+tribunal_nome = "Tribunal Administrativo de Recursos Fiscais do Estado do Piauí"
+prompt_acordaos = "prompts/pi-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "am"
@@ -247,7 +261,12 @@ name = "SEFAZ-AM"
 uf = "AM"
 state = "Amazonas"
 prompt = "prompts/am.txt"
-collections = ["servicos", "faqs"]
+# Os acórdãos do Conselho de Recursos Fiscais vivem na coleção `acordaos`, com o tribunal desta entidade (D-CRFAM-1..12,
+# docs/ESTUDO-AM-Consultas-Acordaos.md); os nomes das partes não são gravados. A árvore vem do `auli-scraper-am acordaos`.
+tribunal = "CRF"
+tribunal_nome = "Conselho de Recursos Fiscais do Amazonas"
+prompt_acordaos = "prompts/am-acordaos.txt"
+collections = ["servicos", "faqs", "acordaos"]
 
 [[entities]]
 id = "pa"
@@ -263,13 +282,17 @@ name = "SEFAZ-ES"
 uf = "ES"
 state = "Espírito Santo"
 prompt = "prompts/es.txt"
+# Os pareceres da GETRI, de 2020 em diante (D-ESCON-1..12, docs/ESTUDO-ES-Consultas.md). A árvore vem do
+# `auli-scraper-es consultas`.
+prompt_consultas = "prompts/es-consultas.txt"
+rotulo_consulta = "Parecer"
 # Os acórdãos e as súmulas do Conselho Estadual de Recursos Fiscais vivem na coleção `acordaos`, com o
 # tribunal desta entidade (D-CERF-1..10, docs/ESTUDO-ES-Acordaos.md). O site publica a ementa e a decisão.
 # A árvore vem do `auli-scraper-es acordaos`.
 tribunal = "CERF"
 tribunal_nome = "Conselho Estadual de Recursos Fiscais do Espírito Santo"
 prompt_acordaos = "prompts/es-acordaos.txt"
-collections = ["servicos", "faqs", "acordaos"]
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "ro"
@@ -277,7 +300,15 @@ name = "SEFIN-RO"
 uf = "RO"
 state = "Rondônia"
 prompt = "prompts/ro.txt"
-collections = ["servicos", "faqs"]
+# Os pareceres da GETRI, de 2020 em diante (D-ROCON-1..9), e os acórdãos, as súmulas e os enunciados do Tribunal
+# Administrativo de Tributos Estaduais (D-TATERO-1..12): docs/ESTUDO-RO-Consultas-Acordaos.md. As árvores vêm do
+# `auli-scraper-ro consultas` e do `auli-scraper-ro acordaos`.
+prompt_consultas = "prompts/ro-consultas.txt"
+rotulo_consulta = "Parecer"
+tribunal = "TATE"
+tribunal_nome = "Tribunal Administrativo de Tributos Estaduais de Rondônia"
+prompt_acordaos = "prompts/ro-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "to"
@@ -293,7 +324,15 @@ name = "SEFAZ-MA"
 uf = "MA"
 state = "Maranhão"
 prompt = "prompts/ma.txt"
-collections = ["servicos", "faqs"]
+# As soluções de consulta, de 2023 a 2025 (D-MACON-1..7), e os acórdãos do Tribunal Administrativo de Recursos Fiscais,
+# de 2020 em diante (D-TARFMA-1..11), os dois do Diário Oficial do Estado (docs/ESTUDO-MA-Consultas-Acordaos.md). As
+# árvores vêm do `auli-scraper-ma consultas` e do `auli-scraper-ma acordaos`.
+prompt_consultas = "prompts/ma-consultas.txt"
+rotulo_consulta = "Solução de Consulta"
+tribunal = "TARF"
+tribunal_nome = "Tribunal Administrativo de Recursos Fiscais do Maranhão"
+prompt_acordaos = "prompts/ma-acordaos.txt"
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "ap"
@@ -301,7 +340,13 @@ name = "SEFAZ-AP"
 uf = "AP"
 state = "Amapá"
 prompt = "prompts/ap.txt"
-collections = ["servicos"]
+# Os acórdãos do Conselho Estadual de Recursos Fiscais vivem na coleção `acordaos`, com o tribunal desta entidade
+# (D-CERFAP-1..12, docs/ESTUDO-AP-Consultas-Acordaos.md). De 2020 em diante; só a ementa e a decisão são publicadas, e
+# os nomes das partes não são gravados. A árvore vem do `auli-scraper-ap acordaos`.
+tribunal = "CERF"
+tribunal_nome = "Conselho Estadual de Recursos Fiscais do Amapá"
+prompt_acordaos = "prompts/ap-acordaos.txt"
+collections = ["servicos", "acordaos"]
 
 [[entities]]
 id = "ac"
@@ -317,13 +362,18 @@ name = "SEFAZ-DF"
 uf = "DF"
 state = "Distrito Federal"
 prompt = "prompts/df.txt"
+# As soluções de consulta e as declarações de ineficácia da COTRI, de 2020 em diante (D-DFCON-1..11,
+# docs/ESTUDO-DF-Consultas.md). A árvore vem do `auli-scraper-df consultas`. O rótulo é o neutro porque quase metade são
+# declarações de ineficácia, que respondem mas não têm eficácia normativa.
+prompt_consultas = "prompts/df-consultas.txt"
+rotulo_consulta = "Consulta"
 # Os acórdãos e as súmulas do Tribunal Administrativo de Recursos Fiscais vivem na coleção `acordaos`, com o tribunal
 # desta entidade (D-TARFDF-1..12, docs/ESTUDO-DF-Acordaos.md). O site publica a ementa e a decisão; os nomes das partes
 # não são gravados. A árvore vem do `auli-scraper-df acordaos`.
 tribunal = "TARF"
 tribunal_nome = "Tribunal Administrativo de Recursos Fiscais do Distrito Federal"
 prompt_acordaos = "prompts/df-acordaos.txt"
-collections = ["servicos", "faqs", "acordaos"]
+collections = ["servicos", "faqs", "consultas", "acordaos"]
 
 [[entities]]
 id = "rn"
@@ -347,7 +397,11 @@ name = "SEFAZ-AL"
 uf = "AL"
 state = "Alagoas"
 prompt = "prompts/al.txt"
-collections = ["servicos"]
+# As soluções de consulta da Gerência de Tributação, de 2020 em diante (D-ALCON-1..11,
+# docs/ESTUDO-AL-Consultas-Acordaos.md). A árvore vem do `auli-scraper-al consultas`.
+prompt_consultas = "prompts/al-consultas.txt"
+rotulo_consulta = "Solução de Consulta"
+collections = ["servicos", "consultas"]
 
 [[entities]]
 id = "se"
@@ -355,7 +409,15 @@ name = "SEFAZ-SE"
 uf = "SE"
 state = "Sergipe"
 prompt = "prompts/se.txt"
-collections = ["servicos"]
+# Os pareceres da SEFAZ (D-SECON-1..10) e os acórdãos do Conselho de Contribuintes, as três Câmaras e o Pleno
+# (D-CCSE-1..12), de 2020 em diante: docs/ESTUDO-SE-Consultas-Acordaos.md. As árvores vêm do `auli-scraper-se consultas`
+# e do `auli-scraper-se acordaos`.
+prompt_consultas = "prompts/se-consultas.txt"
+rotulo_consulta = "Parecer"
+tribunal = "CONTRIB"
+tribunal_nome = "Conselho de Contribuintes do Estado de Sergipe"
+prompt_acordaos = "prompts/se-acordaos.txt"
+collections = ["servicos", "consultas", "acordaos"]
 
 [[entities]]
 id = "rr"
@@ -363,4 +425,12 @@ name = "SEFAZ-RR"
 uf = "RR"
 state = "Roraima"
 prompt = "prompts/rr.txt"
-collections = ["servicos"]
+# As soluções de consulta da DPAF (D-RRCON-1..9) e as resoluções do Conselho de Recursos Fiscais, que vivem na coleção
+# `acordaos` (D-CRFRR-1..11): docs/ESTUDO-RR-Consultas-Acordaos.md. De 2020 em diante, só as que têm texto. As árvores
+# vêm do `auli-scraper-rr consultas` e do `auli-scraper-rr acordaos`.
+prompt_consultas = "prompts/rr-consultas.txt"
+rotulo_consulta = "Solução de Consulta"
+tribunal = "CRF"
+tribunal_nome = "Conselho de Recursos Fiscais do Estado de Roraima"
+prompt_acordaos = "prompts/rr-acordaos.txt"
+collections = ["servicos", "consultas", "acordaos"]

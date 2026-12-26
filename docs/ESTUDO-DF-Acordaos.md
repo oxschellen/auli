@@ -252,6 +252,7 @@ três vezes, igual. A mais recente, a 12/2025, trata da visão monocular na isen
 - **Soluções de Consulta da COTRI:** ~20 a 30 por ano, mais as declarações de inadmissibilidade e de ineficácia,
   publicadas no DODF. Só foram achadas em sites que republicam o DODF (LegisWeb, NormasBrasil), não numa base oficial
   da Receita. Uma coleção `consultas` da `df` pediria primeiro achar a fonte oficial (o SINJ-DF é o candidato).
+  Achada em 25/12/2026: a API da Receita, no [ESTUDO-DF-Consultas.md](ESTUDO-DF-Consultas.md).
 - **Boletins de jurisprudência** do TARF (PDFs no portal), com os acórdãos que o tribunal destaca por tema.
 - **Dado de saúde nos acórdãos já no ar:** os pedidos de isenção por deficiência existem em outros estados; o ES e o MS
   guardam a parte como publicada (D-CERF-8, D-TATMS-8). Não foi medido aqui.
