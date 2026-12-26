@@ -3,7 +3,13 @@
 //
 // Conhece UMA entidade ("rr"); não lê o registry. Grava o snapshot de serviços (v3); a derivação
 // dos artefatos é o `auli-collections rr`.
+//
+// As resoluções do CRF (D-CRFRR-1..11) — `acordaos.rs` — e as soluções de consulta da DPAF (D-RRCON-1..9) —
+// `consultas.rs` — vêm do mesmo Acervo Contencioso, lido pelo `acervo.rs`.
 
+mod acervo;
+mod acordaos;
+mod consultas;
 mod rr;
 
 /// A entidade que este scraper conhece (um crate binário por entidade).
@@ -11,7 +17,7 @@ pub const ENTITY: &str = "rr";
 const DATA_DIR: &str = "../data/rr/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-rr [--usecache] servicos   (omitido -> servicos)
+    // CLI: auli-scraper-rr [--usecache] servicos|acordaos|consultas   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -27,8 +33,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cmd {
         "servicos" => run_servicos(use_cache)?,
+        // Gravam a árvore `data/rr/docs/<coleção>/`, não o snapshot.
+        "acordaos" => {
+            acordaos::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
-            return Err(format!("coleção desconhecida: '{}'. Use: servicos", other).into());
+            return Err(format!(
+                "coleção desconhecida: '{}'. Use: servicos | acordaos | consultas",
+                other
+            )
+            .into());
         }
     }
 
