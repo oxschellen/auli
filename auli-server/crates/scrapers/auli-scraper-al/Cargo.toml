@@ -15,3 +15,7 @@ ureq = "3"           # tipo do Agent devolvido por kit::build_agent (GET simples
 serde_json = "1.0"   # shapes variáveis (active string↔bool, campos nuláveis) → Value, não struct fixa
 anyhow = "1"
 scraper = "0.27.0"   # html5ever: texto dos campos HTML (description/steps/…) + entidades
+# As soluções de consulta (`consultas.rs`) vêm da API do GCS da SEFAZ-AL: o PDF em base64, lido pelo `kit::pdf`
+# (poppler-utils) — docs/ESTUDO-AL-Consultas-Acordaos.md.
+base64 = "0.22"
+regex = "1"

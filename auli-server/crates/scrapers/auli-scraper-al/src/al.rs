@@ -22,7 +22,7 @@ use scraper::Html;
 use serde_json::Value;
 use ureq::Agent;
 
-const USER_AGENT: &str =
+pub(crate) const USER_AGENT: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 const API: &str = "https://alagoasdigital.al.gov.br/api/v1";

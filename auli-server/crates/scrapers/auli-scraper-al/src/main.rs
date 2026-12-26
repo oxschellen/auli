@@ -3,15 +3,19 @@
 //
 // Conhece UMA entidade ("al"); não lê o registry. Grava o snapshot de serviços (v3); a derivação
 // dos artefatos é o `auli-collections al`.
+//
+// As soluções de consulta (`consultas.rs`) vêm de outro host, o GCS da SEFAZ-AL, e vão direto para a árvore
+// `data/al/docs/consultas/`, sem snapshot (docs/ESTUDO-AL-Consultas-Acordaos.md).
 
 mod al;
+mod consultas;
 
 /// A entidade que este scraper conhece (um crate binário por entidade).
 pub const ENTITY: &str = "al";
 const DATA_DIR: &str = "../data/al/raw";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-al [--usecache] servicos   (omitido -> servicos)
+    // CLI: auli-scraper-al [--usecache] servicos|consultas   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -27,8 +31,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cmd {
         "servicos" => run_servicos(use_cache)?,
+        // As soluções de consulta (D-ALCON-1..11): grava a árvore `docs/consultas/` e retorna, sem snapshot.
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
-            return Err(format!("coleção desconhecida: '{}'. Use: servicos", other).into());
+            return Err(format!(
+                "coleção desconhecida: '{}'. Use: servicos | consultas",
+                other
+            )
+            .into());
         }
     }
 

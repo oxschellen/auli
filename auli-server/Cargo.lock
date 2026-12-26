@@ -318,6 +318,8 @@ dependencies = [
  "anyhow",
  "auli-contract",
  "auli-scraper-kit",
+ "base64 0.22.1",
+ "regex",
  "scraper",
  "serde_json",
  "ureq",
