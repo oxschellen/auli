@@ -427,7 +427,18 @@ static RETIFICACAO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^RETIFICA[Ç
 /// O rótulo de um campo do cabeçalho, com os erros de digitação do CONSEF ("RECUROS", "RECORRRENTE", "RECURSOS1").
 static CAMPO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^([PRO]\p{Lu}{4,12}\d?)\s*[-–:]\s*(.*)$").unwrap());
-static EMENTA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^EMENTA\s*[:.]?\s*").unwrap());
+/// O primeiro campo com um erro de digitação que o [`CAMPO`] não aceita: "tPROCESSO - …", "CRPROCESSO - …", "PROCESSO
+/// A. I. Nº …".
+static PROCESSO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^.{0,2}(PROCESSO)\b\s*[-–:]?\s*(.*)$").unwrap());
+/// A linha perdida acima do cabeçalho: só um sinal ("="), ou a publicação de outro acórdão colada no meio da palavra
+/// PROCESSO ("P PUBLICAÇÃO - INTERNET 17/03/2022" / "ROCESSO - …", no 0001-11/22).
+static PERDIDA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:[^\p{L}\d]+|P PUBLICAÇÃO\s.*)$").unwrap());
+/// A ementa, também com o rótulo sem uma das letras ("EMETA", "EENTA", "MENTA") ou trocado ("ACÓRDÃO: ICMS. …", no
+/// 0057-11/20).
+static EMENTA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:(?:E?MENTA|EMETA|EENTA)\s*[:.]?|ACÓRDÃO:)\s*").unwrap());
 static RELATORIO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^RELAT[ÓO]RIO\s*[.:]?$").unwrap());
 static RESOLUCAO: LazyLock<Regex> =
@@ -515,13 +526,14 @@ fn sem_comentarios(texto: &str) -> String {
     out.join("\n")
 }
 
-/// As linhas do PDF sem o timbre do alto e o rodapé de cada página ("ACÓRDÃO CJF Nº 0120-11/23-VD   4"), sem os
-/// comentários de revisão que o Word deixou na margem de alguns ("Comentado [VC1]: …"), com os espaços colapsados e os
-/// CPFs mascarados. Um parágrafo pode continuar na página seguinte.
+/// As linhas do PDF sem o timbre do alto, também o digitado errado ("CONSELHO DE FZENDA ESTADUAL (CONSEF)"), e o rodapé
+/// de cada página ("ACÓRDÃO CJF Nº 0120-11/23-VD   4"), sem os comentários de revisão que o Word deixou na margem de
+/// alguns ("Comentado [VC1]: …"), com os espaços colapsados e os CPFs mascarados. Um parágrafo pode continuar na página
+/// seguinte.
 fn linhas(texto: &str) -> Vec<String> {
     static TIMBRE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
-            r"^(?:GOVERNO DO ESTADO(?: DA BAHIA)?|ESTADO DA BAHIA|SECRET\p{Lu}+ D ?A ?FAZENDA|CONSELHO DE FAZENDA.{0,3}ESTADUAL.*)$",
+            r"^(?:GOVERNO DO ESTADO(?: DA BAHIA)?|ESTADO DA BAH?IA(?:\d{4}-\d\d/\d\d.{0,5})?|SECR\p{Lu}+ D ?A ?FAZE\p{Lu}DA(?: ESTADUAL)?|CONSELHO DE FAZENDA.{0,3}ESTADUAL.*|CON\p{Lu}*LHO D.{0,25}\(CONSEF\))$",
         )
         .unwrap()
     });
@@ -575,13 +587,16 @@ fn ler(texto_do_pdf: &str) -> Result<Acordao> {
             titulo.push(l.clone());
         } else if !retificacao.is_empty() || RETIFICACAO.is_match(l) {
             retificacao.push(l);
-        } else if let Some(c) = CAMPO.captures(l) {
+        } else if let Some(c) = CAMPO
+            .captures(l)
+            .or_else(|| PROCESSO.captures(l).filter(|_| campos.is_empty()))
+        {
             campos.push((c[1].to_string(), c[2].trim().to_string()));
         } else if let Some((_, v)) = campos.last_mut() {
             // O valor que continua na linha seguinte.
             v.push(' ');
             v.push_str(l);
-        } else {
+        } else if !PERDIDA.is_match(l) {
             bail!("linha antes do cabeçalho: \"{}\"", trecho(l));
         }
     }
@@ -1575,6 +1590,63 @@ mod tests {
         let ac = ler(&COMUM.replace("RECORRENTE  ", "RECORRRENTE ")).unwrap();
         assert_eq!(ac.campo("PROC"), "A. I. Nº 100001.0001/22-1");
         assert_eq!(ac.campos.len(), 6);
+    }
+
+    #[test]
+    fn a_linha_errada_acima_do_cabecalho() {
+        // O timbre se repete no alto das três páginas: errado, também não pode ficar no corpo.
+        let certo = ler(DOIS_RECURSOS).unwrap();
+        for (de, para) in [
+            ("ESTADO DA BAHIA\n", "ESTADO DA BAIA\n"),
+            ("ESTADO DA BAHIA\n", "ESTADO DA BAHIA0999-11/20-VD\n"),
+            ("SECRETARIA DA FAZENDA\n", "SECRTARIA DA FAZENDA\n"),
+            ("SECRETARIA DA FAZENDA\n", "SECREATARIA DA FAZEBDA\n"),
+            (
+                "SECRETARIA DA FAZENDA\n",
+                "SECRETARIA DA FAZENDA ESTADUAL\n",
+            ),
+            ("DE FAZENDA ESTADUAL (", "DE FZENDA ESTADUAL ("),
+            ("DE FAZENDA ESTADUAL (", "D EFAZENDA ESTADUAL ("),
+            ("DE FAZENDA ESTADUAL (", "DE FAZENDA PÚBLICA ("),
+            (
+                "CONSELHO DE FAZENDA ESTADUAL (",
+                "CONSLHO DA FAZENDA ESTADUA (",
+            ),
+        ] {
+            assert_eq!(DOIS_RECURSOS.matches(de).count(), 3, "{de}");
+            let ac = ler(&DOIS_RECURSOS.replace(de, para));
+            assert_eq!(ac.unwrap(), certo, "{para}");
+        }
+
+        let certo = ler(COMUM).unwrap();
+        for sinal in ["=", "\u{f020}"] {
+            assert_eq!(ler(&format!("{sinal}\n{COMUM}")).unwrap(), certo);
+        }
+        for processo in ["tPROCESSO -", "CRPROCESSO -", "\\PROCESSO -", "PROCESSO "] {
+            let t = COMUM.replacen("PROCESSO           -", processo, 1);
+            assert_eq!(ler(&t).unwrap(), certo, "{processo}");
+        }
+        // A publicação de outro acórdão no meio do "PROCESSO": a data que vale é a do cabeçalho.
+        let ac = ler(&format!(
+            "P PUBLICAÇÃO - INTERNET 01/02/2023\n{}",
+            &COMUM[1..]
+        ))
+        .unwrap();
+        assert_eq!(
+            ac.campos[0],
+            ("ROCESSO".into(), "A. I. Nº 100001.0001/22-1".into())
+        );
+        assert_eq!(ac.campos[1..], certo.campos[1..]);
+        assert_eq!(ac.campo("PUBLIC"), "INTERNET 15/05/2023");
+    }
+
+    #[test]
+    fn o_rotulo_errado_da_ementa() {
+        let certo = ler(COMUM).unwrap();
+        for rotulo in ["EMETA:", "EENTA:", "MENTA:", "ACÓRDÃO:"] {
+            let ac = ler(&COMUM.replacen("EMENTA:", rotulo, 1));
+            assert_eq!(ac.unwrap(), certo, "{rotulo}");
+        }
     }
 
     #[test]

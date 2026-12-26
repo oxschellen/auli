@@ -31,7 +31,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
 | 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | ✅ em produção (25/12): 2.826 acórdãos + 17 súmulas; PR #287 |
 | 28 | DF | Acórdãos do Tribunal Administrativo de Recursos Fiscais (consulta da Receita, de 2020+) e as 9 súmulas vigentes, D-TARFDF-1..12 | ✅ em produção (25/12): 4.039 acórdãos + 9 súmulas; PRs #288, #289 e #292 |
-| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | ✅ em produção (25/12): 5.332 acórdãos; PR #290; 64 PDFs fora do leitor, a rever |
+| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | ✅ em produção (25/12): 5.332 acórdãos; PR #290; mais 25 PDFs com erro de digitação na próxima rodada |
 
 ---
 
@@ -582,8 +582,8 @@ _Aberta em 24/12/2026; estudo [ESTUDO-BA-Acordaos.md](ESTUDO-BA-Acordaos.md)._
   de fora, com o motivo; a rodada seguinte não grava nada.
 - **1ª coleta (25/12):** 5.414 dos 5.420 PDFs baixados; os outros 6 têm 0 byte no servidor da SEFAZ. Ficaram 5.332
   acórdãos.
-- **Em aberto:** 64 PDFs fora, com o motivo no log da rodada: 17 sem o título "ACÓRDÃO CJF Nº …", 14 sem a resolução, 5
-  sem o relatório, 3 com a câmara desconhecida, 22 com uma linha estranha antes do cabeçalho e 3 com a "EMENTA" escrita
-  errada. Esses 25 últimos são quase todos erro de digitação ("CONSELHO DE FZENDA ESTADUAL", "EMETA"), que um ajuste no
-  leitor recupera.
+- **Fora do leitor na 1ª coleta:** 64 PDFs, com o motivo no log da rodada. 25 eram erro de digitação acima do cabeçalho
+  ("CONSELHO DE FZENDA ESTADUAL") ou no rótulo da ementa ("EMETA"), que o leitor passou a aceitar: entram na próxima
+  rodada, do cache. Os outros 39 seguem fora: 17 sem o título "ACÓRDÃO CJF Nº …", 14 sem a resolução, 5 sem o relatório
+  e 3 com a câmara desconhecida.
 - **Em produção em 25/12:** 5.332 acórdãos.
