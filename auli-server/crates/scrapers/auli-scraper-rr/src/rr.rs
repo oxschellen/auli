@@ -18,7 +18,7 @@ use auli_scraper_kit::http::GetOpts;
 use regex::Regex;
 use std::time::Duration;
 
-const USER_AGENT: &str =
+pub(crate) const USER_AGENT: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 const SCRIPT_URL: &str = "https://www.sefaz.rr.gov.br/script.js";
