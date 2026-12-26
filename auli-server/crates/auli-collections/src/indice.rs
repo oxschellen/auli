@@ -160,6 +160,9 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// - **`<AA>70<NNNNNNNNN>`** — os acórdãos do TAT/SC (`ACÓRDÃO 2670000035874` = 2026 nº
 ///   000035874), o padrão de número do contencioso de SC: 13 dígitos com o `70` fixo nas posições 3
 ///   e 4 (`docs/ESTUDO-SC-TAT.md`). Não cabe no `u32` inteiro, por isso tem o seu ramo.
+/// - **`<AAAA><S><NNNN>`** — os acórdãos do CONTRIB/SE (`Acórdão CONTRIB/SE nº 202530041` = 2025 nº 41
+///   da série 3): 9 dígitos colados, o ano, a série (de 1 a 3, pelo órgão) e a ordem. A série não entra na
+///   chave. Vem antes do ramo da barra, que aqui é a de "/SE".
 ///
 /// **Pivô de século** no ano de 2 dígitos: `> 30` ⇒ 1900+, senão 2000+. Sem ele o parecer do RS de
 /// 1999 (`99…`) apareceria como o mais recente do acervo inteiro. O corte em 30 cobre a faixa real
@@ -168,6 +171,13 @@ pub(crate) fn docs_dir(entity: &EntityConfig, colecao: Kind) -> Result<std::path
 /// A ordenação por esta chave é a razão de a lista NÃO ser mais lexicográfica: `slug(numero)` põe o
 /// número antes do ano, então os nº 1 de todos os anos vinham juntos.
 fn chave_cronologica(numero: &str) -> Option<(i32, u32)> {
+    // CONTRIB/SE: `20AASNNNN`, 9 dígitos colados: o ano, a série (1 a 3) e 4 da ordem.
+    if let Some((v, 9)) = digitos_finais(numero)
+        && v / 10_000_000 == 20
+        && matches!(v / 10_000 % 10, 1..=3)
+    {
+        return Some(((v / 100_000) as i32, v % 10_000));
+    }
     // `<seq>/<ano>`: a barra é o separador em SP/PR/SC/RJ. `rsplit_once` para o caso de haver outra
     // barra antes (nenhum acervo tem hoje, mas o ano é sempre o último campo). No RJ o sufixo de
     // letra pode vir colado na sequência (`023A/21`): uma maiúscula no fim dela sai, e no TATE/PE o
@@ -337,6 +347,20 @@ mod tests {
             // GO: o número sem zeros à esquerda (D-GOCON-4).
             ("Parecer GEOT nº 124/2023", (2023, 124)),
             ("Parecer GEOT nº 9/2025", (2025, 9)),
+            // SE: as três espécies de parecer, com a mesma forma.
+            ("Parecer Consultivo SEFAZ/SE nº 13/2026", (2026, 13)),
+            ("Parecer Normativo SEFAZ/SE nº 1/2026", (2026, 1)),
+            ("Parecer Deliberativo SEFAZ/SE nº 68/2024", (2024, 68)),
+            // PI, ES e RO: o setor antes do número; a GETRI é de dois estados (D-PICON-4, D-ESCON-5, D-ROCON-4).
+            ("Parecer UNATRI nº 263/2023", (2023, 263)),
+            ("Parecer GETRI nº 853/2026", (2026, 853)),
+            ("Parecer Normativo GETRI nº 46/2026", (2026, 46)),
+            // RR, MA, DF e AL: as soluções de consulta, e a ineficácia do DF, com numeração própria.
+            ("Solução de Consulta DPAF nº 7/2024", (2024, 7)),
+            ("Solução de Consulta SEFAZ/MA nº 22/2025", (2025, 22)),
+            ("Solução de Consulta COTRI nº 24/2026", (2026, 24)),
+            ("Declaração de Ineficácia COTRI nº 3/2024", (2024, 3)),
+            ("Solução de Consulta nº 349/2026", (2026, 349)),
             ("Despacho DLO nº 001/2024", (2024, 1)),
             ("Acórdão 1ª TJ nº 0084/2025", (2025, 84)),
             ("Acórdão Pleno nº 0001-A/2025", (2025, 1)),
@@ -358,6 +382,43 @@ mod tests {
             ("Acórdão CJF nº 0120-11/23", (2023, 120)),
             ("Acórdão CJF nº 0529-12/24", (2024, 529)),
             ("Acórdão CJF nº 0037-11/24-A", (2024, 37)),
+            // CAT/GO: a forma do TAT/MS (D-CATGO-5); o 12350/2024 é da fonte, e não um erro de leitura.
+            ("Acórdão CAT/GO nº 12/2026", (2026, 12)),
+            ("Acórdão CAT/GO nº 12350/2024", (2024, 12350)),
+            // CONTRIB/SE: o ano, a série e a ordem colados (D-CCSE-4). As três séries se misturam no ano.
+            ("Acórdão CONTRIB/SE nº 202530041", (2025, 41)),
+            ("Acórdão CONTRIB/SE nº 202010532", (2020, 532)),
+            ("Acórdão CONTRIB/SE nº 202620007", (2026, 7)),
+            // CRF, a sigla de dois tribunais: AM (com o órgão, D-CRFAM-5) e RR, que decide por resolução.
+            ("Acórdão CRF/AM 1ª Câmara nº 68/2026", (2026, 68)),
+            ("Acórdão CRF/AM Pleno nº 5/2021", (2021, 5)),
+            ("Resolução CRF/RR nº 190/2026", (2026, 190)),
+            // TARF/PI: o 2º julgamento com o mesmo número leva o órgão no fim (D-TARFPI-4).
+            ("Acórdão TARF/PI nº 159/2020", (2020, 159)),
+            ("Acórdão TARF/PI nº 213/2024 (Tribunal Pleno)", (2024, 213)),
+            // TATE/RO: a câmara antes do número; o processo depois, quando o número se repete (D-TATERO-4).
+            ("Acórdão TATE/RO 1ª Câmara nº 246/2020", (2020, 246)),
+            (
+                "Acórdão TATE/RO 1ª Câmara nº 224/2022 (PAT 20182900100001)",
+                (2022, 224),
+            ),
+            ("Acórdão TATE/RO 2ª Câmara nº 224-A/2021", (2021, 224)),
+            ("Acórdão TATE/RO Câmara Plena nº 4/2026", (2026, 4)),
+            ("Súmula TATE/RO nº 7/2023", (2023, 7)),
+            // O PDF escaneado: sem o número, vale o mês da sessão (D-TATERO-9).
+            (
+                "Acórdão TATE/RO – PAT nº 20192900400001 (sessão de 09/2025)",
+                (2025, 9),
+            ),
+            // CERF/AP: a sigla é a do CERF do ES, e o "/AP" separa.
+            ("Acórdão CERF/AP nº 42/2026", (2026, 42)),
+            ("Acórdão CERF/AP nº 25-A/2023", (2023, 25)),
+            // TARF/MA: seis algarismos no processo em papel; o dossiê anterior leva a marca no fim (D-TARFMA-3,
+            // D-TARFMA-7).
+            ("Acórdão TARF/MA nº 50/2026", (2026, 50)),
+            ("Acórdão TARF/MA nº 600001/2026", (2026, 600001)),
+            ("Acórdão TARF/MA nº 1/2022 (Dossiê anterior)", (2022, 1)),
+            ("Acórdão TARF/MA nº 2/2025 (Dossiê anterior)", (2025, 2)),
             // TIT/SP: a data do julgamento no fim; o ano é o último campo, a câmara não entra.
             (
                 "ACÓRDÃO AIIM 4111123-0 PEDIDO DE RETIFICAÇÃO 06/09/2023",
@@ -433,6 +494,11 @@ mod tests {
             "CONSULTA Nº /2012",     // sem sequência
             "ACÓRDÃO 2612345678901", // 13 dígitos sem o `70` do TAT
             "ACÓRDÃO 267000003587",  // 12 dígitos
+            "Acórdão CONTRIB/SE nº 202540041", // a série 4 do CONTRIB não existe
+            "ACÓRDÃO 192530041",     // 9 dígitos sem o `20` do CONTRIB
+            "Súmula CAT/GO nº 3",    // sem ano: a barra é a do nome do tribunal
+            "Súmula TATE/RO nº 1",
+            "Enunciado TATE/RO nº 6",
             "",
         ] {
             assert_eq!(chave_cronologica(numero), None, "{numero:?}");

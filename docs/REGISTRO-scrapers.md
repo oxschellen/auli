@@ -67,6 +67,18 @@
 - [MS acórdãos — os acórdãos e as súmulas do TAT pela Pesquisa de Acórdãos (www.sefaz.ms.gov.br)](#ms-acordaos)
 - [DF acórdãos — os acórdãos do TARF pela consulta da Receita e as súmulas do portal do TARF](#df-acordaos)
 - [BA acórdãos — os acórdãos das Câmaras do CONSEF pela listagem de arquivos da SEFAZ](#ba-acordaos)
+- [GO acórdãos — os acórdãos do CAT pela busca de decisões e as súmulas do portal da Economia](#go-acordaos)
+- [SE consultas e acórdãos — os pareceres da SEFAZ e os acórdãos do CONTRIB nas bibliotecas do SharePoint](#se-consultas-acordaos)
+- [PI acórdãos e consultas — o TARF/PI e os pareceres da UNATRI pela busca do Portal da Legislação](#pi-acordaos)
+- [RO acórdãos — os acórdãos do TATE pelos arquivos anuais e pelos posts do WordPress, as súmulas e os enunciados](#ro-acordaos)
+- [RO consultas — os pareceres da GETRI pela busca de legislação da SEFIN](#ro-consultas)
+- [AM acórdãos — os acórdãos do CRF-AM pela Consulta de Decisões](#am-acordaos)
+- [RR acórdãos e consultas — as resoluções do CRF e as soluções da DPAF pelo Acervo Contencioso](#rr-acordaos)
+- [AP acórdãos — os acórdãos do CERF/AP nas pastas do SIGDoc](#ap-acordaos)
+- [MA acórdãos e consultas — o TARF/MA e as soluções de consulta pelo Diário Oficial do Estado](#ma-acordaos)
+- [ES consultas — os pareceres da GETRI (s1-internet.sefaz.es.gov.br, "Pareceres Tributários")](#es-consultas)
+- [DF consultas — as soluções e as ineficácias da COTRI pela API da Receita (ww1.receita.fazenda.df.gov.br)](#df-consultas)
+- [AL consultas — os pareceres da Gerência de Tributação pela API do GCS (gcs2.sefaz.al.gov.br)](#al-consultas)
 
 ---
 
@@ -4060,3 +4072,696 @@ votos e a resolução. Link = o PDF. `trilha` vazia.
 - Pipeline: `auli-scraper-ba acordaos` → `scripts/build-packs.sh ba acordaos`, sem sinopse e **sem restart entre os
   dois** (a pasta nova sem manifesto barra o boot). O `indice.rs` lê o ano e o número de "0120-11/23" (o "-11" é a
   câmara). No registry, a `ba` tem `acordaos` (`tribunal = "CONSEF"`, `prompts/ba-acordaos.txt`).
+
+<a id="go-acordaos"></a>
+
+# GO acórdãos — os acórdãos do CAT pela busca de decisões e as súmulas do portal da Economia
+
+**Discovery e implementação:** 24 e 25/12/2026. Estudo e decisões D-CATGO-1..12 (propostas, salvo a dos nomes,
+D-CATGO-9, aprovada em 25/12/2026): [`docs/ESTUDO-GO-Acordaos.md`](ESTUDO-GO-Acordaos.md), §10. Coleção `acordaos` do
+`auli-scraper-go` (`auli-scraper-go acordaos`, fora do `all`): um `.md` por acórdão em `data/go/docs/acordaos/`, com o
+`## resumo` montado na coleta, sem LLM. São **9.858 acórdãos** julgados de 07/01/2020 a 07/07/2026 (quase nada depois de
+abril), das quatro Câmaras e do Conselho Superior, e as **14 súmulas vigentes**. As sentenças de 1ª instância ficam de
+fora.
+
+## Fonte
+
+Tudo sai de `https://www.sefaz.go.gov.br/CAT/Processos/consultarProcesso/000AppBehind.asp`, por GET:
+`zion.SystemAction=PautaProcesso.listarProcessos()` com `DataInicial`, `DataFinal`, `Fase=99` e `page` é a lista (30
+linhas por página, com o número do acórdão, o processo e a ementa); `PautaProcesso.consultarProcesso()` com
+`NumeroProcesso` é a ficha, com uma tabela por julgamento e a decisão. As súmulas são a tabela de
+`https://goias.gov.br/economia/sumulas/`.
+
+Título (D-CATGO-5): `Acórdão CAT/GO nº 12/2026` e `Súmula CAT/GO nº 3`. `ementa` = o começo da ementa, em frases
+inteiras até 500 caracteres; `## resumo` = o resultado sobre a cobrança, o recurso, o órgão, a votação, a data e a
+ementa; corpo = o cabeçalho, a ementa e a decisão, sem os nomes das partes e dos advogados (D-CATGO-9). Link = a ficha,
+com um fragmento de texto no número. `trilha` vazia.
+
+## As armadilhas
+
+1. **O número sai até 3 anos depois do julgamento,** e aparece num mês antigo: por isso a lista inteira vai à rede em
+   toda rodada. A ficha do cache só serve se traz todos os números que a lista pede.
+2. **Os comentários do HTML têm linhas e campos de verdade,** com o mesmo `fReport('')`: saem antes da leitura.
+3. **Além da última página, o site repete a última:** só se pede a página que a anterior liga (`fPage(N+1)`).
+4. **O voto vencido diz o resultado contrário** ("Vencidos os Conselheiros … e considerar improcedente o auto"), às
+   vezes depois de um número com ponto ("Decreto n.º 6.930/09. Vencidos"): sai antes de o resultado ser lido. O estado
+   que uma decisão de baixo deu ("a sentença que considerou procedente o auto") só conta quando esta a confirma, mantém
+   ou restabelece; anulada ou reformada, não. "Reconhecer a extinção do crédito tributário" (a remissão ou a decadência
+   total) é "cobrança extinta" (277), e não improcedência.
+5. **"Participaram do julgamento…" vem também no meio da decisão,** uma vez por ponto votado, e em 1 de 83 diz o que
+   cada um votou: essa fica.
+6. **A data:** com vista ou adiamento, vale a "Data efetiva do Julgamento"; o recorte de 2020 é pela "Data do
+   Julgamento", a da busca. A "Data de Publicação na Internet" é a da pauta, e não é gravada.
+7. **O campo das partes corta o nome comprido** (a partir de 39 caracteres) e a lista comprida ("… - ."; quem ficou de
+   fora dela sai pelas listas da decisão), e a grafia muda de um julgamento para o outro: os nomes que saem do texto são
+   os de todos os julgamentos da ficha, e o resto do nome cortado sai junto.
+8. **Na tabela das súmulas,** a cancelada (a 9) só se conhece pelo "CANCELADA" depois do link do extrato.
+9. **A ordem dos julgados do mesmo dia muda a cada pedido:** um acórdão sai em duas páginas, e outro, em nenhuma (115
+   das 9.867 linhas na 1ª coleta). O mês com linha repetida é lido de novo, até 8 vezes, até a conta fechar.
+10. **3 números têm o ano errado** (2027 e 2029, para acórdãos de 2024 e 2025) e ficam de fora, também quando esse ano
+    chegar.
+11. **O 1013/2020 e o 1014/2020 são hoje a aprovação das Súmulas 3 e 4:** o CAT deu os mesmos números, com 4 algarismos,
+    às duas, e ficou o que a lista traz primeiro. Os acórdãos "01013/20" e "01014/20" estão de fora: para trocar,
+    `donos` tem de preferir o número de 5 algarismos, os dois `.md` têm de sair, e falta baixar a ficha do 01014/20.
+
+## Guardas e transporte
+
+- Um registro com problema não para a rodada: o número em dois processos, a ficha sem o número da lista e o acórdão sem
+  ementa ou decisão são listados como "fora". O mês com salto na numeração das linhas, a página que não se reconhece e a
+  ficha que não vem são falhas: o resto é gravado, e a rodada termina em erro, para rodar de novo. 5 falhas seguidas
+  param os pedidos (na lista, sem gravar nada). O `.md` cujo número saiu da fonte é avisado, e fica. O mês que veio
+  vazio também é avisado. A ficha do cache só serve inteira e com a ementa e a decisão do acórdão pedido.
+- AuliBot (`crate::faqs::UA`), 2 s antes de cada pedido, 4 tentativas com 30 s, 1 e 2 min de espera (o servidor já deu
+  503 a buscas pesadas). O `ureq` completa o TLS dos dois hosts.
+- A 1ª coleta (25 e 26/12/2026) leu 744 páginas de lista (9.867 linhas) e 8.259 fichas em ~6 h: 9.858 acórdãos, as 14
+  súmulas e 9 registros de fora (os 3 da armadilha 10, os 2 da 11, 2 pedidos de restituição numerados à parte, o
+  601/2020, sem a decisão, e o 1068/2020, sem a ementa). Interrompida, continua do cache.
+- Testes: uma lista, uma ficha com 6 julgamentos e a tabela das súmulas, reduzidas, com nomes, processos e números
+  fictícios. 21 testes; 87 defeitos reintroduzidos de propósito (27 na revisão, 28 na conferência da coleta), todos
+  pegos. A coleta inteira foi conferida: 8.212 com o resultado traduzido e 1.646 com as palavras da decisão. Rodado sem
+  rede sobre os 28 meses e as 64 fichas da medição: 3.049 acórdãos na lista e 83 nas fichas, 72 com o resultado
+  traduzido, os 83 conferidos com a decisão, e nenhum nome das 66 pessoas das partes e dos 75 advogados no texto.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na DECISÃO.
+- Pipeline: `auli-scraper-go acordaos` → `scripts/build-packs.sh go acordaos`, sem sinopse e **sem restart entre os
+  dois** (a pasta nova sem manifesto barra o boot).
+
+<a id="se-consultas-acordaos"></a>
+
+# SE consultas e acórdãos — os pareceres da SEFAZ e os acórdãos do CONTRIB nas bibliotecas do SharePoint
+
+**Discovery e implementação:** 24 e 25/12/2026. Estudo e decisões D-CCSE-1..12 e D-SECON-1..10 (propostas, salvo as dos
+nomes de pessoa, aprovadas em 25/12/2026): [`docs/ESTUDO-SE-Consultas-Acordaos.md`](ESTUDO-SE-Consultas-Acordaos.md),
+§10. Coleções `acordaos` e `consultas` do `auli-scraper-se`, fora do `all`. De 2020 em diante: **6.655 acórdãos** em
+6.665 PDFs e **128 pareceres** em 140 PDFs.
+
+## Fonte
+
+`https://legislacaoonline.sefaz.se.gov.br`, SharePoint 2013 aberto. Duas bibliotecas, "Conselho de Contribuinte" e
+"Pareceres Tributrios" (o endereço é assim), na visão plana `Forms/AllItems.aspx?RootFolder=*`, só PDFs, por ID
+decrescente, 30 por página.
+
+Títulos: `Acórdão CONTRIB/SE nº 202530041` (o ano, a série e a ordem; a série 1 é a 1ª Câmara, a 2 é a 2ª, e a 3 é o
+Pleno com a 3ª Câmara) e `Parecer Consultivo SEFAZ/SE nº 13/2026` (há também Normativo e Deliberativo, com numeração
+própria). Link = o PDF. `trilha` = vazia nos acórdãos e os assuntos (as pastas) nos pareceres.
+
+## As armadilhas
+
+1. **O voto publicado nem sempre venceu** (D-CCSE-7): em 316 dos 6.655 a ementa e o voto propõem um resultado, e a
+   certidão decide outro. Vale a certidão, e a ementa, o resumo e o corpo avisam.
+2. **"Negar provimento" não diz quem ganhou:** no reexame necessário quer dizer cobrança cancelada. O resultado sai do
+   que a certidão diz do auto, e "nulidade da decisão" não é a do auto.
+3. **O voto conta o voto dos outros** ("que votou pela improcedência"): o resultado depois de "que" não conta.
+4. **A coluna do número erra:** a lista repete o 202020005 onde o PDF diz 202020019. Vale o PDF. O nome do arquivo é o
+   número do auto, que se repete.
+5. **Há acórdão sem ementa** (83 em 6.655): a `ementa` diz isso e traz a decisão.
+6. **A próxima página** é a do link com o `p_ID` da última linha; a página traz também o da anterior.
+7. **O mesmo parecer em dois assuntos** (12): fica a cópia que esconde o consulente, e depois a de ID maior.
+8. **O anonimato dos pareceres falha:** CNPJ, CPF, inscrição estadual, OAB e e-mail particular viram "[...]", e o nome
+   de pessoa, "[NOME OMITIDO]". O nome de empresa solto não se acha por regra: a rodada mostra os trechos dos documentos
+   novos, para conferir.
+9. **O nome das partes não é gravado** (D-CCSE-9, aprovada pelo mantenedor em 25/12/2026): a certidão diz "o
+   contribuinte" e "a Fazenda Pública Estadual", e o nome de pessoa e a placa no texto viram "[NOME OMITIDO]" e "[PLACA
+   OMITIDA]" (`kit::pessoais`). A linha da parte traz um nome só: a de empresa não vai ao kit, que o partiria no "e"; a
+   de firma individual vai também sem o ramo. Os parentes e os donos dos bens ("sua tia Fulana de Tal", "o falecimento
+   de", "a doação feita por") são regra do crate, e também o e-mail (o do Estado fica), o telefone e o endereço da casa.
+10. **O `parecer-174.pdf`** é de 2013, embora a lista diga 2025: fica de fora em toda rodada.
+
+## Guardas e transporte
+
+- Param a rodada sem gravar nada: uma página da lista sem linhas ou fora da ordem dos IDs; menos de 6.500 acórdãos ou de
+  135 pareceres na lista; 5 PDFs seguidos que não baixam; mais de 2% dos acórdãos sem leitura. O PDF isolado que não
+  baixa fica para a rodada seguinte.
+- **A lista vai à rede em toda rodada** e só é guardada no cache (`lista.html`, um TSV) quando chega ao fim. A dos
+  acórdãos para na 1ª página em que todos os IDs já estão nela.
+- A 1ª coleta (26/12/2026) leu 6.659 PDFs em ~2 h 40 min: 4 repetem o número de outro. Ficam de fora em toda rodada 6
+  acórdãos: 3 PDFs só com o voto, sem número, e 3 de 2012 a 2015, no modelo antigo. Em 41 a certidão não diz o resultado
+  do auto (o resumo repete a decisão).
+- 1 s antes de cada pedido, 3 tentativas. UA AuliBot (`crate::UA`); os serviços da SE seguem com o de navegador, por legado.
+- Testes: 39 no crate, 3 exemplos com nomes e números fictícios; 110 defeitos reintroduzidos (41 do autor, 33 da revisão
+  e 36 da conferência), todos pegos. A coleta inteira foi conferida com os PDFs.
+- Pipeline: `auli-scraper-se consultas` → `auli-collections se sinopse` → `scripts/build-packs.sh se consultas`;
+  `auli-scraper-se acordaos` → `scripts/build-packs.sh se acordaos`. **Sem restart entre a coleta e o pack.**
+
+<a id="pi-acordaos"></a>
+
+# PI acórdãos e consultas — o TARF/PI e os pareceres da UNATRI pela busca do Portal da Legislação
+
+**Discovery e implementação:** 25/12/2026. Estudo e decisões D-TARFPI-1..12 e D-PICON-1..8 (propostas, salvo a dos
+nomes, D-TARFPI-8, aprovada em 25/12/2026): [`docs/ESTUDO-PI-Consultas-Acordaos.md`](ESTUDO-PI-Consultas-Acordaos.md),
+§10. Coleções `acordaos` e `consultas` do `auli-scraper-pi` (comandos `acordaos` e `consultas`, fora do `all`). São
+**2.148 acórdãos** de 2020 a 2026 (2.177 entradas na lista, de 2.149 julgamentos) e **82 pareceres**, de 2022 a
+22/01/2025.
+
+## Fonte
+
+A busca `https://portaldalegislacao.sefaz.pi.gov.br/vivisimo/cgi-bin/query-meta`, com
+`query=tipo:Acórdão AND data_publicacao:[2020-01-01..2020-04-30]` (ou `tipo:Consulta`) e os parâmetros `num=200` e
+`render.list-show=200` juntos, que põem até 200 resultados numa página. Cada resultado tem o título com a parte, a data,
+a ementa e o endereço do PDF (`…/ARQUIVO_PRINCIPAL_LEGISLACAO/<pasta>/…`). A API JSON do portal pede credencial (401) e
+não é usada.
+
+Títulos: `Acórdão TARF/PI nº 159/2020` e `Parecer UNATRI nº 263/2023`. Acórdão: `ementa` = os temas até o item "I.";
+`## resumo` = o resultado sobre a cobrança, o recurso, o órgão, a sessão, a votação e a ementa inteira; corpo = da
+identificação do processo à decisão. Parecer: `ementa` = o "ASSUNTO:"; corpo = do número ao "É o parecer."; `## resumo`
+= a sinopse. Link = o PDF; na decisão sem arquivo (19), ou com o nome de uma pessoa no endereço (466), a busca pelo
+número.
+
+## As armadilhas
+
+1. **O teto é de 200 por consulta**, mesmo paginando, e sem aviso: a janela que não mostra o que diz ter é partida.
+2. **O número vem do PDF**, conferido com a lista (o "346/2023" de uma entrada é o 405/2023). A exceção é o número do
+   PDF que já é de outro julgamento na lista, ou de antes de 2020: vale o da lista. Cada caso é um aviso.
+3. **28 números têm duas entradas do mesmo julgamento** (cópias; vale a que tem texto) e **um tem dois julgamentos** (o
+   213/2024): os dois entram, e o mais novo leva o órgão no título.
+4. **"Provido" não é o resultado:** ele sai do que a ementa (ou a decisão) diz do auto de infração. "Reformar a Decisão
+   de Primeira Instância que considerou o Auto PROCEDENTE" não diz o resultado novo: o resumo repete as palavras. O
+   mesmo em 4 acórdãos que se contradizem ("Recurso Voluntário não provido … Auto de Infração IMPROCEDENTE") e em 3 que
+   dizem "PROCEDENTE EM PARTE" e mandam o processo a novo julgamento (do 242 ao 244/2023). O leitor só aceita as formas
+   conhecidas; frase nova cai em "Decisão:", com as palavras do tribunal.
+5. **PDFs em imagem (25) e decisões sem arquivo (19):** entram só com a ementa e a data da lista, com aviso no corpo. O
+   PDF em imagem pode ter a assinatura digital em texto, com CPF: por isso o corte é por caracteres por página (300), e
+   não por "vazio".
+6. **O campo "RECORRENTE" erra**, também no recurso de revista: o resumo não diz quem recorreu, e o prompt manda
+   conferir no relatório.
+7. **O nome das partes não é gravado** (D-TARFPI-8, a regra do DF, com o `auli_scraper_kit::pessoais`): as linhas das
+   partes dizem o papel, sem advogado, CNPJ, inscrição e endereço; o nome de pessoa repetido no texto vira "[NOME
+   OMITIDO]", e a placa, "[PLACA OMITIDA]". A empresa com LTDA ou S/A que se chama "FULANO E SICRANO" não é uma pessoa:
+   o crate decide isso antes de chamar o kit. O endereço do PDF traz o nome da parte: com o nome de uma pessoa, o link é
+   a busca.
+8. **O que mais sai:** o cabeçalho e o número das páginas (também no meio da decisão), a página de formulário que vem
+   antes de um acórdão, os participantes, as assinaturas e os CPFs ("[CPF omitido]").
+9. **Os pareceres já escondem o consulente;** o nome e a inscrição que escaparam em 2, e o número do processo em 2,
+   viram "XXXX".
+10. **A forma varia** (25 acórdãos): a ementa sem o rótulo ou com "I. EMENTA:", o número escrito "149/25" ou "258//2021"
+    e o relatório sem o título. O leitor aceita as quatro.
+
+## Guardas e transporte
+
+- Param a rodada sem gravar nada: a página que não é da busca; a soma das janelas diferente do total do período, ou
+  menor que 2.100; 5 PDFs seguidos que não baixam; mais de 5 em 100 acórdãos sem as marcas; menos de 80 pareceres.
+- Não param, mas avisam: o PDF que não baixou, ou que veio cortado (sem `%%EOF`: não vai para o cache); o resultado
+  repetido na lista; o número com dois julgamentos.
+- A 1ª coleta (26/12/2026) levou ~1 h. Fica de fora em toda rodada só o 345/2021: o PDF não diz o número.
+- A lista vai à rede em toda rodada (24 pedidos nos acórdãos e 1 nas consultas, ~8 MB). Cada PDF é pedido uma vez.
+- AuliBot (`crate::UA`), 1 s antes de cada pedido, 3 tentativas. PDF de até 100 MB (o maior da medição tem 19).
+- Testes: 50, com 26 defeitos reintroduzidos de propósito na escrita, 24 na revisão e 10 na conferência. Rodado sem rede
+  sobre a lista inteira, 139 PDFs de acórdão e os 82 de parecer.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na ementa e na DECISÃO.
+- Pipeline: `auli-scraper-pi acordaos` → `scripts/build-packs.sh pi acordaos`; `auli-scraper-pi consultas` →
+  `auli-collections pi sinopse` → `scripts/build-packs.sh pi consultas`. Sem restart entre a coleta e o pack.
+
+<a id="ro-acordaos"></a>
+
+# RO acórdãos — os acórdãos do TATE pelos arquivos anuais e pelos posts do WordPress, as súmulas e os enunciados
+
+**Discovery e implementação:** 24 e 25/12/2026. Estudo e decisões D-TATERO-1..12 (propostas, salvo a dos nomes,
+D-TATERO-12, aprovada em 25/12/2026): [`docs/ESTUDO-RO-Consultas-Acordaos.md`](ESTUDO-RO-Consultas-Acordaos.md), §10.
+Coleção `acordaos` do `auli-scraper-ro` (`auli-scraper-ro acordaos`, fora do `all`): um `.md` por acórdão em
+`data/ro/docs/acordaos/`, com o `## resumo` montado na coleta, sem LLM. São **4.121 acórdãos** de 2020 a julho de 2026
+(4.006 com a folha e 115 de PDF escaneado, só com a ementa da lista) e **17 súmulas e enunciados**. A 1ª instância, que
+está nos mesmos posts, fica de fora.
+
+## Fonte
+
+- `…/wp-json/wp/v2/pages?slug=consultar-ementas,sumulas-do-tate-ro,enunciados-tate-ro` traz os links dos 4 arquivos
+  anuais (`2020-EMENTAS.docx`, `2021-EMENTAS.docx`, `EMENTAS-2022.pdf`, `2023-EMENTAS-6.pdf`) e dos 17 PDFs.
+- `…/wp-json/wp/v2/posts?per_page=100&offset=<n>` traz os posts inteiros, uma tabela por mês e instância: processo,
+  ementa curta e link do PDF. O órgão sai da categoria, e o mês, do título.
+
+Título (D-TATERO-4): `Acórdão TATE/RO 1ª Câmara nº 246/2020`; no número repetido, `… nº 224/2022 (PAT 20182900100001)`;
+no escaneado, `Acórdão TATE/RO – PAT nº 20192900400001 (sessão de 09/2025)`. `ementa` = a manchete em maiúsculas;
+`## resumo` = o resultado sobre a cobrança, o recurso, o órgão, a data, a votação e os valores, a ementa e a decisão;
+corpo = o cabeçalho, o relatório e o voto quando há, a ementa e a decisão. Link = o PDF do caso ou, sem ele, o arquivo
+do ano, com `#page=` no PDF. `trilha` vazia.
+
+## As armadilhas
+
+1. **O Word declara uma numeração `none`,** que o `kit::docx` recusa: o coletor apaga o número desses níveis antes de
+   ler.
+2. **Uma folha do Word tem os rótulos do cabeçalho todos numa célula** ("PROCESSO RECURSO RECORRENTE …"). Sem reconhecer
+   esse começo, ela se junta à anterior, e o carimbo de retirada de pauta de uma leva a outra.
+3. **90 folhas não foram julgadas** ("RETIRADO DE PAUTA", "JULGAMENTO SUSPENSO", número XXX), e o número delas quase
+   sempre foi para outro caso. O carimbo é uma caixa de texto no Word e uma linha solta no PDF.
+4. **O número se repete** em casos diferentes, por erro de digitação da câmara ou do ano. O primeiro pela data da sessão
+   fica sem o processo. O título já gravado não muda de dono.
+5. **"Provido" fala do recurso, não da cobrança.** Vale o termo mantido ou o segundo da reforma. Em 7 folhas a decisão e
+   a ementa divergem: o resumo não traduz, e a rodada avisa.
+6. **No PDF vale a última folha:** o voto transcreve outros acórdãos, também com "Vistos, relatados". Em alguns a folha
+   vem na frente do voto.
+7. **O "Termo de assinatura do acórdão" tem outro número e outra data:** a página inteira sai.
+8. **O TATE troca os PDFs de nome** ("…-MASCARADO.pdf"): o cache é pelo (processo, órgão, mês), e não pelo endereço.
+9. **O processo escrito na lista não é sempre o do arquivo** (23 linhas): vale o do nome do arquivo.
+10. **A linha "RECURSO" às vezes diz outro recurso** (36 folhas): quando a decisão e a ementa concordam noutro, vale o
+    delas. Quando as duas divergem na votação (40), o resumo não a diz.
+11. **A data da sessão vem sem um "de" ou com uma letra a mais** em 18 folhas ("10 fevereiro de 2020").
+12. **O nome da parte está também no voto,** no cabeçalho que ele repete e nos acórdãos que transcreve, às vezes com a
+    letra trocada ("RECORRIDÁ :"): essas linhas dizem só o papel.
+13. **A Súmula 1 está numa página do Diário em 3 colunas,** e as de 2021 em diante não têm a data antes da assinatura: o
+    texto acaba nas aspas.
+
+## Os nomes
+
+Os das partes não são gravados, nem de pessoa nem de empresa (D-TATERO-12, aprovada em 25/12/2026, como a D-TARFDF-9): o
+cabeçalho diz "o contribuinte", "o responsável solidário" ou "a Fazenda Pública Estadual". O de pessoa no resto do texto
+vira "[NOME OMITIDO]", e a placa, "[PLACA OMITIDA]" (`kit::pessoais`). Ficam o de empresa no meio do texto e o de quem
+julga. O e-mail e o telefone saem também. Na 1ª coleta: 1.017 nomes em 239 documentos e 35 placas em 13; restam nomes em
+cerca de 20, sem nada que os apresente.
+
+## Guardas e transporte
+
+- Param sem gravar nada: arquivo anual ausente ou com poucas folhas (550, 940, 930 e 630), menos de 950 casos de 2024 em
+  diante, menos de 17 súmulas e enunciados, 5 PDFs seguidos que não baixam, mais de 2% sem as marcas do acórdão. O que
+  não se lê é listado com o motivo; o que não baixou volta na rodada seguinte, e a rodada termina em erro.
+- AuliBot (`ro::USER_AGENT`), 1 s antes de cada pedido, 3 tentativas. O `ureq` lê o host (conferido em 25/12/2026).
+- A 1ª coleta (26/12/2026) levou ~50 min, com 4 casos de fora: um de abril de 2026, que a lista traz sem PDF, um PDF só
+  com o voto e dois com a folha completa e o número por preencher (PAT 20222906300669 e 20232700200050). Interrompida,
+  continua do cache. O PDF que dá 404 não fica no cache: 3 folhas de abril de 2023 (101, 102 e 103/2023 da 1ª Câmara)
+  somem de uma árvore refeita com `--usecache`.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na decisão.
+- Pipeline: `auli-scraper-ro acordaos` → `scripts/build-packs.sh ro acordaos`, sem sinopse e **sem restart entre os
+  dois** (a pasta nova sem manifesto barra o boot).
+
+<a id="ro-consultas"></a>
+
+# RO consultas — os pareceres da GETRI pela busca de legislação da SEFIN
+
+**Discovery e implementação:** 24 e 25/12/2026. O mesmo [estudo](ESTUDO-RO-Consultas-Acordaos.md), decisões D-ROCON-1..9
+(propostas). Coleção `consultas` do `auli-scraper-ro` (`auli-scraper-ro consultas`, fora do `all`): **19 pareceres** de
+2020 em diante, 18 com o texto.
+
+## Fonte
+
+A lista é `GET https://legislacao.sefin.ro.gov.br/pesquisar_lei` com `categories=128,124,121` (Pareceres, Pareceres
+Normativos, Informações Fiscais) e os anos um a um, de 2020 a 2035; o texto é `GET /pesquisar_detalhe_lei/<lei>`, campo
+`texto_html`. Título `Parecer GETRI nº 26/2024` ou `Parecer Normativo GETRI nº 46/2026`, do campo `identificador`,
+conferido com o número do texto. `ementa` = o campo `titulo`. Corpo = o número e a data, o "Assunto" do cabeçalho quando
+há, e o texto da "EMENTA" ou do "RELATÓRIO" até o local e a data. Link = `/normas/<lei>`.
+
+## As armadilhas
+
+1. **Os PDFs do portal antigo mostram os nomes que a API esconde** com `***`: não são usados nem linkados.
+2. **`publicacao` é o dia em que o texto entrou no sistema**; a data é a do fim do texto ou, sem ela, `publicacaodoe`.
+3. **O 348/2020 só tem a ementa na API:** entra com um aviso. O texto vazio de qualquer outro é erro, e o parecer volta
+   na rodada seguinte (o cache só vale no `--usecache`).
+
+Guardas: a lista com menos de 15 ou menor que o `total_count` para a rodada; o texto de outro parecer fica de fora, com
+o motivo. 20 pedidos na 1ª vez. Pipeline: `auli-scraper-ro consultas` → `auli-collections ro sinopse` →
+`scripts/build-packs.sh ro consultas`, sem restart no meio.
+
+Testes das duas: 55, com 2 fixtures reduzidas, de nomes e números fictícios; 100 defeitos reintroduzidos de propósito,
+todos pegos (7 só depois de o teste melhorar).
+
+<a id="am-acordaos"></a>
+
+# AM acórdãos — os acórdãos do CRF-AM pela Consulta de Decisões
+
+**Discovery e implementação:** 24 e 25/12/2026. Estudo e decisões D-CRFAM-1..12 (propostas, salvo a dos nomes,
+D-CRFAM-10, aprovada em 25/12/2026): [`docs/ESTUDO-AM-Consultas-Acordaos.md`](ESTUDO-AM-Consultas-Acordaos.md), §10.
+Coleção `acordaos` do `auli-scraper-am` (`auli-scraper-am acordaos`, fora do `all`): um `.md` por acórdão em
+`data/am/docs/acordaos/`, com o `## resumo` montado na coleta, sem LLM. São **882 acórdãos** de agosto de 2020 a outubro
+de 2026, das três Câmaras e do Pleno. Os 12 do começo de 2020 que só estão no sistema antigo ficam de fora (D-CRFAM-2).
+
+## Fonte
+
+`POST https://sistemas.sefaz.am.gov.br/crf/rest/site/decisoes`, em formulário, com `draw`, `start`, `length=100`,
+`ordem=recentes` e `dtSessaoInicio=20200101`; sem o `draw`, a API responde 400. Cada linha traz o número
+("068/2026-1ªC"), o código verificador, o processo, a interessada, o recurso, o relator, a sessão e a ementa, cortada em
+600 caracteres. O PDF está em `/crf/consultas/decisao/documento/<código verificador>`, sem login.
+
+Título (D-CRFAM-5): `Acórdão CRF/AM 1ª Câmara nº 68/2026`, `Acórdão CRF/AM Pleno nº 5/2021`. `ementa` = a do PDF;
+`## resumo` = o resultado, o recurso, o processo, o órgão, a sessão e a votação, e a ementa; corpo = o cabeçalho, a
+ementa, o relatório, o voto e a decisão, sem os nomes das partes (D-CRFAM-10). Link = o PDF. `trilha` vazia.
+
+## As armadilhas
+
+1. **O PDF parte as palavras depois da letra C** ("C ONHEC IDO"). O vão falso tem menos de 0,7 do vão comum da linha; o
+   de verdade ("LC 19/97"), 0,8 ou mais. Só o `-bbox-layout` dá a posição.
+2. **A assinatura digital está na vertical, na margem,** e os modos de texto do `pdftotext` a põem no meio das frases.
+   Sai pela altura da linha.
+3. **O rodapé já mudou de texto duas vezes.** Sai pela posição (abaixo de 0,87 da altura da página), e não pelas
+   palavras: a lista de palavras deixava passar o "Manaus-AM" sozinho de 2026.
+4. **"Provido" fala do recurso, não da cobrança.** O recurso de ofício provido ora mantém, ora cancela. Vale o "julgar
+   improcedente a ação fiscal" da decisão.
+5. **O fim do voto pode contradizer a decisão** (o 39/2022 da 1ª Câmara): vale a decisão, que a ementa confirma. Quando
+   a ementa diz outro resultado (o 27/2024 e o 61/2022 da 1ª Câmara), o resumo repete a decisão, sem traduzir.
+6. **O 27/2024 do Pleno não tem a decisão:** a fonte repetiu o voto no lugar dela. O resultado sai da ementa, com aviso.
+7. **Alguns PDFs são imagem** (35 de 882): entram com os campos e a ementa da lista, e o texto diz isso.
+8. **A tabela com letras espaçadas** (o 1/2026 do Pleno) sai com as colunas misturadas.
+9. **"Nulo, sem prejuízo do refazimento"** (o 28/2024 da 2ª Câmara) quer dizer que o Fisco pode refazer: é "com
+   refazimento".
+10. **O voto transcreve o cabeçalho de outros acórdãos,** com as partes (o 34/2022 da 2ª Câmara), e os do STF, com os
+    advogados: esses nomes também saem.
+11. **O PDF cortado perto do fim passa pelo `pdftotext` sem erro,** com menos texto: o coletor exige o `%%EOF`.
+
+## Guardas e transporte
+
+- Param sem gravar nada: a lista com menos de 850 acórdãos, sem um ano, com uma linha repetida ou com total que não
+  bate; mais de 2% da lista de fora; mais de 10% em imagem. Ficam de fora, com o motivo, o PDF que não se lê ou que é de
+  outro acórdão, a linha da lista fora do formato e o número que está em duas linhas. Depois de 5 PDFs seguidos que não
+  baixam, a rodada grava os já lidos e termina em erro; o que não baixou volta na seguinte.
+- AuliBot (`faqs::UA`), 1 s antes de cada pedido, 3 tentativas. TLS 1.2 com a cadeia completa: o `ureq` passa.
+- O cache guarda o XHTML do `pdftotext`, não o PDF: ~250 KB por acórdão. Só o que se lê é guardado, e o que ficou pela
+  metade é pedido de novo.
+- A 1ª coleta (26/12/2026) fez 891 pedidos em ~25 min, sem nenhum de fora. Interrompida, continua do cache.
+- Testes: 34, com 2 PDFs reais reduzidos, de nomes e números fictícios; 81 defeitos reintroduzidos de propósito, todos
+  pegos. A coleta inteira foi conferida: 847 com o texto do PDF e 35 em imagem; 869 com o resultado traduzido, 10 com as
+  palavras da decisão e 3 sem nenhum (imagem com a ementa cortada).
+- **Nomes:** das 96 partes sem LTDA nem S/A no nome, 83 não aparecem em nenhum texto gravado; as outras 13 são empresas.
+  O que escapa e o que sai a mais está no §10 do estudo.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na decisão.
+- Pipeline: `auli-scraper-am acordaos` → `scripts/build-packs.sh am acordaos`, sem sinopse e **sem restart entre os
+  dois** (a pasta nova sem manifesto barra o boot).
+
+<a id="rr-acordaos"></a>
+
+# RR acórdãos e consultas — as resoluções do CRF e as soluções da DPAF pelo Acervo Contencioso
+
+**Discovery e implementação:** 24 e 25/12/2026. Estudo e decisões D-CRFRR-1..11 e D-RRCON-1..9 (propostas, salvo as dos
+nomes, D-CRFRR-8 e D-RRCON-7, aprovadas em 25/12/2026):
+[`docs/ESTUDO-RR-Consultas-Acordaos.md`](ESTUDO-RR-Consultas-Acordaos.md), §10. Coleções `acordaos` e `consultas` do
+`auli-scraper-rr` (dois subcomandos, fora do `all`): um `.md` por documento em `data/rr/docs/`. São **1.155 resoluções**
+e **53 soluções de consulta**, de 2020 em diante, só as que têm texto (305 resoluções são imagem). Nas resoluções o
+`## resumo` é montado na coleta, sem LLM; nas consultas é a sinopse do `auli-collections rr sinopse`.
+
+## Fonte
+
+`https://www.sefaz.rr.gov.br/downloads/acervo-contencioso`: `?dir=<pasta>` traz as subpastas dos anos e os arquivos
+soltos; `?dir=<pasta>%2F<ano>`, todos os arquivos do ano, com o nome e o tamanho; `?file=…`, o PDF. As pastas são
+`RESOLUÇÕES 2ª INSTÂNCIA` e `CONSULTA DPAF 1ª INSTÂNCIA`. Em 25/12/2026: 1.489 arquivos de resoluções (7 soltos na raiz;
+mais 8 de 2019, que não entram) e 92 de consultas (6 deles com 0 byte).
+
+`ementa` = o trecho de "EMENTA:"; corpo = nas resoluções, o cabeçalho (sessão, processo, papel da parte, assunto), a
+ementa, o relatório, o voto e a decisão; nas consultas, da ementa até o despacho. Link = o PDF ou, nas resoluções em que
+a parte é uma pessoa (213 das 1.155), a página da pasta do ano. `trilha` vazia.
+
+## As armadilhas
+
+1. **O PDF antigo é imagem:** quase todas as resoluções de 2020, metade das de 2021 e as consultas de 2020 a 2022. O
+   critério é o texto, e não o ano nem o tamanho. O cache guarda "[PDF sem texto]", para não baixar de novo.
+2. **O número do nome do arquivo erra, e o do texto também:** vale o do texto, a não ser que ele já seja de outro
+   arquivo do mesmo ano (a 182/2024 traz no texto o 183; se o texto inteiro é o do outro, é cópia e sai: 4) ou que só o
+   ano seja outro e não seja o da sessão ("17/2020" na pasta de 2021).
+3. **A decisão contradiz a ementa** em 15 de 980 pedidos de restituição e em 1 auto de infração: uma das duas é modelo
+   copiado. Vale a que o voto confirma e, se ele não o diz, a ementa (no auto, a decisão); o documento leva uma "[Nota
+   da coleta: …]".
+4. **O recurso de ofício é do Estado:** "negar provimento, julgando nulo o Auto" mantém o auto anulado. O resultado é o
+   que se diz do auto, fora o da decisão que se desfaz ("reformar a decisão que manteve a…"), a tese recusada ("rejeitar
+   a preliminar de nulidade") e os votos vencidos. O que o leitor não reconhece fica com as palavras da decisão.
+5. **O cabeçalho muda de lugar:** no modelo do SEI a ementa pode vir antes dele; em outros há um "RELATÓRIO" acima dele.
+   E uma linha da ementa pode começar por "REQUERENTE-…". Em 23 há, entre a ementa e o relatório, um segundo cabeçalho
+   ou as assinaturas do SEI; 4 não têm o título "RELATÓRIO".
+6. **O texto separa as letras** em alguns PDFs ("R E L A T Ó R IO"): as marcas são comparadas só pelas letras.
+7. **"Provimento negado" numa consulta** não é resposta: em 14 de 53 a DPAF não entrou no mérito, e o corpo avisa.
+8. **O nome do arquivo passa de 255 bytes** quando codificado: a chave do cache é o caminho decodificado.
+9. **O nome da parte está em cinco lugares:** o cabeçalho (que alguns votos repetem), o relatório, a decisão, a ementa e
+   o nome do arquivo, às vezes com letras diferentes ("LUIZ" e "LUIS", "SOUZA" e "SOUSA").
+
+## Guardas e transporte
+
+- Param a rodada sem gravar: a página que não é do acervo, a pasta de um ano que falta, menos de 1.400 resoluções ou 85
+  consultas na listagem, 5 PDFs seguidos que não baixam ou que o poppler não chegou a ler, e PDFs demais com texto e sem
+  as marcas (5 em 100 resoluções; 5 consultas). O que não se lê é listado com o motivo. O PDF que não baixou faz a
+  rodada terminar em erro, com o resto gravado.
+- Nomes (D-CRFRR-8 e D-RRCON-7): a linha da parte traz o papel ("o contribuinte", "a Divisão de Procedimentos
+  Administrativos Fiscais (1ª instância)"…); o nome de pessoa no texto vira "[NOME OMITIDO]"; o de empresa no meio do
+  texto fica. O cabeçalho da consulente não é gravado. Mascarados: CPF, placa ("[PLACA OMITIDA]"), RENAVAM, agência e
+  conta, e-mail e telefone. Das ~196 pessoas nas partes das 1.155 sobrou o nome em duas, com letras erradas ou separadas
+  no texto; o que a regra não alcança está no §10.1 do estudo.
+- AuliBot (`crate::rr::USER_AGENT`), `ureq`, 1 s antes de cada pedido, 3 tentativas com 5 e 10 s de espera.
+- Testes: 47, com páginas e textos reduzidos e dados fictícios; 118 defeitos reintroduzidos de propósito, todos pegos.
+  Rodado sem rede sobre o cache da 1ª coleta: 1.155 resoluções e 53 consultas; a segunda rodada não gravou nada.
+- Pipeline: `auli-scraper-rr acordaos` e `consultas` → `auli-collections rr sinopse` → `scripts/build-packs.sh rr`,
+  **sem restart entre a coleta e os packs** (a pasta nova sem manifesto barra o boot).
+
+<a id="ap-acordaos"></a>
+
+# AP acórdãos — os acórdãos do CERF/AP nas pastas do SIGDoc
+
+**Discovery e implementação:** 24 a 26/12/2026. Estudo e decisões D-CERFAP-1..12 (propostas, salvo a dos nomes,
+D-CERFAP-9, aprovada em 25/12/2026): [`docs/ESTUDO-AP-Consultas-Acordaos.md`](ESTUDO-AP-Consultas-Acordaos.md), §10.
+Coleção `acordaos` do `auli-scraper-ap` (`auli-scraper-ap acordaos`, fora do padrão `servicos`): **204 acórdãos** de
+2020 a 2026, em 208 arquivos. As consultas não são publicadas (D-APCON-1).
+
+## Fonte
+
+A pasta pública "Acórdãos" do SIGDoc (`https://sigdoc.ap.gov.br`), o sistema de documentos do estado, em JSF, sem login.
+O endereço dela sai da página do CERF
+(`https://sefaz.portal.ap.gov.br/conteudo/institucional/conselho-estadual-de-recursos-fiscais-cerf`): "Acórdãos" → "POR
+ANO" → a pasta de cada ano, sem paginação. Cada arquivo tem uma página (`verArquivo.jsf?token=…&tid=…`), que traz o
+endereço do PDF (`/public/arquivo/<uuid>/download`).
+
+Título (D-CERFAP-7): `Acórdão CERF/AP nº 42/2026`. `ementa` = a manchete; `## resumo` = o resultado por extenso (ou a
+decisão), o tipo do recurso, a data, a votação e a ementa; corpo = o cabeçalho com o papel das partes, a ementa e a
+decisão. Link = a página do arquivo (D-CERFAP-11), que não traz nome. `trilha` vazia. O relatório e o voto não são
+publicados.
+
+## As armadilhas
+
+1. **TLS sem o intermediário** (D-CERFAP-3): o Sectigo DV R36 vai embutido, e é a única raiz do coletor. É também o
+   emissor do portal da SEFAZ. Se um dos dois trocar de emissor, a rodada para na primeira página.
+2. **O PDF é a página do Diário Oficial** (170 de 207), em duas colunas, com outros atos:
+   `kit::pdf::texto_em_duas_colunas`. Em 3 (1/2024, 3/2024 e 33/2022) essa leitura separa o cabeçalho, e só a página
+   dele vem por `texto_em_faixas`.
+3. **A marca do Diário abre e fecha:** `<#E.G.B#…/>` fecha o ato; sem a barra, abre outro, que pode cair no meio do
+   acórdão (32/2024).
+4. **O número se confere no texto** (D-CERFAP-6): ficam fora o 1/2021 (cópia do 1/2020), o 14/2021 (o site responde
+   erro), o 7/2024 (a página de outros acórdãos) e o 1/2026 (imagem). O 23/2025 também tem a página errada, mas está
+   inteiro no arquivo do 22/2025, e entra com o link dele. Cada rodada pede os 5 de novo.
+5. **"ACÓRDÃO Nº 022/2022" no meio do texto é citação:** a linha do título acaba no ano e tem o cabeçalho logo depois.
+6. **"Negar provimento" no recurso de ofício mantém a cobrança cancelada** (D-CERFAP-8). O resultado sai do que a
+   decisão diz da ação fiscal; o "que julgou" depois de "reformando" é o antigo, e a nulidade do julgamento não é a do
+   auto. Sem isso (78 de 204), o resumo traz as palavras da decisão. Em 2 (18/2023 e 23/2022) a decisão dá a cobrança
+   inteira por cancelada ou mantida e a ementa diz que ficou uma parte: o texto leva um aviso, e não o resultado.
+7. **O `jsessionid`** no meio dos endereços sai do link. O nome do arquivo tem muitas grafias, até o ano partido ("202
+   1").
+8. **Os nomes das partes não são gravados** (D-CERFAP-9), nem o CNPJ e a inscrição estadual; o de pessoa que o texto
+   repete vira "[NOME OMITIDO]" (`kit::pessoais`), e o código da doença, "[CID omitido]" (regra do crate).
+
+## Guardas e transporte
+
+- Param a rodada sem gravar nada: uma pasta que não se acha; menos de 203 arquivos; 5 seguidos que não vêm; mais de 10
+  sem o próprio acórdão. 1 s antes de cada pedido, 3 tentativas, AuliBot. O cache guarda o texto do PDF.
+- Testes: 29, com 3 exemplos de nomes e números fictícios; 62 defeitos reintroduzidos, 61 pegos (o outro não muda nenhum
+  documento). A 1ª coleta (26/12/2026) fez 426 pedidos em 11 min: 204 documentos; a rodada seguinte não grava nada.
+- Pipeline: `auli-scraper-ap acordaos` → `scripts/build-packs.sh ap acordaos`. **Sem restart entre a coleta e o pack.**
+
+<a id="ma-acordaos"></a>
+
+# MA acórdãos e consultas — o TARF/MA e as soluções de consulta pelo Diário Oficial do Estado
+
+**Discovery e implementação:** 25/12/2026. Estudo e decisões D-TARFMA-1..11 e D-MACON-1..7 (propostas, salvo a dos
+nomes, D-TARFMA-9, aprovada em 25/12/2026): [`docs/ESTUDO-MA-Consultas-Acordaos.md`](ESTUDO-MA-Consultas-Acordaos.md),
+§10. Coleções `acordaos` e `consultas` do `auli-scraper-ma` (comandos `acordaos` e `consultas`, fora do `all`). São
+**2.590 acórdãos** de 2020 a 2026, em 199 edições (a busca acha 203), e **65 soluções de consulta** de 2023 a 2025, em 7
+edições.
+
+## Fonte
+
+A busca do Diário, `https://www.diariooficial.ma.gov.br/ajax.busca.php?termo="…"&datai=AAAA-01-01&dataf=AAAA-12-31`, um
+pedido por frase e por ano. Responde em JSON, com os cartões das edições em HTML (`EX20261222` = o Executivo de
+22/12/2026). As frases: "ACORDAM os membros do Tribunal Administrativo de Recursos Fiscais"; "Solução de Consulta" e
+"Corpo Técnico para a Tributação". A edição vem de `/download.php?arqv=1&arq=EX…`, um PDF com texto (8,8 MB o maior).
+Sem login e sem desafio.
+
+Títulos: `Acórdão TARF/MA nº 50/2026`, `Acórdão TARF/MA nº 1/2022 (Dossiê anterior)`,
+`Solução de Consulta SEFAZ/MA nº 22/2025`. Acórdão: `ementa` = a ementa; `## resumo` = o resultado sobre a cobrança, o
+recurso, o órgão, a sessão, a votação e a edição; corpo = do cabeçalho à data. Solução: `ementa` = a ementa; corpo = do
+título à data; `## resumo` = a sinopse. Link = a edição, com `#page=N`.
+
+## As armadilhas
+
+1. **O ano impresso erra** em 10 publicações ("200136/202", "000084/2024" num acórdão de 2025). O 1º algarismo do número
+   repete o fim do ano; no número que começa em 0, vale o ano da sessão.
+2. **O "Dossiê Anterior"** (9) tem numeração própria, `001/2022`, que colide com a do processo eletrônico: leva a marca
+   no título.
+3. **56 números saíram mais de uma vez:** vale a edição mais recente. O dossiê `000/2025` saiu de novo como `002/2025`,
+   e o do número errado sai. A nota "(Republicado por incorreção)" pode estar na linha de baixo do título.
+4. **O Diário publica fora de ordem:** buracos de até 63 números na numeração abrem e fecham sozinhos (o mais lento, em
+   209 dias).
+5. **"Provido" não é o resultado:** ele sai do que a decisão diz do lançamento e, se ela não disser, da ementa (1.164
+   dos 2.590). "Reformar a decisão que declarou a procedência" não diz o resultado novo: o resumo repete as palavras.
+6. **O alto da página cai no meio do texto,** e a palavra partida no fim da linha é refeita, em minúsculas e em
+   maiúsculas; o hífen de "negar-lhe", "MVA-ST" e "321-M" fica.
+7. **As soluções nº 1 a 8/2023 saíram como "Edital de Intimação".** A frase "Solução de Consulta" não acha a edição de 7
+   delas. Fora de 2023, o edital é só uma intimação.
+8. **Os nomes (D-TARFMA-9):** a linha da parte e o "Vistos" dizem "o contribuinte"; a inscrição estadual sai. A linha
+   pode vir sem os dois-pontos ou colada na de cima, e aí o nome escaparia. Conselheiros e relatores ficam.
+9. **Linhas de tabela de outra matéria da página** entram no meio do texto (4 documentos): só telefone e e-mail, ou uma
+   data com o cargo ou o setor. `linhas` tira essas formas; outra que apareça entraria sem aviso.
+10. **O que a decisão recusa não é o resultado:** "rejeitar a preliminar de nulidade do lançamento" e "anular a decisão
+    que declarou a procedência" não dão resultado.
+
+## Guardas e transporte
+
+- Param a rodada sem gravar nada: a busca que não traz todas as edições que diz ter (um pedido traz no máximo 100; o ano
+  com mais teve 50), com menos de 195 edições ou sem nenhuma de um ano; 5 edições seguidas que não baixam; mais de 2 em
+  100 acórdãos que não se leem; um buraco de mais de 5 números aberto há mais de 240 dias; menos de 60 soluções.
+- As buscas vão à rede em toda rodada (7 nos acórdãos e 14 nas consultas). Cada edição é pedida uma vez. A 1ª coleta
+  (26/12/2026) fez 242 pedidos em 9 min, sem falha; faltam 6 números, que não estão em nenhuma edição baixada.
+- AuliBot (a constante do crate), 1 s antes de cada pedido, 3 tentativas. PDF de até 100 MB.
+- O `.md` já gravado não é trocado: a rodada lista os acórdãos republicados depois, para apagar e rodar de novo.
+- Testes: 30, com 48 defeitos reintroduzidos de propósito. Rodado sem rede sobre as 221 edições.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na decisão e na ementa.
+- Pipeline: `auli-scraper-ma acordaos` → `scripts/build-packs.sh ma acordaos`; `auli-scraper-ma consultas` →
+  `auli-collections ma sinopse` → `scripts/build-packs.sh ma consultas`. Sem restart entre a coleta e o pack.
+
+<a id="es-consultas"></a>
+
+# ES consultas — os pareceres da GETRI (s1-internet.sefaz.es.gov.br, "Pareceres Tributários")
+
+**Discovery e implementação:** 25/12/2026; revisão em 26/12. Estudo e decisões D-ESCON-1..12 (propostas, salvo a dos
+nomes, D-ESCON-7, aprovada em 25/12/2026): [`docs/ESTUDO-ES-Consultas.md`](ESTUDO-ES-Consultas.md), §10. Coleção
+`consultas` do `auli-scraper-es` (`auli-scraper-es consultas`, fora do `all`): um `.md` por parecer em
+`data/es/docs/consultas/`, pendente de sinopse. São **376 pareceres** de 2020 em diante (380 na lista de 25/12, 4 de
+fora).
+
+## Fonte
+
+`POST https://s1-internet.sefaz.es.gov.br/site-internet/informacoes/tributacao/pareceres/procurar`, com
+`{"ementa":"","rotaPaginacao":null}`; as páginas seguintes repetem o pedido com o endereço que a própria página traz no
+botão "Proxima pagina". A resposta é um trecho de HTML com número, ementa e link do PDF, 25 por página, do mais novo
+para o mais antigo, sem data. O coletor para na primeira página com um parecer de antes de 2020; se a lista acaba antes
+disso, ou vem fora de ordem, a rodada para sem gravar. A linha sem link ou com o número fora do formato fica nos de
+fora. Sem login nem desafio, TLS com cadeia completa; é o servidor das FAQs da `es`.
+
+Título (D-ESCON-5): `Parecer GETRI nº 853/2026`, sem zeros à esquerda. `ementa` = a do PDF; `trilha` =
+`Parecer Consultivo` ou `Parecer Informativo` (vazia nos 14 que não dizem o tipo); corpo = "Assunto:", "Dispositivos
+interpretados:", o texto do relatório até a data e, do despacho, a frase que cancela outro parecer e a ressalva; link =
+o endereço do PDF que respondeu.
+
+## As armadilhas
+
+1. **A lista corta a ementa em 1.024 caracteres** (~60 casos): vale a do PDF.
+2. **A última data do texto não é a do parecer.** Em 36 (24 de 2022), a data se repete depois das assinaturas, no
+   despacho de aprovação. Nem a primeira: 6 transcrevem uma resolução ou um parecer com local e data. Vale a última
+   antes da 1ª marca "(assinado digitalmente)"; 6 têm a data depois da assinatura, e o texto vai então até a marca, com
+   a data no fim.
+3. **O número da lista pode estar errado:** o "1339/2022" é o 79/2022 (vale o texto), e o PDF do "21/2020" é o do
+   21/2021 (arquivo trocado, fica de fora).
+4. **Link com o ponto repetido antes de "pdf"** (706 e 837/2026) dá 404: o coletor tenta também com um ponto só. O 837
+   não vem de nenhum dos dois jeitos.
+5. **O cabeçalho e o rodapé mudam com a época** e às vezes quebram uma palavra ("ORIENTA ÇÃ O"): a comparação é sem
+   espaços nem acentos, e só nas bordas da página. Ali também caem linhas do texto: a só de números só sai se for o
+   número da página ("19.559,67?" é o fim de uma frase), e a do número de um parecer, se outra página a repetir (uma vez
+   só, é o título de um parecer transcrito). O carimbo do e-Docs (código, data e "PÁGINA n / n") cai no meio da página e
+   sai em qualquer altura.
+6. **Sílabas separadas no fim da linha** em uns 12 pareceres de 2020 e 2021 ("merca-" / "doria"): a palavra volta a ser
+   uma quando aparece inteira noutro ponto do texto; as compostas ficam com o hífen.
+7. **Quem consultou está no cabeçalho até 2023** (90 pareceres): nada disso é gravado. No texto, o nome da empresa, o
+   CNPJ, a inscrição estadual e o e-mail viram "(...)", e o nome de pessoa, "[NOME OMITIDO]". O parecer que traz o CPF
+   de alguém (o 24/2020, sobre uma herança) fica de fora.
+8. **O despacho revoga pareceres que o texto não cita** (19 têm a frase; em 9 só ela diz): a frase entra no fim do
+   corpo. A revogação genérica dos "pareceres com orientação divergente" não entra. **E o do 196/2022 "aprova com
+   ressalva"** e troca a resposta à pergunta 2: o texto dele entra também.
+9. **O parecer cancelado some da lista:** nenhum dos 19 cancelados ou revogados está nela. O `.md` que perde o link é
+   avisado em cada rodada; apagar é com o `auli remover`.
+
+## Validação
+
+- Sem rede, sobre as páginas e os 379 PDFs da medição: 376 documentos, todos com ementa e acabando na data; nenhuma
+  linha dos PDFs perdida entre o relatório e a data, fora a moldura das páginas; a rodada seguinte não grava nada. As
+  notas de rodapé que o PDF põe embaixo das assinaturas (6 pareceres) ficam de fora.
+- A revisão (26/12) corrigiu 24 dos 376 documentos: 17 linhas perdidas na moldura, a ressalva do 196/2022, 5 com sílabas
+  partidas em maiúsculas e 1 nome de pessoa.
+- 29 testes, conferidos por mutação (59 defeitos repostos, todos pegos).
+- 1ª coleta (26/12/2026): 10 min, 380 na lista, 376 documentos e os mesmos 4 de fora. Nenhum parecer cancelado está no
+  acervo.
+
+<a id="df-consultas"></a>
+
+# DF consultas — as soluções e as ineficácias da COTRI pela API da Receita (ww1.receita.fazenda.df.gov.br)
+
+**Discovery e implementação:** 25/12/2026. Estudo e decisões D-DFCON-1..11 (propostas, salvo a dos nomes de pessoa, na
+D-DFCON-9, aprovada em 25/12/2026): [`docs/ESTUDO-DF-Consultas.md`](ESTUDO-DF-Consultas.md), §10. Coleção `consultas` do
+`auli-scraper-df` (`auli-scraper-df consultas`, fora do `all`): um `.md` por documento em `data/df/docs/consultas/`,
+pendente de sinopse. São **297 documentos** de 2020 a 2026: 157 soluções de consulta e 140 declarações de ineficácia.
+
+## Fonte
+
+`POST https://ww1.receita.fazenda.df.gov.br/WPI/api/informacoes-tributarias/informacoes-tributarias-consulta`, a API da
+página "Informações Tributárias" da Receita, com `{"CodigoTipo":24,"Ano":"2026","OpcaoPesquisa":"Documento"}` (24 =
+solução, 23 = ineficácia). A resposta é a lista com o texto completo de cada documento, uma página HTML exportada do
+Word. Sem login, sem desafio, TLS 1.3 com a cadeia completa; o `ureq` é aceito, ao contrário do
+`www.receita.fazenda.df.gov.br`. As declarações de inadmissibilidade (tipo 22, 260) ficam de fora: recusam a consulta
+sem responder.
+
+Título: `Solução de Consulta COTRI nº 24/2026` ou `Declaração de Ineficácia COTRI nº 3/2024`. `ementa` = o texto entre
+as linhas do alto e o "Relatório"; `trilha` = o primeiro tributo da ementa; corpo = a publicação no DODF, o aviso de
+revogação ou de recurso, o parecer até antes do "À consideração", a decisão do coordenador e a observação da Receita;
+link = a página do documento no site.
+
+## As armadilhas
+
+1. **A API corta em 200 linhas sem avisar:** o ano é obrigatório, e a lista com 200 para a rodada.
+2. **O 503 é passageiro, mas já durou mais de um minuto:** 5 tentativas, com espera de 5 a 40 s. O ano sem documentos
+   responde `[]`, aceito só no ano corrente.
+3. **5 registros trazem o texto de outro documento** (a solução 2/2020 e as ineficácias 27, 28 e 29/2022 e 17/2026): o
+   tipo do título não é o da API. Ficam de fora, com aviso, a cada rodada. A ineficácia 4/2023 se intitula 04/2022, mas
+   é ela mesma.
+4. **As aspas e os travessões vêm como U+0080 a U+009F** (os números do Windows-1252): viram entidade numérica, que a
+   decodificação do HTML lê certo.
+5. **O texto tachado é lei revogada** (3 documentos): vai como `[tachado: …]`.
+6. **A revogação só aparece numa linha do alto** ("REVOGADA PELA SC 10/2023", na 9/2023), sem campo na API: vai para o
+   corpo.
+7. **O fim do parecer** é o "À consideração …" (285) ou, sem ele, o último grupo de linhas do fecho (12). Em 14, as
+   notas de rodapé vêm depois da assinatura e saem com ela. Se sobrar um cargo de auditor no corpo, o documento fica de
+   fora.
+8. **O CNPJ, a inscrição no CF/DF, o processo e o protocolo** viram "(...)"; o número dos julgados citados fica. **O
+   nome de pessoa, a placa e o CPF** saem pelo kit (`pessoais`, D-TARFDF-9): nos 297 de 25/12 não há nenhum a trocar.
+9. **O número repetido na lista** seria um documento perdido em silêncio: o coletor avisa a cada rodada. Hoje não há.
+
+## Validação
+
+- Sem rede, sobre as respostas guardadas: 302 registros, **297 documentos**, 5 de fora; a rodada seguinte não grava
+  nada. A ementa, o parecer e a decisão dos 297 são trechos contínuos do texto original, lido por outro programa.
+- Revisão independente (26/12): os 297 batem com o original caractere a caractere, lidos por outro programa.
+- 1ª coleta (26/12/2026): 33 s, 297 documentos e os mesmos 5 de fora; a conferência não achou nada a corrigir.
+- `consultas.rs`: 18 testes; 43 defeitos reintroduzidos de propósito, 41 pegos e 2 em regras sem efeito, que saíram.
+- Pipeline: `auli-scraper-df consultas` → `auli-collections df sinopse` → `scripts/build-packs.sh df consultas`.
+
+<a id="al-consultas"></a>
+
+# AL consultas — os pareceres da Gerência de Tributação pela API do GCS (gcs2.sefaz.al.gov.br)
+
+**Discovery e implementação:** 25/12/2026. Estudo e decisões D-ALCON-1..11 (propostas, salvo a regra dos nomes, na
+D-ALCON-7, aprovada em 25/12/2026): [`docs/ESTUDO-AL-Consultas-Acordaos.md`](ESTUDO-AL-Consultas-Acordaos.md), §10.
+Coleção `consultas` do `auli-scraper-al` (`auli-scraper-al consultas`, fora do `all`): um `.md` por consulta em
+`data/al/docs/consultas/`, pendente de sinopse. São **165 soluções de consulta** de 2020 a 2026.
+
+## Fonte
+
+O GCS, o sistema de legislação da SEFAZ-AL.
+`POST https://gcs2.sefaz.al.gov.br/sfz-gcs-api/api/administrativo/documento/consultar?pagina=N` com
+`{"especieLegislativa":"TIP114","codigoCategoria":"CAT001","periodoInicial":…,"periodoFinal":…}`, 10 por página, e um
+`GET …/documentos/visualizarDocumento?acess=1&key=<chave codificada duas vezes>` por consulta, com o PDF em base64. Sem
+login nem desafio, TLS 1.3 com a cadeia completa; o `ureq` é aceito.
+
+Título: `Solução de Consulta nº 349/2026`. `ementa` = a do PDF; corpo = do fim da ementa até a data ou as assinaturas,
+com as notas que vêm depois delas; link = a página do portal, que baixa o PDF e fecha a aba.
+
+## As armadilhas
+
+1. **O número da lista erra em 2:** o nome do arquivo diz que a 622/2022 é a 11/2022, e que a 292 de 01/01/2026 é a
+   292/2025. Fora de janeiro, o ano do nome não vale: três "-24" de abril de 2025 são erro do nome. O texto não ajuda: o
+   número vem em "XXXX".
+2. **A ementa da lista vem cortada em 40** ("..." ou "(...)") e troca traço e aspas por "¿". O coletor acha no PDF o
+   trecho, comparando só letras e números, e vai até o fim do parágrafo. Em 4 vale a da lista.
+3. **"PARECER NULO CONFORME SOLUÇÃO DE CONSULTA N.º 60/2026"** está no alto do PDF da 5/2026, sem campo na API: vai para
+   a ementa e para o corpo. **A 280/2026 foi anulada pela 296/2026, e só a ementa desta o diz** ("NULIDADE DO PARECER
+   GTR N.º 219/2026"): o coletor acha a anulada pelo número do parecer no nome do arquivo e lhe põe o mesmo aviso.
+4. **Em 7 PDFs há cabeçalho ou rodapé em todas as páginas:** sai a linha que se repete em todas, no alto ou no pé.
+5. **As notas de rodapé vêm depois das assinaturas em 10** e voltam ao fim do corpo; o que o SEI e o editor deixam
+   depois delas sai (na 12/2021, com o CPF de um servidor).
+6. **O CNPJ escapou em 7 e a inscrição estadual em 5**, e na 7/2022 o nome da empresa: viram "XXXX". Nome de pessoa e
+   placa viram "[NOME OMITIDO]" e "[PLACA OMITIDA]" (regra do DF, aprovada em 25/12); nas 165 não há nenhum.
+7. **A 7/2022 vem em HTML e a 6/2022 só tem a ementa**, sem arquivo na resposta. Outra só com a ementa fica na lista de
+   fora e é pedida de novo na rodada seguinte.
+8. **O PDF da 15/2022 perde o "ti"** ("norma vo"), em ~70 palavras; fica assim.
+
+## Validação
+
+Sem rede, sobre as 165 respostas da medição: 165 documentos, nenhum fora; a rodada seguinte não grava nada. Nenhum CNPJ,
+CPF, inscrição, cabeçalho ou assinatura sobrou, conferido outra vez na revisão independente de 26/12 (palavra por
+palavra, nos 163 PDFs). 27 testes; 59 defeitos reintroduzidos de propósito (33 na implementação, 20 na revisão, 6 na
+conferência). A 1ª coleta (26/12/2026) levou 6 min: 165 documentos, nenhum fora. Pipeline: `auli-scraper-al consultas` →
+`auli-collections al sinopse` → `scripts/build-packs.sh al consultas`.

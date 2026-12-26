@@ -287,7 +287,8 @@ precisa rodar de novo quando o conteúdo ou a estratégia de embedding mudar.**
 > renomeia o documento. Não quebra nada (a árvore é delete + rebuild), mas o MG "troca" documentos a
 > cada coleta em que isso acontecer — e links salvos por usuários apodrecem rápido lá.
 
-> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS e as consultas tributárias de SC/SP/PR/RJ/MG/PE/MT e os pareceres da GEOT de GO)
+> **Consultas — pipeline próprio.** As consultas formais (os Pareceres do RS, as consultas tributárias de
+> SC/SP/PR/RJ/MG/PE/MT, os pareceres de GO/SE/PI/ES/RO e as soluções de consulta de RR/MA/DF/AL)
 > têm scraper dedicado **e** um passo de **sinopse por LLM** entre o derive e a vetorização. O fluxo é
 > mais longo que o de serviços e tem regras próprias de cota, cache e idempotência: **ver §4.5**.
 
@@ -406,7 +407,12 @@ o tipo do recurso e a decisão de 1ª instância, a votação, a publicação no
 ementa (`docs/ESTUDO-MS-Acordaos.md`). No TARF/DF, que também publica a ementa e a decisão, são os recursos e quem
 recorreu, o órgão, o julgamento, a votação e a publicação, a ementa e a decisão, e o assunto é a manchete da ementa
 (`docs/ESTUDO-DF-Acordaos.md`). No CONSEF/BA, cujos PDFs trazem o acórdão inteiro, são o resultado do lançamento, o
-recurso, o julgamento, a votação e a publicação, a ementa e a resolução (`docs/ESTUDO-BA-Acordaos.md`). Por isso a
+recurso, o julgamento, a votação e a publicação, a ementa e a resolução (`docs/ESTUDO-BA-Acordaos.md`). No CAT/GO e no
+CERF/AP, que também publicam só a ementa e a decisão, no CONTRIB/SE, no CRF/AM, no CRF/RR, no TARF/PI, no
+TARF/MA e no TATE/RO, são o resultado da cobrança ou da restituição por extenso (sem ele, as palavras da decisão), o
+recurso, o órgão, a data, a votação e a ementa (no do TARF/MA, a edição do Diário em vez dela). O do CONTRIB/SE avisa
+quando o voto publicado propõe outro resultado; os do CERF/AP, do CRF/RR e do TATE/RO, quando a ementa e a decisão se
+contradizem. O que muda de um para o outro está no estudo de cada estado (`docs/ESTUDO-<UF>-*.md`). Por isso a
 coleção **não depende de passo LLM**
 — e por isso o `auli-collections <id> sinopse` **não serve para ela**: aquele passo varre só
 `docs/consultas/`. Um acórdão sem `## resumo` é defeito de parser, não pendência a preencher, e o

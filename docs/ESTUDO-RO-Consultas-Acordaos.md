@@ -412,7 +412,7 @@ conta como letra para o `\W`.
 - **O resultado:** cobrança mantida em 1.586, cancelada em 1.223, mantida em parte em 950 e auto anulado em 239. Em 8 o
   resumo não o diz (em 7 a decisão e a ementa divergem). Um segundo leitor comparou os 4.006 com a decisão, e os 307 de
   redação rara foram lidos: nenhum errado.
-- **Os nomes:** "[NOME OMITIDO]" 1.150 vezes em 252 documentos, e "[PLACA OMITIDA]" 35 vezes em 13. Os 289 textos trocados
+- **Os nomes:** "[NOME OMITIDO]" 1.017 vezes em 239 documentos, e "[PLACA OMITIDA]" 35 vezes em 13. Os 289 textos trocados
   foram lidos. O kit toma por pessoa algumas empresas sem palavra que ele conheça ("… FOODS", "… CAFÉ E CEREAIS",
   "PANIFICADORA …") e um julgador. Restam nomes de pessoa em cerca de 20 documentos, sem nada antes que os apresente.
 - **O que a conferência corrigiu,** em 41 documentos: a linha "RESPONSÁVEIS :" do cabeçalho; o nome depois de

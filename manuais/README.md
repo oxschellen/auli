@@ -31,7 +31,7 @@ Mesmo nome, empresas relacionadas, produtos diferentes.
 Esta seção é o único lugar com os números do acervo; os manuais não os repetem, e o `listar_entidades` dá os
 de cada momento. Documentos públicos, cada resultado com o link da fonte oficial, que prevalece sobre a cópia.
 
-**15.979 consultas formais** — pareceres e consultas tributárias — de nove secretarias estaduais da fazenda:
+**17.164 consultas formais** — pareceres e consultas tributárias — de dezessete secretarias estaduais da fazenda:
 
 | Estado | Secretaria | Consultas |
 |---|---|---|
@@ -43,7 +43,15 @@ de cada momento. Documentos públicos, cada resultado com o link da fonte oficia
 | Goiás | SEFAZ-GO | 693 |
 | Rio de Janeiro | SEFAZ-RJ | 560 |
 | Rio Grande do Sul | SEFAZ-RS | 387 |
+| Espírito Santo | SEFAZ-ES | 376 |
 | Pernambuco | SEFAZ-PE | 328 |
+| Distrito Federal | SEFAZ-DF | 297 |
+| Alagoas | SEFAZ-AL | 165 |
+| Sergipe | SEFAZ-SE | 128 |
+| Piauí | SEFAZ-PI | 82 |
+| Maranhão | SEFAZ-MA | 65 |
+| Roraima | SEFAZ-RR | 53 |
+| Rondônia | SEFIN-RO | 19 |
 
 Sete ferramentas: `listar_entidades` (o que cada UF tem), `buscar_consultas` (busca por assunto,
 exige a UF), `obter_consulta` (texto integral, pelo número), `buscar_acordaos` e `obter_acordao` (as
@@ -62,15 +70,23 @@ caso, que não valem como norma geral:
 | Tribunal | Estado | Acórdãos | Desde |
 |---|---|---|---|
 | TIT — Tribunal de Impostos e Taxas | SP | 13.760 | 2020 |
+| CAT — Conselho Administrativo Tributário do Estado de Goiás | GO | 9.858 | 2020 |
 | CCMG — Conselho de Contribuintes do Estado de Minas Gerais | MG | 6.879 | 2020 |
-| CONSEF — Conselho de Fazenda Estadual da Bahia | BA | 5.332 | 2020 |
+| CONTRIB — Conselho de Contribuintes do Estado de Sergipe | SE | 6.655 | 2020 |
+| CONSEF — Conselho de Fazenda Estadual da Bahia | BA | 5.357 | 2020 |
 | TARF — Tribunal Administrativo de Recursos Fiscais | RS | 4.746 | 2020 |
 | CERF — Conselho Estadual de Recursos Fiscais | ES | 4.519 | 2020 |
+| TATE — Tribunal Administrativo de Tributos Estaduais de Rondônia | RO | 4.121 | 2020 |
 | TARF — Tribunal Administrativo de Recursos Fiscais do Distrito Federal | DF | 4.039 | 2020 |
 | TATE — Tribunal Administrativo Tributário do Estado de Pernambuco | PE | 3.938 | 2020 |
 | TAT — Tribunal Administrativo Tributário | SC | 3.599 | 2020 |
 | TAT — Tribunal Administrativo Tributário do Estado de Mato Grosso do Sul | MS | 2.826 | 2020 |
 | CCRF — Conselho de Contribuintes e Recursos Fiscais | PR | 2.594 | 2020 |
+| TARF — Tribunal Administrativo de Recursos Fiscais do Maranhão | MA | 2.590 | 2020 |
+| TARF — Tribunal Administrativo de Recursos Fiscais do Estado do Piauí | PI | 2.148 | 2020 |
+| CRF — Conselho de Recursos Fiscais do Estado de Roraima | RR | 1.155 | 2020, só as resoluções com texto |
+| CRF — Conselho de Recursos Fiscais do Amazonas | AM | 882 | 2020 |
+| CERF — Conselho Estadual de Recursos Fiscais do Amapá | AP | 204 | 2020 |
 | CCMT — Conselho de Contribuintes do Estado de Mato Grosso | MT | 126 | dezembro de 2025, só a ementa |
 
 Os do CCRF trazem o que o Diário Oficial publica, a ementa e a decisão, sem o voto do relator.
@@ -90,6 +106,13 @@ Os do TAT de Mato Grosso do Sul e os do TARF do Distrito Federal também trazem 
 Acórdão TAT/MS nº 606/2026, Acórdão TARF/DF Pleno nº 280/2026), e vêm com as súmulas vigentes de cada um: 17 e 9. Nos
 do DF, o nome das partes não aparece. Os do CONSEF são os das duas Câmaras de Julgamento Fiscal, com o inteiro teor; o
 número traz a câmara e o ano: em "Acórdão CJF nº 0120-11/23", 11 é a 1ª Câmara (12 é a 2ª) e 23 é 2023.
+
+Nos oito tribunais que entraram em 26/12/2026 (GO, SE, RO, MA, PI, RR, AM e AP), o nome das partes também não aparece.
+Os de GO, MA e AP trazem a ementa e a decisão, sem o voto; os de SE, PI, RR e AM, o voto também, salvo os que a fonte
+só tem em imagem; os de RO, quando a fonte o publica. Em Roraima a decisão se chama resolução (ex.: Resolução CRF/RR
+nº 153/2025). Em Rondônia e no Amazonas o número traz o colegiado, porque cada câmara numera a partir do 1 (ex.:
+Acórdão TATE/RO 1ª Câmara nº 103/2024). Em Sergipe ele é corrido: em "Acórdão CONTRIB/SE nº 202530041", 2025 é o ano.
+Vêm junto as 14 súmulas vigentes de Goiás e as 7 súmulas e os 10 enunciados de Rondônia.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 

@@ -34,6 +34,8 @@ Nada foi gravado em `data/`.
 > - **~4.520 documentos** depois de tirar as erratas avulsas e as cópias. A 1ª coleta leva ~1 h 40 min; depois,
 >   ~45 por mês.
 > - **As consultas formais do ES não são públicas:** o sistema (`apex.sefaz.es.gov.br`) não existe no DNS público.
+>   (Corrigido em 25/12/2026: os pareceres da GETRI são públicos, noutro endereço; ver
+>   [ESTUDO-ES-Consultas.md](ESTUDO-ES-Consultas.md).)
 
 ## 1. Decisões (aprovadas em 23/12/2026)
 
@@ -57,7 +59,7 @@ Nada foi gravado em `data/`.
 | Consulta On-line aos Acórdãos (`www3.sefaz.es.gov.br/cerf/`) | **usada** | A lista em JSON e um HTML por acórdão. O site de entrada (`sefaz.es.gov.br`, menu do CERF, "Acórdãos e Pautas") aponta para ela. |
 | Súmulas, na mesma árvore | **usada** (D-CERF-9) | 5 arquivos, de 2005 a 2017. |
 | Pautas, na mesma árvore (2014 a 2027) | fora | Pauta das sessões, não decisão. |
-| Consultas formais da GETRI | **não publicadas** | O sistema citado nos Informativos GETRI (`apex.sefaz.es.gov.br`) não existe no DNS público (21/12 e 23/12). A página `internet.sefaz.es.gov.br/informacoes/getri/consulta.php` não respondeu em 20 s, e `sefaz.es.gov.br/consulta-tributaria` dá 404. |
+| Consultas formais da GETRI | **não publicadas** (corrigido em 25/12/2026, ver o resumo acima) | O sistema citado nos Informativos GETRI (`apex.sefaz.es.gov.br`) não existe no DNS público (21/12 e 23/12). A página `internet.sefaz.es.gov.br/informacoes/getri/consulta.php` não respondeu em 20 s, e `sefaz.es.gov.br/consulta-tributaria` dá 404. |
 | Informativos GETRI (PDFs mensais) | não lidos | Trazem exemplos de pareceres, não o acervo. Candidato a estudo próprio. |
 | Pareceres normativos (`www3.sefaz.es.gov.br/legislacao/api/menu`) | fora | Atos normativos, não consultas; mesma tecnologia de lista em JSON. |
 
