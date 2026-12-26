@@ -12,7 +12,11 @@
 //
 // Os pareceres da GEOT (`consultas.rs`) vão direto para a árvore `data/go/docs/consultas/`, sem snapshot
 // (docs/ESTUDO-GO-Consultas.md).
+//
+// Os acórdãos do CAT (`acordaos.rs`) vão direto para a árvore `data/go/docs/acordaos/`, com o resumo montado
+// (docs/ESTUDO-GO-Acordaos.md).
 
+mod acordaos;
 mod consultas;
 mod faqs;
 mod go;
@@ -27,7 +31,7 @@ pub(crate) fn scraper_info() -> auli_contract::ScraperInfo {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-go [--usecache] servicos|faqs|all|consultas   (omitido -> servicos)
+    // CLI: auli-scraper-go [--usecache] servicos|faqs|all|consultas|acordaos   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -54,9 +58,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             consultas::run(DATA_DIR, use_cache)?;
             return Ok(());
         }
+        // Os acórdãos do CAT (D-CATGO-1..12): grava a árvore `docs/acordaos/` e retorna, como as consultas.
+        "acordaos" => {
+            acordaos::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | consultas | acordaos",
                 other
             )
             .into());
