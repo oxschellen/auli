@@ -3,12 +3,14 @@
 // objeto JS; cada `servico.cfm` traz a descrição rica num accordion.
 //
 // As FAQs vêm de duas fontes — as Perguntas e Respostas do Portal da Receita (mesmo host) e as do sistema
-// do ISS/NFS-e — `faqs.rs`. Os acórdãos e as súmulas do TARF/DF (D-TARFDF-1..12) — `acordaos.rs`.
+// do ISS/NFS-e — `faqs.rs`. Os acórdãos e as súmulas do TARF/DF (D-TARFDF-1..12) — `acordaos.rs`. As soluções de consulta
+// e as declarações de ineficácia da COTRI (D-DFCON-1..11) — `consultas.rs`.
 //
 // Conhece UMA entidade ("df"); não lê o registry. Grava o snapshot de serviços (v3); a derivação
 // dos artefatos é o `auli-collections df`.
 
 mod acordaos;
+mod consultas;
 mod df;
 mod faqs;
 
@@ -21,7 +23,7 @@ pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-df [--usecache] servicos|faqs|all|acordaos   (omitido -> servicos)
+    // CLI: auli-scraper-df [--usecache] servicos|faqs|all|acordaos|consultas   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -47,9 +49,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             acordaos::run(DATA_DIR, use_cache)?;
             return Ok(());
         }
+        // Idem, na árvore `data/df/docs/consultas/`.
+        "consultas" => {
+            consultas::run(DATA_DIR, use_cache)?;
+            return Ok(());
+        }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all | acordaos",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | all | acordaos | consultas",
                 other
             )
             .into());
