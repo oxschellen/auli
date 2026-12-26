@@ -88,9 +88,8 @@ const FERRAMENTAS: Ferramenta[] = [
       <>
         Quais estados têm acervo e o que cada um tem (consultas formais, acórdãos do TARF/RS, do
         TAT/SC, do CCRF/PR, do TIT/SP, do CCMG/MG, do TATE/PE, do CCMT/MT, do CERF/ES, do TAT/MS, do
-        TARF/DF, do CONSEF/BA, do CAT/GO, do CONTRIB/SE, do TARF/PI, do TATE/RO, do
-        CRF/AM, do CRF/RR, do CERF/AP e do TARF/MA, legislação, serviços, FAQs), com os totais. Sem
-        parâmetros.
+        TARF/DF, do CONSEF/BA, do CAT/GO, do CONTRIB/SE, do TARF/PI, do TATE/RO, do CRF/AM, do
+        CRF/RR, do CERF/AP e do TARF/MA, legislação, serviços, FAQs), com os totais. Sem parâmetros.
       </>
     ),
     exemplo: frase("Quais estados têm acervo no Auli, e o que cada um tem?"),
@@ -139,10 +138,10 @@ const FERRAMENTAS: Ferramenta[] = [
       <>
         Busca por sentido nos <Text as="strong">acórdãos</Text> do tribunal administrativo (TARF no
         RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES, TAT em
-        MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, TARF no PI, TATE em RO,
-        CRF no AM, CRF em RR, CERF no AP, TARF no MA): decisões caso a caso, que não valem como
-        norma geral. Devolve número, assunto, resumo e link, sem o corpo. Parâmetros:{" "}
-        <Text as="code">uf</Text>, <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
+        MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, TARF no PI, TATE em RO, CRF no AM,
+        CRF em RR, CERF no AP, TARF no MA): decisões caso a caso, que não valem como norma geral.
+        Devolve número, assunto, resumo e link, sem o corpo. Parâmetros: <Text as="code">uf</Text>,{" "}
+        <Text as="code">pergunta</Text> e <Text as="code">top_k</Text>.
       </>
     ),
     exemplo: frase("O que o TAT de Santa Catarina já decidiu sobre crédito presumido?"),
@@ -253,12 +252,11 @@ export function McpList() {
                 passou a se chamar <Text as="code">acordaos</Text>, porque hoje guarda os do TARF
                 (RS), os do TAT (SC), os do CCRF (PR), os do TIT (SP), os do CCMG (MG), os do TATE
                 (PE), os do CCMT (MT), os do CERF (ES), os do TAT (MS), os do TARF (DF), os do
-                CONSEF (BA), os do CAT (GO), os do CONTRIB (SE), os do TARF (PI), os
-                do TATE (RO), os do CRF (AM), os do CRF (RR), os do CERF (AP) e os do TARF (MA);
-                para eles, use <Text as="code">buscar_acordaos</Text> e{" "}
-                <Text as="code">obter_acordao</Text>. Os nomes antigos — as duas ferramentas,{" "}
-                <Text as="code">{`colecao: "pareceres"`}</Text> e{" "}
-                <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
+                CONSEF (BA), os do CAT (GO), os do CONTRIB (SE), os do TARF (PI), os do TATE (RO),
+                os do CRF (AM), os do CRF (RR), os do CERF (AP) e os do TARF (MA); para eles, use{" "}
+                <Text as="code">buscar_acordaos</Text> e <Text as="code">obter_acordao</Text>. Os
+                nomes antigos — as duas ferramentas, <Text as="code">{`colecao: "pareceres"`}</Text>{" "}
+                e <Text as="code">{`colecao: "tarf"`}</Text> — seguem funcionando com o mesmo
                 resultado <Text as="strong">até {PRAZO_APELIDOS}</Text>, e cada chamada com eles
                 recebe um aviso da troca. Depois dessa data, serão recusados. Se você os escreveu
                 nas instruções ou na configuração do seu assistente, troque pelos novos. Quem só
