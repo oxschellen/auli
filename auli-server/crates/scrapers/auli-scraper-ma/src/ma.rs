@@ -32,7 +32,7 @@ use serde::Deserialize;
 use ureq::Agent;
 use ureq::tls::{Certificate, RootCerts, TlsConfig};
 
-const USER_AGENT: &str =
+pub(crate) const USER_AGENT: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 pub(crate) const FRONT_BASE: &str = "https://portal-sgc.sefaz.ma.gov.br";
