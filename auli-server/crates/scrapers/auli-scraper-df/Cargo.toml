@@ -11,12 +11,13 @@ edition = "2024"
 # `kit::http::get_via_curl` (requer curl no PATH), como o GO. Decisões em docs/descobertas.md#df.
 # As FAQs (`faqs.rs`, docs/faqs/ESTUDO-DF-Faqs.md): Receita pelo mesmo curl (GET + POST de formulário), ISS pelo ureq.
 # Os acórdãos e as súmulas do TARF/DF (`acordaos.rs`, docs/ESTUDO-DF-Acordaos.md): a Receita pelo curl; o portal do TARF
-# pelo ureq, com o intermediário TLS certo embutido.
+# pelo ureq, com o intermediário TLS certo embutido. As soluções de consulta (`consultas.rs`, docs/ESTUDO-DF-Consultas.md):
+# a API em JSON do `ww1.receita.fazenda.df.gov.br`, pelo ureq.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
 auli-scraper-kit = { path = "../auli-scraper-kit" }
 anyhow = "1"
 scraper = "0.27.0"   # html5ever: corpo do serviço (panels do accordion) + entidades
 regex = "1"          # parse da árvore JS da listagem (tuplos url/desc + chave-pai = classe); HTML das FAQs
-serde_json = "1"     # a árvore das FAQs (`faqs.rs`) para o frontend
+serde_json = "1"     # a árvore das FAQs (`faqs.rs`) para o frontend; a API das consultas (`consultas.rs`)
 ureq = "3"           # o agente do portal do TARF com o intermediário YR2 como âncora (`acordaos.rs`)
