@@ -1,7 +1,8 @@
 # ESTUDO — Acórdãos do Tribunal Administrativo Tributário de Mato Grosso do Sul (coleção `acordaos` da entidade `ms`)
 
 **Data:** 2026-12-24. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 24/12/2026 e estão
-implementadas no PR do `auli-scraper-ms acordaos` (§10).
+implementadas no PR do `auli-scraper-ms acordaos` (§10). A D-TATMS-8 foi trocada pela D-TATMS-12 em 26/12/2026: os nomes
+das partes não são mais gravados (§11).
 **Órgão:** o TAT/MS (Tribunal Administrativo Tributário do Estado de Mato Grosso do Sul) julga em 2ª instância os
 lançamentos da SEFAZ-MS: o recurso voluntário do contribuinte, o reexame necessário da decisão de 1ª instância
 contrária à Fazenda, o pedido de esclarecimento, o recurso especial e o ato de revisão do lançamento. Faz no MS o papel
@@ -43,10 +44,11 @@ foi gravado em `data/`.
 | **D-TATMS-5** | **Entram todos os tipos:** recurso voluntário (1.865), reexame necessário (409), os dois juntos (202), pedido de esclarecimento (181), ato de revisão (121), recurso especial (45) e agravo (3). O tipo e a decisão de 1ª instância vão para o resumo. | medição |
 | **D-TATMS-6** | **Resultado por extenso, sobre a cobrança, só quando a manchete o diz:** "EXIGÊNCIA FISCAL PROCEDENTE" vira "cobrança mantida", "IMPROCEDENTE" vira "cobrança cancelada" e "PROCEDENTE EM PARTE" / "PARCIALMENTE PROCEDENTE" vira "cobrança mantida em parte", com o escopo quando a manchete o traz ("na parte recorrida", "na parte reexaminada": 308). São 1.645 de 2.826 (58%). Logo depois vem a decisão de 1ª instância, porque a manchete às vezes fala só da parte recorrida (§5.3). Sem a linha, o resumo não traduz nada e repete a decisão ("pelo conhecimento e desprovimento do recurso voluntário"); "provido" nunca é traduzido sozinho (D-CERF-6). A alternativa, deduzir o resultado da 1ª instância e do recurso, diverge da manchete em 282 dos 1.243 casos em que as duas existem (§5.3). | medição, precedente |
 | **D-TATMS-7** | **Texto gravado:** `ementa` = a manchete em maiúsculas depois de "EMENTA:". `## resumo` = a linha do resultado (D-TATMS-6), o tipo do recurso e a decisão de 1ª instância, a votação, a data de publicação no DOE e os parágrafos da ementa, sem LLM, como o CERF e o CCMT. `## corpo` = o cabeçalho (processo, ALIM, recurso, partes, decisão de 1ª instância), a ementa inteira e a decisão ("Vistos, relatados e discutidos… acordam…"). Saem as linhas de publicação no DOE (que vão para o resumo), o local e a data, as assinaturas e a lista de quem tomou parte no julgamento, como no CERF. | medição, precedente |
-| **D-TATMS-8** | **Os dados das partes ficam como publicados:** o nome do recorrente (empresa ou pessoa: ~446 nomeiam uma pessoa), a inscrição estadual, o município e os advogados com a OAB (2.014 de 2.826). Nenhum CPF no texto. Precedente: D-CERF-8. | precedente |
+| **D-TATMS-8** | **Os dados das partes ficam como publicados:** o nome do recorrente (empresa ou pessoa: ~446 nomeiam uma pessoa), a inscrição estadual, o município e os advogados com a OAB (2.014 de 2.826). Nenhum CPF no texto. Precedente: D-CERF-8. **Trocada pela D-TATMS-12 em 26/12/2026.** | precedente |
 | **D-TATMS-9** | **As 17 súmulas vigentes do TAT entram na mesma coleção**, lidas da Resolução/TAT/MS nº 8/2022 (consolidação, PDF de 4 páginas, 1 requisição), com o título `Súmula TAT/MS nº 14` e o link para o PDF. As 5 revogadas (5, 6, 8, 9 e 13) ficam de fora. Estão fora do corte de ano, como as do CERF (D-CERF-9). O título não tem ano, e a aba as põe no fim da lista. | medição, precedente |
 | **D-TATMS-10** | **`link` = a página do ano com um fragmento de texto que leva ao cabeçalho:** `…/pesquisa-de-acordaos/?post_id=17732#:~:text=AC%C3%93RD%C3%83O%20n.%20001%2F2026`, com o cabeçalho como o site o escreve. Chrome, Edge, Safari 16.1+ e Firefox 131+ rolam até o acórdão; o navegador que não entende o fragmento abre o topo da página, onde a caixa "Buscar no conteúdo" do site acha o número. Em 2.824 de 2.826 a 1ª ocorrência do texto na página é o próprio cabeçalho; nos 2 outros, uma menção anterior ao mesmo número (uma nota de republicação e um pedido de esclarecimento), e o link para nela, num acórdão anterior da mesma página. | medição |
 | **D-TATMS-11** | **Registry:** `tribunal = "TAT"`, `tribunal_nome = "Tribunal Administrativo Tributário do Estado de Mato Grosso do Sul"`, `prompt_acordaos = "prompts/ms-acordaos.txt"` e `acordaos` em `collections`. O prompt explica o resultado (D-TATMS-6), o reexame necessário e que só a ementa e a decisão são publicadas. O texto do MCP passa a citar o "TAT em MS". | precedente |
+| **D-TATMS-12** | **Os nomes das partes e dos advogados não são gravados** (26/12/2026, a regra do DF, D-TARFDF-9): o cabeçalho diz o papel e o município; a inscrição estadual e os advogados saem; o nome de pessoa no texto vira "[NOME OMITIDO]". A empresa citada no texto e os conselheiros ficam (§11). | user |
 
 ## 2. Fontes avaliadas
 
@@ -263,3 +265,45 @@ Testes: 7 acórdãos reais (o comum, o reexame com o cabeçalho sem "n.", o pedi
 a manchete com dois resultados, o cabeçalho em duas linhas e a manchete sem o rótulo), com os nomes das partes, dos
 advogados e dos conselheiros e os números do processo, do ALIM, da inscrição e da OAB trocados por fictícios; o menu;
 o PDF das súmulas até a 9; e as guardas da rodada. 24 testes; 39 defeitos reintroduzidos de propósito, todos pegos.
+
+## 11. Os nomes das partes (26/12/2026)
+
+O mantenedor estendeu ao MS a regra do DF, e a D-TATMS-12 tomou o lugar da D-TATMS-8. O coletor usa o `kit::pessoais`, como
+o DF, SE e PI, sobre um leitor do cabeçalho do TAT, que é um parágrafo só:
+
+- **O campo da parte diz o papel,** para empresa e para pessoa: "RECORRENTE: o contribuinte – Campo Grande-MS". São oito
+  rótulos ("RECORRENTE", "RECORRIDA(O)", "INTERESSADOS", "Sujeito Passivo", "CONTRIBUINTE", "AGRAVANTE", "REQUERENTE" e
+  "CORRESPONSÁVEL/RECORRENTE", que vira "o responsável solidário"), e num cabeçalho a parte vem sem rótulo nenhum. O Estado
+  fica como publicado: "Fazenda Pública Estadual (Representante da Procuradoria Geral do Estado)", "Órgão Julgador de 2ª
+  Instância".
+- **Saem** os advogados com a OAB, com ou sem o rótulo, e a inscrição estadual (e o único CNPJ), porque ela leva ao nome. O
+  município fica.
+- **Quem recorre contra o contribuinte em nome próprio** vira "[NOME OMITIDO]" (2 cabeçalhos): chamar de "o contribuinte"
+  inverteria os lados, e o cabeçalho não diz quem é.
+- **No texto,** sai a pessoa que é parte ou que a decisão nomeia ao julgar mais de um recurso ("do recurso voluntário
+  interposto por…", "relativos a…"). Ficam a empresa e os conselheiros do voto e da votação.
+- **O resultado, o título, o número, as datas e as votações não mudam:** o tipo do recurso e a decisão de 1ª instância são
+  lidos do cabeçalho publicado, antes de os nomes saírem.
+- **O que não se reconhece para a rodada:** o cabeçalho sem nenhuma parte, ou com um trecho desconhecido antes dela, que
+  pode ser um nome (um rótulo novo, por exemplo).
+
+**A rodada sem rede, comparada documento por documento com o acervo em produção:** 2.843 documentos com os mesmos nomes de
+arquivo, 18 iguais (as 17 súmulas e 1 acórdão entre dois órgãos do Estado) e 2.825 diferentes. Nenhum título, ementa, link
+ou resumo mudou.
+
+| O que mudou | Acórdãos |
+| --- | --- |
+| O papel no lugar do nome, no cabeçalho | 2.825 |
+| A inscrição estadual saiu | 2.821 |
+| Os advogados saíram | 2.018 (2 sem o rótulo) |
+| Nome de pessoa na decisão | 4 (9 trechos) |
+
+**O que ficou à vista.** A busca dos nomes que saíram, em todos os documentos novos, não acha nenhuma parte nem advogado. Os
+nomes que restam são de 30 conselheiros, em 303 acórdãos. Não há CPF, placa, e-mail, telefone nem número da OAB. O link abre
+a página do TAT, que publica os nomes.
+
+**O acervo já gravado não se corrige sozinho:** a rodada não regrava um `.md` que existe. Para valer em produção, a pasta
+`data/ms/docs/acordaos` é refeita com `--usecache`, e depois vem o `scripts/build-packs.sh ms acordaos`.
+
+Três testes novos, com nomes fictícios, cobrem as formas do cabeçalho, os acórdãos de exemplo e o texto; 47 defeitos
+reintroduzidos de propósito, e mais 34 na revisão, todos pegos.

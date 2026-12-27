@@ -50,7 +50,7 @@ porque o UA dele leva um e-mail que a sessão do Claude não envia. Nada foi gra
 | **D-CONSEF-6** | **Entram todos os tipos.** Na amostra das Câmaras: recurso voluntário 22, recurso de ofício 14, os dois 6 (de 42); fora dela apareceu a representação da PGE/PROFIS. O tipo vai para o resumo. | medição |
 | **D-CONSEF-7** | **O resultado por extenso sai da resolução, nunca do "provido".** A resolução diz o que ficou do lançamento ("manter a Decisão recorrida que julgou PROCEDENTE o Auto de Infração", "julgar PROCEDENTE EM PARTE", "IMPROCEDENTE", "NULO") em 42 de 42; vale o último, que é o da Câmara. Procedente → cobrança mantida; em parte → mantida em parte; improcedente → cancelada; nulo → anulada. Sem ele, o resumo começa por "Decisão:" com as palavras da resolução. "Provido" fala do recurso, e o recurso de ofício é da Fazenda: traduzir pelo "provido" inverte a resposta (D-TATMS-6, D-TARFDF-7). | medição, precedente |
 | **D-CONSEF-8** | **Texto gravado:** `ementa` = a manchete em maiúsculas da ementa (os temas, até a 1ª frase em texto corrido), como no DF. `## resumo` = uma linha com o tipo do recurso, a câmara, a data do julgamento ("Sala Virtual das Sessões do CONSEF, 28 de abril de 2023", nos 42, escrito também "de Sessões", "das sessões", "Sala virtual" e, em 1, "Sala das Sessões"), a votação, a publicação ("INTERNET 15/05/2023") e o resultado; depois a ementa inteira e a resolução. Sem LLM. `## corpo` = o cabeçalho, a ementa, o relatório, o voto (e o voto divergente, vencido ou em separado) e a resolução. Saem o rodapé de cada página ("ACÓRDÃO CJF Nº 0120-11/23-VD   4") e as assinaturas depois da data. O embedding é do título, da ementa e do resumo: o corpo longo (mediana de 30 mil caracteres) não pesa na busca. | medição, precedente |
-| **D-CONSEF-9** | **A parte fica como publicada, e os CPFs são mascarados.** As partes são empresas quase sempre (2 de 42 nas Câmaras são firmas individuais com o nome do dono), e nenhum dos 63 tem dado de saúde. O nome da parte se repete no corpo uma vez na mediana (até 5), quase sempre na resolução ("lavrado contra" a empresa). Precedente: D-CERF-8 e D-TATMS-8 guardam a parte. Mas 4 de 63 trazem no relatório o CPF de um terceiro (o contador, o produtor, o motorista do caminhão): todo número no formato `000.000.000-00` vira "[CPF omitido]". **A alternativa** é a do DF (D-TARFDF-9): trocar o nome do cabeçalho por "o contribuinte" no texto inteiro, que pega a resolução mas deixa escapar as grafias diferentes. | medição, precedente |
+| **D-CONSEF-9** | **A parte fica como publicada, e os CPFs são mascarados.** As partes são empresas quase sempre (2 de 42 nas Câmaras são firmas individuais com o nome do dono), e nenhum dos 63 tem dado de saúde. O nome da parte se repete no corpo uma vez na mediana (até 5), quase sempre na resolução ("lavrado contra" a empresa). Precedente: D-CERF-8 e D-TATMS-8 guardam a parte. Mas 4 de 63 trazem no relatório o CPF de um terceiro (o contador, o produtor, o motorista do caminhão): todo número no formato `000.000.000-00` vira "[CPF omitido]". **A alternativa** é a do DF (D-TARFDF-9): trocar o nome do cabeçalho por "o contribuinte" no texto inteiro, que pega a resolução mas deixa escapar as grafias diferentes. **Revista em 26/12/2026 (§11):** vale aqui a regra do DF. A linha da parte e a resolução dizem o papel ("o contribuinte" ou "a Fazenda Pública Estadual"), e o nome de pessoa no texto vira "[NOME OMITIDO]". | medição, precedente |
 | **D-CONSEF-10** | **Sem súmulas.** O regimento interno do CONSEF prevê súmulas aprovadas pela Câmara Superior, mas não há nenhuma na listagem do CONSEF nem publicada em outro lugar que a busca tenha achado. (Elas existem, e os acórdãos as citam: §10.) | medição |
 | **D-CONSEF-11** | **`link` = o PDF** (`https://mbusca.sefaz.ba.gov.br/CONSEF/2023%20ac%C3%B3rd%C3%A3os%20c%C3%A2maras/A-0120-11.23-VD.pdf`): cada acórdão tem endereço próprio e estável, sem login, o mesmo que a busca do site mostra. | medição |
 | **D-CONSEF-12** | **Registry:** `tribunal = "CONSEF"`, `tribunal_nome = "Conselho de Fazenda Estadual da Bahia"`, `prompt_acordaos = "prompts/ba-acordaos.txt"` e `acordaos` em `collections`. O prompt explica as duas instâncias (só as Câmaras estão no acervo), o recurso de ofício, a representação da PGE, a numeração ("0120-11/23" = nº 120 da 1ª Câmara em 2023; 12 = a 2ª), a retificação e como ler o resultado (D-CONSEF-7). O texto do MCP passa a citar o "CONSEF na BA". | precedente |
@@ -273,7 +273,7 @@ ementa de 5,5 mil).
 
 Alguns PDFs saíram do Word com os comentários de revisão na margem ("Comentado [VC1]: …", 3 dos 326), que o `pdftotext`
 põe na linha ao lado do texto; eles saem, com as linhas em que continuam. Os outros dados pessoais ficam como publicados (a CNH de um motorista, o
-endereço profissional de um contador, e-mails de advogados): a D-CONSEF-9 só trata do CPF.
+endereço profissional de um contador, e-mails de advogados): a D-CONSEF-9 só trata do CPF. Deixou de valer em 26/12/2026 (§11).
 
 **O chat não recebe o `## resumo`**, só o título, a manchete e o corpo (o resumo vai para o embedding, a aba e o MCP).
 Por isso o prompt manda ler o resultado na RESOLUÇÃO, no fim do corpo, e a retificação no parágrafo logo depois do
@@ -287,3 +287,60 @@ qualidade; o pedido de reconsideração, com a resolução da Junta transcrita; 
 números dos autos trocados por fictícios, e 18 linhas da listagem. 39 testes; 75 defeitos reintroduzidos de propósito,
 todos pegos. No `indice.rs`, a chave cronológica ganhou o formato "0120-11/23": nenhum dos 63.036 títulos que já estão
 nos índices o tem.
+
+## 11. Os nomes (26/12/2026)
+
+O mantenedor estendeu à BA a regra do DF (D-TARFDF-9), e a D-CONSEF-9 mudou. O coletor usa o `kit::pessoais`, como o DF, SE
+e PI, com o que é próprio do CONSEF em volta:
+
+- **A linha da parte diz o papel:** "o contribuinte", "a Fazenda Pública Estadual" ou os dois, para pessoa e para empresa,
+  também com o rótulo digitado errado e com a parte na linha do processo ou do recurso. Nenhum cabeçalho traz responsável
+  solidário nem advogado. O nome da Fazenda também vem com erro ("FAZENDA P´PUBLICA ETSADUAL"): na primeira versão ela
+  virava "o contribuinte" em 16 linhas de 15 acórdãos, e a revisão corrigiu.
+- **A resolução também:** "lavrado contra FICTÍCIA LTDA." vira "lavrado contra o contribuinte".
+- **No resto do texto,** o nome de pessoa vira "[NOME OMITIDO]": o da parte repetido, também na firma que leva o nome do dono
+  ("FULANO DE TAL EIRELI", "FULANO DE TAL & CIA. LTDA."), e o de quem o texto apresenta (sócio, advogado, preposto,
+  engenheiro, motorista, cliente, herdeiro). A placa, o RG, o e-mail e o telefone também saem, e o CPF já saía.
+- **Onde a palavra que apresenta também traz empresas** ("remetente", "razão social", "vendas para", antes de um CNPJ), o
+  nome só sai quando começa por um prenome comum, de uma lista de 446. Sai também o segundo e o terceiro nome de uma
+  relação ("Fulano de Tal, Beltrano Exemplo e Sicrana de Tal"), e o parente que leva dois nomes da parte.
+- **Ficam** a empresa citada no texto, quem julga, quem autua, quem fala pelo Estado, os autores e os precedentes, e o e-mail
+  do Estado. O número da OAB fica, como no DF e em PI.
+- **O "Dr." sozinho não basta,** porque quase sempre é o procurador do Estado ou um autor: só sai quando a frase fala da
+  parte ("Registrada a presença do Dr. …", "aos cuidados do Dr. …").
+
+**A rodada sem rede, comparada documento por documento com o acervo em produção:** os mesmos 5.357 nomes de arquivo, e
+nenhuma diferença no título, no link, na linha do resultado, nas datas e nos valores em reais. O que mudou:
+
+| O que mudou | Vezes | Acórdãos |
+| --- | --- | --- |
+| O papel no lugar do nome, nas linhas das partes | 10.716 | 5.357 |
+| "lavrado contra o contribuinte" (no resumo e no corpo) | 10.708 | 5.354 |
+| Nome de pessoa | 4.367 | 2.266 |
+| E-mail | 256 | 172 |
+| Telefone | 105 | 72 |
+| Placa | 94 | 38 |
+| RG | 7 | 7 |
+| CPF com um dígito a menos, que a máscara antiga não via | 5 | 4 |
+
+Além da regra, 6 acórdãos ganharam uma quebra de linha: a parte vinha colada à linha de cima, com o rótulo sem a primeira
+letra ("ECORRENTE - …"). Dos 5.357, 63 dos anos de 2020 a 2026 foram lidos inteiros, e os 2.145 textos diferentes trocados
+por "[NOME OMITIDO]", um a um. A revisão leu mais 60 sorteados, ao lado do texto em produção.
+
+**O que ficou à vista.** Nenhuma parte que é pessoa ficou com o nome no texto. Das outras pessoas, uma busca pelos prenomes
+conhecidos acha cerca de 80 nomes, em cerca de 65 acórdãos. É um piso, porque não vê o prenome sozinho nem o nome raro. São,
+na maior parte, firmas individuais, clientes e fornecedores em listas de notas fiscais; o resto são advogados que o texto
+também chama de procurador, contatos, técnicos, sócios e parentes, quase todos sem uma palavra que os apresente. A regra
+para aí de propósito: cada forma a mais pegava poucos nomes e começava a levar empresas e servidores. Ficam também o
+endereço, o CNPJ, a inscrição estadual e, em 3 ou 4 acórdãos, o número da CNH. No sentido contrário, uns 8 pedaços de nome
+de empresa e cerca de 9 servidores apresentados só por "Sr." ou numa lista de presença saíram sem precisar. O link abre o
+PDF do CONSEF, que publica os nomes.
+
+**O acervo já gravado não se corrige sozinho:** a rodada não regrava um `.md` que existe. Para valer em produção, a pasta
+`data/ba/docs/acordaos` é refeita com `--usecache`, e depois vem o `scripts/build-packs.sh ba acordaos`. A rodada com
+`--usecache` leva cerca de 80 segundos e acaba com o erro dos 6 PDFs que têm 0 byte na origem, depois de gravar os 5.357.
+
+Dez testes novos, com nomes fictícios, cobrem cada forma do cabeçalho e da resolução, as pessoas do texto e o que deve
+ficar; 88 defeitos reintroduzidos de propósito na primeira versão da regra, 124 na segunda e 41 na revisão, todos pegos.
+Cada forma da segunda versão também foi tirada, uma de cada vez, numa rodada do acervo inteiro: ficaram só as que mudam
+algum acórdão.

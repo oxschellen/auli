@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-23. **Estado:** as decisões do §1 foram aprovadas pelo mantenedor em 23/12/2026 e estão implementadas no PR do
 `auli-scraper-es acordaos` (§10). A 1ª coleta mostrou formas que a amostra não tinha, e a D-CERF-3 e a D-CERF-6 foram
-revistas no PR #282 (§11).
+revistas no PR #282 (§11). A D-CERF-8 foi revista em 26/12/2026: os nomes das partes não são mais gravados (§12).
 **Órgão:** o CERF (Conselho Estadual de Recursos Fiscais) julga em 2ª instância os autos de infração da SEFAZ-ES, em
 duas Câmaras de Julgamento e no Pleno. A 1ª instância são as Turmas de Julgamento da SUJUP/GETRI. O CERF faz no ES o
 papel do TARF no RS, do TAT em SC, do CCRF no PR, do TIT em SP, do CCMG em MG, do TATE em PE e do CCMT em MT.
@@ -48,7 +48,7 @@ Nada foi gravado em `data/`.
 | **D-CERF-5** | **Título `Acórdão CERF <órgão> nº NNN/AAAA`:** `Acórdão CERF 1ª Câmara nº 260/2020`, `Acórdão CERF 2ª Câmara nº 288/2026`, `Acórdão CERF Pleno (Revista) nº 001/2026`, `Acórdão CERF Pleno (Voluntário) nº 003/2025`. O órgão vem antes do número, como no TATE (`Acórdão 1ª TJ nº 0084/2025`), e o índice da aba lê (ano, número) sem mudar o `indice.rs`, que ganha só os casos de teste. | medição, precedente |
 | **D-CERF-6** | **Resultado por extenso, sobre a cobrança:** "ação fiscal procedente" vira "cobrança mantida", "improcedente" vira "cobrança cancelada" e "parcialmente procedente" vira "cobrança mantida em parte". Lido da decisão ("julgou", "julgando" ou "julgar … a ação fiscal") ou, se ela não diz, da manchete da ementa; onde há as duas, concordam (31 de 31). Sem nenhuma (anulação, diligência: 2 de 34), o resumo diz "sem decisão sobre a cobrança" e repete o começo da decisão. **Revista na 1ª coleta (§11):** a manchete diz outra coisa que a decisão em 9 dos 4.519; a decisão manda, e, com mais de uma votação, vale a última. A votação também vai por extenso: unanimidade, maioria ou voto de desempate do presidente (9 de 34 não foram unânimes). "Provido" nunca é traduzido sozinho. | precedente (D-CCMT-6) |
 | **D-CERF-7** | **Texto gravado:** `ementa` = a manchete em maiúsculas da EMENTA. `## resumo` = a linha do resultado, a votação, a data de publicação no DIO/ES e os parágrafos da ementa, sem LLM, como nas ementas do CCMT. `## corpo` = do tipo do recurso ("RECURSO VOLUNTÁRIO") até o fim da decisão. Saem a instrução de serviço do começo (fórmula de publicação) e, do fim, a lista de quem participou da sessão, o local e a data e as assinaturas, como no CCMT e no CCMG. | medição, precedente |
-| **D-CERF-8** | **Os dados das partes ficam como publicados:** o nome do recorrente (empresa ou pessoa), a inscrição estadual e o advogado (19 de 34). Precedente: RS, SP, MG e PE guardam a parte, e PE guarda o advogado. O CPF de pessoa física aparece (1 de 34); o `auli-anon` o mascara no chat e no MCP, não no `.md`. A alternativa é tirar a linha do advogado e mascarar o CPF no `.md`. | user |
+| **D-CERF-8** | **Os dados das partes ficam como publicados:** o nome do recorrente (empresa ou pessoa), a inscrição estadual e o advogado (19 de 34). Precedente: RS, SP, MG e PE guardam a parte, e PE guarda o advogado. O CPF de pessoa física aparece (1 de 34); o `auli-anon` o mascara no chat e no MCP, não no `.md`. A alternativa é tirar a linha do advogado e mascarar o CPF no `.md`. **Revista em 26/12/2026 (§12):** vale aqui a regra do DF (D-TARFDF-9). As linhas das partes dizem o papel ("o contribuinte" ou "a Fazenda Pública Estadual"), a do advogado sai, o nome de pessoa no texto vira "[NOME OMITIDO]" e o CPF, "[CPF omitido]". A inscrição estadual e o CNPJ ficam. | user |
 | **D-CERF-9** | **As 5 súmulas do CERF (2005 a 2017) entram na mesma coleção**, com o título `Súmula CERF nº 004/2015`, fora do corte de ano: estão em vigor e os acórdãos as citam (a 04/2015 e a 02/2010 na amostra). São 5 requisições. O formato delas não foi lido; se não couber, ficam de fora. A alternativa é deixá-las de fora já. | user |
 | **D-CERF-10** | **Registry:** `tribunal = "CERF"`, `tribunal_nome = "Conselho Estadual de Recursos Fiscais do Espírito Santo"`, `prompt_acordaos = "prompts/es-acordaos.txt"` e `acordaos` em `collections`. O prompt explica o resultado (D-CERF-6), que o texto é a ementa e a decisão, e o caminho do processo: Turma da SUJUP/GETRI, depois Câmara do CERF, e o Pleno pelo recurso de revista ou pelo voluntário ao Pleno. | precedente |
 
@@ -173,6 +173,7 @@ A mediana é de 3.065 caracteres de texto e cresce com os anos: 2.412 em 2020, 2
 - **Os conselheiros, o presidente e o representante da Fazenda** aparecem na lista de quem participou e nas
   assinaturas. Saem com elas (D-CERF-7).
 - **O precedente** é guardar a parte como publicada (D-CERF-8): RS, SP, MG e PE fazem isso, e PE guarda o advogado.
+  Deixou de valer aqui em 26/12/2026 (§12).
 
 ## 6. Encaixe no Auli
 
@@ -289,3 +290,53 @@ corrigido e 1 com o corpo diferente. O 232/2025 da 2ª Câmara tem duas linhas d
 certa, "RECURSOS DE OFÍCIO E VOLUNTÁRIO". Os resultados: 1.998 cobranças mantidas, 1.360 mantidas em parte, 727
 canceladas e 434 sem decisão sobre a cobrança. Os testes passaram a 13, com as formas acima; 17 defeitos reintroduzidos
 de propósito, todos pegos.
+
+## 12. Os nomes das partes (26/12/2026)
+
+O mantenedor estendeu ao ES a regra do DF (D-TARFDF-9), e a D-CERF-8 mudou: o nome não ajuda a achar a tese, e o acervo
+nomeava pessoas físicas, algumas com o CPF. O coletor usa o `kit::pessoais`, como o DF, SE e PI, sobre um leitor do
+cabeçalho do CERF:
+
+- **As linhas das partes dizem o papel.** "SUJEITO PASSIVO", "RECORRENTE(S)" e "RECORRIDA(O)" trazem "o contribuinte" ou "a
+  Fazenda Pública Estadual", para empresa e para pessoa. A Turma que recorre de ofício e a decisão recorrida ficam como
+  publicadas ("RECORRENTES: QUINTA TURMA DE JULGAMENTO DA SUJUP/GETRI e o contribuinte"). Nenhum cabeçalho traz
+  responsável solidário.
+- **Saem** a linha do advogado, com a OAB e também nos votos do "parte 02", e a "NOVA RAZÃO SOCIAL". O CPF vira "[CPF omitido]", também o que o CERF já mascarava pela
+  metade e o que vem com o rótulo "CNPJ".
+- **No texto,** o nome de pessoa vira "[NOME OMITIDO]": o da parte repetido e o de quem o texto apresenta. O kit procura
+  "Sr.", "sócio", "Advogado:" e o nome seguido do CPF ou da OAB. O ES tem três formas a mais: "os bens deixados por FULANO
+  DE TAL", "emitida por FULANO DE TAL – ME" e "Assistência: FULANO DE TAL e BELTRANO DE TAL".
+- **Ficam** a inscrição estadual, o CNPJ, a empresa citada no meio do texto, e quem julga, relata um precedente ou fala
+  pelo Estado.
+- **O resultado, o título, o número, as datas e as votações não mudam:** o resultado é lido do texto publicado, antes de os
+  nomes saírem.
+- **A linha do cabeçalho sem um campo conhecido para a rodada.** O CERF erra a digitação dos rótulos ("SUUJEITO PASSIVO",
+  "SUJEIRTO PASSIVO"), e um erro novo ("RECORENTE: FULANO DE TAL") deixaria o nome passar. O acórdão vai para a lista dos
+  não reconhecidos, nada é gravado, e a forma nova entra no coletor. Nenhum dos 4.519 de hoje cai nela.
+
+**A rodada sem rede, comparada documento por documento com o acervo em produção:** 4.524 documentos com os mesmos nomes de
+arquivo; as 5 súmulas iguais e os 4.519 acórdãos com o cabeçalho novo. Nenhum título, link ou linha de resultado mudou.
+
+| O que mudou | Acórdãos |
+| --- | --- |
+| O papel no lugar do nome, em uma ou mais linhas do cabeçalho | 4.519 |
+| A linha do advogado saiu | 2.799 (1 sem o rótulo) |
+| O CPF mascarado | 93 |
+| A "NOVA RAZÃO SOCIAL" saiu | 2 |
+| Nome de pessoa no texto | 5 (7 trechos, 5 pessoas) |
+
+**O que ficou à vista.** As buscas no acervo novo (as palavras dos nomes que saíram, os tratamentos, "sócio", "advogado" e
+"herdeiro", os números com forma de CPF) não acham pessoa particular. Não há placa, e-mail, telefone nem endereço de
+pessoa. Restam a inscrição estadual (4.391 acórdãos) e o CNPJ (32). O nome do arquivo, no link, só traz o prenome de
+conselheiros. O link abre a página do CERF, que publica os nomes.
+
+**O acervo já gravado não se corrige sozinho:** a rodada não regrava um `.md` que existe. Para valer em produção, a pasta
+`data/es/docs/acordaos` é refeita com `--usecache`, e depois vem o `scripts/build-packs.sh es acordaos`.
+
+**A revisão independente achou quatro defeitos,** corrigidos: o número da OAB que restava nos votos do "parte 02"; a linha
+do cabeçalho com o rótulo errado, que passava calada; o nome com algarismo na linha "RECORRIDO", tomado por uma resolução; e
+a Turma que recorre junto com uma pessoa, que ia para a lista dos nomes e sairia do texto. Só o primeiro aparecia no acervo.
+
+Cinco testes novos, com nomes fictícios, cobrem cada forma do cabeçalho, a linha não reconhecida, a Turma no texto, as
+pessoas do texto e os votos do "parte 02"; 42 defeitos reintroduzidos de propósito na 1ª versão e 24 na revisão, todos
+pegos.

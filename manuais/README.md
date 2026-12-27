@@ -104,9 +104,10 @@ Os do CERF trazem a ementa e a decisão. O número traz o colegiado: a 1ª ou a 
 partir do 1 a cada ano, ou o Pleno, que numera à parte os recursos de revista e os voluntários (ex.:
 Acórdão CERF Pleno (Revista) nº 003/2026). Vêm junto as 5 súmulas do Conselho, de 2005 a 2017.
 Os do TAT de Mato Grosso do Sul e os do TARF do Distrito Federal também trazem a ementa e a decisão, sem o voto (ex.:
-Acórdão TAT/MS nº 606/2026, Acórdão TARF/DF Pleno nº 280/2026), e vêm com as súmulas vigentes de cada um: 17 e 9. Nos
-do DF, o nome das partes não aparece. Os do CONSEF são os das duas Câmaras de Julgamento Fiscal, com o inteiro teor; o
-número traz a câmara e o ano: em "Acórdão CJF nº 0120-11/23", 11 é a 1ª Câmara (12 é a 2ª) e 23 é 2023.
+Acórdão TAT/MS nº 606/2026, Acórdão TARF/DF Pleno nº 280/2026), e vêm com as súmulas vigentes de cada um: 17 e 9. Os
+do CONSEF são os das duas Câmaras de Julgamento Fiscal, com o inteiro teor; o número traz a câmara e o ano: em "Acórdão
+CJF nº 0120-11/23", 11 é a 1ª Câmara (12 é a 2ª) e 23 é 2023. Nos do CERF, do TAT/MS, do DF e do CONSEF, o nome das
+partes não aparece.
 
 Nos nove tribunais que entraram em 26 e 27/12/2026 (GO, SE, PB, RO, MA, PI, RR, AM e AP), o nome das partes também não
 aparece. Os de GO, MA e AP trazem a ementa e a decisão, sem o voto; os de SE, PB, PI, RR e AM, o voto também, salvo os
