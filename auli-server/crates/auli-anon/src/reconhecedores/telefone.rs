@@ -7,10 +7,8 @@
 //!    (telefone, celular, fone, whatsapp, contato...) nos ~40 caracteres anteriores,
 //!    e somente se NÃO for um CPF com dígito verificador válido (precedência do CPF).
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 const PALAVRAS_CONTEXTO: &[&str] = &[
     "telefone", "celular", "fone", "whatsapp", "zap", "contato", "ligar", "ligue", "tel",
@@ -26,10 +24,15 @@ impl TelefoneBrRecognizer {
     #[must_use]
     pub fn novo() -> Self {
         Self {
-            // +55 opcional · DDD com ou sem parênteses · 9 opcional · bloco de 4 · separador · bloco de 4
-            // Exige ao menos um separador entre os blocos finais para contar como "formatado".
-            formatado: Regex::new(r"(?:\+55[\s.\-]?)?\(?\d{2}\)?[\s.\-]?9?\d{4}[\s.\-]\d{4}")
-                .expect("regex de telefone formatado inválida"),
+            // Com +55, os algarismos podem vir juntos ou separados de qualquer jeito. Sem ele:
+            // DDD com ou sem parênteses · 9 opcional · bloco de 4 · separador · bloco de 4, e o
+            // separador entre os blocos finais é o que faz contar como "formatado".
+            formatado: Regex::new(
+                r"(?x) \+55 [\s.\-]? \(? 0? \d{2} \)? [\s.\-]?
+                       (?: 9 (?: [\s.\-]? \d ){8} | \d (?: [\s.\-]? \d ){7} )
+                   | \(? \d{2} \)? [\s.\-]? 9? \d{4} [\s.\-] \d{4}",
+            )
+            .expect("regex de telefone formatado inválida"),
             // 10 ou 11 dígitos corridos (11 exige o 9 de celular na 3ª posição).
             corrido: Regex::new(r"(?:\d{2}9\d{8}|\d{10})")
                 .expect("regex de telefone corrido inválida"),
@@ -72,16 +75,8 @@ impl TelefoneBrRecognizer {
 }
 
 impl Recognizer for TelefoneBrRecognizer {
-    fn id(&self) -> &str {
-        "auli_telefone_br_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("telefone".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -92,9 +87,6 @@ impl Recognizer for TelefoneBrRecognizer {
             if !Self::limites_ok(text, m.start(), m.end()) {
                 continue;
             }
-            if !self.validate(m.as_str()) {
-                continue;
-            }
             let boost = if Self::tem_contexto(text, m.start()) {
                 0.2
             } else {
@@ -103,9 +95,7 @@ impl Recognizer for TelefoneBrRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.7 + boost).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.7 + boost,
             });
         }
 
@@ -131,27 +121,11 @@ impl Recognizer for TelefoneBrRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.75).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.75,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        let d = Self::digitos(candidate);
-        let n = if d.starts_with("55") && d.len() > 11 {
-            &d[2..]
-        } else {
-            &d[..]
-        };
-        match n.len() {
-            10 => true,                    // fixo (ou celular antigo)
-            11 => n.as_bytes()[2] == b'9', // celular novo exige o 9
-            _ => false,
-        }
     }
 }
 
@@ -163,7 +137,7 @@ mod tests {
         TelefoneBrRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 
@@ -196,6 +170,22 @@ mod tests {
     }
 
     #[test]
+    fn com_mais_55_casa_de_qualquer_jeito() {
+        for t in [
+            "+5551998765432",
+            "+55 51 998765432",
+            "+55 (51) 998765432",
+            "+555132145678",
+            "+55 51 32145678",
+            "+55 51 998 765 432",
+            "+55 (051) 3214-5678",
+            "+55 51 99876-5432",
+        ] {
+            assert_eq!(achados(&format!("Fale no {t}, 3 vezes")), [t]);
+        }
+    }
+
+    #[test]
     fn corrido_que_e_cpf_valido_cede_ao_cpf() {
         // 52998224725 é CPF de DV válido: mesmo com contexto, não vira telefone.
         assert!(achados("Telefone 52998224725 do contribuinte.").is_empty());
@@ -203,7 +193,7 @@ mod tests {
 
     #[test]
     fn celular_sem_o_nono_digito_e_invalido() {
-        // 11 dígitos mas sem o 9 na 3ª posição → validate() rejeita o formatado.
+        // 11 dígitos mas sem o 9 na 3ª posição → a regex do formatado não casa.
         assert!(achados("Ligar para (51) 18876-5432 depois.").is_empty());
     }
 

@@ -15,13 +15,10 @@
 
 use std::sync::LazyLock;
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
 
 use super::comum;
-
-const RECOGNIZER_ID: &str = "auli_razao_social_v1";
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Sufixos inequívocos: 1 token capitalizado antes já basta.
 const SUFIXOS_FORTES: &[&str] = &["Ltda", "Ltda.", "EIRELI", "Cia", "Cia.", "Companhia"];
@@ -82,16 +79,8 @@ impl RazaoSocialRecognizer {
 }
 
 impl Recognizer for RazaoSocialRecognizer {
-    fn id(&self) -> &str {
-        RECOGNIZER_ID
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("razao_social".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -109,21 +98,11 @@ impl Recognizer for RazaoSocialRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(razao.start(), razao.end()),
-                text: razao.as_str().to_string(),
-                confidence: Confidence::new(0.7).expect("confiança válida"),
-                recognizer_id: RECOGNIZER_ID.to_string(),
+                confidence: 0.7,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        RE_RAZAO.captures(candidate).is_some_and(|c| {
-            let razao = c.name("razao").expect("grupo `razao` sempre casa");
-            let sufixo = c.name("sufixo").expect("grupo `sufixo` sempre casa");
-            razao.as_str() == candidate && Self::valida(razao.as_str(), sufixo.as_str())
-        })
     }
 }
 
@@ -135,7 +114,7 @@ mod tests {
         RazaoSocialRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 
@@ -218,7 +197,6 @@ mod tests {
     fn tipo_e_confianca_corretos() {
         let e = &RazaoSocialRecognizer::novo().scan("a Anderle Transportes Ltda pediu")[0];
         assert_eq!(e.entity_type, EntityType::Custom("razao_social".into()));
-        assert_eq!(e.confidence.value(), 0.7);
-        assert_eq!(e.recognizer_id, RECOGNIZER_ID);
+        assert_eq!(e.confidence, 0.7);
     }
 }

@@ -14,13 +14,10 @@
 
 use std::sync::LazyLock;
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
 
 use super::comum;
-
-const RECOGNIZER_ID: &str = "auli_endereco_v1";
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Grupo `endereco`: do logradouro até o número, inclusive (é o span emitido).
 ///
@@ -62,16 +59,8 @@ impl EnderecoRecognizer {
 }
 
 impl Recognizer for EnderecoRecognizer {
-    fn id(&self) -> &str {
-        RECOGNIZER_ID
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("endereco".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -85,19 +74,11 @@ impl Recognizer for EnderecoRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.7).expect("confiança válida"),
-                recognizer_id: RECOGNIZER_ID.to_string(),
+                confidence: 0.7,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        RE_ENDERECO
-            .captures(candidate)
-            .is_some_and(|c| c.name("endereco").is_some_and(|m| m.as_str() == candidate))
     }
 }
 
@@ -109,7 +90,7 @@ mod tests {
         EnderecoRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 
@@ -169,7 +150,6 @@ mod tests {
     fn tipo_e_confianca_corretos() {
         let e = &EnderecoRecognizer::novo().scan("na Av. Mauá, 1155 fica")[0];
         assert_eq!(e.entity_type, EntityType::Custom("endereco".into()));
-        assert_eq!(e.confidence.value(), 0.7);
-        assert_eq!(e.recognizer_id, RECOGNIZER_ID);
+        assert_eq!(e.confidence, 0.7);
     }
 }

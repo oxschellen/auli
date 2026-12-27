@@ -692,10 +692,8 @@ Como no frontend (PR #193), esperar uma semana antes do merge é escolha, não r
 **O que segue aberto** (atualiza a §34.4):
 
 - **`zip` 8.6 → 9.4** limpa os quatro avisos restantes. Exige repetir a sonda dos zips acima.
-- **`cloakrs` `=0.3.0`**: saíram 0.3.1 e 0.3.2 (22–23/09) e 0.4.0 (29/09). O teste `#[ignore]` de
-  [auli-anon/src/lib.rs](auli-server/crates/auli-anon/src/lib.rs) ("defeito upstream em
-  cloakrs-patterns 0.3.0") pode estar resolvido na 0.3.x — vale conferir antes de qualquer coisa,
-  porque é o anonimizador.
+- ~~**`cloakrs` `=0.3.0`**~~ — ✅ resolvido em 27/12/2026: saiu do `auli-anon`, que tem motor próprio. O
+  teste que estava em `#[ignore]` por um defeito dele voltou a rodar.
 - **`fastembed` 7.6.0** (com `ort` rc.15): continua tarefa própria — `STRATEGY_VERSION` + re-ingestão.
 - **`rmcp` 3.9.0**: continua migração de protocolo, não bump.
 - **`tower-http`**: o estreitamento de `full` para `["cors"]` segue em aberto, e o `full` arrasta para
@@ -838,7 +836,7 @@ direitos. Trocar por entidade ("Projeto Auli e Contribuidores") é mudança jur�
 só quem cede pode decidir.
 
 **3. Fora de escopo — não mexer.** `Carlos Alberto` nos testes do
-[nome_pessoa.rs](auli-server/crates/auli-anon/src/reconhecedores/nome_pessoa.rs#L127) é caso de teste
+[nome_pessoa.rs](auli-server/crates/auli-anon/src/reconhecedores/nome_pessoa.rs) é caso de teste
 do reconhecedor; `Carlos Barbosa` em [ESTUDO-anon-ner-v2.md](docs/ESTUDO-anon-ner-v2.md) e
 [auli-anon_pendencias.md](docs/auli-anon_pendencias.md) é **município gaúcho**, e o exemplo existe
 justamente por ser homônimo de prenome; os nomes nas fixtures de TARF são de terceiros em documento
@@ -1031,6 +1029,28 @@ merge limpo. Seguem **abertos**: o merge é decisão do mantenedor.
 - **#243**: o harness usava `Kind::Tarf`/`Kind::Pareceres` e não compilava. Agora usa
   `Kind::Acordaos`/`Kind::Consultas`, e o "Reproduzir" do relatório usa o `AULI_F0_KINDS` de hoje. As
   medições de 14/11 ficam como registro, com os nomes de então.
+
+## 47. CPF e CNPJ num lugar só: a trava contra cópias (aberta — 2026-12-27)
+
+As regras de CPF e CNPJ vão para um módulo do `auli-anon`, o mesmo para o chat e para todos os coletores, e as
+cópias de hoje saem. Os coletores trocam hoje o CPF por `[CPF omitido]`, e alguns procuram essa marca para achar o nome
+ao lado; com o módulo, a marca muda. Falta uma trava que impeça uma cópia nova de entrar depois.
+
+**Decisão do mantenedor (27/12/2026):** a trava fica, por enquanto, mas **nada novo roda no GitHub**, onde as
+checagens já são lentas. Ela será um script à parte, `scripts/tools/check-dados-pessoais.sh`, **ainda por escrever**: só
+faz sentido quando o último coletor tiver trocado de regra. Roda-se à mão, nesta máquina, antes de cada PR que mexa num
+coletor ou no `auli-anon`, junto com `cargo test -p auli-anon`. Não entra no `check-scraper-boundary.sh`, que um workflow
+chama.
+
+O que ele barra:
+
+- o `auli-anon` depender de outro crate `auli-*`;
+- conta de dígito ou padrão de CPF ou CNPJ em código de coletor, fora de uma lista curta de exceções;
+- coletor que ainda procura `[CPF omitido]` depois da troca: a busca não acharia nada, e o nome ficaria no texto;
+- um CPF com os dígitos certos num arquivo do repositório, fora da lista dos fictícios.
+
+**Para rever:** se, depois de alguns coletores novos, a trava nunca tiver pegado nada, apagar o script e deixar só a regra
+escrita no `SCRAPERS.md` (CPF e CNPJ, só pelo `auli-anon`).
 
 ---
 

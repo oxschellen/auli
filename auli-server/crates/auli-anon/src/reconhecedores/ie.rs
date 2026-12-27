@@ -15,10 +15,8 @@
 //! - SP (futuro): 12 dígitos `NNN.NNN.NNN.NNN`, dois DVs (posições 9 e 12).
 //! - SC (futuro): 9 dígitos `NNN.NNN.NNN`, DV mod-11, pesos 9..2 sobre os 8 primeiros.
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Uma entrada da tabela: UF, padrão textual e validador de DV.
 struct PadraoUf {
@@ -39,8 +37,9 @@ impl InscricaoEstadualRecognizer {
         Self {
             padroes: vec![PadraoUf {
                 uf: "RS",
-                // 3 dígitos + separador opcional (/ ou espaço) + 7 dígitos.
-                regex: Regex::new(r"\d{3}[/\s]?\d{7}").expect("regex IE-RS inválida"),
+                // 3 dígitos + separador opcional + 7 dígitos, juntos ou em 3 + 4.
+                regex: Regex::new(r"\d{3}[/\s.\-]?\d{3}[\s.\-]?\d{4}")
+                    .expect("regex IE-RS inválida"),
                 valida_dv: dv_rs,
             }],
             // Palavras de contexto com fronteira de palavra — "ie" solto casaria
@@ -82,16 +81,8 @@ impl InscricaoEstadualRecognizer {
 }
 
 impl Recognizer for InscricaoEstadualRecognizer {
-    fn id(&self) -> &str {
-        "auli_ie_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("ie".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -119,20 +110,13 @@ impl Recognizer for InscricaoEstadualRecognizer {
                 achados.push(PiiEntity {
                     entity_type: self.entity_type(),
                     span: Span::new(m.start(), m.end()),
-                    text: m.as_str().to_string(),
-                    confidence: Confidence::new(confianca).expect("confiança válida"),
-                    recognizer_id: self.id().to_string(),
+                    confidence: confianca,
                 });
                 let _ = padrao.uf; // reservado para telemetria futura por UF
             }
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        // Aceita se algum padrão da tabela reconhece o formato (DV não é porteiro).
-        self.padroes.iter().any(|p| p.regex.is_match(candidate))
     }
 }
 
@@ -160,7 +144,7 @@ mod tests {
         InscricaoEstadualRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 
@@ -183,6 +167,9 @@ mod tests {
             achados("A IE 224/3210012 consta como baixada."),
             ["224/3210012"]
         );
+        for t in ["224.321.0012", "224 321 0012", "224-321-0012"] {
+            assert_eq!(achados(&format!("A IE {t} consta como baixada.")), [t]);
+        }
         // Forma "inscrição estadual" por extenso também vale como contexto.
         assert_eq!(
             achados("A inscrição estadual 224/3210012 está ativa."),

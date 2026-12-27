@@ -3,6 +3,12 @@
 Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 [`docs/IMPLEMENTACAO_auli-anon.md`](docs/IMPLEMENTACAO_auli-anon.md).
 
+> **27/12/2026 — o `cloakrs` saiu.** O motor é nosso (`src/motor.rs`), com as mesmas marcas e a mesma regra de
+> sobreposição, e o CPF, o CNPJ numérico e o e-mail são reconhecedores nossos. Saíram com ele as regras genéricas que
+> vinham ligadas (cartão, IP, conta internacional, telefone estrangeiro e os nomes, endereços e datas em inglês da §4.0).
+> O endereço da internet comum também deixa de ser escondido; o que leva um número comprido ou uma `@` continua, por uma
+> regra nossa (`url.rs`). O que este texto diz do `cloakrs` antes desta data fica como registro.
+
 ## O que já está pronto (Fases 0–3)
 
 - **Fase 0/1** (PR #54): crate leaf `auli-anon` + **9** reconhecedores customizados.
@@ -35,9 +41,9 @@ mas agora com `coberto: true` e sob trava própria:
 
 | Fixture | Entidade | Reconhecedor | Placeholder | Porteiro |
 |---|---|---|---|---|
-| 15 | Razão social | `auli_razao_social_v1` | `[RAZAO_SOCIAL_n]` | sufixo societário |
-| 17 | Endereço | `auli_endereco_v1` | `[ENDERECO_n]` | logradouro **e** número |
-| 14 | Nome de pessoa | `auli_nome_pessoa_v1` | `[NOME_n]` | gatilho de contexto |
+| 15 | Razão social | `RazaoSocialRecognizer` | `[RAZAO_SOCIAL_n]` | sufixo societário |
+| 17 | Endereço | `EnderecoRecognizer` | `[ENDERECO_n]` | logradouro **e** número |
+| 14 | Nome de pessoa | `NomePessoaRecognizer` | `[NOME_n]` | gatilho de contexto |
 
 Todos com confiança **0.7** — o menor nível do crate, o mesmo do RENAVAM com DV inválido mas
 contexto explícito. São heurísticas, não validações por DV, e a confiança diz isso.
@@ -83,10 +89,6 @@ Duas consequências para o plano abaixo:
   `[PERSON_n]`, `PhysicalAddress` → `[ADDRESS_n]` —, como o `CnpjAlfanumericoRecognizer` já faz
   com `EntityType::Cnpj`. Um `EntityType::Custom("nome")` daria `[NOME_n]` (o `redaction_tag` de
   `Custom` é `upper_snake` do valor). Decidir por consistência de idioma dos placeholders.
-
-Knobs do `ScannerBuilder` ainda não usados e relevantes para a Fase 4: `min_confidence`
-(hoje `Confidence::ZERO` — tudo que os reconhecedores devolvem é mascarado), `allow_list`
-(literais que nunca mascaram — válvula para falso positivo de nome/endereço) e `deny_list`.
 
 ### 4.1 Razão social — `RazaoSocialRecognizer` ✅
 
@@ -143,13 +145,13 @@ hospeda também a `STOPLIST` e os helpers `titlecase`/`comeca_maiuscula`.
 ## Como plugar um reconhecedor novo (padrão já estabelecido)
 
 1. `auli-server/crates/auli-anon/src/reconhecedores/<nome>.rs` — `struct` implementando
-   `cloakrs_core::Recognizer` (`id`/`entity_type`/`supported_locales`/`scan`/`validate`),
+   `motor::Recognizer` (`entity_type`/`scan`),
    com os mesmos helpers `limites_ok` (boundaries de byte) e janela de contexto ~40 chars
    dos reconhecedores existentes. Regex compilada uma vez (no `novo()` ou `LazyLock`).
    Se o reconhecedor casa **texto** e não dígito, usar `comum::limites_ok` (§4.4) em vez de
    escrever a décima cópia.
 2. Registrar em `reconhecedores/mod.rs` (`mod` + `pub use`) e em `lib.rs`
-   `Anonimizador::novo()` (`.recognizer(...)`).
+   `Anonimizador::novo()` (na lista de reconhecedores).
 3. Testes unitários no módulo: positivos, negativos (sem gatilho), boundaries.
 4. Fixtures (`tests/fixtures.rs`): virar `coberto: true` a fixture correspondente.
 5. Trava de aceite correspondente: `recall_estruturado_fase1` (100%) para identificador
@@ -164,8 +166,7 @@ hospeda também a `STOPLIST` e os helpers `titlecase`/`comeca_maiuscula`.
 
 Travados nos testes do crate: `recall_nao_estruturado_fase4` (fixtures 14/15/17), `CONTROLES_FASE4` (10 frases, cada
 uma um falso positivo que existiu, com zero detecção), `recall_estruturado_fase1` e `regressao_coberto` (sem regressão),
-`span_exclui_o_gatilho`, `restore_fase4` e `sobreposicao_nome_dentro_de_razao_social` (a regra é do `deduplicate` do
-cloakrs; o teste existe para um bump do crate não a mudar calado). Latência: mediana de 0,34 ms para uma pergunta de
+`span_exclui_o_gatilho`, `restore_fase4` e `sobreposicao_nome_dentro_de_razao_social`. Latência: mediana de 0,34 ms para uma pergunta de
 1,2 KB densa em PII, contra o teto de 5 ms do plano §5.2.
 
 ## 5. Fase 5 (caminho 2, dicionário de prenomes) — **medida e REPROVADA como está** (2026-08-04)
@@ -533,11 +534,11 @@ sem recorte.
   e-mail são substituídos automaticamente por marcadores"*, com a ressalva do MCP (nenhum
   modelo externo é chamado). Alinhado com a §7.0 do `auli_operations.md` e com a §29 do
   `auli_pendencias.md`.
-- **`cloakrs` é jovem (v0.3.0, pinado `=`).** Se abandonado, o custo de troca é baixo (toda
-  a lógica de domínio está nos nossos reconhecedores); só usamos `PromptSanitizer`/`Scanner`/
-  `Recognizer`. Reavaliar em cada bump.
-- **Árvore de deps de cripto** (`aes-gcm`/`sha2`/`aead`) vem via o masker do cloakrs, que
-  **não usamos**. Se o cloakrs modularizar features no futuro, desabilitar o masker enxuga a
-  árvore.
+- **Dois achados que se cruzam só em parte.** Fica o mais longo, e o pedaço do outro que ele não cobre sai à mostra: em
+  "contribuinte Ana Lima Av. Mauá, 1155", o endereço vence e o nome aparece. Já era assim com o `cloakrs` (visto em
+  27/12/2026). O conserto é estender a marca à união dos dois trechos; cabe no próximo PR do chat.
+- **Placa dentro de um endereço da internet** (`…/veiculo/IVW4D21/dados`) não é escondida.
+- ~~**`cloakrs` jovem, e a árvore de criptografia que ele traz.**~~ ✅ **Resolvida (27/12/2026):** o
+  `cloakrs` saiu, e com ele a árvore.
 - **IE por UF.** `InscricaoEstadualRecognizer` já tem tabela por UF com só o RS. Ao indexar
   SP/SC (formatos e DVs próprios), adicionar as entradas — o esqueleto está pronto.
