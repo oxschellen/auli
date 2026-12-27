@@ -27,10 +27,17 @@
 //! fiscal procedente / improcedente / parcialmente procedente", nunca do "provido" sozinho, que depende de quem
 //! recorreu. A decisão manda sobre a manchete, e, com mais de uma votação, vale a última.
 //!
+//! PARTES (D-CERF-8) — os nomes das partes e dos advogados não são gravados: as linhas do cabeçalho dizem "o contribuinte" ou
+//! "a Fazenda Pública Estadual", e a do advogado sai. A turma que recorre de ofício fica, e também a inscrição estadual e o
+//! CNPJ. O nome de uma pessoa que o texto repete vira "[NOME OMITIDO]", e o CPF, "[CPF omitido]"
+//! ([`auli_scraper_kit::pessoais`]); o de empresa, no meio do texto, fica, e o de quem julga ou fala pelo Estado também. O
+//! nome do arquivo, no `link`, só traz o prenome de conselheiros.
+//!
 //! GUARDAS — a rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: o título do bloco que falta, o
 //! número em que as fontes empatam, o órgão da pasta que não bate com o do texto, os dois resultados numa votação só,
-//! a manchete com dois resultados quando a decisão não diz nenhum, a mesma identidade com texto diferente. Com a lista
-//! não vazia, nada é gravado. O `--usecache` lê a lista e os acórdãos do cache, sem rede.
+//! a manchete com dois resultados quando a decisão não diz nenhum, a mesma identidade com texto diferente, a linha do
+//! cabeçalho sem um campo conhecido, que pode trazer um nome. Com a lista não vazia, nada é gravado. O `--usecache` lê a
+//! lista e os acórdãos do cache, sem rede.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -46,6 +53,9 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::cache;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::GetOpts;
+use auli_scraper_kit::pessoais::{
+    CPF_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
+};
 
 const BASE: &str = "https://www3.sefaz.es.gov.br/cerf";
 const DOCS_DIR: &str = "../data/es/docs/acordaos";
@@ -438,15 +448,32 @@ fn linhas(html: &str) -> Vec<String> {
         .collect()
 }
 
-/// Os votos do "parte 02" no fim do corpo, sem a linha da instrução de serviço que os abre.
+/// Os votos do "parte 02" no fim do corpo, sem a linha da instrução de serviço que os abre. O nome da parte, que cada voto
+/// repete no seu cabeçalho, vira o papel dela, a linha do advogado sai, com a OAB, e o nome das pessoas também (D-CERF-8).
 fn anexar_parte(corpo: &mut String, linhas: &[String]) {
+    static RECORRENTE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?m)^RECORRENTE: (.+)$").unwrap());
+    static ADVOGADO: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?im)^ADVOGAD[OA]S?\s*:.*\n?").unwrap());
     let inicio = usize::from(
         linhas
             .first()
             .is_some_and(|l| l.starts_with("INSTRUÇÃO DE SERVIÇO")),
     );
     corpo.push_str("\n\nVotos publicados à parte, no arquivo \"parte 02\":\n");
-    corpo.push_str(&linhas[inicio..].join("\n"));
+    let mut votos = ADVOGADO
+        .replace_all(&linhas[inicio..].join("\n"), "")
+        .into_owned();
+    if let Some(c) = RECORRENTE.captures(&votos) {
+        let palavras: Vec<&str> = c[1]
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|p| !p.is_empty())
+            .collect();
+        let parte = Regex::new(&format!(r"\b{}\b\.?", palavras.join(r"\W+"))).unwrap();
+        votos = parte.replace_all(&votos, CONTRIBUINTE).into_owned();
+    }
+    let nomes = pessoas(citados(&votos));
+    corpo.push_str(&sem_cpf(&sem_dados_pessoais(&votos, &nomes)));
 }
 
 // ───────────────────────────── o acórdão ─────────────────────────────
@@ -680,7 +707,8 @@ fn acordao(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
     let d = achar(linhas, t, &DECISAO).ok_or_else(|| anyhow!("sem a DECISÃO"))?;
     // A manchete é o resto da linha "EMENTA:" ou, com o rótulo sozinho, a linha seguinte; os parágrafos seguintes, até
     // a DECISÃO, são as razões.
-    let (m, manchete) = match achar(linhas, t, &EMENTA).filter(|&e| e < d) {
+    let rotulo_da_ementa = achar(linhas, t, &EMENTA).filter(|&e| e < d);
+    let (m, manchete) = match rotulo_da_ementa {
         Some(e) => match &EMENTA.captures(&linhas[e]).unwrap()[1] {
             "" if e + 1 < d => (e + 1, linhas[e + 1].clone()),
             "" => bail!("a EMENTA não traz a manchete"),
@@ -767,15 +795,32 @@ fn acordao(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
         cabeca.push('.');
     }
 
+    // Sem o nome das partes, dos advogados e das outras pessoas (D-CERF-8). O resultado, acima, sai do texto como publicado.
+    let c = rotulo_da_ementa.unwrap_or(m);
+    let (cabecalho, partes) = sem_partes(&linhas[t + 1..c].join("\n"));
+    if let Some(l) = cabecalho.lines().find(|l| !DO_CABECALHO.is_match(l)) {
+        bail!("linha do cabeçalho sem um campo conhecido, que pode trazer um nome: {l:?}");
+    }
+    let texto = linhas[c..f].join("\n");
+    let mut nomes = pessoas(partes.iter().map(String::as_str).chain(citados(&texto)));
+    nomes.extend(pessoas_do_texto(&texto));
+    let limpo = |s: &str| sem_cpf(&sem_dados_pessoais(s, &nomes));
+    let manchete = limpo(&manchete);
+
     let mut resumo = vec![cabeca];
     if na_decisao.is_empty() && na_manchete.is_empty() {
-        resumo.push(decisao[0].clone());
+        resumo.push(limpo(&decisao[0]));
     }
     resumo.push(manchete.clone());
     if razoes < d {
-        resumo.push(linhas[razoes..d].join("\n"));
+        resumo.push(limpo(&linhas[razoes..d].join("\n")));
     }
-    let corpo = format!("{tipo}\n{}", linhas[t..f].join("\n"));
+    let corpo = format!(
+        "{tipo}\n{}\n{}\n{}",
+        linhas[t],
+        sem_cpf(&cabecalho),
+        limpo(&texto)
+    );
     Ok(Leitura::Doc(
         ano,
         Box::new((
@@ -784,6 +829,136 @@ fn acordao(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
             corpo,
         )),
     ))
+}
+
+// ───────────────────────────── os nomes (D-CERF-8) ─────────────────────────────
+
+const CONTRIBUINTE: &str = "o contribuinte";
+/// As linhas do cabeçalho depois do [`sem_partes`]: um campo conhecido, a turma que continua na linha seguinte ou só a sobra
+/// de pontuação. O rótulo com um erro de digitação novo ("RECORENTE: FULANO DE TAL") não é nenhuma delas.
+static DO_CABECALHO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^[\W\d]*(?:PROCESSO|APENSO|AUTO DE INFRA|INSE?CRI|CNPJ|CPF|SU\w+ PAS+IVO|RECORRENTES?|RECORRID[AO]|RECURSO|ACÓRDÃO|$)|^(?:D[AE] |TURMA DE )?(?:JULGAMENTO|SUJUP)",
+    )
+    .unwrap()
+});
+
+/// A turma que recorre de ofício, como publicada: "SEXTA TURMA DE JULGAMENTO DA SUJUP/GETRI", "3.ª TURMA DE JULGAMENTO".
+static TURMA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?:(?:[\w.]+\s+)?TURMA|\w+TURMA)\b(?:\s+\w+\s+TURMA)?(?:\s+DE\s+JULGAMENTO)?(?:\s*(?:/|DA\b)?\s*S\w*UJUP)?(?:\s*/\s*GETRI)?")
+        .unwrap()
+});
+
+/// O cabeçalho com o papel de cada parte no lugar do nome, sem os advogados e sem o CPF, e os nomes que saíram e podem ser de
+/// pessoa. O rótulo às vezes vem sem os dois-pontos, com erro de digitação ou grudado no fim da linha anterior
+/// ("…/GETRIADVOGADO: FULANO DE TAL"), e o valor pode continuar na linha seguinte.
+fn sem_partes(cabecalho: &str) -> (String, Vec<String>) {
+    static CAMPO: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"(?m)(SU\w+ PAS+IVO|RECORRENTES?|RECORRID[AO]|ADVOGAD[OA]S?|NOVA RAZÃO SOCIAL)\s*[:;–-]?\s*|^\W*[\d ]*(?:PROCESSO|APENSO|AUTO DE INFRA|INSE?CRI|CNPJ|CPF)",
+        )
+        .unwrap()
+    });
+    static DECISAO_RECORRIDA: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"RESOLU|ACÓRDÃO|JULGAMENTO|GETRI").unwrap());
+    // Com menos de 13 algarismos, o "CNPJ" também é um CPF.
+    static CPF: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(C(?:NPJ|PF)\b[^\d*]*)(?:[\d*][^\d*]*){1,12}$").unwrap());
+    static EMPRESA: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\b(?:LTDA|S\s?[/.]?\s?A|EIRELL?I|CIA)\b").unwrap());
+    let campos: Vec<regex::Captures> = CAMPO.captures_iter(cabecalho).collect();
+    let inicio = |i: usize| {
+        campos
+            .get(i)
+            .map_or(cabecalho.len(), |c| c.get(0).unwrap().start())
+    };
+    let (mut out, mut nomes) = (cabecalho[..inicio(0)].to_string(), Vec::new());
+    for (i, c) in campos.iter().enumerate() {
+        let publicado = &cabecalho[inicio(i)..inicio(i + 1)];
+        let (marca, valor) = publicado.split_at(c.get(0).unwrap().len());
+        match c.get(1).map(|r| r.as_str()) {
+            None => out.push_str(publicado),
+            Some(r) if r.starts_with("ADVOGAD") || r.starts_with("NOVA") => {
+                nomes.push(valor.replace('\n', " "));
+                out.push('\n');
+            }
+            Some(r) if r.starts_with("RECORRID") && DECISAO_RECORRIDA.is_match(valor) => {
+                out.push_str(marca);
+                for l in valor.split_inclusive('\n') {
+                    if DECISAO_RECORRIDA.is_match(l) {
+                        out.push_str(l);
+                    } else {
+                        // O advogado sem o rótulo, na linha seguinte.
+                        nomes.push(l.to_string());
+                    }
+                }
+            }
+            Some(r) => match papel(valor) {
+                None => out.push_str(publicado),
+                Some(p) => {
+                    nomes.push(TURMA.replace(valor, ";").replace('\n', " "));
+                    out.push_str(&format!("\n{r}: {p}\n"));
+                }
+            },
+        }
+    }
+    nomes.retain(|n| !EMPRESA.is_match(n));
+    let linhas: Vec<_> = out
+        .lines()
+        .map(|l| CPF.replace(l.trim(), format!("${{1}}{CPF_OMITIDO}")))
+        .filter(|l| !l.is_empty())
+        .collect();
+    (linhas.join("\n"), nomes)
+}
+
+/// O valor da linha de quem recorre ou do sujeito passivo com o papel no lugar do nome; `None` no que não nomeia ninguém: a
+/// turma que recorre de ofício e, na linha trocada, a decisão recorrida.
+fn papel(valor: &str) -> Option<String> {
+    static DECISAO: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(?:RESOLUÇÃO|ACÓRDÃO)\b").unwrap());
+    if DECISAO.is_match(valor) {
+        return None;
+    }
+    if valor.starts_with("FAZENDA PÚBLICA") {
+        return Some("a Fazenda Pública Estadual".to_string());
+    }
+    let tem_nome = |s: &str| {
+        s.split(|c: char| !c.is_alphanumeric())
+            .any(|p| p.chars().count() > 1)
+    };
+    let Some(turma) = TURMA.find(valor) else {
+        return tem_nome(valor).then(|| CONTRIBUINTE.to_string());
+    };
+    let t = turma
+        .as_str()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if tem_nome(&valor[..turma.start()]) {
+        Some(format!("{CONTRIBUINTE} e {t}"))
+    } else if tem_nome(&valor[turma.end()..]) {
+        Some(format!("{t} e {CONTRIBUINTE}"))
+    } else {
+        None
+    }
+}
+
+/// As pessoas que o texto nomeia sem o "Sr." que o kit procura: o falecido ("os bens deixados por Fulano de Tal"), a firma
+/// individual ("emitida por FULANO DE TAL – ME") e quem assiste à sessão ("Assistência: Fulano de Tal e Beltrano de Tal, para
+/// acompanhar").
+fn citados(texto: &str) -> Vec<&str> {
+    const NOME: &str = r"\p{Lu}[\p{L}'’]+(?:\s+(?:(?i:d[aeo]s?|e)\s+)?\p{Lu}[\p{L}'’]+)+";
+    static CITADOS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"\bdeixad[oa]s?\s+por\s+({NOME})|\bpor\s+({NOME})\s*[–-]\s*(?:ME|EPP)\b|\bAssistência:\s*([^,\n]+)"
+        ))
+        .unwrap()
+    });
+    CITADOS
+        .captures_iter(texto)
+        .filter_map(|c| c.iter().skip(1).flatten().next())
+        .map(|m| m.as_str())
+        .collect()
 }
 
 // ───────────────────────────── a súmula ─────────────────────────────
@@ -987,14 +1162,14 @@ mod tests {
         );
         assert!(resumo.ends_with("exigindo-se o ICMS, além da multa e acréscimo legais."));
 
-        // O corpo: do tipo do recurso ao fim da decisão, com as partes como publicadas (D-CERF-8).
+        // O corpo: do tipo do recurso ao fim da decisão, com o papel no lugar do nome das partes (D-CERF-8).
         assert!(corpo.starts_with(
             "RECURSO VOLUNTÁRIO\nACÓRDÃO N.º 260/2020 DA PRIMEIRA CÂMARA DE JULGAMENTO\n"
         ));
-        assert!(
-            corpo.contains("\nRECORRENTE: EMPRESA EXEMPLO LTDA\n")
-                && corpo.contains("\nADVOGADA: FULANO DE TAL\n")
-        );
+        assert!(corpo.contains(
+            "\nINSCRIÇÃO ESTADUAL: 313.560.34-3\nRECORRENTE: o contribuinte\nRECORRIDA: SEGUNDA TURMA DE JULGAMENTO DA \
+             SUJUP/GETRI\nEMENTA: FALTA DE RECOLHIMENTO"
+        ));
         assert!(corpo.contains("\nDECISÃO\nACORDA a Primeira Câmara"));
         assert!(corpo.ends_with("que ficam fazendo parte integrante do presente julgado."));
         for fora in [
@@ -1161,7 +1336,7 @@ mod tests {
         ));
         assert!(
             corpo.starts_with("RECURSO DE REVISTA\n")
-                && corpo.contains("\nRECORRENTE: FAZENDA PÚBLICA\n")
+                && corpo.contains("\nRECORRENTE: a Fazenda Pública Estadual\n")
         );
         assert!(!corpo.contains("Vencido"));
 
@@ -1284,8 +1459,237 @@ mod tests {
         assert!(corpo.starts_with("RECURSO DE OFÍCIO\n"));
         assert!(corpo.ends_with("que ficam fazendo parte integrante do presente julgado."));
         assert!(!corpo.contains("INTIMAÇÃO") && !corpo.contains("Fica o sujeito passivo"));
-        // A pessoa física, com o CPF, fica como publicada (D-CERF-8).
-        assert!(corpo.contains("\nCPF: 000.000.000-00\n"));
+        assert!(corpo.contains("\nCPF: [CPF omitido]\nSUJEITO PASSIVO: o contribuinte\n"));
+    }
+
+    #[test]
+    fn o_cabecalho_diz_o_papel_no_lugar_do_nome() {
+        for (publicado, esperado) in [
+            // Os dois lados recorrem, em qualquer ordem; a turma fica como publicada, mesmo grudada.
+            (
+                "SUJEITO PASSIVO: FICTÍCIA PEÇAS E SERVIÇOS LTDA\n\
+                 RECORRENTES: 3.ª TURMA DE JULGAMENTO DA SUJUP/GETRI E FICTÍCIA PEÇAS E SERVIÇOS LTDA\n\
+                 RECORRIDA: RESOLUÇÃO Nº 001/2025",
+                "SUJEITO PASSIVO: o contribuinte\n\
+                 RECORRENTES: 3.ª TURMA DE JULGAMENTO DA SUJUP/GETRI e o contribuinte\n\
+                 RECORRIDA: RESOLUÇÃO Nº 001/2025",
+            ),
+            (
+                "RECORRENTES: FULANO DE TAL - ME E SEXTATURMA DE JULGAMENTO/SUJUP/GETRI",
+                "RECORRENTES: o contribuinte e SEXTATURMA DE JULGAMENTO/SUJUP/GETRI",
+            ),
+            // O nome na linha seguinte.
+            (
+                "RECORRENTES: OITAVA TURMA DE JULGAMENTO/SUJUP/GETRI E\nFICTÍCIA ENGENHARIA LTDA\nRECORRIDA: RESOLUÇÃO 1/2021",
+                "RECORRENTES: OITAVA TURMA DE JULGAMENTO/SUJUP/GETRI e o contribuinte\nRECORRIDA: RESOLUÇÃO 1/2021",
+            ),
+            // Quem não tem nome fica como publicado: a turma, a linha vazia e a decisão, na linha dela ou na trocada.
+            (
+                "RECORRENTE: DÉCIMA TURMA DE JULGAMENTO DA SUJUP/GETRI\nRECORRIDA: ACÓRDÃO Nº 017/2025 DA SEGUNDA CÂMARA",
+                "RECORRENTE: DÉCIMA TURMA DE JULGAMENTO DA SUJUP/GETRI\nRECORRIDA: ACÓRDÃO Nº 017/2025 DA SEGUNDA CÂMARA",
+            ),
+            (
+                "RECORRENTES:\nRECORRIDA: DECISÃO GETRI 348/2009",
+                "RECORRENTES:\nRECORRIDA: DECISÃO GETRI 348/2009",
+            ),
+            (
+                "RECORRENTE: RESOLUÇÃO Nº 001/2020 DA SEXTA TURMA DE JULGAMENTO\nRECORRIDA: RESOLUÇÃO Nº 001/2020 DA SEXTA\n\
+                 TURMA DE JULGAMENTO DA SUJUP/GETRI",
+                "RECORRENTE: RESOLUÇÃO Nº 001/2020 DA SEXTA TURMA DE JULGAMENTO\nRECORRIDA: RESOLUÇÃO Nº 001/2020 DA SEXTA\n\
+                 TURMA DE JULGAMENTO DA SUJUP/GETRI",
+            ),
+            // Sem os dois-pontos, com um travessão ou com erro de digitação no rótulo.
+            (
+                "SUUJEITO PASSIVO: FICTÍCIA S/A\nRECORRENTE FICTÍCIA LTDA ME\nRECORRIDA; SEXTA TURMA DE JULGAMENTO",
+                "SUUJEITO PASSIVO: o contribuinte\nRECORRENTE: o contribuinte\nRECORRIDA; SEXTA TURMA DE JULGAMENTO",
+            ),
+            (
+                "RECORRENTE – FAZENDA PÚBLICA ESTADUAL\nRECORRIDO - F. T. EXEMPLO ME",
+                "RECORRENTE: a Fazenda Pública Estadual\nRECORRIDO: o contribuinte",
+            ),
+            ("RECORRIDA: FULANO DE TAL", "RECORRIDA: o contribuinte"),
+            (
+                "RECORRIDO: FULANO DE TAL 11122233344",
+                "RECORRIDO: o contribuinte",
+            ),
+            (
+                "RECORRENTE - FAZENDA PÚBLICA",
+                "RECORRENTE: a Fazenda Pública Estadual",
+            ),
+            // O rótulo grudado no fim da linha anterior.
+            (
+                "RECORRENTE: FICTÍCIA S.A RECORRIDA: RESOLUÇÃO Nº 127/2021\nPROCESSO Nº: 1",
+                "RECORRENTE: o contribuinte\nRECORRIDA: RESOLUÇÃO Nº 127/2021\nPROCESSO Nº: 1",
+            ),
+            (
+                "RECORRENTE: QUARTA TURMA DE JULGAMENTO DA SUJUP/GETRIADVOGADO: FULANO DE TAL",
+                "RECORRENTE: QUARTA TURMA DE JULGAMENTO DA SUJUP/GETRI",
+            ),
+            // O advogado sai, com o rótulo, sem os dois-pontos ou sem o rótulo; a nova razão social também.
+            (
+                "RECORRIDA: RESOLUÇÃO Nº 1/2020\nADVOGADAS: FULANA DE TAL, SICRANA DE TAL\nE BELTRANA DE TAL",
+                "RECORRIDA: RESOLUÇÃO Nº 1/2020",
+            ),
+            (
+                "ADVOGADO FULANO DE TAL\nCNPJ: 11.222.333/0001-81",
+                "CNPJ: 11.222.333/0001-81",
+            ),
+            (
+                "RECORRIDA: RESOLUÇÃO N.º 1/2020 DA PRIMEIRA TURMA DE JULGAMENTO/SUJUP/GETRI\nFULANA DE TAL EXEMPLO",
+                "RECORRIDA: RESOLUÇÃO N.º 1/2020 DA PRIMEIRA TURMA DE JULGAMENTO/SUJUP/GETRI",
+            ),
+            (
+                "SUJEITO PASSIVO: FICTÍCIA LTDA\nNOVA RAZÃO SOCIAL: (EXEMPLO INCORPORADORA LTDA)\nRECORRENTE:",
+                "SUJEITO PASSIVO: o contribuinte\nRECORRENTE:",
+            ),
+            // O CPF em cada jeito de escrever, também o errado, o que o CERF já mascarou e o do rótulo trocado.
+            (
+                "CPF Nº: 111.222.3334-4\nCPF: 11122233344SUJEITO PASSIVO: FULANO DE TAL\nCPF Nº: ***.222.***-44:",
+                "CPF Nº: [CPF omitido]\nCPF: [CPF omitido]\nSUJEITO PASSIVO: o contribuinte\nCPF Nº: [CPF omitido]",
+            ),
+            (
+                "CNPJ: 1112223334-4\nCPF: 111.222.333-444\nCNPJ/CPF: 11222333000181\nCNPJ: 1222333000181",
+                "CNPJ: [CPF omitido]\nCPF: [CPF omitido]\nCNPJ/CPF: 11222333000181\nCNPJ: 1222333000181",
+            ),
+        ] {
+            assert_eq!(sem_partes(publicado).0, esperado);
+        }
+        // Os nomes que saíram e podem ser de pessoa; o de empresa não vai, para não sair pela metade do texto.
+        let (_, nomes) = sem_partes(
+            "SUJEITO PASSIVO: FICTÍCIA PEÇAS E SERVIÇOS LTDA\nRECORRENTE: FULANO DE TAL\nADVOGADO: SICRANO\nDE TAL",
+        );
+        assert_eq!(nomes, ["FULANO DE TAL ", "SICRANO DE TAL"]);
+    }
+
+    #[test]
+    fn a_linha_do_cabecalho_que_nao_se_reconhece_para_a_rodada() {
+        let caminho = format!("{PRIMEIRA_2020}/x.htm");
+        // O rótulo com um erro de digitação novo, em minúsculas ou sem rótulo nenhum: o nome passaria como publicado.
+        for l in [
+            "RECORENTE: FULANO DE TAL",
+            "SUJEITO PASSVO: FULANO DE TAL",
+            "Recorrente: Fulano de Tal",
+            "ADVOGDO: FULANO DE TAL",
+            "FULANO DE TAL",
+        ] {
+            let html = CAMARA.replace("RECORRENTE: ", &format!("{l}</p><p>RECORRENTE: "));
+            assert_ne!(html, CAMARA);
+            let e = erro(&html, "2020", &caminho);
+            assert!(e.contains("sem um campo conhecido") && e.contains(l), "{e}");
+        }
+        for l in [
+            "",
+            ".",
+            "9 INSCRIÇÃO ESTADUAL: 1",
+            "INSECRIÇÃO ESTADUAL: 1",
+            ".PROCESSO N.º: 1 – APENSOS: 2",
+            "1 2 AUTO DE INFRAÇÃO: 3",
+            "RECORRIDATERCEIRA TURMA DE JULGAMENTO",
+            "DE JULGAMENTO DA SUJUP/GETRI",
+            "TURMA DE JULGAMENTO DA SUJUP/GETRI",
+            "SUJUP/GETRI",
+        ] {
+            assert!(DO_CABECALHO.is_match(l), "{l}");
+        }
+        // O CPF na linha de outro campo.
+        let (_, _, corpo) = doc(
+            &CAMARA.replace("313.560.34-3", "313.560.34-3 CPF: 111.222.333-44"),
+            "2020",
+            &caminho,
+        );
+        assert!(corpo.contains("\nINSCRIÇÃO ESTADUAL: 313.560.34-3 CPF: [CPF omitido]\n"));
+    }
+
+    #[test]
+    fn a_turma_que_recorre_com_a_pessoa_fica_no_texto() {
+        let html = CAMARA
+            .replace(
+                "RECORRENTE: ",
+                "RECORRENTES: SEXTA TURMA DE JULGAMENTO DA SUJUP/GETRI E CAIO FICTÍCIO LAGO</p><p>SUJEITO PASSIVO: ",
+            )
+            .replace(
+                "de conformidade com o relatório",
+                "devendo Caio Fictício Lago voltar à Sexta Turma de Julgamento da SUJUP/GETRI, de conformidade com o relatório",
+            );
+        let (_, _, corpo) = doc(&html, "2020", &format!("{PRIMEIRA_2020}/x.htm"));
+        assert!(corpo.contains(
+            "\nRECORRENTES: SEXTA TURMA DE JULGAMENTO DA SUJUP/GETRI e o contribuinte\n"
+        ));
+        assert!(corpo.contains(
+            "devendo [NOME OMITIDO] voltar à Sexta Turma de Julgamento da SUJUP/GETRI, de conformidade"
+        ));
+    }
+
+    #[test]
+    fn o_nome_de_pessoa_sai_do_texto() {
+        let pessoa = CAMARA
+            .replace("EMPRESA EXEMPLO LTDA", "JOÃO FICTÍCIO DE EXEMPLO")
+            .replace(
+                "O Conselho Estadual de\r\nRecursos",
+                "Os bens deixados por Beltrana Fictícia Paz, a nota emitida por CAIO FICTÍCIO LAGO – ME e a de Exemplo \
+                 Comércio Ltda, vendidos por João Fictício Exemplo à Sra. Lara Fictícia Reis, CPF 111.222.333-44. O \
+                 Conselho Estadual de Recursos",
+            )
+            .replace(
+                "de conformidade com o relatório",
+                "mantido o voto do Conselheiro Hugo Fictício Reis, vencido o de JOAO FICTICIO EXEMPLO, de conformidade \
+                 com o relatório",
+            )
+            .replace("(DIFAL)", "(DIFAL) DE JOÃO FICTÍCIO DE EXEMPLO E LARA FICTÍCIA REIS");
+        let (h, resumo, corpo) = doc(&pessoa, "2020", &format!("{PRIMEIRA_2020}/x.htm"));
+        assert!(
+            h.ementa
+                .contains("ALIQUOTAS (DIFAL) DE [NOME OMITIDO] E [NOME OMITIDO], APURADO")
+        );
+        let razoes = "Os bens deixados por [NOME OMITIDO], a nota emitida por [NOME OMITIDO] – ME e a de Exemplo Comércio \
+                      Ltda, vendidos por [NOME OMITIDO] à Sra. [NOME OMITIDO], CPF [CPF omitido]. O Conselho Estadual";
+        for texto in [&resumo, &corpo] {
+            assert!(texto.contains(razoes), "{texto}");
+            assert!(texto.contains("(DIFAL) DE [NOME OMITIDO] E [NOME OMITIDO], APURADO"));
+            assert!(!texto.to_uppercase().contains("JOÃO"));
+        }
+        assert!(corpo.contains(
+            "mantido o voto do Conselheiro Hugo Fictício Reis, vencido o de [NOME OMITIDO], de conformidade"
+        ));
+        // Sem o rótulo EMENTA, o cabeçalho acaba na manchete.
+        let (_, _, corpo) = doc(
+            &CAMARA.replace("EMENTA: ", ""),
+            "2020",
+            &format!("{PRIMEIRA_2020}/x.htm"),
+        );
+        assert!(corpo.contains("SUJUP/GETRI\nFALTA DE RECOLHIMENTO DO ICMS"));
+        // A decisão que o resumo repete quando não há resultado sobre a cobrança.
+        let decisao =
+            SEM_COBRANCA.replace("ACORDAM ", "ACORDAM, a pedido da Sra. Lara Fictícia Reis, ");
+        assert_ne!(decisao, SEM_COBRANCA);
+        let (_, resumo, _) = doc(&decisao, "2024", "Pleno/RECURSO DE REVISTA/AC001_2024.htm");
+        assert!(resumo.contains("ACORDAM, a pedido da Sra. [NOME OMITIDO], "));
+    }
+
+    #[test]
+    fn os_votos_a_parte_tambem_saem_sem_os_nomes() {
+        let linhas = [
+            "INSTRUÇÃO DE SERVIÇO N.º CERF – 260.1AC",
+            "a) Voto do Conselheiro Relator Hugo Fictício Reis:",
+            "RECORRENTE: FICTÍCIA VIAGENS LTDA. ME.",
+            "SUJEITO PASSIVO",
+            "FICTÍCIA VIAGENS LTDA ME",
+            "Advogado: Caio Fictício Lago – OAB/ES 1, pela empresa EXEMPLO DO BRASIL LTDA.",
+            "Assistência: Ana Fictícia Paz e Rui Fictício Sá, para acompanhar o julgamento.",
+            "ADVOGADA: LARA FICTÍCIA REIS",
+        ]
+        .map(String::from);
+        let mut corpo = "Corpo.".to_string();
+        anexar_parte(&mut corpo, &linhas);
+        assert_eq!(
+            corpo,
+            "Corpo.\n\nVotos publicados à parte, no arquivo \"parte 02\":\n\
+             a) Voto do Conselheiro Relator Hugo Fictício Reis:\n\
+             RECORRENTE: o contribuinte\n\
+             SUJEITO PASSIVO\n\
+             o contribuinte\n\
+             Assistência: [NOME OMITIDO] e [NOME OMITIDO], para acompanhar o julgamento.\n"
+        );
     }
 
     #[test]

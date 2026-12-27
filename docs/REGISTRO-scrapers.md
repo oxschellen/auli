@@ -3786,6 +3786,9 @@ da EMENTA (o enunciado, na súmula); `## resumo` = o resultado por extenso, a vo
    frente ou ausente; a decisão sem o rótulo DECISÃO; a "Publica" grudada na linha anterior; o tipo do recurso grudado
    no "Art. 1.º" ou sem o R; o título do bloco sem o A ("CÓRDÃO N.º"). O bloco começa no título "ACÓRDÃO N.º …", com o
    tipo na linha antes.
+9. **Os nomes não são gravados** (D-CERF-8, revista em 26/12/2026, estudo §12): as linhas das partes dizem o papel, a do
+   advogado sai, e no texto o nome de pessoa e o CPF saem (`kit::pessoais`). A linha do cabeçalho com um rótulo que o
+   leitor não conhece para a rodada, porque pode trazer um nome.
 
 ## Guardas e transporte
 
@@ -3876,7 +3879,7 @@ n/aaaa" até a data (ou até o "É o parecer."); link = o arquivo no primeiro as
 
 # MS acórdãos — os acórdãos e as súmulas do TAT pela Pesquisa de Acórdãos (www.sefaz.ms.gov.br)
 
-**Discovery e implementação:** 24/12/2026. Estudo e decisões D-TATMS-1..11 (aprovadas em 24/12):
+**Discovery e implementação:** 24/12/2026. Estudo e decisões D-TATMS-1..12 (as 11 primeiras aprovadas em 24/12, a 12 em 26/12):
 [`docs/ESTUDO-MS-Acordaos.md`](ESTUDO-MS-Acordaos.md), §10. Coleção `acordaos` do `auli-scraper-ms`
 (`auli-scraper-ms acordaos`, fora do `all`): um `.md` por acórdão ou súmula em `data/ms/docs/acordaos/`, com o
 `## resumo` montado na coleta, sem LLM. A medição de 24/12 tem **2.826 acórdãos de 2020 a 2026** e **17 súmulas
@@ -3916,7 +3919,8 @@ D-TATMS-7); corpo = do cabeçalho ao fim da decisão. Link = a página do ano co
    minúscula; "à unanimidade" e "por unanimidade de votos"; o dia 1 como "1º/9/2021"; o especial como "RECURSO:
    Especial" e "RECURSOS ESPECIAIS".
 6. **O que sai do corpo:** as linhas de publicação (vão para o resumo), o local e a data, as assinaturas e o "Tomaram
-   parte no julgamento", com os nomes dos conselheiros.
+   parte no julgamento", com os nomes dos conselheiros. Do cabeçalho saem o nome das partes (fica o papel), a inscrição
+   estadual e os advogados, e do texto, o nome de pessoa (D-TATMS-12, `kit::pessoais`).
 7. **Os números que faltam:** o 75/2024 e o 348/2025 não saíram no DOE.
 
 ## Guardas e transporte
@@ -4050,7 +4054,8 @@ votos e a resolução. Link = o PDF. `trilha` vazia.
 5. **A resolução transcrita:** o relatório e o voto às vezes trazem a resolução da Junta inteira; vale a última do PDF.
 6. **O que sai:** o timbre e o rodapé das páginas, as assinaturas depois da data da sessão, os comentários de revisão do
    Word na margem ("Comentado [VC1]: …") e os CPFs ("[CPF omitido]", D-CONSEF-9): com pontos, também partido no fim da
-   linha, e sem pontos ou com outro separador, quando os dígitos verificadores conferem. As partes ficam, como o CONSEF as publica.
+   linha, e sem pontos ou com outro separador, quando os dígitos verificadores conferem. Os nomes também (26/12/2026, estudo §11): a linha da parte e a resolução dizem
+   o papel, e o nome de pessoa, a placa, o RG, o e-mail e o telefone saem do texto (`kit::pessoais` e `sem_nomes`).
 7. **Os erros de digitação do cabeçalho:** "RECUROS", "RECORRRENTE", "RECURSOS1", "ACÓRDAÕ", "1º/12/2021"; o mês
    "agsoto" e o ano "21023" ficam sem data no resumo.
 8. **Os PDFs que não se leem** ficam de fora, com o motivo na saída, em toda rodada: o pedaço solto

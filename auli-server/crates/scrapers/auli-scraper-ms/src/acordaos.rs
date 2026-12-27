@@ -1,6 +1,6 @@
 //! acordaos — os acórdãos do Tribunal Administrativo Tributário de Mato Grosso do Sul (TAT/MS), a segunda instância
 //! administrativa do MS (o par do TARF do RS, do TAT de SC, do CCRF do PR, do TIT de SP, do CCMG de MG, do TATE de PE,
-//! do CCMT de MT e do CERF do ES), e as súmulas vigentes do Tribunal. Estudo e decisões D-TATMS-1..11:
+//! do CCMT de MT e do CERF do ES), e as súmulas vigentes do Tribunal. Estudo e decisões D-TATMS-1..12:
 //! `docs/ESTUDO-MS-Acordaos.md`.
 //!
 //! FONTE (D-TATMS-2) — a "Pesquisa de Acórdãos" (`www.sefaz.ms.gov.br/pesquisa-de-acordaos/`): a página sem parâmetro
@@ -25,11 +25,17 @@
 //! nunca é traduzido sozinho: depende de quem recorreu. O `link` é a página do ano com um fragmento de texto
 //! (`#:~:text=`) que leva ao cabeçalho.
 //!
+//! NOMES (D-TATMS-12, a regra do DF) — o nome das partes não é gravado, seja de pessoa ou de empresa: o campo diz o papel
+//! ("RECORRENTE: o contribuinte") e o município, e a inscrição estadual e os advogados saem com o nome. O nome de uma
+//! pessoa que a ementa ou a decisão repetem vira "[NOME OMITIDO]" ([`auli_scraper_kit::pessoais`]); o de empresa fica no
+//! texto, e o dos conselheiros também.
+//!
 //! GUARDAS — a rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a página sem o conteúdo, a
-//! linha solta fora de um acórdão, o acórdão sem a decisão ou sem a manchete, o tipo de recurso desconhecido, a página
-//! de ano sem acórdão (salvo a do ano mais novo) ou com números de menos (se o site passar a paginar o conteúdo), a
-//! mesma identidade com documentos diferentes e a mesma data, a súmula que não se lê. Com a lista não vazia, nada é
-//! gravado. O menu sem um dos anos de 2020 em diante para a rodada antes de baixar as páginas.
+//! linha solta fora de um acórdão, o acórdão sem a decisão ou sem a manchete, o tipo de recurso desconhecido, o
+//! cabeçalho sem nenhuma parte ou com um trecho desconhecido antes dela (que pode ser um nome), a página de ano sem
+//! acórdão (salvo a do ano mais novo) ou com números de menos (se o site passar a paginar o conteúdo), a mesma
+//! identidade com documentos diferentes e a mesma data, a súmula que não se lê. Com a lista não vazia, nada é gravado.
+//! O menu sem um dos anos de 2020 em diante para a rodada antes de baixar as páginas.
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -45,6 +51,9 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::cache;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::GetOpts;
+use auli_scraper_kit::pessoais::{
+    NOME_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
+};
 
 const PESQUISA: &str = "https://www.sefaz.ms.gov.br/pesquisa-de-acordaos/";
 /// A Resolução/TAT/MS nº 8/2022, que consolida as súmulas (D-TATMS-9).
@@ -354,7 +363,7 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
         .rposition(|l| ROTULO_DECISAO.is_match(l))
         .filter(|&i| i > fim_cabecalho)
         .unwrap_or(vistos);
-    let razoes = &linhas[fim_cabecalho + 1..fim_ementa];
+    let razoes = linhas[fim_cabecalho + 1..fim_ementa].join("\n");
     // A decisão às vezes continua num parágrafo seguinte, que começa em minúscula.
     let fim = vistos
         + 1
@@ -363,9 +372,24 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
             .take_while(|l| l.chars().next().is_some_and(char::is_lowercase))
             .count();
     let decisao = linhas[vistos..fim].join(" ");
+    let texto = linhas[fim_cabecalho..fim].join("\n");
 
     let tipo =
         tipo(&cabecalho).ok_or_else(|| anyhow!("tipo de recurso não reconhecido no cabeçalho"))?;
+
+    // Os nomes não vão para o documento (D-TATMS-12).
+    let (sem_nomes, partes) = sem_partes(&linhas[..fim_cabecalho].join("\n"))
+        .ok_or_else(|| anyhow!("as partes do cabeçalho não foram reconhecidas"))?;
+    let mut nomes = pessoas(
+        partes
+            .iter()
+            .map(String::as_str)
+            .chain(quem_recorreu(&texto)),
+    );
+    nomes.extend(pessoas_do_texto(&texto));
+    let limpo = |s: &str| sem_cpf(&sem_dados_pessoais(s, &nomes));
+    let (manchete, razoes, decisao) = (limpo(&manchete), limpo(&razoes), limpo(&decisao));
+
     let mut primeira = match resultado(&manchete) {
         Some(r) => format!("Resultado: {r}."),
         None => format!("Decisão: {}", com_ponto(&clausula(&decisao))),
@@ -387,7 +411,7 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
     if let Some(p) = publicacao {
         primeira.push_str(&format!(" Publicação no DOE: {p}."));
     }
-    let resumo = [primeira, manchete.clone(), razoes.join("\n")]
+    let resumo = [primeira, manchete.clone(), razoes]
         .into_iter()
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
@@ -402,9 +426,145 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
         doc: (
             mddoc::cabecalho_jurisprudencia(&titulo, &manchete, &link),
             Some(resumo),
-            linhas[..fim].join("\n"),
+            format!("{sem_nomes}\n{}", limpo(&texto)),
         ),
     })
+}
+
+/// "Campo Grande-MS", "Três Lagoas/MS", "Campo Grande – MS".
+const MUNICIPIO: &str = r"\p{Lu}[\p{L}\s'’]+?\s*[=/–-]+\s*(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\b";
+const CONTRIBUINTE: &str = "o contribuinte";
+
+/// O cabeçalho com o papel no lugar do nome das partes e sem os advogados, e os nomes das partes (D-TATMS-12); `None` se
+/// ele não traz nenhuma, ou se traz antes do primeiro campo algo que não se reconhece e que pode ser um nome. Da parte
+/// ficam só o papel e o município: o que mais vier até o campo seguinte (a inscrição, o CNPJ, o advogado sem o rótulo)
+/// sai com o nome.
+fn sem_partes(cabecalho: &str) -> Option<(String, Vec<String>)> {
+    // O "RECORRENTE" às vezes vem sem os dois pontos.
+    static CAMPO: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"(?i)\b(?:(?P<parte>(?:correspons[áa]vel/)?(?:recorrentes?|recorrid[oa]s?|interessad[oa]s?|sujeitos?\s+passivos?",
+            r"|agravantes?|agravad[oa]s?|requerentes?|requerid[oa]s?|contribuintes?))\s*:",
+            r"|(?-i:(?P<sem_pontos>RECORRENTE)\s)|(?P<advogado>advogad[oa]s?(?:\(a\))?)\s*:",
+            r"|(?:decis[ãa]o(?:\s+de\s+[12]\s*[ªa]\s*inst[âa]ncia)?|ato\s+de\s+revis[ãa]o)\s*:)"
+        ))
+        .unwrap()
+    });
+    // Antes do primeiro campo o cabeçalho acaba no recurso ou na parte sem o rótulo, logo depois dele: "– Fictícia Ltda. –
+    // I.E. n. … – Campo Grande-MS –".
+    static ANTES_DOS_CAMPOS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"(?s)^(.*–\s*(?i:recursos?|ree?xame|pedido|ato)\b(?:\([^()]*\)|[^–(])*?)(?:–\s*(.+?)\s*–\s*({MUNICIPIO}))?[\s–]*$"
+        ))
+        .unwrap()
+    });
+    static DA_PARTE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(&format!(r"[–,]\s*({MUNICIPIO})\s*(?:[–.]|$)")).unwrap());
+    // O que vem no campo do advogado e não é dele: a outra interessada e a decisão sem o rótulo.
+    static DEPOIS_DO_ADVOGADO: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\be\s+Fazenda\s+P[úu]blica\s+Estadual$|\bRecursos?\s+Volunt[áa]rios?\s[^–]+$")
+            .unwrap()
+    });
+    let separador = |c: char| c.is_whitespace() || c == '–';
+    let nome = |valor: &str| {
+        valor
+            .split('–')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+    };
+
+    let achados: Vec<_> = CAMPO.captures_iter(cabecalho).collect();
+    let inicio = |i: usize| {
+        achados
+            .get(i)
+            .map_or(cabecalho.len(), |c| c.get(0).unwrap().start())
+    };
+    let campos: Vec<_> = achados
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let inteiro = &cabecalho[inicio(i)..inicio(i + 1)];
+            let valor = inteiro[c[0].len()..].trim_matches(separador);
+            let rotulo = c.name("parte").or(c.name("sem_pontos"));
+            let papel = rotulo.map(|r| (r.as_str(), papel(r.as_str(), valor)));
+            (papel, c.name("advogado").is_some(), inteiro, valor)
+        })
+        .collect();
+    let contribuintes = campos
+        .iter()
+        .filter(|c| c.0.as_ref().is_some_and(|(_, p)| p == CONTRIBUINTE))
+        .count();
+
+    let mut partes = Vec::new();
+    let antes = ANTES_DOS_CAMPOS.captures(&cabecalho[..inicio(0)])?;
+    let mut novo = match (antes.get(2), antes.get(3)) {
+        (Some(parte), Some(municipio)) => {
+            partes.push(nome(parte.as_str()));
+            format!("{}– {CONTRIBUINTE} – {} – ", &antes[1], municipio.as_str())
+        }
+        _ => antes[0].to_string(),
+    };
+    for (papel, do_advogado, inteiro, valor) in campos {
+        if let Some((rotulo, papel)) = papel {
+            let municipio = DA_PARTE.captures(valor);
+            // Quem recorre contra o contribuinte em nome próprio: o cabeçalho não diz quem é.
+            let papel = if papel == CONTRIBUINTE && contribuintes > 1 && municipio.is_none() {
+                NOME_OMITIDO
+            } else {
+                &papel
+            };
+            novo.push_str(&format!("{rotulo}: {papel} – "));
+            if let Some(m) = municipio {
+                novo.push_str(&format!("{} – ", &m[1]));
+            }
+            partes.push(nome(valor));
+        } else if do_advogado {
+            if let Some(m) = DEPOIS_DO_ADVOGADO.find(valor) {
+                novo.push_str(&format!("{} – ", m.as_str()));
+            }
+        } else {
+            novo.push_str(inteiro);
+        }
+    }
+    let mut novo = novo.trim_end_matches(separador).to_string();
+    if cabecalho.ends_with('.') && !novo.ends_with('.') {
+        novo.push('.');
+    }
+    (!partes.is_empty()).then_some((novo, partes))
+}
+
+/// O papel de quem está no campo, sem o nome. O Estado fica como está escrito ("Fazenda Pública Estadual (Auditor Fiscal
+/// da Receita Estadual)", "Órgão Julgador de 2ª Instância").
+fn papel(rotulo: &str, valor: &str) -> String {
+    static ESTADO: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"(?i)^(?:fazenda\s+p[úu]blica\s+estadual|procuradoria\s+geral\s+do\s+estado|(?:[óo]rg[ãa]o\s+)?julgador",
+            r"\s+de\s+(?:[12]\s*[ªa]|primeira|segunda)\s+inst[âa]ncia)(?:\s*\([^()]*\)?)?"
+        ))
+        .unwrap()
+    });
+    match ESTADO.find(valor) {
+        Some(m) if valor[m.end()..].trim_start().starts_with("e ") => {
+            format!("{} e {CONTRIBUINTE}", m.as_str())
+        }
+        Some(m) => m.as_str().to_string(),
+        None if rotulo.to_uppercase().starts_with("CORRESPONS") => "o responsável solidário".into(),
+        None => CONTRIBUINTE.into(),
+    }
+}
+
+/// Quem a decisão nomeia ao julgar mais de um recurso: "do recurso voluntário interposto por Fulano de Tal", "dos recursos
+/// voluntários, relativos a Fulano de Tal e Beltrano de Tal".
+fn quem_recorreu(texto: &str) -> impl Iterator<Item = &str> {
+    static RECURSO_DE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\brecursos?\s+volunt[áa]rios?\s*,?\s*(?:interpost[oa]s?\s+por|relativ[oa]s?\s+a)\s+([^,;]+)")
+            .unwrap()
+    });
+    RECURSO_DE
+        .captures_iter(texto)
+        .map(|c| c.get(1).unwrap().as_str())
 }
 
 /// "RECURSO ESPECIAL n. …", "RECURSO: Especial n. …", "RECURSOS ESPECIAIS n. … e n. …".
@@ -912,11 +1072,11 @@ mod tests {
     #[test]
     fn o_cabecalho_em_duas_linhas() {
         let a = do_fixture("54/2022");
-        let mut l = a.doc.2.lines();
-        assert!(l.next().unwrap().ends_with("(OAB/SP n. 100.701) e"));
+        // A linha quebra no meio dos advogados, que saem (D-TATMS-12).
         assert_eq!(
-            l.next().unwrap(),
-            "Outros – DECISÃO DE 1ª INSTÂNCIA: Procedente em Parte."
+            a.doc.2.lines().next().unwrap(),
+            "ACÓRDÃO n. 54/2022 – PROCESSO n. 11/000707/2019 (ALIM n. 1707-M/2019) – RECURSO VOLUNTÁRIO n. 907/2019 – \
+             RECORRENTE: o contribuinte – Campo Grande-MS – DECISÃO DE 1ª INSTÂNCIA: Procedente em Parte."
         );
         assert!(
             a.doc
@@ -950,6 +1110,196 @@ mod tests {
         let razoes = resumo(&a).split("\n\n").nth(2).unwrap();
         assert_eq!(razoes.lines().count(), 2);
         assert!(razoes.starts_with("A decretação da improcedência"));
+    }
+
+    /// Os jeitos de o cabeçalho nomear as partes e os advogados, com nomes e números fictícios.
+    #[test]
+    fn o_cabecalho_diz_o_papel_e_nao_o_nome() {
+        const RECURSO: &str = "ACÓRDÃO n. 1/2026 – PROCESSO n. 11/000001/2025 (ALIM n. 1-E/2025 – d) – RECURSO n. 1/2025";
+        for (partes, esperado) in [
+            // A empresa, a inscrição, o município e os advogados, com o travessão dentro da OAB.
+            (
+                "RECORRENTE: Fictícia – Comércio e Serviços Ltda. ME – I.E. n. 28.000.001-0 – Três Lagoas/MS – ADVOGADOS: \
+                 Fulano de Tal (OAB/SP n. 1.001 – OAB/MS n. 1.002-A) e Beltrana d’Exemplo – Bel (OAB\\MS 1.003) e outros – \
+                 DECISÃO DE 1ª INSTÂNCIA: Procedente em Parte.",
+                "RECORRENTE: o contribuinte – Três Lagoas/MS – DECISÃO DE 1ª INSTÂNCIA: Procedente em Parte.",
+            ),
+            // A pessoa, sem a inscrição, e o ato de revisão.
+            (
+                "Sujeito Passivo: Fulano de Tal – I.E. Não consta. – Campo Grande – MS – ATO DE REVISÃO: Procedente.",
+                "Sujeito Passivo: o contribuinte – Campo Grande – MS – ATO DE REVISÃO: Procedente.",
+            ),
+            (
+                "SUJEITO PASSIVO: Fulano de Tal – I.E. n. 28.000.001-0, Água Clara-MS.",
+                "SUJEITO PASSIVO: o contribuinte – Água Clara-MS.",
+            ),
+            (
+                "REXAME NECESSÁRIO n. 1/2025 – CONTRIBUINTE: Fulano de Tal – Água Clara-MS.",
+                "REXAME NECESSÁRIO n. 1/2025 – CONTRIBUINTE: o contribuinte – Água Clara-MS.",
+            ),
+            // Os dois lados no mesmo campo.
+            (
+                "INTERESSADOS: Fazenda Pública Estadual e Fulano de Tal, Sicrana de Tal e Beltrano de Tal – Jardim-MS – \
+                 ADVOGADA: Beltrana de Tal (OAB/MS 1.001) – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+                "INTERESSADOS: Fazenda Pública Estadual e o contribuinte – Jardim-MS – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+            ),
+            // O Estado fica como está escrito, com quem fala por ele e quem julgou.
+            (
+                "RECORRENTE: Fazenda Pública Estadual (Auditores Fiscais e Procuradoria – Autuantes) –RECORRIDA: Fictícia \
+                 S.A. – IE n. 28.000.001-0 – Campo Grande-MS – RECORRIDO: Órgão Julgador de 2ª Instância – DECISÃO DE 2ª \
+                 INSTÂNCIA: Recurso Voluntário Provido.",
+                "RECORRENTE: Fazenda Pública Estadual (Auditores Fiscais e Procuradoria – Autuantes) – RECORRIDA: o \
+                 contribuinte – Campo Grande-MS – RECORRIDO: Órgão Julgador de 2ª Instância – DECISÃO DE 2ª INSTÂNCIA: \
+                 Recurso Voluntário Provido.",
+            ),
+            (
+                "AGRAVANTE: Fazenda Fictícia Agropecuária Ltda. – I.E. n. 28.000.001-0 – Juti-MS – AGRAVADO: Julgador de \
+                 Primeira Instância.",
+                "AGRAVANTE: o contribuinte – Juti-MS – AGRAVADO: Julgador de Primeira Instância.",
+            ),
+            (
+                "PEDIDO DE ESCLARECIMENTO (Pauta n. 1/2026 – DOE n. 1/2026, p. 8/9) – REQUERENTE: Procuradoria Geral do \
+                 Estado – CAMPO GRANDE-MS – REQUERIDO: Órgão Julgador de 2ª Instância.",
+                "PEDIDO DE ESCLARECIMENTO (Pauta n. 1/2026 – DOE n. 1/2026, p. 8/9) – REQUERENTE: Procuradoria Geral do \
+                 Estado – CAMPO GRANDE-MS – REQUERIDO: Órgão Julgador de 2ª Instância.",
+            ),
+            // O corresponsável que recorre.
+            (
+                "SUJEITO PASSIVO: Fulano de Tal – I.E. n. 28.000.001-0 – Costa Rica-MS – ADVOGADOS: Beltrano de Tal \
+                 (OAB/MS n. 1.001) e outros –CORRESPONSÁVEL/RECORRENTE: Sicrano de Tal – DECISÃO DE 1ª INSTÂNCIA: Procedente.",
+                "SUJEITO PASSIVO: o contribuinte – Costa Rica-MS – CORRESPONSÁVEL/RECORRENTE: o responsável solidário – \
+                 DECISÃO DE 1ª INSTÂNCIA: Procedente.",
+            ),
+            // Quem recorre contra o contribuinte em nome próprio não é o contribuinte.
+            (
+                "RECORRENTE: Fulano de Tal e Beltrano de Tal – RECORRIDA: Fictícia S.A. – I.E. n. 28.000.001-0 – Jardim-MS \
+                 – DECISÃO DE 2ª INSTÂNCIA: Recurso Voluntário Provido.",
+                "RECORRENTE: [NOME OMITIDO] – RECORRIDA: o contribuinte – Jardim-MS – DECISÃO DE 2ª INSTÂNCIA: Recurso \
+                 Voluntário Provido.",
+            ),
+            // A parte sem o rótulo, o rótulo sem os dois pontos e os advogados sem o rótulo.
+            (
+                "Fictícia Tintas Ltda. – I.E. n. 28.000.001-0 – Campo Grande-MS – ADVOGADO(A): Fulano de Tal (OAB/MS n. 1) \
+                 – RECORRIDO: Órgão Julgador de 2ª Instância.",
+                "o contribuinte – Campo Grande-MS – RECORRIDO: Órgão Julgador de 2ª Instância.",
+            ),
+            // O nome com um travessão dentro, sem o rótulo ou com um rótulo que não se conhece.
+            (
+                "RECORRIDA Fulano de Tal – ME – I.E. n. 28.000.001-0 – Sonora-MS – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+                "o contribuinte – Sonora-MS – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+            ),
+            (
+                "RECORRENTE Cooperativa Fictícia – IE n. 28.000.001-0 – Campo Grande-MS – Fulano de Tal (OAB/SP n. 1.001), \
+                 Beltrano de Tal (OAB/MS n. 1.002) e outros – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+                "RECORRENTE: o contribuinte – Campo Grande-MS – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+            ),
+            // Sem o município.
+            (
+                "RECORRENTE: Fictícia S.A. – CNPJ\n00.000.000/0001-00 – ADVOGAGOS: Fulano de Tal (OAB/MS 1.001) e\nOutros – \
+                 DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+                "RECORRENTE: o contribuinte – DECISÃO DE 1ª INSTÂNCIA: Nulo.",
+            ),
+            // O que vem no campo do advogado e não é dele.
+            (
+                "INTERESSADOS: Fictícia Ltda.– I.E. n. 28.000.001-0 – Dourados-MS – ADVOGADO: Fulano de Tal (OAB/PR 1.001) e \
+                 Fazenda Pública Estadual – DECISÃO DE 2ª INSTÂNCIA: Reexame Necessário Desprovido.",
+                "INTERESSADOS: o contribuinte – Dourados-MS – e Fazenda Pública Estadual – DECISÃO DE 2ª INSTÂNCIA: Reexame \
+                 Necessário Desprovido.",
+            ),
+            (
+                "RECORRENTE: Fulano de Tal – IE n. 28.000.001-0 – Sonora-MS – ADVOGADAS: Beltrana de Tal (OAB/MS 1.001) e \
+                 outras. Recursos Voluntários Desprovidos.",
+                "RECORRENTE: o contribuinte – Sonora-MS – Recursos Voluntários Desprovidos.",
+            ),
+        ] {
+            let (novo, _) = sem_partes(&format!("{RECURSO} – {partes}")).unwrap();
+            assert_eq!(novo, format!("{RECURSO} – {esperado}"));
+        }
+        // Os nomes que saem do cabeçalho são os que se procuram no texto.
+        let (_, partes) = sem_partes(&format!(
+            "{RECURSO} – Fulano de Tal – I.E. n. 28.000.001-0 – Jardim-MS – RECORRIDO: Julgador de Primeira Instância."
+        ))
+        .unwrap();
+        assert_eq!(partes, ["Fulano de Tal", "Julgador de Primeira Instância."]);
+        // Sem nenhuma parte, ou com um trecho desconhecido antes do primeiro campo, que pode ser um nome.
+        for partes in [
+            "",
+            "IMPUGNANTE: Fulano de Tal – RECORRIDO: Julgador de Primeira Instância – ",
+        ] {
+            let cabecalho = format!("{RECURSO} – {partes}DECISÃO DE 1ª INSTÂNCIA: Nulo.");
+            assert!(sem_partes(&cabecalho).is_none(), "{cabecalho}");
+        }
+    }
+
+    #[test]
+    fn o_documento_nao_nomeia_a_parte_nem_o_advogado() {
+        for numero in [
+            "1/2026", "594/2026", "354/2026", "42/2021", "236/2021", "82/2021", "54/2022",
+        ] {
+            let (h, resumo, corpo) = do_fixture(numero).doc;
+            // O conselheiro que a decisão cita fica.
+            let doc = format!("{} {} {corpo}", h.ementa, resumo.unwrap()).replace(
+                "da Conselheira Revisora, Cons. Beltrana de Tal. Vencidos em parte o Conselheiro Relator e a Cons. \
+                 Sicrana de Tal.",
+                "",
+            );
+            for fora in ["Fictíci", " de Tal", "OAB", "I.E.", "ADVOGAD"] {
+                assert!(!doc.contains(fora), "{numero}: {fora}");
+            }
+            assert!(corpo.contains("o contribuinte – "), "{numero}");
+        }
+        assert!(
+            do_fixture("354/2026")
+                .doc
+                .2
+                .ends_with("Vencidos em parte o Conselheiro Relator e a Cons. Sicrana de Tal.")
+        );
+    }
+
+    #[test]
+    fn no_texto_sai_a_pessoa_e_ficam_a_empresa_e_o_conselheiro() {
+        let mut linhas = mini(
+            1,
+            2026,
+            "5/1/2026",
+            "A venda de Fulano de Tal Exemplo pelo sócio Nestor Exemplo Lima, CPF 111.444.777-35, no veículo de placa ABC-1234.",
+        );
+        linhas[1] = linhas[1].replace("Empresa Fictícia Ltda.", "Fulano de Tal Exemplo");
+        linhas[2] = "EMENTA: VENDA DE FULANO DE TAL EXEMPLO E NESTOR EXEMPLO LIMA. RECURSO VOLUNTÁRIO DESPROVIDO.".into();
+        linhas[5] = "Vistos, acordam os membros do Tribunal, por maioria, pelo desprovimento do recurso voluntário \
+                     interposto por Dalva Exemplo Reis e, na parte conhecida, do recurso voluntário, interposto por Via \
+                     Fictícia Transportes S.A., e dos recursos voluntários, relativos a Beltrana Exemplo Luz e Sicrano \
+                     Exemplo Sá, nos termos do voto do Cons. Hugo Exemplo Serpa. Vencida a Cons. Cecília Exemplo Vaz."
+            .into();
+        let (es, _) = entradas(&linhas);
+        let (h, resumo, corpo) = acordao(&es[0], URL).unwrap().doc;
+        assert_eq!(
+            h.ementa,
+            "VENDA DE [NOME OMITIDO] E [NOME OMITIDO]. RECURSO VOLUNTÁRIO DESPROVIDO."
+        );
+        let razao = "A venda de [NOME OMITIDO] pelo sócio [NOME OMITIDO], CPF [CPF omitido], no veículo de placa [PLACA OMITIDA].";
+        let decisao = "pelo desprovimento do recurso voluntário interposto por [NOME OMITIDO] e, na parte conhecida, do \
+                       recurso voluntário, interposto por Via Fictícia Transportes S.A., e dos recursos voluntários, \
+                       relativos a [NOME OMITIDO] e [NOME OMITIDO], nos termos do voto do Cons. Hugo Exemplo Serpa. \
+                       Vencida a Cons. Cecília Exemplo Vaz.";
+        let resumo = resumo.unwrap();
+        assert!(
+            resumo.starts_with(&format!("Decisão: {decisao} Recurso voluntário;")),
+            "{resumo}"
+        );
+        assert!(
+            resumo.ends_with(&format!("\n\n{}\n\n{razao}", h.ementa)),
+            "{resumo}"
+        );
+        assert_eq!(
+            corpo.lines().skip(1).collect::<Vec<_>>(),
+            [
+                format!("EMENTA: {}", h.ementa),
+                razao.to_string(),
+                "ACÓRDÃO".to_string(),
+                format!("Vistos, acordam os membros do Tribunal, por maioria, {decisao}"),
+            ]
+        );
     }
 
     /// Um acórdão mínimo, com as linhas como o conversor as entrega.
@@ -1101,21 +1451,24 @@ mod tests {
     }
 
     #[test]
-    fn a_linha_solta_o_acordao_sem_decisao_e_o_tipo_desconhecido_param_a_rodada() {
+    fn a_linha_solta_o_acordao_sem_decisao_sem_parte_e_o_tipo_desconhecido_param_a_rodada() {
         let mut solta = mini(1, 2026, "5/1/2026", "Razão.");
         solta.insert(0, "Texto de apresentação da página.".into());
         let mut sem_decisao = mini(2, 2026, "5/1/2026", "Razão.");
         sem_decisao.retain(|l| !l.starts_with("Vistos"));
         let mut sem_tipo = mini(3, 2026, "5/1/2026", "Razão.");
         sem_tipo[1] = sem_tipo[1].replace("RECURSO VOLUNTÁRIO", "CONSULTA");
+        let mut sem_parte = mini(4, 2026, "5/1/2026", "Razão.");
+        sem_parte[1] = sem_parte[1].replace("RECORRENTE:", "");
         let (l, problemas) = ler(
-            &[pagina_de(2026, &[solta, sem_decisao, sem_tipo])],
+            &[pagina_de(2026, &[solta, sem_decisao, sem_tipo, sem_parte])],
             SUMULAS_TXT,
         );
-        assert_eq!(problemas.len(), 3, "{problemas:?}");
+        assert_eq!(problemas.len(), 4, "{problemas:?}");
         assert!(problemas[0].contains("1 linha(s) fora de um acórdão"));
         assert!(problemas[1].contains("sem a decisão"));
         assert!(problemas[2].contains("tipo de recurso não reconhecido"));
+        assert!(problemas[3].contains("as partes do cabeçalho não foram reconhecidas"));
         assert_eq!(titulos(&l)[0], "Acórdão TAT/MS nº 1/2026");
         // A linha de publicação sem acórdão depois dela também sobra.
         let mut sem_acordao = mini(1, 2026, "5/1/2026", "Razão.");

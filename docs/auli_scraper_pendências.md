@@ -563,6 +563,8 @@ _Aberta e fechada em 23/12/2026; estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acorda
   "segunda votação" vale a última.
 - **Em produção em 23/12:** 4.519 acórdãos de 2020 em diante (4.425 das Câmaras, 94 do Pleno) e as 5 súmulas
   (2005–2017). As consultas formais do ES, que aqui constavam como não públicas, são os pareceres da GETRI (§39).
+- **Os nomes de pessoas (26/12):** o mantenedor estendeu a regra do DF a esta coleção (estudo §12). Os documentos foram
+  refeitos do cache, sem mudar título, resultado, data nem votação; falta o restart e o deploy.
 
 ## 27. MS — acórdãos do Tribunal Administrativo Tributário (D-TATMS-1..11) (✅ em produção — 2026-12-25)
 
@@ -573,6 +575,8 @@ _Aberta em 24/12/2026; estudo [ESTUDO-MS-Acordaos.md](ESTUDO-MS-Acordaos.md)._
 - **Validação sem rede** (estudo §10) sobre as páginas e o PDF da medição: 2.826 acórdãos de 2020 em diante e as 17
   súmulas vigentes; a rodada seguinte não grava nada.
 - **Em produção em 25/12:** 2.826 acórdãos de 2020 em diante e as 17 súmulas.
+- **Os nomes de pessoas (26/12):** o mantenedor estendeu a regra do DF a esta coleção (estudo §11). Os documentos foram
+  refeitos do cache, sem mudar título, resultado, data nem votação; falta o restart e o deploy.
 
 ## 28. DF — acórdãos do Tribunal Administrativo de Recursos Fiscais (D-TARFDF-1..12) (✅ em produção — 2026-12-25)
 
@@ -604,6 +608,8 @@ _Aberta em 24/12/2026; estudo [ESTUDO-BA-Acordaos.md](ESTUDO-BA-Acordaos.md)._
   26/12, do cache: são 5.357 acórdãos a partir do próximo restart. Os outros 39 seguem fora: 17 sem o título "ACÓRDÃO CJF
   Nº …", 14 sem a resolução, 5 sem o relatório e 3 com a câmara desconhecida.
 - **Em produção em 25/12:** 5.332 acórdãos.
+- **Os nomes de pessoas (26/12):** o mantenedor estendeu a regra do DF a esta coleção (estudo §11). Os documentos foram
+  refeitos do cache, sem mudar título, resultado, data nem votação; falta o restart e o deploy.
 
 ## 30. GO — acórdãos do Conselho Administrativo Tributário (D-CATGO-1..12) (PR #304 mergeado — 2026-12-26)
 

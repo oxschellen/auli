@@ -348,8 +348,9 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   arquivos, refeito todo dia) vai à rede em toda rodada; cada PDF é pedido uma vez, e o cache guarda o texto
   (`kit::pdf`). A identidade é o título dentro do PDF, conferido com o rodapé das páginas e o nome do arquivo; a
   retificação ("0037-11/24-A") é outro documento. `## resumo` = o resultado do lançamento, o recurso, o julgamento, a
-  votação, a ementa e a resolução, sem LLM; os CPFs são mascarados. Fora do `all`. A 1ª coleta é de ~5.420 PDFs (~4 h);
-  sem restart entre ela e o pack. 36 testes. `docs/REGISTRO-scrapers.md#ba-acordaos`.
+  votação, a ementa e a resolução, sem LLM. A linha da parte e a resolução dizem o papel dela, e os nomes de pessoas e os
+  outros dados pessoais saem do texto (`kit::pessoais`). Fora do `all`. A 1ª coleta é de ~5.420 PDFs (~4 h); sem restart
+  entre ela e o pack. 78 testes no crate. `docs/REGISTRO-scrapers.md#ba-acordaos`.
 
 ### rj — SEFAZ-RJ (Rio de Janeiro)
 
@@ -427,14 +428,15 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   inteira é `getrespostafaq` por pergunta (1.656 POSTs, ~30 min). Link = subtema + `?idFaq=`; HTML do Word → texto
   pelo parser. Sempre à rede. 1.200 perguntas (02/11/2026), 9 testes. Descoberta em
   `docs/REGISTRO-scrapers.md#ms-faqs`.
-- **Acórdãos do TAT** (`auli-scraper-ms acordaos`, `acordaos.rs`, D-TATMS-1..11): a "Pesquisa de Acórdãos"
+- **Acórdãos do TAT** (`auli-scraper-ms acordaos`, `acordaos.rs`, D-TATMS-1..12): a "Pesquisa de Acórdãos"
   (`www.sefaz.ms.gov.br/pesquisa-de-acordaos/`), o mesmo WordPress dos serviços. O menu dá o `post_id` de cada ano, e a
   página do ano traz o texto de todos os acórdãos dele, como saíram no DOE; todas vão à rede em toda rodada (9
   pedidos com o PDF das súmulas). Identidade = (número, ano) do cabeçalho "ACÓRDÃO n. 001/2026 –" (o "n." às vezes
   falta); título `Acórdão TAT/MS nº 1/2026`. O resultado sai da manchete ("EXIGÊNCIA FISCAL PROCEDENTE"), por extenso
   e com o escopo, nunca do "provido"; sem ele, a decisão. As 17 súmulas vigentes vêm da Resolução/TAT/MS nº 8/2022
-  (`kit::pdf`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 24
-  testes. `docs/REGISTRO-scrapers.md#ms-acordaos`.
+  (`kit::pdf`). O cabeçalho diz o papel das partes e o município, sem o nome, a inscrição e os advogados
+  (`kit::pessoais`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 43
+  testes no crate. `docs/REGISTRO-scrapers.md#ms-acordaos`.
 
 ### mt — SEFAZ-MT (Mato Grosso)
 
@@ -649,8 +651,9 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   de 2020 e as erratas avulsas, e as 5 súmulas. Identidade = (ano, órgão, tipo no Pleno, número) da linha "Publica
   Acórdão nº NNN/AAAA, da <órgão>", porque a pasta, o nome e o rótulo erram; título `Acórdão CERF 2ª Câmara nº
   288/2026`. O resultado sai da "ação fiscal procedente / improcedente / parcialmente procedente", por extenso
-  ("cobrança mantida"), nunca do "provido". Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista
-  cheia nada é gravado. 13 testes. `docs/REGISTRO-scrapers.md#es-acordaos`.
+  ("cobrança mantida"), nunca do "provido". As linhas das partes dizem o papel, sem o nome e sem o advogado
+  (`kit::pessoais`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 75
+  testes no crate. `docs/REGISTRO-scrapers.md#es-acordaos`.
 - **Consultas** (`auli-scraper-es consultas`, `consultas.rs`, D-ESCON-1..12): os pareceres da GETRI pela página
   "Pareceres Tributários" (`s1-internet.sefaz.es.gov.br`, o servidor das FAQs): lista paginada por `POST` (25 por
   página, inteira e sempre à rede, até passar de 2020; 16 pedidos) e um PDF por parecer, lido pelo `kit::pdf`. Números

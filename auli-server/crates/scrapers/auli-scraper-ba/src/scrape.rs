@@ -316,7 +316,7 @@ fn text(el: &ElementRef) -> String {
 }
 
 /// Slug simples para rótulos de público fora do mapa (D-BA1): minúsculas, [a-z0-9-].
-fn slugify(s: &str) -> String {
+pub(crate) fn slugify(s: &str) -> String {
     let mut out = String::new();
     for c in s.to_lowercase().chars() {
         let mapped = match c {
