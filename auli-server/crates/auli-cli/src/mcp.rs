@@ -182,7 +182,7 @@ pub struct BuscarPareceresArgs {
     pub top_k: Option<usize>,
     /// Acervo a consultar: "consultas" (padrão) ou "acordaos" (acórdãos do tribunal administrativo
     /// estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES,
-    /// TAT em MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, TARF no PI, TATE em RO, CRF no AM,
+    /// TAT em MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, CRF na PB, TARF no PI, TATE em RO, CRF no AM,
     /// CRF em RR, CERF no AP, TARF no MA —, disponível só onde
     /// `listar_entidades` o reporta). Os nomes antigos "pareceres" e "tarf" ainda são aceitos até
     /// 31/03/2027, com um aviso na resposta.
@@ -464,7 +464,7 @@ impl AuliMcp {
         Auli, informando o que cada uma tem e os totais: consultas tributárias respondidas e \
         acórdãos do tribunal administrativo estadual — TARF no RS, TAT em SC, CCRF no PR, TIT em \
         SP, CCMG em MG, TATE em PE, CCMT em MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA, \
-        CAT em GO, CONTRIB em SE, TARF no PI, TATE em RO, CRF no AM, CRF em RR, CERF no \
+        CAT em GO, CONTRIB em SE, CRF na PB, TARF no PI, TATE em RO, CRF no AM, CRF em RR, CERF no \
         AP, TARF no MA (as consultas para `buscar_consultas`/`obter_consulta`, os \
         acórdãos para \
         `buscar_acordaos`/`obter_acordao`), legislação (para `buscar_legislacao`), serviços de \
@@ -541,8 +541,8 @@ impl AuliMcp {
         decisão, o TARF (Tribunal Administrativo de Recursos Fiscais) no DF, que também publica a \
         ementa e a decisão, o CONSEF (Conselho de Fazenda Estadual) na BA, com os acórdãos das Câmaras de \
         Julgamento Fiscal, o CAT (Conselho Administrativo Tributário) em GO, com a ementa e a \
-        decisão, o CONTRIB (Conselho de Contribuintes) em SE, \
-        o TARF (Tribunal Administrativo de Recursos Fiscais) no PI, o TATE (Tribunal \
+        decisão, o CONTRIB (Conselho de Contribuintes) em SE, o CRF (Conselho de Recursos Fiscais) \
+        na PB, o TARF (Tribunal Administrativo de Recursos Fiscais) no PI, o TATE (Tribunal \
         Administrativo de Tributos Estaduais) em RO, o CRF (Conselho de Recursos Fiscais) no AM, o \
         CRF (Conselho de Recursos Fiscais) em RR, que chama as decisões de resoluções, o CERF \
         (Conselho Estadual de Recursos Fiscais) no AP, que publica a ementa e a decisão, o TARF \
@@ -607,7 +607,7 @@ impl AuliMcp {
     #[tool(
         description = "Devolve o corpo integral de UM acórdão do tribunal administrativo estadual \
         de uma UF (TARF no RS, TAT em SC, CCRF no PR, TIT em SP, CCMG em MG, TATE em PE, CCMT em \
-        MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, \
+        MT, CERF no ES, TAT em MS, TARF no DF, CONSEF na BA, CAT em GO, CONTRIB em SE, CRF na PB, \
         TARF no PI, TATE em RO, CRF no AM, CRF em RR, CERF no AP, TARF no MA), dado o \
         número \
         exato como \

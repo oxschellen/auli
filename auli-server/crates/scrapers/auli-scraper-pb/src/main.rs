@@ -5,7 +5,11 @@
 // dos artefatos é o `auli-collections pb`.
 //
 // As FAQs vêm do portal institucional (`www.sefaz.pb.gov.br`, Joomla) — `faqs.rs`.
+//
+// Os acórdãos do CRF-PB e as súmulas dele vêm da Legislação do mesmo portal — `acordaos.rs`, um `.md` por documento em
+// `data/pb/docs/acordaos/`. Fora do `all`: não passam pelo snapshot, e a 1ª coleta leva horas.
 
+mod acordaos;
 mod faqs;
 mod pb;
 
@@ -17,7 +21,7 @@ pub(crate) const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // CLI: auli-scraper-pb [--usecache] servicos|faqs|all   (omitido -> servicos)
+    // CLI: auli-scraper-pb [--usecache] servicos|faqs|acordaos|all   (omitido -> servicos)
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let use_cache = raw.iter().any(|a| a == "--usecache");
     let cmd = raw
@@ -34,13 +38,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match cmd {
         "servicos" => run_servicos(use_cache)?,
         "faqs" => faqs::run(DATA_DIR, use_cache)?,
+        // Grava direto a árvore de `.md` (sem snapshot): a saída própria já diz o próximo passo.
+        "acordaos" => return Ok(acordaos::run(DATA_DIR, use_cache)?),
         "all" => {
             run_servicos(use_cache)?;
             faqs::run(DATA_DIR, use_cache)?;
         }
         other => {
             return Err(format!(
-                "coleção desconhecida: '{}'. Use: servicos | faqs | all",
+                "coleção desconhecida: '{}'. Use: servicos | faqs | acordaos | all",
                 other
             )
             .into());

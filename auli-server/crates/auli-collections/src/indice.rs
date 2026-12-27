@@ -389,7 +389,8 @@ mod tests {
             ("Acórdão CONTRIB/SE nº 202530041", (2025, 41)),
             ("Acórdão CONTRIB/SE nº 202010532", (2020, 532)),
             ("Acórdão CONTRIB/SE nº 202620007", (2026, 7)),
-            // CRF, a sigla de dois tribunais: AM (com o órgão, D-CRFAM-5) e RR, que decide por resolução.
+            // CRF, a sigla de três tribunais: PB, AM (com o órgão, D-CRFAM-5) e RR, que decide por resolução.
+            ("Acórdão CRF/PB nº 505/2026", (2026, 505)),
             ("Acórdão CRF/AM 1ª Câmara nº 68/2026", (2026, 68)),
             ("Acórdão CRF/AM Pleno nº 5/2021", (2021, 5)),
             ("Resolução CRF/RR nº 190/2026", (2026, 190)),
@@ -499,6 +500,7 @@ mod tests {
             "Súmula CAT/GO nº 3",    // sem ano: a barra é a do nome do tribunal
             "Súmula TATE/RO nº 1",
             "Enunciado TATE/RO nº 6",
+            "Súmula CRF/PB nº 3",
             "",
         ] {
             assert_eq!(chave_cronologica(numero), None, "{numero:?}");

@@ -217,8 +217,8 @@ export const ENTITIES: Entity[] = [
     name: "SEFAZ-PB",
     uf: "PB",
     state: "Paraíba",
-    collections: ["servicos", "faqs"],
-    tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    collections: ["servicos", "faqs", "acordaos"],
+    tribunal: { sigla: "CRF", nome: "Conselho de Recursos Fiscais da Paraíba" },
   },
   {
     id: "al",

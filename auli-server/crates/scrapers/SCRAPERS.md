@@ -889,6 +889,15 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   Joomla → o texto visível; tabela de anexos fora; prefixo "R –" fora; grupos da ST na trilha. Segmentação e
   resposta pelo kit (`kit::linhas`, `kit::html`; desde 07/11, 201 perguntas — a regra da continuação da numeração
   recuperou a 3 de Combustíveis). 9 GETs. 200 perguntas (07/11/2026), 21 testes. `docs/REGISTRO-scrapers.md#pb-faqs`.
+- **Acórdãos do CRF-PB** (`auli-scraper-pb acordaos`, `acordaos.rs`, D-CRFPB-1..12): a categoria "Acórdãos" da
+  Legislação (`www.sefaz.pb.gov.br/legislacao/58-acordaos`, Joomla), uma pasta por ano, lida pelo RSS de 20 em 20; os
+  endereços das pastas saem do menu de `/search-legislacao`. A listagem de 2020 em diante vai inteira à rede em toda
+  rodada (235 pedidos, ~7 min); cada acórdão sem `.md` custa 1 pedido da página e, com anexo, 1 do PDF (poppler).
+  Identidade (número, ano) da listagem, conferida com o PDF; título `Acórdão CRF/PB nº 505/2026`. O resultado sai da
+  decisão ("julgou improcedente o Auto de Infração"), conferido com a manchete e o voto. As 4 súmulas estão no crate.
+  1 s entre os pedidos; o texto fica em `cache/acordaos/`, e a rodada interrompida continua de lá. As partes viram o
+  papel ("o contribuinte"), e o nome de pessoa no texto, "[NOME OMITIDO]" (`kit::pessoais`). 4.423 acórdãos (26/12/2026;
+  10 da listagem ficam fora), 79 testes. `docs/REGISTRO-scrapers.md#pb-acordaos`.
 
 ---
 
