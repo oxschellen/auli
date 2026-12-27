@@ -28,27 +28,26 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 20 | RS | FAQs: o índice novo `/perguntas-frequentes` como guarda e plano B (D-RSFAQ-2, -6); duas páginas que nunca entraram | D-RSFAQ-3..5 feitas (06/11); guarda e plano B em aberto |
 | 21 | AL | FAQs: não existe FAQ pública da SEFAZ-AL — o site institucional está em manutenção (D-ALFAQ-1..5) | ✅ decidida: adiar (06/11); retomar quando o título da raiz deixar de ser "Site em manutenção" |
 | 22 | PA | Serviços: o catálogo `pis` do WordPress do site novo tem 154 páginas de serviço; o acervo usa 34 do paradigital (D-PAFAQ-6) | ✅ feita (07/11): D-PASERV-1 = C — o `pis` + os 3 só do paradigital, 130, público único |
-| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281 e #282 |
-| 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | ✅ em produção (25/12): 2.826 acórdãos + 17 súmulas; PR #287 |
+| 26 | ES | Acórdãos do Conselho Estadual de Recursos Fiscais (Consulta On-line, de 2020+) e as 5 súmulas, D-CERF-1..10 | ✅ em produção (23/12): 4.519 acórdãos + 5 súmulas; PRs #281, #282 e #310 |
+| 27 | MS | Acórdãos do Tribunal Administrativo Tributário (Pesquisa de Acórdãos, de 2020+) e as 17 súmulas vigentes, D-TATMS-1..11 | ✅ em produção (25/12): 2.826 acórdãos + 17 súmulas; PRs #287 e #310 |
 | 28 | DF | Acórdãos do Tribunal Administrativo de Recursos Fiscais (consulta da Receita, de 2020+) e as 9 súmulas vigentes, D-TARFDF-1..12 | ✅ em produção (25/12): 4.039 acórdãos + 9 súmulas; PRs #288, #289 e #292 |
-| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | ✅ em produção (25/12): 5.332 acórdãos; PR #290; mais 25 com erro de digitação no PDF (PR #295), lidos do cache em 26/12: falta o restart |
-| 30 | GO | Acórdãos do Conselho Administrativo Tributário (busca de decisões, de 2020+) e as 14 súmulas vigentes, D-CATGO-1..12 | PR #304 mergeado em 26/12; falta o restart e o deploy: 9.858 acórdãos + 14 súmulas |
-| 31 | SE | Acórdãos do Conselho de Contribuintes e pareceres da SEFAZ (bibliotecas do SharePoint, de 2020+), D-CCSE-1..12 e D-SECON-1..10 | PR #307 mergeado em 26/12; falta o restart e o deploy: 6.655 acórdãos e 128 pareceres, com a sinopse feita |
-| 32 | PB | Acórdãos do Conselho de Recursos Fiscais (Legislação da SEFAZ, de 2020+) e as 4 súmulas, D-CRFPB-1..12 | o coletor e a coleção no mesmo PR, de 27/12, com o pack já feito; falta o restart e o deploy: 4.423 acórdãos + 4 súmulas |
-| 33 | PI | Acórdãos do Tribunal Administrativo de Recursos Fiscais e pareceres da UNATRI (Portal da Legislação, de 2020+), D-TARFPI-1..12 e D-PICON-1..8 | PR #303 mergeado em 26/12; falta o restart e o deploy: 2.148 acórdãos e 82 pareceres, com a sinopse feita |
-| 34 | RO | Acórdãos do Tribunal Administrativo de Tributos Estaduais (arquivos anuais e posts do WordPress, de 2020+), as 7 súmulas e os 10 enunciados, e pareceres da GETRI, D-TATERO-1..12 e D-ROCON-1..9 | PR #301 mergeado em 26/12; falta o restart e o deploy: 4.121 acórdãos + 17 súmulas e enunciados, e 19 pareceres, com a sinopse feita |
-| 35 | AM | Acórdãos do Conselho de Recursos Fiscais (Consulta de Decisões da SEFAZ, de 2020+), D-CRFAM-1..12 | PR #305 mergeado em 26/12; falta o restart e o deploy: 882 acórdãos |
-| 36 | RR | Resoluções do Conselho de Recursos Fiscais e soluções de consulta da DPAF (Acervo Contencioso, de 2020+, só com texto), D-CRFRR-1..11 e D-RRCON-1..9 | PR #302 mergeado em 26/12; falta o restart e o deploy: 1.155 resoluções e 53 soluções, com a sinopse feita |
-| 37 | AP | Acórdãos do Conselho Estadual de Recursos Fiscais (pastas do SIGDoc, de 2020+), D-CERFAP-1..12 | PR #300 mergeado em 26/12; falta o restart e o deploy: 204 acórdãos |
-| 38 | MA | Acórdãos do Tribunal Administrativo de Recursos Fiscais (de 2020+) e soluções de consulta (de 2023+), do Diário Oficial do Estado, D-TARFMA-1..11 e D-MACON-1..7 | PR #299 mergeado em 26/12; falta o restart e o deploy: 2.590 acórdãos e 65 soluções, com a sinopse feita |
-| 39 | ES | Pareceres da Gerência Tributária (GETRI, de 2020+), D-ESCON-1..12 | PR #298 mergeado em 26/12; falta o restart e o deploy: 376 pareceres, com a sinopse feita |
-| 40 | DF | Soluções de consulta e declarações de ineficácia da COTRI (API da Receita, de 2020+), D-DFCON-1..11 | PR #296 mergeado em 26/12; falta o restart e o deploy: 297 documentos, com a sinopse feita |
-| 41 | AL | Soluções de consulta da Gerência de Tributação (GCS, de 2020+), D-ALCON-1..11 | PR #297 mergeado em 26/12; falta o restart e o deploy: 165 soluções, com a sinopse feita |
+| 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | ✅ em produção (25/12): 5.357 acórdãos, com os 25 de erro de digitação no PDF, que entraram em 26/12; PRs #290, #295 e #310 |
+| 30 | GO | Acórdãos do Conselho Administrativo Tributário (busca de decisões, de 2020+) e as 14 súmulas vigentes, D-CATGO-1..12 | ✅ em produção (26/12): 9.858 acórdãos + 14 súmulas; PR #304 |
+| 31 | SE | Acórdãos do Conselho de Contribuintes e pareceres da SEFAZ (bibliotecas do SharePoint, de 2020+), D-CCSE-1..12 e D-SECON-1..10 | ✅ em produção (26/12): 6.655 acórdãos e 128 pareceres; PR #307 |
+| 32 | PB | Acórdãos do Conselho de Recursos Fiscais (Legislação da SEFAZ, de 2020+) e as 4 súmulas, D-CRFPB-1..12 | ✅ em produção (27/12): 4.423 acórdãos + 4 súmulas; PR #309 |
+| 33 | PI | Acórdãos do Tribunal Administrativo de Recursos Fiscais e pareceres da UNATRI (Portal da Legislação, de 2020+), D-TARFPI-1..12 e D-PICON-1..8 | ✅ em produção (26/12): 2.148 acórdãos e 82 pareceres; PR #303 |
+| 34 | RO | Acórdãos do Tribunal Administrativo de Tributos Estaduais (arquivos anuais e posts do WordPress, de 2020+), as 7 súmulas e os 10 enunciados, e pareceres da GETRI, D-TATERO-1..12 e D-ROCON-1..9 | ✅ em produção (26/12): 4.121 acórdãos + 17 súmulas e enunciados, e 19 pareceres; PR #301 |
+| 35 | AM | Acórdãos do Conselho de Recursos Fiscais (Consulta de Decisões da SEFAZ, de 2020+), D-CRFAM-1..12 | ✅ em produção (26/12): 882 acórdãos; PR #305 |
+| 36 | RR | Resoluções do Conselho de Recursos Fiscais e soluções de consulta da DPAF (Acervo Contencioso, de 2020+, só com texto), D-CRFRR-1..11 e D-RRCON-1..9 | ✅ em produção (26/12): 1.155 resoluções e 53 soluções; PR #302 |
+| 37 | AP | Acórdãos do Conselho Estadual de Recursos Fiscais (pastas do SIGDoc, de 2020+), D-CERFAP-1..12 | ✅ em produção (26/12): 204 acórdãos; PR #300 |
+| 38 | MA | Acórdãos do Tribunal Administrativo de Recursos Fiscais (de 2020+) e soluções de consulta (de 2023+), do Diário Oficial do Estado, D-TARFMA-1..11 e D-MACON-1..7 | ✅ em produção (26/12): 2.590 acórdãos e 65 soluções; PR #299 |
+| 39 | ES | Pareceres da Gerência Tributária (GETRI, de 2020+), D-ESCON-1..12 | ✅ em produção (26/12): 376 pareceres; PR #298 |
+| 40 | DF | Soluções de consulta e declarações de ineficácia da COTRI (API da Receita, de 2020+), D-DFCON-1..11 | ✅ em produção (26/12): 297 documentos; PR #296 |
+| 41 | AL | Soluções de consulta da Gerência de Tributação (GCS, de 2020+), D-ALCON-1..11 | ✅ em produção (26/12): 165 soluções; PR #297 |
 
-**Itens 30 a 41** (as coleções novas de 26/12/2026): a 1ª coleta, as sinopses das consultas e os packs estão feitos, e
-os packs estão na pasta de produção. Falta em todos o restart e o deploy. As decisões de cada estudo são propostas,
-salvo a regra dos nomes de pessoa, aprovada em 25/12/2026. O que espera o mantenedor está em **A decidir**, no começo
-de cada seção.
+**Itens 30 a 41** (as coleções novas de 26/12/2026): todas em produção desde 26/12, e a PB desde 27/12, conferidas no
+site e no MCP. As decisões de cada estudo são propostas, salvo a regra dos nomes de pessoa, aprovada em 25/12/2026. O
+que espera o mantenedor está em **A decidir**, no começo de cada seção.
 
 ---
 
@@ -564,7 +563,7 @@ _Aberta e fechada em 23/12/2026; estudo [ESTUDO-ES-Acordaos.md](ESTUDO-ES-Acorda
 - **Em produção em 23/12:** 4.519 acórdãos de 2020 em diante (4.425 das Câmaras, 94 do Pleno) e as 5 súmulas
   (2005–2017). As consultas formais do ES, que aqui constavam como não públicas, são os pareceres da GETRI (§39).
 - **Os nomes de pessoas (26/12):** o mantenedor estendeu a regra do DF a esta coleção (estudo §12). Os documentos foram
-  refeitos do cache, sem mudar título, resultado, data nem votação; falta o restart e o deploy.
+  refeitos do cache, sem mudar título, resultado, data nem votação (PR #310), e estão no ar desde 27/12.
 
 ## 27. MS — acórdãos do Tribunal Administrativo Tributário (D-TATMS-1..11) (✅ em produção — 2026-12-25)
 
@@ -576,7 +575,7 @@ _Aberta em 24/12/2026; estudo [ESTUDO-MS-Acordaos.md](ESTUDO-MS-Acordaos.md)._
   súmulas vigentes; a rodada seguinte não grava nada.
 - **Em produção em 25/12:** 2.826 acórdãos de 2020 em diante e as 17 súmulas.
 - **Os nomes de pessoas (26/12):** o mantenedor estendeu a regra do DF a esta coleção (estudo §11). Os documentos foram
-  refeitos do cache, sem mudar título, resultado, data nem votação; falta o restart e o deploy.
+  refeitos do cache, sem mudar título, resultado, data nem votação (PR #310), e estão no ar desde 27/12.
 
 ## 28. DF — acórdãos do Tribunal Administrativo de Recursos Fiscais (D-TARFDF-1..12) (✅ em produção — 2026-12-25)
 
@@ -605,13 +604,13 @@ _Aberta em 24/12/2026; estudo [ESTUDO-BA-Acordaos.md](ESTUDO-BA-Acordaos.md)._
   acórdãos.
 - **Fora do leitor na 1ª coleta:** 64 PDFs, com o motivo no log da rodada. 25 eram erro de digitação acima do cabeçalho
   ("CONSELHO DE FZENDA ESTADUAL") ou no rótulo da ementa ("EMETA"), que o leitor passou a aceitar (PR #295). Entraram em
-  26/12, do cache: são 5.357 acórdãos a partir do próximo restart. Os outros 39 seguem fora: 17 sem o título "ACÓRDÃO CJF
+  26/12, do cache, e são 5.357 acórdãos no ar desde então. Os outros 39 seguem fora: 17 sem o título "ACÓRDÃO CJF
   Nº …", 14 sem a resolução, 5 sem o relatório e 3 com a câmara desconhecida.
-- **Em produção em 25/12:** 5.332 acórdãos.
+- **Em produção em 25/12:** 5.332 acórdãos; 5.357 desde 26/12.
 - **Os nomes de pessoas (26/12):** o mantenedor estendeu a regra do DF a esta coleção (estudo §11). Os documentos foram
-  refeitos do cache, sem mudar título, resultado, data nem votação; falta o restart e o deploy.
+  refeitos do cache, sem mudar título, resultado, data nem votação (PR #310), e estão no ar desde 27/12.
 
-## 30. GO — acórdãos do Conselho Administrativo Tributário (D-CATGO-1..12) (PR #304 mergeado — 2026-12-26)
+## 30. GO — acórdãos do Conselho Administrativo Tributário (D-CATGO-1..12) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-GO-Acordaos.md](ESTUDO-GO-Acordaos.md); `auli-scraper-go acordaos`, em
 `docs/REGISTRO-scrapers.md#go-acordaos`._
@@ -623,7 +622,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-GO-Acordaos.md](ESTUDO-GO-Acordaos.md); `a
 - **1ª coleta (26/12):** 9.858 acórdãos de janeiro de 2020 a julho de 2026, quase nada depois de abril, e as 14 súmulas;
   9 registros de fora, com o motivo na saída, esses dois incluídos.
 
-## 31. SE — acórdãos do Conselho de Contribuintes e pareceres da SEFAZ (D-CCSE-1..12, D-SECON-1..10) (PR #307 mergeado — 2026-12-26)
+## 31. SE — acórdãos do Conselho de Contribuintes e pareceres da SEFAZ (D-CCSE-1..12, D-SECON-1..10) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-SE-Consultas-Acordaos.md](ESTUDO-SE-Consultas-Acordaos.md);
 `auli-scraper-se acordaos` e `consultas`, em `docs/REGISTRO-scrapers.md#se-consultas-acordaos`._
@@ -637,7 +636,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-SE-Consultas-Acordaos.md](ESTUDO-SE-Consul
 - **Os nomes:** a regra não alcança o número da OAB, a inscrição estadual e o CNPJ que o voto cita. As expressões comuns
   que ela apagava ("em nome do", "pessoa física") voltaram com o PR #306, e os acórdãos foram regravados do cache.
 
-## 32. PB — acórdãos do Conselho de Recursos Fiscais (D-CRFPB-1..12) (falta o restart e o deploy — 2026-12-27)
+## 32. PB — acórdãos do Conselho de Recursos Fiscais (D-CRFPB-1..12) (✅ em produção — 2026-12-27)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-PB-Consultas-Acordaos.md](ESTUDO-PB-Consultas-Acordaos.md);
 `auli-scraper-pb acordaos`, em `docs/REGISTRO-scrapers.md#pb-acordaos`._
@@ -651,7 +650,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-PB-Consultas-Acordaos.md](ESTUDO-PB-Consul
 - **As consultas da PB** (D-PBCON-1..3) estão atrás de login e não são coletadas. O caminho é pedir à SEFAZ-PB, pela lei
   de acesso à informação, a "Consolidação de Consultas Fiscais" com o consulente escondido.
 
-## 33. PI — acórdãos do Tribunal Administrativo de Recursos Fiscais e pareceres da UNATRI (D-TARFPI-1..12, D-PICON-1..8) (PR #303 mergeado — 2026-12-26)
+## 33. PI — acórdãos do Tribunal Administrativo de Recursos Fiscais e pareceres da UNATRI (D-TARFPI-1..12, D-PICON-1..8) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-PI-Consultas-Acordaos.md](ESTUDO-PI-Consultas-Acordaos.md);
 `auli-scraper-pi acordaos` e `consultas`, em `docs/REGISTRO-scrapers.md#pi-acordaos`._
@@ -660,9 +659,9 @@ _Aberta em 26/12/2026; estudo [ESTUDO-PI-Consultas-Acordaos.md](ESTUDO-PI-Consul
   o endereço da parte, que o relatório repete, saem quando ela é uma pessoa.
 - **1ª coleta (26/12):** 2.148 acórdãos e 82 pareceres; de fora, só o 345/2021, cujo PDF não diz o número.
 - **Os nomes:** "do produtor Fulano" e "Sr Fulano", sem o ponto, saíram com o PR #306, e os acórdãos foram regravados do
-  cache. Ficou uma pessoa, citada como "a contribuinte Fulana" (172/2026).
+  cache. Ficou uma pessoa, citada de um jeito que a regra não alcança.
 
-## 34. RO — acórdãos do Tribunal Administrativo de Tributos Estaduais e pareceres da GETRI (D-TATERO-1..12, D-ROCON-1..9) (PR #301 mergeado — 2026-12-26)
+## 34. RO — acórdãos do Tribunal Administrativo de Tributos Estaduais e pareceres da GETRI (D-TATERO-1..12, D-ROCON-1..9) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-RO-Consultas-Acordaos.md](ESTUDO-RO-Consultas-Acordaos.md);
 `auli-scraper-ro acordaos` e `consultas`, em `docs/REGISTRO-scrapers.md#ro-acordaos`._
@@ -674,7 +673,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-RO-Consultas-Acordaos.md](ESTUDO-RO-Consul
   sem PDF na lista e um cujo PDF só traz o voto.
 - **Os nomes:** restam em cerca de 20 documentos, sem nada no texto que os apresente.
 
-## 35. AM — acórdãos do Conselho de Recursos Fiscais (D-CRFAM-1..12) (PR #305 mergeado — 2026-12-26)
+## 35. AM — acórdãos do Conselho de Recursos Fiscais (D-CRFAM-1..12) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-AM-Consultas-Acordaos.md](ESTUDO-AM-Consultas-Acordaos.md);
 `auli-scraper-am acordaos`, em `docs/REGISTRO-scrapers.md#am-acordaos`._
@@ -684,7 +683,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-AM-Consultas-Acordaos.md](ESTUDO-AM-Consul
   as 109 com resposta) e a D-AMCON-7 (os dados de quem perguntou).
 - **1ª coleta (26/12):** 882 acórdãos, nenhum de fora; 35 são PDFs em imagem e entram só com a ementa da lista.
 
-## 36. RR — resoluções do Conselho de Recursos Fiscais e soluções de consulta da DPAF (D-CRFRR-1..11, D-RRCON-1..9) (PR #302 mergeado — 2026-12-26)
+## 36. RR — resoluções do Conselho de Recursos Fiscais e soluções de consulta da DPAF (D-CRFRR-1..11, D-RRCON-1..9) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-RR-Consultas-Acordaos.md](ESTUDO-RR-Consultas-Acordaos.md);
 `auli-scraper-rr acordaos` e `consultas`, em `docs/REGISTRO-scrapers.md#rr-acordaos`._
@@ -696,7 +695,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-RR-Consultas-Acordaos.md](ESTUDO-RR-Consul
 - **4 arquivos são cópia de outra resolução,** com o número errado no nome, e ficaram de fora: o texto certo da
   189/2024, da 5/2025, da 213/2025 e da 290/2025 não está no acervo.
 
-## 37. AP — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERFAP-1..12) (PR #300 mergeado — 2026-12-26)
+## 37. AP — acórdãos do Conselho Estadual de Recursos Fiscais (D-CERFAP-1..12) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-AP-Consultas-Acordaos.md](ESTUDO-AP-Consultas-Acordaos.md);
 `auli-scraper-ap acordaos`, em `docs/REGISTRO-scrapers.md#ap-acordaos`._
@@ -710,7 +709,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-AP-Consultas-Acordaos.md](ESTUDO-AP-Consul
   dizem o mesmo. O 18/2023 foi republicado, e a pasta só tem a 1ª versão.
 - **As consultas do AP** não são publicadas (D-APCON-1).
 
-## 38. MA — acórdãos do Tribunal Administrativo de Recursos Fiscais e soluções de consulta (D-TARFMA-1..11, D-MACON-1..7) (PR #299 mergeado — 2026-12-26)
+## 38. MA — acórdãos do Tribunal Administrativo de Recursos Fiscais e soluções de consulta (D-TARFMA-1..11, D-MACON-1..7) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-MA-Consultas-Acordaos.md](ESTUDO-MA-Consultas-Acordaos.md);
 `auli-scraper-ma acordaos` e `consultas`, em `docs/REGISTRO-scrapers.md#ma-acordaos`._
@@ -720,7 +719,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-MA-Consultas-Acordaos.md](ESTUDO-MA-Consul
 - **1ª coleta (26/12):** 2.590 acórdãos e 65 soluções. Faltam 6 números de acórdão, que não estão em nenhuma edição
   baixada.
 
-## 39. ES — pareceres da Gerência Tributária (D-ESCON-1..12) (PR #298 mergeado — 2026-12-26)
+## 39. ES — pareceres da Gerência Tributária (D-ESCON-1..12) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-ES-Consultas.md](ESTUDO-ES-Consultas.md); `auli-scraper-es consultas`, em
 `docs/REGISTRO-scrapers.md#es-consultas`._
@@ -730,7 +729,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-ES-Consultas.md](ESTUDO-ES-Consultas.md); 
 - **1ª coleta (26/12):** 376 pareceres. De fora: o 21/2020 (o PDF é o do 21/2021), o 24/2020, o 459/2022 (não responde à
   consulta) e o 837/2026 (link quebrado).
 
-## 40. DF — soluções de consulta e declarações de ineficácia da COTRI (D-DFCON-1..11) (PR #296 mergeado — 2026-12-26)
+## 40. DF — soluções de consulta e declarações de ineficácia da COTRI (D-DFCON-1..11) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-DF-Consultas.md](ESTUDO-DF-Consultas.md); `auli-scraper-df consultas`, em
 `docs/REGISTRO-scrapers.md#df-consultas`._
@@ -739,7 +738,7 @@ _Aberta em 26/12/2026; estudo [ESTUDO-DF-Consultas.md](ESTUDO-DF-Consultas.md); 
   tributo) e a solução revogada depois de coletada, que não ganha o aviso, porque o `.md` não é regravado (estudo §8).
 - **1ª coleta (26/12):** 297 documentos; 5 ficaram de fora, porque o registro da API traz o texto de outro documento.
 
-## 41. AL — soluções de consulta da Gerência de Tributação (D-ALCON-1..11) (PR #297 mergeado — 2026-12-26)
+## 41. AL — soluções de consulta da Gerência de Tributação (D-ALCON-1..11) (✅ em produção — 2026-12-26)
 
 _Aberta em 26/12/2026; estudo [ESTUDO-AL-Consultas-Acordaos.md](ESTUDO-AL-Consultas-Acordaos.md);
 `auli-scraper-al consultas`, em `docs/REGISTRO-scrapers.md#al-consultas`._
