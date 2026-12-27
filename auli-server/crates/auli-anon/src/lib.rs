@@ -17,17 +17,19 @@
 //!   `docs/auli-anon_pendencias.md`.
 //!
 //! ## Estado (Fases 0–4)
-//! Reconhecedores nativos do cloakrs (locale BR): **CPF, CNPJ numérico e e-mail**. Os demais são
-//! nossos, plugados via `ScannerBuilder::recognizer(...)` no construtor:
-//! - **Fase 1, identificador estruturado** (validação por DV ou formato inequívoco): CNPJ
-//!   alfanumérico de 2026, telefone, IE, protocolo, GA, RENAVAM, placa, CEP, data de nascimento.
+//! O motor é nosso (`motor.rs`), sem biblioteca de anonimização de terceiros. Os reconhecedores
+//! entram na lista de [`Anonimizador::novo`]:
+//! - **Identificador estruturado** (validação por DV ou formato inequívoco): CPF, CNPJ numérico e
+//!   alfanumérico, e-mail, telefone, IE, protocolo, GA, RENAVAM, placa, CEP, data de nascimento,
+//!   e o endereço da internet que leva um desses.
 //! - **Fase 4, entidade sem forma canônica** (heurística, confiança 0.7): razão social, endereço
 //!   e nome de pessoa.
 
-use cloakrs_core::{Locale, PromptMapping, PromptSanitizer};
-use cloakrs_locales::default_registry;
-
+mod motor;
 mod reconhecedores;
+
+use motor::Recognizer;
+pub use motor::{Entrada, Mapa};
 
 /// Placeholder gravado no lugar da pergunta quando a anonimização falha. A biblioteca nunca
 /// decide sozinha deixar o texto cru passar; o chamador aplica esta política *fail-closed*.
@@ -39,63 +41,58 @@ pub struct Anonimizado {
     pub texto: String,
     /// Mapeamento placeholder → valor original, para [`Anonimizador::restaurar`].
     /// **Nunca persistir**: contém os valores originais.
-    pub mapping: PromptMapping,
+    pub mapping: Mapa,
 }
 
 /// Erros de anonimização.
 #[derive(Debug, thiserror::Error)]
 pub enum AnonError {
-    /// Falha ao montar o scanner (registro de reconhecedores / locale).
-    #[error("falha ao construir o anonimizador: {0}")]
-    Construcao(String),
-    /// Falha ao sanitizar um texto.
-    #[error("falha ao anonimizar o texto: {0}")]
-    Sanitizacao(String),
+    /// Um reconhecedor devolveu um trecho que não cai em fronteira de caractere.
+    #[error("falha ao anonimizar o texto: trecho fora de fronteira de caractere")]
+    Sanitizacao,
 }
 
 /// Anonimizador reutilizável. Construir **uma vez** na inicialização do server e compartilhar
 /// (os reconhecedores compilam suas regexes no construtor).
 pub struct Anonimizador {
-    sanitizer: PromptSanitizer,
+    reconhecedores: Vec<Box<dyn Recognizer>>,
 }
 
 impl Anonimizador {
-    /// Monta o scanner com o locale BR e todos os reconhecedores registrados.
+    /// Monta a lista de reconhecedores.
     pub fn novo() -> Result<Self, AnonError> {
-        let scanner = default_registry()
-            .into_scanner_builder()
-            .locale(Locale::BR)
-            .recognizer(reconhecedores::CnpjAlfanumericoRecognizer::novo())
-            .recognizer(reconhecedores::TelefoneBrRecognizer::novo())
-            .recognizer(reconhecedores::InscricaoEstadualRecognizer::novo())
-            .recognizer(reconhecedores::CepRecognizer::novo())
-            .recognizer(reconhecedores::ProtocoloRecognizer::novo())
-            .recognizer(reconhecedores::GaRecognizer::novo())
-            .recognizer(reconhecedores::RenavamRecognizer::novo())
-            .recognizer(reconhecedores::PlacaRecognizer::novo())
-            .recognizer(reconhecedores::DataNascimentoRecognizer::novo())
-            .recognizer(reconhecedores::RazaoSocialRecognizer::novo())
-            .recognizer(reconhecedores::EnderecoRecognizer::novo())
-            .recognizer(reconhecedores::NomePessoaRecognizer::novo())
-            .build()
-            .map_err(|e| AnonError::Construcao(e.to_string()))?;
         Ok(Self {
-            sanitizer: PromptSanitizer::new(scanner),
+            reconhecedores: vec![
+                Box::new(reconhecedores::CpfRecognizer),
+                Box::new(reconhecedores::CnpjRecognizer),
+                Box::new(reconhecedores::EmailRecognizer),
+                Box::new(reconhecedores::UrlRecognizer),
+                Box::new(reconhecedores::CnpjAlfanumericoRecognizer::novo()),
+                Box::new(reconhecedores::TelefoneBrRecognizer::novo()),
+                Box::new(reconhecedores::InscricaoEstadualRecognizer::novo()),
+                Box::new(reconhecedores::CepRecognizer::novo()),
+                Box::new(reconhecedores::ProtocoloRecognizer::novo()),
+                Box::new(reconhecedores::GaRecognizer::novo()),
+                Box::new(reconhecedores::RenavamRecognizer::novo()),
+                Box::new(reconhecedores::PlacaRecognizer::novo()),
+                Box::new(reconhecedores::DataNascimentoRecognizer::novo()),
+                Box::new(reconhecedores::RazaoSocialRecognizer::novo()),
+                Box::new(reconhecedores::EnderecoRecognizer::novo()),
+                Box::new(reconhecedores::NomePessoaRecognizer::novo()),
+            ],
         })
     }
 
     /// Anonimiza `texto`. Determinístico, sem rede, in-process.
     pub fn anonimizar(&self, texto: &str) -> Result<Anonimizado, AnonError> {
-        let (texto, mapping) = self
-            .sanitizer
-            .sanitize(texto)
-            .map_err(|e| AnonError::Sanitizacao(e.to_string()))?;
+        let (texto, mapping) =
+            motor::mascarar(&self.reconhecedores, texto).ok_or(AnonError::Sanitizacao)?;
         Ok(Anonimizado { texto, mapping })
     }
 
     /// Restaura os placeholders de uma resposta do LLM usando o `mapping` da pergunta.
-    pub fn restaurar(&self, texto: &str, mapping: &PromptMapping) -> String {
-        mapping.restore(texto)
+    pub fn restaurar(&self, texto: &str, mapping: &Mapa) -> String {
+        mapping.restaurar(texto)
     }
 }
 
@@ -119,12 +116,11 @@ mod tests {
 
     /// O ciclo é **identidade**, não "o valor reaparece em algum lugar".
     ///
-    /// A asserção era `contains` até 12/08/2026, e por isso não podia pegar a classe de defeito que
-    /// o `tools/anon-tarf` encontrou em 34 documentos reais: quando o `span` de uma detecção cobre
-    /// um caractere que o valor guardado não tem (o `credit_card_luhn_v1` do `cloakrs` grava o span
-    /// com o separador final e o texto com `trim()`), a restauração devolve o valor **e come o
-    /// separador**. Com `contains`, o texto ainda "contém" o valor e o teste passa; com igualdade,
-    /// não passa. Um teste mais fraco que a propriedade que ele guarda é um teste que mente.
+    /// A asserção era `contains` até 12/08/2026, e por isso não podia pegar um defeito real: quando
+    /// o trecho trocado cobre um caractere que o valor guardado não tem, a restauração devolve o
+    /// valor **e come o caractere**. Com `contains`, o texto ainda "contém" o valor e o teste passa;
+    /// com igualdade, não passa. Um teste mais fraco que a propriedade que ele guarda é um teste que
+    /// mente.
     #[test]
     fn ciclo_restore_recupera_o_original() {
         let anon = Anonimizador::novo().expect("construir");
@@ -142,31 +138,38 @@ mod tests {
         );
     }
 
-    /// **Reprodução mínima de um defeito de terceiro, VERMELHA de propósito.**
-    ///
-    /// `cloakrs-patterns 0.3.0`, `src/credit_card.rs:41-45`: o `span` da detecção cobre o separador
-    /// final do casamento (o regex `\b(?:\d[ -.]?){13,19}\b` permite terminar em espaço, ponto ou
-    /// hífen) e o `text` guardado é o `trim()` dele. A restauração devolve o valor sem o separador
-    /// num vão que o tinha, e **come um caractere**, em silêncio:
-    ///
-    /// ```text
-    /// orig : … 300 ML 27101932 6910 12 UN
-    /// volta: … 300 ML 27101932 6910 1️2UN
-    /// ```
-    ///
-    /// Encontrado pelo `tools/anon-tarf` em **34 documentos reais** — 18 acórdãos do TARF e 16
-    /// pareceres —, sempre onde há corrida de 13 a 19 dígitos: quantidades, números de processo e
-    /// tabelas CEST/NCM, todas falsos positivos do Luhn.
-    ///
-    /// Fica `#[ignore]` porque a correção é upstream e não está no nosso cronograma. **Quando o
-    /// `cloakrs` corrigir, tirar o `ignore`**: ela vira a regressão que impede a volta.
+    /// O `cloakrs` tomava uma lista de quantidades por cartão de crédito
+    /// (`RELATORIO-ANON-TARF.md` §1). Aqui ela não é dado pessoal: sai como entrou.
     #[test]
-    #[ignore = "defeito upstream em cloakrs-patterns 0.3.0 — vermelha até a correção"]
-    fn round_trip_quebra_quando_o_span_passa_do_valor() {
+    fn lista_de_quantidades_nao_e_marcada() {
         let anon = Anonimizador::novo().expect("construir");
         let original = "Produto: ROST OFF WURTH 300 ML 27101932 6910 12 UN";
-        let r = anon.anonimizar(original).expect("anonimizar");
-        assert_eq!(anon.restaurar(&r.texto, &r.mapping), original);
+        assert_eq!(
+            anon.anonimizar(original).expect("anonimizar").texto,
+            original
+        );
+    }
+
+    /// 1 em cada 10 CNPJs corridos também passa na conta do cartão, e com o `cloakrs` saía como
+    /// `[CREDIT_CARD_1]`.
+    #[test]
+    fn cnpj_que_passa_por_cartao_e_cnpj() {
+        let anon = Anonimizador::novo().expect("construir");
+        let r = anon
+            .anonimizar("CNPJ 11222333003520 pode compensar?")
+            .expect("anonimizar");
+        assert_eq!(r.texto, "CNPJ [CNPJ_1] pode compensar?");
+    }
+
+    #[test]
+    fn endereco_com_dado_sai_inteiro_e_o_comum_fica() {
+        let anon = Anonimizador::novo().expect("construir");
+        let r = anon
+            .anonimizar(
+                "Abri https://exemplo.test/doc_52998224725.pdf em https://exemplo.test/icms.",
+            )
+            .expect("anonimizar");
+        assert_eq!(r.texto, "Abri [URL_1] em https://exemplo.test/icms.");
     }
 
     #[test]

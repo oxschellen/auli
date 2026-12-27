@@ -8,10 +8,8 @@
 //! Armadilha de contexto: "cep" solto casa dentro de "recepção" — o contexto
 //! usa fronteira de palavra (\b), como na IE.
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Reconhecedor de CEP. Compila as regexes uma vez em [`Self::novo`] e reutiliza.
 pub struct CepRecognizer {
@@ -62,16 +60,8 @@ impl CepRecognizer {
 }
 
 impl Recognizer for CepRecognizer {
-    fn id(&self) -> &str {
-        "auli_cep_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("cep".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -90,9 +80,7 @@ impl Recognizer for CepRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.75 + boost).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.75 + boost,
             });
         }
 
@@ -113,18 +101,11 @@ impl Recognizer for CepRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.7).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.7,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        let d: String = candidate.chars().filter(char::is_ascii_digit).collect();
-        d.len() == 8
     }
 }
 
@@ -136,7 +117,7 @@ mod tests {
         CepRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 

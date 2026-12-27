@@ -9,12 +9,10 @@
 //! no padrão é o que protege esse caso.
 //!
 //! Precedência por DV: 11 dígitos que validam como CPF ou 14 que validam como
-//! CNPJ ficam com os reconhecedores nativos.
+//! CNPJ ficam com os reconhecedores próprios.
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Reconhecedor de GA/GNRE. Compila as regexes uma vez em [`Self::novo`] e reutiliza.
 pub struct GaRecognizer {
@@ -66,16 +64,8 @@ impl GaRecognizer {
 }
 
 impl Recognizer for GaRecognizer {
-    fn id(&self) -> &str {
-        "auli_ga_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("ga".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -98,18 +88,11 @@ impl Recognizer for GaRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.7).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.7,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        let d = Self::digitos(candidate);
-        (10..=17).contains(&d.len())
     }
 }
 
@@ -121,7 +104,7 @@ mod tests {
         GaRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 

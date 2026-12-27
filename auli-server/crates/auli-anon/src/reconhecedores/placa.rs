@@ -9,10 +9,8 @@
 //!
 //! Case-insensitive nas duas vias: atendente escreve "ivw4d21" no chat.
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Reconhecedor de placa. Compila as regexes uma vez em [`Self::novo`] e reutiliza.
 pub struct PlacaRecognizer {
@@ -61,16 +59,8 @@ impl PlacaRecognizer {
 }
 
 impl Recognizer for PlacaRecognizer {
-    fn id(&self) -> &str {
-        "auli_placa_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("placa".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -89,9 +79,7 @@ impl Recognizer for PlacaRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.8 + boost).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.8 + boost,
             });
         }
 
@@ -112,17 +100,11 @@ impl Recognizer for PlacaRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.75).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.75,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        self.mercosul.is_match(candidate) || self.antiga.is_match(candidate)
     }
 }
 
@@ -134,7 +116,7 @@ mod tests {
         PlacaRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 

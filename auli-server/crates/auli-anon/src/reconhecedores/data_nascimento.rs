@@ -9,10 +9,8 @@
 //! data acompanhada de contexto explícito de nascimento é PII. Um leve teste de
 //! plausibilidade (dia 1–31, mês 1–12) descarta sequências como `99/99/9999`.
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Reconhecedor de data de nascimento. Compila as regexes uma vez em [`Self::novo`].
 pub struct DataNascimentoRecognizer {
@@ -66,16 +64,8 @@ fn data_plausivel(candidate: &str) -> bool {
 }
 
 impl Recognizer for DataNascimentoRecognizer {
-    fn id(&self) -> &str {
-        "auli_data_nascimento_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("data_nasc".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -94,17 +84,11 @@ impl Recognizer for DataNascimentoRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.9).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: 0.9,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        self.data.is_match(candidate) && data_plausivel(candidate)
     }
 }
 
@@ -116,7 +100,7 @@ mod tests {
         DataNascimentoRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 

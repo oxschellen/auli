@@ -308,9 +308,8 @@ fn controle_fase4_zero_falsos_positivos() {
 /// Sobreposição nome × razão social (D-ANON-4.7): em `João Pereira Ltda` precedido do gatilho
 /// `sócio`, os dois reconhecedores disparam sobre spans que se sobrepõem — o nome dentro da razão.
 ///
-/// Quem resolve é o `deduplicate` do cloakrs (span mais longo vence; empate, maior confiança), não
-/// código nosso. O teste existe justamente por isso: é uma premissa emprestada de uma dependência
-/// pinada em `=0.3.0`, e um bump que mudasse a regra passaria despercebido sem esta trava.
+/// Quem resolve é o `sem_sobreposicao` do motor: o trecho mais longo vence; no empate, o de maior
+/// confiança.
 #[test]
 fn sobreposicao_nome_dentro_de_razao_social() {
     let anon = Anonimizador::novo().expect("construir anonimizador");

@@ -1,20 +1,16 @@
 //! Reconhecedor de **CNPJ alfanumérico** — o novo formato da IN RFB nº 2.229/2024,
 //! obrigatório a partir de jul/2026 (ex.: `12.ABC.345/01DE-35`).
 //!
-//! O reconhecedor nativo do cloakrs só cobre CNPJ **numérico**; este preenche a lacuna.
-//! Para não competir com o nativo, dispara **apenas** quando o candidato contém ao menos
-//! uma letra — CNPJ puramente numérico continua sendo do reconhecedor nativo.
+//! O [`CnpjRecognizer`](super::CnpjRecognizer) só cobre CNPJ **numérico**; este preenche a lacuna.
+//! Para não competir com ele, dispara **apenas** quando o candidato contém ao menos uma letra.
 //!
 //! Validação: o dígito verificador é conferido por `cpf_cnpj::cnpj::validate`, que implementa
 //! o mod-11 alfanumérico (valor ASCII − 48) e rejeita letra nas posições de DV. Assim, um
 //! amontoado qualquer de 14 caracteres não vira falso positivo.
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
 use std::sync::LazyLock;
-
-const RECOGNIZER_ID: &str = "auli_cnpj_alfanumerico_v1";
-const LOCALES: &[Locale] = &[Locale::BR];
 
 /// 12 caracteres base `[0-9A-Z]` + 2 dígitos de DV, com máscara `. . / -` opcional.
 /// `(?i)` para aceitar letras minúsculas (a `validate` normaliza para maiúsculas).
@@ -34,17 +30,9 @@ impl CnpjAlfanumericoRecognizer {
 }
 
 impl Recognizer for CnpjAlfanumericoRecognizer {
-    fn id(&self) -> &str {
-        RECOGNIZER_ID
-    }
-
-    /// Reutiliza `EntityType::Cnpj` para compartilhar a numeração `[CNPJ_n]` com o nativo.
+    /// Reutiliza `EntityType::Cnpj` para compartilhar a numeração `[CNPJ_n]` com o numérico.
     fn entity_type(&self) -> EntityType {
         EntityType::Cnpj
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -55,7 +43,7 @@ impl Recognizer for CnpjAlfanumericoRecognizer {
             let (start, end) = (m.start(), m.end());
             let candidato = m.as_str();
 
-            // Só a variante COM letras — o numérico puro é do reconhecedor nativo.
+            // Só a variante COM letras — o numérico puro é do `CnpjRecognizer`.
             if !candidato.chars().any(|c| c.is_ascii_alphabetic()) {
                 continue;
             }
@@ -76,9 +64,7 @@ impl Recognizer for CnpjAlfanumericoRecognizer {
             achados.push(PiiEntity {
                 entity_type: EntityType::Cnpj,
                 span: Span::new(start, end),
-                text: candidato.to_string(),
-                confidence: Confidence::new(0.95).expect("0.95 é confiança válida"),
-                recognizer_id: RECOGNIZER_ID.to_string(),
+                confidence: 0.95,
             });
         }
 
@@ -94,7 +80,7 @@ mod tests {
         CnpjAlfanumericoRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 
@@ -113,7 +99,7 @@ mod tests {
 
     #[test]
     fn ignora_cnpj_numerico_puro() {
-        // Sem letras → é do reconhecedor nativo, não deste.
+        // Sem letras → é do `CnpjRecognizer`, não deste.
         assert!(achados("CNPJ 11.222.333/0001-81 e 11222333000181").is_empty());
     }
 
@@ -134,7 +120,6 @@ mod tests {
     fn confianca_e_tipo_corretos() {
         let e = &CnpjAlfanumericoRecognizer::novo().scan("CNPJ 12.ABC.345/01DE-35.")[0];
         assert_eq!(e.entity_type, EntityType::Cnpj);
-        assert_eq!(e.confidence.value(), 0.95);
-        assert_eq!(e.recognizer_id, "auli_cnpj_alfanumerico_v1");
+        assert_eq!(e.confidence, 0.95);
     }
 }

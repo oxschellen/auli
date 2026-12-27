@@ -14,20 +14,16 @@
 
 use std::sync::LazyLock;
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
 
 use super::comum;
-
-const RECOGNIZER_ID: &str = "auli_nome_pessoa_v1";
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Gatilhos, do mais longo para o mais curto dentro de cada família (`Srta` antes de `Sra` antes
 /// de `Sr`), para o motor não parar na alternativa curta.
 const GATILHOS: &str = r"Srta\.?|Sra\.?|Sr\.?|[Cc]ontribuinte|[Rr]equerente|[Pp]rodutor(?:a)?\s+rural|[Ss][óo]ci[oa]|[Nn]ome|[Tt]itular|[Rr]espons[áa]vel|[Cc]ontador(?:a)?";
 
-/// Núcleo do nome: 2 a 4 tokens capitalizados, com conectores entre eles. Compartilhado pela regex
-/// ancorada no gatilho e pela do [`Recognizer::validate`], que recebe o nome já isolado.
+/// Núcleo do nome: 2 a 4 tokens capitalizados, com conectores entre eles.
 const NUCLEO: &str = r"\p{Lu}\p{L}+(?:\s+(?:d[aeo]s?\s+|e\s+)?\p{Lu}\p{L}+){1,3}";
 
 /// Gatilho + nome. O `\b` inicial é obrigatório: sem ele, o gatilho `nome` casaria dentro de
@@ -42,11 +38,6 @@ static RE_NOME: LazyLock<Regex> = LazyLock::new(|| {
     .expect("regex de nome de pessoa é válida")
 });
 
-/// O núcleo sozinho, ancorado — o `validate` recebe o candidato já sem o gatilho.
-static RE_NUCLEO: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(&format!(r"^(?:{NUCLEO})$")).expect("regex de núcleo de nome é válida")
-});
-
 /// Reconhecedor de nome de pessoa. Sem estado — construir com [`Self::novo`].
 pub struct NomePessoaRecognizer;
 
@@ -58,16 +49,8 @@ impl NomePessoaRecognizer {
 }
 
 impl Recognizer for NomePessoaRecognizer {
-    fn id(&self) -> &str {
-        RECOGNIZER_ID
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("nome".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -87,17 +70,11 @@ impl Recognizer for NomePessoaRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(0.7).expect("confiança válida"),
-                recognizer_id: RECOGNIZER_ID.to_string(),
+                confidence: 0.7,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        RE_NUCLEO.is_match(candidate) && !comum::tem_stop(candidate)
     }
 }
 
@@ -109,7 +86,7 @@ mod tests {
         NomePessoaRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 
@@ -173,8 +150,9 @@ mod tests {
 
     #[test]
     fn span_exclui_o_gatilho() {
-        let e = &NomePessoaRecognizer::novo().scan("Sr. Paulo Roberto Antunes compareceu")[0];
-        assert_eq!(e.text, "Paulo Roberto Antunes");
+        let texto = "Sr. Paulo Roberto Antunes compareceu";
+        let e = &NomePessoaRecognizer::novo().scan(texto)[0];
+        assert_eq!(&texto[e.span.start..e.span.end], "Paulo Roberto Antunes");
         assert_eq!(e.span.start, 4, "o span não pode começar no gatilho");
     }
 
@@ -182,7 +160,6 @@ mod tests {
     fn tipo_e_confianca_corretos() {
         let e = &NomePessoaRecognizer::novo().scan("o sócio Carlos Alberto informou")[0];
         assert_eq!(e.entity_type, EntityType::Custom("nome".into()));
-        assert_eq!(e.confidence.value(), 0.7);
-        assert_eq!(e.recognizer_id, RECOGNIZER_ID);
+        assert_eq!(e.confidence, 0.7);
     }
 }

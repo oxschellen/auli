@@ -11,10 +11,8 @@
 //! Precedência: 11 dígitos que validam como CPF ficam com o CpfRecognizer —
 //! o número é mascarado de qualquer forma, apenas com o rótulo [CPF_n].
 
-use cloakrs_core::{Confidence, EntityType, Locale, PiiEntity, Recognizer, Span};
+use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
-
-const LOCALES_BR: &[Locale] = &[Locale::BR];
 
 /// Reconhecedor de RENAVAM. Compila as regexes uma vez em [`Self::novo`] e reutiliza.
 pub struct RenavamRecognizer {
@@ -59,16 +57,8 @@ impl RenavamRecognizer {
 }
 
 impl Recognizer for RenavamRecognizer {
-    fn id(&self) -> &str {
-        "auli_renavam_v1"
-    }
-
     fn entity_type(&self) -> EntityType {
         EntityType::Custom("renavam".into())
-    }
-
-    fn supported_locales(&self) -> &[Locale] {
-        LOCALES_BR
     }
 
     fn scan(&self, text: &str) -> Vec<PiiEntity> {
@@ -89,18 +79,11 @@ impl Recognizer for RenavamRecognizer {
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),
-                text: m.as_str().to_string(),
-                confidence: Confidence::new(confianca).expect("confiança válida"),
-                recognizer_id: self.id().to_string(),
+                confidence: confianca,
             });
         }
 
         achados
-    }
-
-    fn validate(&self, candidate: &str) -> bool {
-        let d: String = candidate.chars().filter(char::is_ascii_digit).collect();
-        (9..=11).contains(&d.len())
     }
 }
 
@@ -129,7 +112,7 @@ mod tests {
         RenavamRecognizer::novo()
             .scan(text)
             .into_iter()
-            .map(|e| e.text)
+            .map(|e| text[e.span.start..e.span.end].to_string())
             .collect()
     }
 

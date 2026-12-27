@@ -70,7 +70,8 @@ antes da comparação**, e nenhum vetor mudou sem estar cortado.
 A `TAREFA-ANON-TARF.md` e o `RELATORIO-PRE-ANON-TARF.md`, que eram a base, foram removidos em
 12/08/2026: a TAREFA por executada, a apuração prévia por ter sido **corrigida** pela execução. Texto
 integral no git. Os sete refinamentos abaixo ficam como o registro do desenho — eles governaram o
-programa e continuam explicando por que ele mede assim.
+programa e continuam explicando por que ele mede assim. O programa saiu do repositório em 27/12/2026, junto com o
+`cloakrs`; o código fica no histórico do git.
 
 > **Os números deste parágrafo estão superados; ficam pelo raciocínio, não pelas cifras.** A leitura
 > de "56% saneados" tratava saneamento como propriedade estática do acervo, e a execução mostrou que
