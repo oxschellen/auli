@@ -4749,7 +4749,7 @@ o endereço do PDF que respondeu.
    uma quando aparece inteira noutro ponto do texto; as compostas ficam com o hífen.
 7. **Quem consultou está no cabeçalho até 2023** (90 pareceres): nada disso é gravado. No texto, o nome da empresa, o
    CNPJ, a inscrição estadual e o e-mail viram "(...)", e o nome de pessoa, "[NOME OMITIDO]". O parecer que traz o CPF
-   de alguém (o 24/2020, sobre uma herança) fica de fora.
+   de alguém fica de fora, e a rodada diz qual é.
 8. **O despacho revoga pareceres que o texto não cita** (19 têm a frase; em 9 só ela diz): a frase entra no fim do
    corpo. A revogação genérica dos "pareceres com orientação divergente" não entra. **E o do 196/2022 "aprova com
    ressalva"** e troca a resposta à pergunta 2: o texto dele entra também.

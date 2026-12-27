@@ -25,7 +25,7 @@ da `es` já o usa neste mesmo servidor. Nada foi gravado em `data/`.
 > - **Uma lista paginada** (25 por página, do mais novo para o mais antigo) traz número, ementa e o link do PDF. São 16
 >   pedidos para chegar a 2020. Sem login, sem desafio, cadeia TLS completa.
 > - **4 dos 380 ficam de fora:** um PDF trocado (o do 21/2020 é o 21/2021), uma consulta indeferida sem resposta, um
->   parecer sobre a herança de uma família, com nomes e CPF, e um PDF que o site não entrega pelo próprio link.
+>   parecer sobre o caso particular de uma pessoa e um PDF que o site não entrega pelo próprio link.
 > - **A ementa da lista vem cortada em 1.024 caracteres** em ~60 casos. A boa é a do PDF.
 > - **Até 2023, 92 pareceres trazem o nome de quem consultou no cabeçalho,** muitos com CNPJ e endereço. Depois disso,
 >   nenhum. Esses dados não são gravados (D-ESCON-7).
@@ -40,7 +40,7 @@ da `es` já o usa neste mesmo servidor. Nada foi gravado em `data/`.
 | **D-ESCON-1** | **Os pareceres da GETRI de 2020 em diante entram na coleção `consultas` da `es`, num PR só** (scraper, registry, prompt, aba e MCP), como em GO. São 376 dos 380 publicados: ficam de fora os quatro da D-ESCON-4. Os de antes de 2020 também ficam de fora, pelo corte do SP e do RS. | precedente |
 | **D-ESCON-2** | **Fonte:** `POST …/site-internet/informacoes/tributacao/pareceres/procurar`, com `{"ementa":"","rotaPaginacao":null}` na 1ª página e, nas seguintes, o endereço de paginação que a própria página traz (termina em `?offset=25`, `50`, …). Para quando a página só tem pareceres de antes de 2020 (16 pedidos hoje). Depois, um `GET` por PDF no link da linha. AuliBot e 1 s entre as requisições. A lista vai sempre à rede, inteira; o texto do PDF fica em `cache/consultas/`, e a rodada de atualização só baixa os que ainda não têm `.md`. O texto que deixou o parecer de fora (D-ESCON-4) é baixado de novo em toda rodada, porque o site pode corrigir o arquivo sem mudar o endereço (revista na revisão: ficava no cache para sempre). | medição |
 | **D-ESCON-3** | **Identidade = (número, ano) do texto do parecer**, conferida com a lista. Bate em 377 dos 380; só o 38/2022 não traz o número no alto do texto e vale pela lista (revista na implementação: o 440 e o 604/2022, "PARECER DE ORIENTAÇÃO INTERNA", e o 1099/2024, "Nº 1.099/2024", trazem). Os 2 que divergem têm regras diferentes: o "1339/2022" da lista é o **79/2022** (o número está no título e na aprovação; o 79/2022 não está na lista; e os vizinhos 81 e 90/2022 foram assinados na mesma semana de dezembro), e grava-se com o número do texto, como na D-GOCON-3; o "21/2020" é o caso da D-ESCON-4. O coletor pula também o arquivo cujo link já está num `.md`, para não reler o 1339 a cada rodada. | medição e precedente |
-| **D-ESCON-4** | **Ficam de fora, com aviso em toda rodada:** (a) o **21/2020**, porque o PDF é outra versão do 21/2021, com a mesma data, e a ementa da lista (doação entre cônjuges) é de um parecer que o site não entrega; (b) o **459/2022**, porque a consulta foi indeferida por falta de legitimidade, sem resposta; (c) o **837/2026**, porque o link do site dá 404 (§4.3); (d) o **24/2020** (acrescentado na implementação), porque é o caso particular de uma família: a herança de um imóvel, com o nome de cinco pessoas ou mais, CPF, endereço, valores e guias pagas, e o próprio parecer diz que não produz efeitos. As regras são gerais: número do texto que já existe em outro arquivo da lista; ementa que diz "INDEFIRO a presente consulta"; PDF que não vem; texto do parecer que traz um CPF; e linha da lista sem o link ou com o número fora do formato (nenhuma hoje; na revisão, deixou de parar a coleta das outras). | a decidir |
+| **D-ESCON-4** | **Ficam de fora, com aviso em toda rodada:** (a) o **21/2020**, porque o PDF é outra versão do 21/2021, com a mesma data, e a ementa da lista (doação entre cônjuges) é de um parecer que o site não entrega; (b) o **459/2022**, porque a consulta foi indeferida por falta de legitimidade, sem resposta; (c) o **837/2026**, porque o link do site dá 404 (§4.3); (d) **um quarto** (acrescentado na implementação), porque é o caso particular de uma pessoa, com os dados dela, e o próprio parecer diz que não produz efeitos; a rodada diz qual é. As regras são gerais: número do texto que já existe em outro arquivo da lista; ementa que diz "INDEFIRO a presente consulta"; PDF que não vem; texto do parecer que traz um CPF; e linha da lista sem o link ou com o número fora do formato (nenhuma hoje; na revisão, deixou de parar a coleta das outras). | a decidir |
 | **D-ESCON-5** | **Título `Parecer GETRI nº 853/2026`**, sem zeros à esquerda e sem o tipo, que 14 não trazem. O `indice.rs` já lê (2026, 853), porque a forma é a do `Parecer GEOT nº 124/2023`; só ganha o caso de teste. | precedente |
 | **D-ESCON-6** | **`trilha` = `Parecer Consultivo` ou `Parecer Informativo`** (274 e 88 dos 376), vazia nos 14 sem o tipo. O tipo vem de `TIPO:`, de `ASSUNTO:` ou do título, conforme a época. Importa ao leitor: o consultivo produz os efeitos dos arts. 848 e 849 do RICMS/ES para quem consultou; o informativo, não (§5.3). A alternativa é deixar a trilha vazia e só falar disso no prompt. | a decidir |
 | **D-ESCON-7** | **Os dados de quem consultou não são gravados, nem o nome de nenhuma pessoa** (**aprovada pelo mantenedor em 25/12/2026**: a regra do DF, D-TARFDF-9, para as pessoas; a das empresas é a que já estava aqui). Saem do cabeçalho as linhas `CONSULENTE`, `REQUERENTE`, `INTERESSADO`, `CNPJ`, `INSCRIÇÃO ESTADUAL`, `ENDEREÇO` e `PROCESSO`. No texto, o nome da empresa que consultou (tirado do cabeçalho), o CNPJ, a inscrição estadual e o e-mail viram "(...)", a marca que os pareceres novos já usam. O nome de pessoa, seja o de quem consultou ou o de quem o parecer apresenta ("o sócio Fulano de Tal"), vira "[NOME OMITIDO]"; a placa, "[PLACA OMITIDA]"; e o CPF que restar, "[CPF omitido]", pelo `kit::pessoais`. Ficam o nome do órgão público e o da associação que consultou, porque são também os de quem decide ou é citado na lei; o de outra empresa no meio do texto; e os autores e as autoridades citados. Nenhum título, arquivo ou link traz nome de pessoa (os PDFs novos trazem só as iniciais do auditor). | mantenedor |
@@ -215,8 +215,8 @@ no despacho) nada no corpo lhe diz o tipo.
 
 ## 8. Riscos e pendências
 
-- **As decisões 4 e 6 pedem o olhar do mantenedor** (na 4, o 24/2020: a alternativa é gravá-lo com os nomes
-  trocados, mas o endereço e as guias continuariam no texto).
+- **As decisões 4 e 6 pedem o olhar do mantenedor** (na 4, o caso particular: a alternativa é gravá-lo com os
+  nomes trocados, mas outros dados da pessoa continuariam no texto).
 - **As notas de rodapé da última página se perdem** quando o PDF as põe embaixo das assinaturas: são 6 pareceres, com um
   link ou a transcrição de um artigo (375 e 418/2022, 296 e 307/2023, 519/2024 e 416/2025).
 - **A ordem da lista é parte da regra de parada.** O número é único e a lista veio em ordem decrescente nas 500 linhas da
@@ -252,7 +252,7 @@ documentação estão descritos nas notas de integração e ainda não foram apl
 | --- | ---: |
 | Pareceres de 2020 em diante na lista | 380 |
 | Documentos gravados | 376 |
-| De fora: 21/2020, 24/2020, 459/2022 e 837/2026 | 4 |
+| De fora: 21/2020, 459/2022, 837/2026 e o caso particular (D-ESCON-4) | 4 |
 | Sem ementa | 0 |
 | Que acabam na data do parecer | 376 |
 | `Parecer Consultivo` / `Parecer Informativo` / sem tipo | 274 / 88 / 14 |
@@ -275,7 +275,7 @@ documentação estão descritos nas notas de integração e ainda não foram apl
 
 1. **O fim do parecer.** O estudo usava a última data do texto. Em 36 pareceres ela é a do despacho de aprovação, e o corpo
    levaria o nome do auditor e as assinaturas. Vale a última data antes da primeira marca "(assinado digitalmente)".
-2. **O 24/2020 fica de fora** (D-ESCON-4), e o total passa de 377 para 376.
+2. **O caso particular de uma pessoa fica de fora** (D-ESCON-4), e o total passa de 377 para 376.
 3. **O nome da empresa vira "(...)"**, não "a consulente" (2 pareceres), e o de pessoa, "[NOME OMITIDO]" (1), pela D-ESCON-7.
 4. **Os cancelamentos no despacho são 19**, não 2 (D-ESCON-9).
 5. **O tipo do 307/2023** fica vazio: o "consultivo" que o estudo contava é o do parecer que ele cancela.
@@ -314,7 +314,7 @@ fora**. A conferência dos 376 contra o texto dos PDFs:
 - **Nenhum parecer cancelado está no acervo:** todos os números que os textos e os despachos cancelam ou revogam faltam na lista, e
   todos estão no `.md` de quem os cancelou.
 - **Os 4 de fora:** o 459/2022 só diz que o contabilista não podia consultar em nome próprio, sem resposta; o 21/2020 traz o
-  texto do 21/2021; o 24/2020 é o caso de uma pessoa, com o CPF dela; o 837/2026 dá 404. Nenhum deve entrar como está.
+  texto do 21/2021; um é o caso particular de uma pessoa; o 837/2026 dá 404. Nenhum deve entrar como está.
 - **O marcador e o traço da fonte Symbol** vinham como um caractere sem desenho em 5 pareceres (112 e 124/2020, 14/2021, 24 e
   255/2022): viram "•" e "–". São os únicos documentos que mudaram.
 - **Fica assim:** 77 palavras partidas no hífen ("conce-dido"), em 9 pareceres de 2020 e 2021, porque a palavra inteira não aparece no

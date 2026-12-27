@@ -724,10 +724,10 @@ _Aberta em 26/12/2026; estudo [ESTUDO-MA-Consultas-Acordaos.md](ESTUDO-MA-Consul
 _Aberta em 26/12/2026; estudo [ESTUDO-ES-Consultas.md](ESTUDO-ES-Consultas.md); `auli-scraper-es consultas`, em
 `docs/REGISTRO-scrapers.md#es-consultas`._
 
-- **A decidir:** a D-ESCON-4 (o que fica de fora, em especial o 24/2020, que traz o CPF de alguém) e a D-ESCON-6 (a
+- **A decidir:** a D-ESCON-4 (o que fica de fora, em especial o caso particular de uma pessoa) e a D-ESCON-6 (a
   trilha é o tipo do parecer).
-- **1ª coleta (26/12):** 376 pareceres. De fora: o 21/2020 (o PDF é o do 21/2021), o 24/2020, o 459/2022 (não responde à
-  consulta) e o 837/2026 (link quebrado).
+- **1ª coleta (26/12):** 376 pareceres. De fora: o 21/2020 (o PDF é o do 21/2021), o 459/2022 (não responde à consulta),
+  o 837/2026 (link quebrado) e esse caso particular.
 
 ## 40. DF — soluções de consulta e declarações de ineficácia da COTRI (D-DFCON-1..11) (✅ em produção — 2026-12-26)
 

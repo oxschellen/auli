@@ -2,14 +2,14 @@
 
 **Data:** 2026-12-25. **Estado:** decisões do §1 **propostas em 25/12/2026, ainda não aprovadas**, menos a D-CRFPB-9;
 o coletor dos acórdãos as adota, com as mudanças do §10. A coleta foi feita em 26/12/2026, com 4.423 acórdãos e as 4
-súmulas, e a árvore foi refeita no mesmo dia com as correções do fim do §10. O pack dela está na pasta de produção
-desde 27/12/2026; faltam o restart e o deploy. **Órgãos:** o CRF-PB (Conselho de Recursos Fiscais, da Secretaria de
+súmulas, e a árvore foi refeita no mesmo dia com as correções do fim do §10. Os acórdãos estão em produção
+desde 27/12/2026. **Órgãos:** o CRF-PB (Conselho de Recursos Fiscais, da Secretaria de
 Estado da Fazenda da Paraíba) julga em 2ª instância os autos de infração do Estado, no Tribunal Pleno e em duas
 Câmaras: o recurso voluntário do contribuinte, o recurso de ofício (também chamado "hierárquico") da decisão de 1ª
 instância contrária à Fazenda, os embargos de declaração e o agravo. A 1ª instância é a GEJUP (Gerência Executiva de
 Julgamento de Processos Fiscais). O CRF faz na Paraíba o papel do TARF no RS e no DF, do TAT em SC e no MS, do CCRF no
-PR, do TIT em SP e do CONSEF na BA. Quem responde às consultas é a GET (Gerência Executiva de Tributação). **Hoje a
-`pb` tem** `servicos` e `faqs`, sem consultas nem acórdãos.
+PR, do TIT em SP e do CONSEF na BA. Quem responde às consultas é a GET (Gerência Executiva de Tributação). **Antes deste
+estudo a `pb` tinha** `servicos` e `faqs`, sem consultas nem acórdãos.
 
 **Como foi feito:** 371 requisições ao `www.sefaz.pb.gov.br` (215 em 24/12 e 156 em 25/12/2026) e 8 ao
 `www4.sefaz.pb.gov.br`, com um nome de cliente genérico (`estudo-probe/1.0`), uma por vez e com 1 s ou mais entre
@@ -521,5 +521,5 @@ ganharam um caso de teste (13)
 ou mostraram um pedaço de código que não mudava nenhum documento, e que saiu (2); agora todos são pegos. `clippy` e
 `rustfmt` limpos. A segunda rodada do cache não grava nada.
 
-**O que falta:** o restart e o deploy. O pack dos 4.427 arquivos foi feito e está na pasta de produção desde 27/12/2026, e a
-coleção é ligada no mesmo PR do coletor (registry, MCP, aba e documentos).
+**Em produção desde 27/12/2026:** os 4.427 arquivos, na aba, no chat e no MCP. A coleção foi ligada no mesmo PR do coletor
+(#309: registry, MCP, aba e documentos).
