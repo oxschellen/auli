@@ -408,7 +408,7 @@ ementa (`docs/ESTUDO-MS-Acordaos.md`). No TARF/DF, que também publica a ementa 
 recorreu, o órgão, o julgamento, a votação e a publicação, a ementa e a decisão, e o assunto é a manchete da ementa
 (`docs/ESTUDO-DF-Acordaos.md`). No CONSEF/BA, cujos PDFs trazem o acórdão inteiro, são o resultado do lançamento, o
 recurso, o julgamento, a votação e a publicação, a ementa e a resolução (`docs/ESTUDO-BA-Acordaos.md`). No CAT/GO e no
-CERF/AP, que também publicam só a ementa e a decisão, no CONTRIB/SE, no CRF/AM, no CRF/RR, no TARF/PI, no
+CERF/AP, que também publicam só a ementa e a decisão, no CONTRIB/SE, no CRF/PB, no CRF/AM, no CRF/RR, no TARF/PI, no
 TARF/MA e no TATE/RO, são o resultado da cobrança ou da restituição por extenso (sem ele, as palavras da decisão), o
 recurso, o órgão, a data, a votação e a ementa (no do TARF/MA, a edição do Diário em vez dela). O do CONTRIB/SE avisa
 quando o voto publicado propõe outro resultado; os do CERF/AP, do CRF/RR e do TATE/RO, quando a ementa e a decisão se

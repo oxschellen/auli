@@ -69,6 +69,7 @@
 - [BA acórdãos — os acórdãos das Câmaras do CONSEF pela listagem de arquivos da SEFAZ](#ba-acordaos)
 - [GO acórdãos — os acórdãos do CAT pela busca de decisões e as súmulas do portal da Economia](#go-acordaos)
 - [SE consultas e acórdãos — os pareceres da SEFAZ e os acórdãos do CONTRIB nas bibliotecas do SharePoint](#se-consultas-acordaos)
+- [PB acórdãos — os acórdãos do CRF-PB pela Legislação da SEFAZ e as 4 súmulas](#pb-acordaos)
 - [PI acórdãos e consultas — o TARF/PI e os pareceres da UNATRI pela busca do Portal da Legislação](#pi-acordaos)
 - [RO acórdãos — os acórdãos do TATE pelos arquivos anuais e pelos posts do WordPress, as súmulas e os enunciados](#ro-acordaos)
 - [RO consultas — os pareceres da GETRI pela busca de legislação da SEFIN](#ro-consultas)
@@ -4201,6 +4202,100 @@ própria). Link = o PDF. `trilha` = vazia nos acórdãos e os assuntos (as pasta
   e 36 da conferência), todos pegos. A coleta inteira foi conferida com os PDFs.
 - Pipeline: `auli-scraper-se consultas` → `auli-collections se sinopse` → `scripts/build-packs.sh se consultas`;
   `auli-scraper-se acordaos` → `scripts/build-packs.sh se acordaos`. **Sem restart entre a coleta e o pack.**
+
+<a id="pb-acordaos"></a>
+
+# PB acórdãos — os acórdãos do CRF-PB pela Legislação da SEFAZ e as 4 súmulas
+
+**Discovery e implementação:** 24 e 25/12/2026. Estudo e decisões D-CRFPB-1..12 (propostas, salvo a dos nomes,
+D-CRFPB-9, aprovada em 25/12/2026): [`docs/ESTUDO-PB-Consultas-Acordaos.md`](ESTUDO-PB-Consultas-Acordaos.md), §10.
+Coleção `acordaos` do `auli-scraper-pb` (`auli-scraper-pb acordaos`, fora do `all`): um `.md` por acórdão em
+`data/pb/docs/acordaos/`, com o `## resumo` montado na coleta, sem LLM. A coleta de 26/12/2026 tem **4.423 acórdãos** de
+2020 em diante, do Tribunal Pleno e das duas Câmaras, e as **4 súmulas** ratificadas em 2019; dos 4.433 da listagem, 10
+ficam fora (abaixo). As consultas da SEFAZ-PB estão atrás de login e não são coletadas (D-PBCON-1).
+
+## Fonte
+
+`https://www.sefaz.pb.gov.br/legislacao/58-acordaos/<id>-ac-<ano>?format=feed&type=rss&start=<20n>` é a listagem de um
+ano, até a página sem `<item>`; o `<id>` de cada pasta sai do menu de `/search-legislacao`. A página do artigo traz o
+acórdão inteiro (quase todos os de 2020) ou o PDF. As súmulas foram transcritas do Diário Oficial Eletrônico da SEFAZ nº
+950, de 19/11/2019, e o link delas é a página da Portaria nº 00311/2019/SEFAZ, que não traz o anexo.
+
+Título (D-CRFPB-5): `Acórdão CRF/PB nº 505/2026` e `Súmula CRF/PB nº 3`. `ementa` = a manchete em maiúsculas;
+`## resumo` = o resultado sobre a cobrança, o recurso, a câmara, a data da sessão e a votação, os parágrafos da ementa e
+a decisão; corpo = o cabeçalho, a ementa, a decisão, o relatório e o voto. Link = a página do artigo. `trilha` vazia.
+
+Nomes (D-CRFPB-9, a regra do DF): a linha da parte diz o papel, a do advogado sai, e no texto a pessoa vira "[NOME
+OMITIDO]", a placa, "[PLACA OMITIDA]", o CPF, "[CPF omitido]", o e-mail, "[e-mail omitido]", e o telefone, "[telefone
+omitido]". A empresa, os conselheiros, os auditores e os julgadores ficam. São 5.759 nomes em 1.511 acórdãos e 62
+telefones em 42. Também saem o nome da parte escrito com outra grafia e o do empresário individual na tela do cadastro
+colada no acórdão. Escapam o primeiro nome solto depois de "Sr.", em cerca de 20 acórdãos, uma dezena de nomes inteiros
+que nada apresenta como pessoa e a firma individual citada como empresa (estudo, §10).
+
+## As armadilhas
+
+1. **O PDF está em dois lugares:** até novembro de 2026, no anexo do Joomla (`/attachments/article/<id>/`, com espaço e
+   acento crus no `href`); desde dezembro, num link no texto para `/images/anexos/`, já codificado.
+2. **O número da listagem vale mais que o do PDF**, porque a série é quase sem buracos; a exceção é o "90398/2022", sem
+   vizinho na série, que é o 398/2022. Cada divergência é um aviso.
+3. **A pasta do ano não diz o ano:** 68 entradas estão na de outro ano, e a ordem não é a da postagem. Por isso a
+   listagem vai inteira à rede.
+4. **30 números estão em dois ou três artigos:** vale o de id maior. O `.md` já gravado não muda, e a rodada avisa.
+5. **"Provimento" fala do recurso, não da cobrança.** O resultado é o que a decisão diz do auto de infração. O "julgou
+   …" é o da decisão recorrida, e só vale quando ela foi mantida: "alterar, quanto aos valores, a decisão que julgou …"
+   (8 de 82) se resolve pela manchete, e "declarar nula a decisão que julgou …" fica sem tradução. O agravo fica sempre
+   sem ela: só decide se o recurso veio no prazo.
+6. **A decisão pode ser a de outro processo** (o 200/2021): quando a manchete ou o voto dizem outro resultado, o resumo
+   só repete a decisão, e a rodada avisa. O mesmo quando o voto é sobre o auto de infração de outra empresa (o
+   270/2020). Só o número do auto diferente é aviso, e não cala o resultado (o 81/2020, com o relatório de outro auto do
+   mesmo contribuinte).
+7. **A moldura das páginas** já teve 4 endereços: sai o que se repete nas pontas de 6 em cada 10 páginas e, nos 7
+   acórdãos que juntam páginas de dois modelos, o que tem a forma dela. O carimbo da assinatura digital, com nome e CPF,
+   cai no meio da página e tem regra própria.
+8. **O número do processo também tem 11 dígitos** e pode passar no teste do CPF: a máscara do kit o deixa.
+9. **O voto divergente vem antes do "RELATÓRIO"** do relator vencido, com o título "RELATÓRIO DIVERGENTE", "VOTO
+   DIVERGENTE" ou só "VOTO" (18 acórdãos, até 61 mil caracteres): o texto começa no primeiro título de relatório ou de
+   voto.
+10. **O cabeçalho troca o recorrente e a recorrida** em cerca de 60: vale o recurso que a decisão nomeia, quando a
+    manchete não confirma o do cabeçalho.
+11. **O artigo do 322/2021 traz o PDF do 321/2021** e fica fora (`ARQUIVO_TROCADO`). **O 443/2020 traz a decisão do
+    442/2020** com o voto de outra empresa, e também fica: o texto sem o número do processo só entra, com o do título da
+    listagem, se a decisão e o voto citam o mesmo auto de infração.
+12. **O voto transcreve cabeçalhos de outros acórdãos**, com a parte e o advogado deles: a regra dos nomes lê todas as
+    linhas de parte do texto, e não só as do alto, mas não o parágrafo inteiro que começa com "Recorrida:".
+13. **O relatório vem sem título em 22**, e o primeiro título é o "VOTO": o texto começa depois do cabeçalho e da cópia
+    dele.
+14. **O cabeçalho pode ser o modelo de outra câmara** (22 acórdãos): vale a que a linha da sessão e a do "Participaram
+    do presente julgamento" dizem as duas, menos quando o cabeçalho diz "Tribunal Pleno".
+15. **O órgão da Fazenda na linha da parte** é digitado de muitas formas ("GER. EXECUTIVA", "GERENÊNCIA DXECUTIVA"), e o
+    rótulo pode vir errado, repetido ou no meio da linha de outro campo. As impugnações à exclusão do Simples têm
+    "Impugnante" e "Impugnada". Em 5 embargos a parte é o auditor que autuou, e a linha diz "o autuante".
+
+## Guardas e transporte
+
+- Param sem gravar nada: o menu sem a pasta de um ano já passado, a pasta vazia, a página que não é o RSS, menos de
+  4.400 números, mais de 2% do acervo (e mais de 3) sem as marcas do acórdão. Com 5 acórdãos seguidos que não baixam, a
+  rodada não pede os outros, grava os lidos e termina em erro. O que não se lê é listado com o motivo e volta na rodada
+  seguinte, como o que não baixou; o original fica no cache com `#recusado` no endereço, e só o `--usecache` o lê.
+- O artigo que aparece em duas páginas da mesma pasta vira aviso: a ordem mudou durante a leitura, e é preciso rodar de
+  novo.
+- AuliBot (`crate::UA`), 1 s antes de cada pedido, 3 tentativas. O `ureq` já lia este host nas FAQs.
+- O cache guarda o texto do PDF ou o miolo da página, sob o endereço do artigo: o nome do PDF traz o nome da parte.
+- As rodadas de 26/12: a 1ª deixou 82 fora (77 sem uma das marcas e 5 que não baixaram); as seguintes, com a rede,
+  trouxeram 50; e a releitura do cache, com as formas novas (o número do processo, a linha do relator e a decisão
+  escritos de outro jeito), mais 23.
+- Os 10 de fora: 8 sem texto e sem PDF na origem (210 e 214/2021, 382 e 481/2022, 153/2023, 55/2024, 372/2025 e
+  442/2026; o 481/2022 e o 442/2026 têm um anexo em Word, que o coletor não lê), e, de propósito, o 322/2021 e o
+  443/2020 (armadilha 11). Voltam em toda rodada, listados com o motivo: não é falha.
+- Resultado: 2.296 mantida em parte, 839 mantida, 489 cancelada, 361 anulada, e 438 só com a decisão, 16 deles com o
+  aviso de divergência.
+- Testes: 54 no módulo (79 no crate), com 5 fixtures reduzidas, de nomes e números fictícios; 265 defeitos
+  reintroduzidos de propósito, todos pegos (13 deles só depois de um caso de teste novo), menos 2, em código que não
+  fazia nada e saiu.
+- O chat recebe o corpo, e não o `## resumo`: o prompt manda ler o resultado na decisão, e diz que os nomes foram
+  tirados.
+- Pipeline: `auli-scraper-pb acordaos` → `scripts/build-packs.sh pb acordaos`, sem sinopse e **sem restart entre os
+  dois** (a pasta nova sem manifesto barra o boot).
 
 <a id="pi-acordaos"></a>
 

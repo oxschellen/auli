@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generator="Joomla! - Open Source Content Management" -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Legislação - SER/PB</title>
+		<link>https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022</link>
+		<item>
+			<title>ACÓRDÃO Nº 000020//2022 PROCESSO Nº 0000042019-4</title>
+			<link>https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11020-acordao-n-000020-2022-processo-n-0000042019-4</link>
+			<guid isPermaLink="true">https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11020-acordao-n-000020-2022-processo-n-0000042019-4</guid>
+			<description><![CDATA[]]></description>
+			<author>postagem@example.org (Fulano de Tal)</author>
+			<category>Janeiro 2022</category>
+			<pubDate>Fri, 11 Feb 2022 10:00:00 -0300</pubDate>
+		</item>
+		<item>
+			<title>ACÓRDÃO Nº.0000021/2022 PROCESSO N° 0000052019-5 - e-processo nº 2019.000000005-5</title>
+			<link>https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11021-acordao-n-0000021-2022</link>
+			<guid isPermaLink="true">https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11021-acordao-n-0000021-2022</guid>
+			<description><![CDATA[]]></description>
+			<author>postagem@example.org (Fulano de Tal)</author>
+			<category>Janeiro 2022</category>
+			<pubDate>Fri, 11 Feb 2022 10:00:00 -0300</pubDate>
+		</item>
+		<item>
+			<title>ACÓRDÃO Nº 022/2022</title>
+			<link>https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11022-acordao-n-022-2022</link>
+			<guid isPermaLink="true">https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11022-acordao-n-022-2022</guid>
+			<description><![CDATA[]]></description>
+			<author>postagem@example.org (Fulano de Tal)</author>
+			<category>Janeiro 2022</category>
+			<pubDate>Fri, 11 Feb 2022 10:00:00 -0300</pubDate>
+		</item>
+		<item>
+			<title>ACÓRDÃO SEM NÚMERO</title>
+			<link>https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11023-acordao</link>
+			<guid isPermaLink="true">https://www.sefaz.pb.gov.br/legislacao/58-acordaos/320-ac-2022/321-janeiro-2022/11023-acordao</guid>
+			<description><![CDATA[]]></description>
+			<author>postagem@example.org (Fulano de Tal)</author>
+			<category>Janeiro 2022</category>
+			<pubDate>Fri, 11 Feb 2022 10:00:00 -0300</pubDate>
+		</item>
+	</channel>
+</rss>

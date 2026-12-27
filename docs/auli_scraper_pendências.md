@@ -34,7 +34,7 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 29 | BA | Acórdãos das Câmaras de Julgamento Fiscal do CONSEF (PDFs da listagem da SEFAZ, de 2020+), D-CONSEF-1..12 | ✅ em produção (25/12): 5.332 acórdãos; PR #290; mais 25 com erro de digitação no PDF (PR #295), lidos do cache em 26/12: falta o restart |
 | 30 | GO | Acórdãos do Conselho Administrativo Tributário (busca de decisões, de 2020+) e as 14 súmulas vigentes, D-CATGO-1..12 | PR #304 mergeado em 26/12; falta o restart e o deploy: 9.858 acórdãos + 14 súmulas |
 | 31 | SE | Acórdãos do Conselho de Contribuintes e pareceres da SEFAZ (bibliotecas do SharePoint, de 2020+), D-CCSE-1..12 e D-SECON-1..10 | PR #307 mergeado em 26/12; falta o restart e o deploy: 6.655 acórdãos e 128 pareceres, com a sinopse feita |
-| 32 | PB | Acórdãos do Conselho de Recursos Fiscais (Legislação da SEFAZ, de 2020+) e as 4 súmulas, D-CRFPB-1..12 | coletado em 26/12 (4.423 acórdãos + 4 súmulas); faltam os últimos acertos, o PR do coletor e ligar a coleção |
+| 32 | PB | Acórdãos do Conselho de Recursos Fiscais (Legislação da SEFAZ, de 2020+) e as 4 súmulas, D-CRFPB-1..12 | o coletor e a coleção no mesmo PR, de 27/12, com o pack já feito; falta o restart e o deploy: 4.423 acórdãos + 4 súmulas |
 | 33 | PI | Acórdãos do Tribunal Administrativo de Recursos Fiscais e pareceres da UNATRI (Portal da Legislação, de 2020+), D-TARFPI-1..12 e D-PICON-1..8 | PR #303 mergeado em 26/12; falta o restart e o deploy: 2.148 acórdãos e 82 pareceres, com a sinopse feita |
 | 34 | RO | Acórdãos do Tribunal Administrativo de Tributos Estaduais (arquivos anuais e posts do WordPress, de 2020+), as 7 súmulas e os 10 enunciados, e pareceres da GETRI, D-TATERO-1..12 e D-ROCON-1..9 | PR #301 mergeado em 26/12; falta o restart e o deploy: 4.121 acórdãos + 17 súmulas e enunciados, e 19 pareceres, com a sinopse feita |
 | 35 | AM | Acórdãos do Conselho de Recursos Fiscais (Consulta de Decisões da SEFAZ, de 2020+), D-CRFAM-1..12 | PR #305 mergeado em 26/12; falta o restart e o deploy: 882 acórdãos |
@@ -46,9 +46,9 @@ ponteiro no lugar de cada uma, para as citações do código continuarem válida
 | 41 | AL | Soluções de consulta da Gerência de Tributação (GCS, de 2020+), D-ALCON-1..11 | PR #297 mergeado em 26/12; falta o restart e o deploy: 165 soluções, com a sinopse feita |
 
 **Itens 30 a 41** (as coleções novas de 26/12/2026): a 1ª coleta, as sinopses das consultas e os packs estão feitos, e
-os packs estão na pasta de produção. Falta em todos o restart e o deploy; na PB, o que diz o §32. As decisões de cada
-estudo são propostas, salvo a regra dos nomes de pessoa, aprovada em 25/12/2026. O que espera o mantenedor está em **A
-decidir**, no começo de cada seção.
+os packs estão na pasta de produção. Falta em todos o restart e o deploy. As decisões de cada estudo são propostas,
+salvo a regra dos nomes de pessoa, aprovada em 25/12/2026. O que espera o mantenedor está em **A decidir**, no começo
+de cada seção.
 
 ---
 
@@ -631,13 +631,19 @@ _Aberta em 26/12/2026; estudo [ESTUDO-SE-Consultas-Acordaos.md](ESTUDO-SE-Consul
 - **Os nomes:** a regra não alcança o número da OAB, a inscrição estadual e o CNPJ que o voto cita. As expressões comuns
   que ela apagava ("em nome do", "pessoa física") voltaram com o PR #306, e os acórdãos foram regravados do cache.
 
-## 32. PB — acórdãos do Conselho de Recursos Fiscais (D-CRFPB-1..12) (aberta — 2026-12-26)
+## 32. PB — acórdãos do Conselho de Recursos Fiscais (D-CRFPB-1..12) (falta o restart e o deploy — 2026-12-27)
 
+_Aberta em 26/12/2026; estudo [ESTUDO-PB-Consultas-Acordaos.md](ESTUDO-PB-Consultas-Acordaos.md);
+`auli-scraper-pb acordaos`, em `docs/REGISTRO-scrapers.md#pb-acordaos`._
+
+- **A decidir:** a D-CRFPB-4 (o número do acórdão é o da listagem, e o PDF confere; mudou na implementação) e a
+  D-CRFPB-11 (as 4 súmulas entram, transcritas do Diário Oficial).
 - **Coletado e conferido em 26/12:** 4.423 dos 4.433 acórdãos da listagem e as 4 súmulas. 8 não têm texto nem PDF na
-  origem, e 2 ficam fora de propósito, porque a página traz o documento de outro.
-- **Falta:** o órgão da Fazenda escrito de outra forma na linha da parte, o telefone dos advogados e alguns nomes; o PR
-  do coletor, com o estudo e o prompt; e ligar a coleção (registry, MCP, aba e documentos).
-- **As consultas da PB** estão atrás de login e não são coletadas.
+  origem, e 2 ficam fora de propósito, porque a página traz o documento de outro. Os 10 voltam listados em toda rodada.
+- **Os nomes:** sobra só o primeiro nome depois de "Sr." em cerca de 20 acórdãos e um nome inteiro que nada apresenta como
+  pessoa em cerca de uma dezena, além da firma individual citada como empresa.
+- **As consultas da PB** (D-PBCON-1..3) estão atrás de login e não são coletadas. O caminho é pedir à SEFAZ-PB, pela lei
+  de acesso à informação, a "Consolidação de Consultas Fiscais" com o consulente escondido.
 
 ## 33. PI — acórdãos do Tribunal Administrativo de Recursos Fiscais e pareceres da UNATRI (D-TARFPI-1..12, D-PICON-1..8) (PR #303 mergeado — 2026-12-26)
 

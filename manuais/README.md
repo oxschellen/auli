@@ -76,6 +76,7 @@ caso, que não valem como norma geral:
 | CONSEF — Conselho de Fazenda Estadual da Bahia | BA | 5.357 | 2020 |
 | TARF — Tribunal Administrativo de Recursos Fiscais | RS | 4.746 | 2020 |
 | CERF — Conselho Estadual de Recursos Fiscais | ES | 4.519 | 2020 |
+| CRF — Conselho de Recursos Fiscais da Paraíba | PB | 4.423 | 2020 |
 | TATE — Tribunal Administrativo de Tributos Estaduais de Rondônia | RO | 4.121 | 2020 |
 | TARF — Tribunal Administrativo de Recursos Fiscais do Distrito Federal | DF | 4.039 | 2020 |
 | TATE — Tribunal Administrativo Tributário do Estado de Pernambuco | PE | 3.938 | 2020 |
@@ -107,12 +108,13 @@ Acórdão TAT/MS nº 606/2026, Acórdão TARF/DF Pleno nº 280/2026), e vêm com
 do DF, o nome das partes não aparece. Os do CONSEF são os das duas Câmaras de Julgamento Fiscal, com o inteiro teor; o
 número traz a câmara e o ano: em "Acórdão CJF nº 0120-11/23", 11 é a 1ª Câmara (12 é a 2ª) e 23 é 2023.
 
-Nos oito tribunais que entraram em 26/12/2026 (GO, SE, RO, MA, PI, RR, AM e AP), o nome das partes também não aparece.
-Os de GO, MA e AP trazem a ementa e a decisão, sem o voto; os de SE, PI, RR e AM, o voto também, salvo os que a fonte
-só tem em imagem; os de RO, quando a fonte o publica. Em Roraima a decisão se chama resolução (ex.: Resolução CRF/RR
-nº 153/2025). Em Rondônia e no Amazonas o número traz o colegiado, porque cada câmara numera a partir do 1 (ex.:
-Acórdão TATE/RO 1ª Câmara nº 103/2024). Em Sergipe ele é corrido: em "Acórdão CONTRIB/SE nº 202530041", 2025 é o ano.
-Vêm junto as 14 súmulas vigentes de Goiás e as 7 súmulas e os 10 enunciados de Rondônia.
+Nos nove tribunais que entraram em 26 e 27/12/2026 (GO, SE, PB, RO, MA, PI, RR, AM e AP), o nome das partes também não
+aparece. Os de GO, MA e AP trazem a ementa e a decisão, sem o voto; os de SE, PB, PI, RR e AM, o voto também, salvo os
+que a fonte só tem em imagem; os de RO, quando a fonte o publica. Em Roraima a decisão se chama resolução (ex.:
+Resolução CRF/RR nº 153/2025). Em Rondônia e no Amazonas o número traz o colegiado, porque cada câmara numera a partir
+do 1 (ex.: Acórdão TATE/RO 1ª Câmara nº 103/2024). Em Sergipe ele é corrido: em "Acórdão CONTRIB/SE nº 202530041",
+2025 é o ano. Vêm junto as 14 súmulas vigentes de Goiás, as 4 da Paraíba e as 7 súmulas e os 10 enunciados de
+Rondônia.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 

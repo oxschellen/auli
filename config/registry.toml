@@ -389,7 +389,13 @@ name = "SEFAZ-PB"
 uf = "PB"
 state = "Paraíba"
 prompt = "prompts/pb.txt"
-collections = ["servicos", "faqs"]
+# Os acórdãos e as súmulas do Conselho de Recursos Fiscais vivem na coleção `acordaos`, com o tribunal desta entidade
+# (D-CRFPB-1..12, docs/ESTUDO-PB-Consultas-Acordaos.md); os nomes das partes não são gravados. A árvore vem do
+# `auli-scraper-pb acordaos`.
+tribunal = "CRF"
+tribunal_nome = "Conselho de Recursos Fiscais da Paraíba"
+prompt_acordaos = "prompts/pb-acordaos.txt"
+collections = ["servicos", "faqs", "acordaos"]
 
 [[entities]]
 id = "al"
