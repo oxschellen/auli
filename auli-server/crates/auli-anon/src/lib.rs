@@ -24,7 +24,12 @@
 //!   e o endereço da internet que leva um desses.
 //! - **Fase 4, entidade sem forma canônica** (heurística, confiança 0.7): razão social, endereço
 //!   e nome de pessoa.
+//!
+//! ## CPF e CNPJ também nos documentos
+//! O módulo [`documentos`] é a regra única de CPF e CNPJ, para o chat e para os coletores. Ainda não
+//! é usado por nenhum dos dois: o chat segue com os reconhecedores acima.
 
+pub mod documentos;
 mod motor;
 mod reconhecedores;
 
