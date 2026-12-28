@@ -25,7 +25,7 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-  Podem depender também do **`auli-anon`**, que é leve, para achar e marcar CPF e CNPJ
+  Podem depender também do **`auli-anon`**, que é leve, para achar e marcar CPF, CNPJ e chave de nota
   (`auli_anon::documentos`, a regra única); nenhum passou a usá-lo ainda.
 - **CLI uniforme:** `auli-scraper-<id> [--usecache] <coleção>` — `servicos` em todos; `faqs`, `consultas` e
   `acordaos` onde a entidade tem a coleção (a tabela de cobertura do [README](../../../README.md#content-types)), e

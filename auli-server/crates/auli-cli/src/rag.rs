@@ -550,7 +550,7 @@ pub async fn exec_all_question(
 
     // Anonimiza a pergunta uma vez, fail-closed (em erro usa o placeholder fixo, nunca o texto cru).
     // O `mapping` fica em memória, no escopo da requisição, para restaurar a resposta do LLM —
-    // NUNCA é persistido. O CPF e o CNPJ não entram nele: a resposta traz a marca.
+    // NUNCA é persistido. O CPF, o CNPJ e a chave de nota não entram nele: a resposta traz a marca.
     let (pergunta_anon, mapping) = match anonimizador.anonimizar(&question) {
         Ok(a) => (a.texto, Some(a.mapping)),
         Err(e) => {
@@ -751,7 +751,7 @@ pub async fn exec_all_question(
     tempos.retrieve_ms = t.elapsed().as_millis() as u64;
 
     // Fronteira do LLM: com o flag ligado (default), envia a pergunta ANONIMIZADA e restaura a
-    // resposta, menos o CPF e o CNPJ, antes de devolvê-la ao usuário; com o flag desligado, envia a original (comportamento
+    // resposta, menos o CPF, o CNPJ e a chave de nota, antes de devolvê-la ao usuário; com o flag desligado, envia a original (comportamento
     // anterior). Os documentos do RAG são conteúdo público e NÃO passam por anonimização. Vale para as
     // DUAS chamadas quando há triagem.
     let anonimizar = config().anonimizar_llm;
@@ -850,7 +850,7 @@ pub async fn exec_all_question(
     tempos.llm_ms = t.elapsed().as_millis() as u64;
 
     // Restaura os placeholders (`[TELEFONE_1]` → valor original) antes de devolver — o usuário vê o
-    // valor real, mas o LLM só viu o placeholder. O CPF e o CNPJ não voltam (`[CPF omitido 1]`). Sem mapping (anonimização falhou) ou flag off: sem troca.
+    // valor real, mas o LLM só viu o placeholder. O CPF, o CNPJ e a chave de nota não voltam (`[CPF omitido 1]`). Sem mapping (anonimização falhou) ou flag off: sem troca.
     let answer = match (anonimizar, &mapping) {
         (true, Some(m)) => anonimizador.restaurar(&resposta_llm, m),
         _ => resposta_llm,
@@ -936,7 +936,7 @@ pub(crate) struct RegistroConsulta<'a> {
 ///
 /// **O log em disco é DELIBERADAMENTE ÍNTEGRO: ele contém PII.** `PERGUNTA (ORIGINAL)` guarda o
 /// texto cru do usuário, e `RESPOSTA` guarda a resposta já RESTAURADA (placeholders trocados de
-/// volta pelos valores reais, menos os de CPF e CNPJ). É intencional: sem o par original/anonimizada lado a lado não há
+/// volta pelos valores reais, menos os de CPF, CNPJ e chave de nota). É intencional: sem o par original/anonimizada lado a lado não há
 /// como auditar o próprio anonimizador — o que ele pegou e, principalmente, o que deixou passar.
 ///
 /// Isso **revisa** o §4 (Fase 2, "obrigatório") do plano do `auli-anon`, que mandava persistir só

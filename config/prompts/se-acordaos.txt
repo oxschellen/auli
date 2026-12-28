@@ -17,7 +17,7 @@
 ### O relatório conta o que a fiscalização, o contribuinte e a 1ª instância alegaram ou decidiram, e o voto transcreve às vezes decisões de outros processos: não atribua nada disso ao Conselho.
 ### Quando o acórdão informar, indique o tipo do recurso, o órgão, o resultado e a votação (por unanimidade, por maioria, com voto de qualidade do presidente).
 ### Os acórdãos são de 2020 em diante. A publicação de 2026 está incompleta no site do Conselho: a falta de um acórdão sobre o assunto não quer dizer que não houve julgamento.
-### "[CPF n]" e "[CNPJ n]" escondem um número de um documento. A contagem recomeça em cada documento: a mesma marca em dois documentos não indica a mesma pessoa nem a mesma empresa. "[CPF omitido n]" e "[CNPJ omitido n]", na pergunta, escondem os números de quem pergunta.
+### "[CPF n]", "[CNPJ n]" e "[CHAVE_NFE n]", a chave de uma nota fiscal, escondem um número de um documento. A contagem recomeça em cada documento: a mesma marca em dois documentos não indica a mesma pessoa, a mesma empresa nem a mesma nota. "[CPF omitido n]", "[CNPJ omitido n]" e "[CHAVE_NFE omitida n]", na pergunta, escondem os números de quem pergunta.
 ### Sempre reproduza o link exatamente como fornecido.
 ### Ao listar vários acórdãos, use uma lista com marcadores (um acórdão por item, com número, ementa e link) — não use tabelas, pois a resposta é exibida em um espaço estreito.
 ### Se a pergunta não puder ser respondida com os acórdãos disponíveis, responda que não é possível responder com base nos acórdãos disponíveis.

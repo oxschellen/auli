@@ -815,7 +815,7 @@ Há **três** destinos distintos:
 
 | Tipo                    | Onde                                                                   | Conteúdo                                                                                                                                                                                                                |
 | ----------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Q&A do RAG** ⚠️ PII    | `logs/<AAAA-MM-DD_HH-MM-SS>_<uuid>.txt` na raiz do repo (um arquivo por pergunta) | Cinco seções: `PERGUNTA (ORIGINAL)` — **texto cru, com PII** —, `PERGUNTA (ANONIMIZADA)`, `RESPOSTA` (**restaurada**, PII de volta, menos o CPF e o CNPJ), `ADERÊNCIA` (ver §7.2) e `CONTEXTO RAG`. Ver **§7.0**. Gravado por [rag.rs](auli-server/crates/auli-cli/src/rag.rs) em `$AULI_LOG_DIR` (default `./logs` do CWD). O `start_server.sh` exporta `AULI_LOG_DIR=<raiz>/logs` (absoluto), então caem na **raiz do repo**, não em `auli-server/`. |
+| **Q&A do RAG** ⚠️ PII    | `logs/<AAAA-MM-DD_HH-MM-SS>_<uuid>.txt` na raiz do repo (um arquivo por pergunta) | Cinco seções: `PERGUNTA (ORIGINAL)` — **texto cru, com PII** —, `PERGUNTA (ANONIMIZADA)`, `RESPOSTA` (**restaurada**, PII de volta, menos o CPF, o CNPJ e a chave de nota), `ADERÊNCIA` (ver §7.2) e `CONTEXTO RAG`. Ver **§7.0**. Gravado por [rag.rs](auli-server/crates/auli-cli/src/rag.rs) em `$AULI_LOG_DIR` (default `./logs` do CWD). O `start_server.sh` exporta `AULI_LOG_DIR=<raiz>/logs` (absoluto), então caem na **raiz do repo**, não em `auli-server/`. |
 | **Chamadas MCP** ⚠️ PII  | o **mesmo** `logs/…` acima                                              | Mesmo formato, **sem a seção `RESPOSTA`** (não há LLM neste caminho) e com `tipo: mcp:<ferramenta>` no cabeçalho. Só as três ferramentas que recebem pergunta; `listar_entidades` não gera registro. Os `obter_*` também não trazem `ADERÊNCIA` — acha pelo número, não por vetor. Ver §7.0, §7.2 e §12. |
 | **cloudflared**         | `/tmp/auli-cloudflared.log`                                            | saída do túnel Cloudflare (redirecionada pelo `start_server.sh`).                                                                                                                                                       |
 | **Console (`tracing`)** | **stdout/stderr** do terminal (não vai a arquivo)                      | boot, scores, `info/debug/warn`. Controlado por `RUST_LOG`.                                                                                                                                                             |
@@ -834,7 +834,7 @@ RUST_LOG=auli_cli=debug ./start_server.sh   # ver arrays de score + prompt RAG c
 
 O log de Q&A é **deliberadamente íntegro**: a seção `PERGUNTA (ORIGINAL)` guarda o texto cru do
 usuário e a `RESPOSTA` guarda a resposta já **restaurada** (os placeholders `[TELEFONE_1]` trocados de
-volta pelos valores reais; o CPF e o CNPJ não voltam, e ficam como `[CPF omitido 1]`). Isso é escolha,
+volta pelos valores reais; o CPF, o CNPJ e a chave de nota não voltam, e ficam como `[CPF omitido 1]`). Isso é escolha,
 não descuido — sem o par original/anonimizada lado a
 lado não há como auditar o que o `auli-anon` deixou passar. A doutrina está em `format_log_record`
 ([rag.rs](auli-server/crates/auli-cli/src/rag.rs)); ela **revisa** o §4 do plano do `auli-anon`, que
@@ -892,7 +892,7 @@ Para medir a exposição sem imprimir nada (útil antes de compartilhar a pasta)
 
 ```bash
 grep -rlE '[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}' --include='*.txt' logs/ | wc -l   # arquivos com CPF
-grep -rlE '\[(CPF|CNPJ)( omitido |_)[0-9]+\]' --include='*.txt' logs/ | wc -l         # arquivos onde o anon atuou
+grep -rlE '\[(CPF|CNPJ|CHAVE_NFE)( omitid[oa] |_)[0-9]+\]' --include='*.txt' logs/ | wc -l         # arquivos onde o anon atuou
 ```
 
 > ⚠️ **`logs/*.txt` deixou de ver tudo.** Com a subpasta mensal, o glob plano enxerga só o legado

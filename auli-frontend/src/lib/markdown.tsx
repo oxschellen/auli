@@ -19,12 +19,16 @@ export const markdownPlugins = [remarkGfm];
 
 const accent = "var(--chakra-colors-accent)";
 
-/** Seguida de `:` ou `(`, a marca de um CPF ou CNPJ (`[CPF 1]`, `[CNPJ omitido 1]`) é um link para o
- *  Markdown: a linha `[CNPJ 1]: remetente` some da tela, e as outras marcas iguais viram links. Uma
- *  barra depois da marca a mantém como texto; antes, ela quebraria o link que tem uma marca no
- *  título. `\s` porque o modelo costuma pôr um espaço estreito (U+202F) antes do número. */
+/** Seguida de `:` ou `(`, a marca de um CPF, CNPJ ou chave de nota (`[CPF 1]`, `[CNPJ omitido 1]`,
+ *  `[CHAVE_NFE omitida 1]`) é um link para o Markdown: a linha `[CNPJ 1]: remetente` some da tela, e as
+ *  outras marcas iguais viram links. Uma barra depois da marca a mantém como texto; antes, ela quebraria
+ *  o link que tem uma marca no título. O modelo costuma pôr um espaço estreito (U+202F) antes do número,
+ *  e às vezes um caractere invisível (U+200B) depois do colchete. */
 export function protegerMarcas(md: string): string {
-  return md.replace(/\[(?:CPF|CNPJ)(?:\s+omitido)?\s+\d+\](?=[:(])/g, "$&\\");
+  return md.replace(
+    /\[[\s\u200b]*(?:CPF|CNPJ|CHAVE_NFE)(?:[\s\u200b]+omitid[oa])?[\s\u200b]+\d+\](?=[:(])/g,
+    "$&\\",
+  );
 }
 
 /** GFM table renderers: bordered cells, scrollable wrapper (chat bubbles are narrow). Shared by the

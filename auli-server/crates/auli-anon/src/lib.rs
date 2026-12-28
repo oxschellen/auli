@@ -6,10 +6,10 @@
 //! sem rede, in-process.
 //!
 //! ## Garantias e não-garantias
-//! - **O CPF e o CNPJ não voltam:** a resposta traz a marca, `[CPF omitido 1]`. Os outros valores
-//!   voltam, pelo `mapping`. Exceção: o número que a regra não reconhece (escrito com `%2F`, logo depois
-//!   de `%20` ou de um algarismo e um ponto), se estiver num endereço da internet ou num e-mail: o
-//!   endereço é escondido inteiro, e volta com ele.
+//! - **O CPF, o CNPJ e a chave de nota fiscal, que traz um CNPJ, não voltam:** a resposta traz a marca,
+//!   `[CPF omitido 1]`. Os outros valores voltam, pelo `mapping`. Exceção: o número que a regra não
+//!   reconhece (escrito com `%2F`, logo depois de `%20` ou de um algarismo e um ponto), se estiver num
+//!   endereço da internet ou num e-mail: o endereço é escondido inteiro, e volta com ele.
 //! - O `mapping` devolvido em [`Anonimizado`] contém os **valores originais**: vive apenas
 //!   em memória, no escopo da requisição, e **nunca** deve ser serializado em disco.
 //! - Falha do sanitizer deve ser tratada pelo chamador como **fail-closed** — descartar o
@@ -21,17 +21,17 @@
 //!   `docs/auli-anon_pendencias.md`.
 //!
 //! ## Estado (Fases 0–4)
-//! O motor é nosso (`motor.rs`), sem biblioteca de anonimização de terceiros. O CPF e o CNPJ, também o
-//! alfanumérico, ele acha pelo módulo [`documentos`]; o resto, pelos reconhecedores da lista de
-//! [`Anonimizador::novo`]:
+//! O motor é nosso (`motor.rs`), sem biblioteca de anonimização de terceiros. O CPF, o CNPJ (também o
+//! alfanumérico) e a chave de nota ele acha pelo módulo [`documentos`]; o resto, pelos reconhecedores da
+//! lista de [`Anonimizador::novo`]:
 //! - **Identificador estruturado** (validação por DV ou formato inequívoco): e-mail, telefone, IE,
 //!   protocolo, GA, RENAVAM, placa, CEP, data de nascimento, e o endereço da internet que leva um
-//!   desses, um CPF ou um CNPJ.
+//!   desses, um CPF, um CNPJ ou uma chave de nota.
 //! - **Fase 4, entidade sem forma canônica** (heurística, confiança 0.7): razão social, endereço
 //!   e nome de pessoa.
 //!
-//! ## CPF e CNPJ também nos documentos
-//! O módulo [`documentos`] é a regra única de CPF e CNPJ, para o chat e para os coletores. Os
+//! ## CPF, CNPJ e chave de nota também nos documentos
+//! O módulo [`documentos`] é a regra única dos três, para o chat e para os coletores. Os
 //! coletores ainda não o usam.
 
 pub mod documentos;
@@ -49,8 +49,8 @@ pub const TEXTO_FALLBACK_ERRO: &str = "[ERRO DE ANONIMIZAÇÃO — pergunta desc
 pub struct Anonimizado {
     /// Texto com a PII substituída por placeholders (`[CPF omitido 1]`, `[EMAIL_1]`, …).
     pub texto: String,
-    /// Mapeamento placeholder → valor original, para [`Anonimizador::restaurar`]. Sem o CPF e o CNPJ.
-    /// **Nunca persistir**: contém os valores originais.
+    /// Mapeamento placeholder → valor original, para [`Anonimizador::restaurar`]. Sem o CPF, o CNPJ e a
+    /// chave de nota. **Nunca persistir**: contém os valores originais.
     pub mapping: Mapa,
 }
 
@@ -140,7 +140,34 @@ mod tests {
         }
     }
 
-    /// As outras regras não levam o CPF nem o CNPJ, mesmo com a palavra delas antes.
+    /// A chave de nota fiscal traz o CNPJ de quem a emitiu: sai inteira, e também não volta.
+    #[test]
+    fn a_chave_de_nota_sai_com_a_marca_da_pergunta_e_nao_volta() {
+        let anon = Anonimizador::novo().expect("construir");
+        for (texto, marcado, volta) in [
+            (
+                "A nota 43260111222333000181550010000012341123456780 (4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780) do CNPJ 11.222.333/0001-81, tel. (51) 99876-5432",
+                "A nota [CHAVE_NFE omitida 1] ([CHAVE_NFE omitida 1]) do CNPJ [CNPJ omitido 1], tel. [TELEFONE_1]",
+                "A nota [CHAVE_NFE omitida 1] ([CHAVE_NFE omitida 1]) do CNPJ [CNPJ omitido 1], tel. (51) 99876-5432",
+            ),
+            (
+                "https://exemplo.test/nfce?p=43260111222333000181550010000012341123456780|2|1|AB",
+                "[URL_1]",
+                "https://exemplo.test/nfce?p=[CHAVE_NFE omitida 1]|2|1|AB",
+            ),
+            (
+                "Sobre [CHAVE_NFE omitida 2], e a 43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0?",
+                "Sobre [CHAVE_NFE omitida 2], e a [CHAVE_NFE omitida 3]?",
+                "Sobre [CHAVE_NFE omitida 2], e a [CHAVE_NFE omitida 3]?",
+            ),
+        ] {
+            let r = anon.anonimizar(texto).expect("anonimizar");
+            assert_eq!(r.texto, marcado);
+            assert_eq!(anon.restaurar(&r.texto, &r.mapping), volta);
+        }
+    }
+
+    /// As outras regras não levam o CPF, o CNPJ nem a chave, mesmo com a palavra delas antes.
     #[test]
     fn cpf_e_cnpj_vencem_as_outras_regras() {
         for palavra in ["Telefone", "RENAVAM", "Guia", "Protocolo"] {
@@ -148,6 +175,14 @@ mod tests {
                 ("52998224725", "[CPF omitido 1]"),
                 ("11222333000181", "[CNPJ omitido 1]"),
                 ("11.222.333/0001-81", "[CNPJ omitido 1]"),
+                (
+                    "43260111222333000181550010000012341123456780",
+                    "[CHAVE_NFE omitida 1]",
+                ),
+                (
+                    "4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780",
+                    "[CHAVE_NFE omitida 1]",
+                ),
             ] {
                 let r = anonimiza(&format!("{palavra} {numero}"));
                 assert_eq!(r.texto, format!("{palavra} {marca}"));
@@ -258,9 +293,12 @@ mod tests {
             r.texto,
             "Você disse que [CPF omitido 2] é isento. E o [CPF omitido 3]?"
         );
-        // O modelo costuma escrever o número depois de um espaço estreito.
-        let r = anonimiza("[CNPJ omitido\u{202f}4] ou 11.222.333/0001-81?");
-        assert_eq!(r.texto, "[CNPJ omitido\u{202f}4] ou [CNPJ omitido 5]?");
+        // O modelo costuma escrever o número depois de um espaço estreito, e às vezes um caractere
+        // invisível depois do colchete.
+        for colada in ["[CNPJ omitido\u{202f}4]", "[\u{200b}CNPJ omitido 4]"] {
+            let r = anonimiza(&format!("{colada} ou 11.222.333/0001-81?"));
+            assert_eq!(r.texto, format!("{colada} ou [CNPJ omitido 5]?"));
+        }
     }
 
     /// O endereço que o chat devolve com a marca, colado noutra pergunta, continua um endereço só; e a
