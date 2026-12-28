@@ -11,6 +11,9 @@ export function ColorModeProvider(props: ColorModeProviderProps) {
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
+      // O next-themes desenha um <script> que só roda em página montada no servidor. Aqui ele nunca
+      // roda, e o tipo de dado evita o aviso do React em desenvolvimento.
+      scriptProps={{ type: "text/plain" }}
       {...props}
     />
   );

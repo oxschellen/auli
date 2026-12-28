@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithProvider } from "../test/render";
 import { ColorModeButton } from "./color-mode";
+
+describe("ColorModeProvider", () => {
+  // Vem primeiro no arquivo: o React dá este aviso uma vez só, no primeiro `<script>` que encontra.
+  it("não faz o React avisar do <script> que o next-themes desenha", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderWithProvider(<ColorModeButton />);
+    expect(erro).not.toHaveBeenCalled();
+    erro.mockRestore();
+  });
+});
 
 describe("ColorModeButton", () => {
   it("é um <button type=button> com rótulo, e alterna o tema da página ao clicar", async () => {
