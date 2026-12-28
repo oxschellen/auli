@@ -25,8 +25,8 @@
 //!
 //! PARTES (D-CONSEF-9, revista em 26/12/2026) — a linha da parte e a resolução ("lavrado contra …") dizem o papel dela ("o
 //! contribuinte", "a Fazenda Pública Estadual"), pessoa ou empresa. No resto do texto o nome de pessoa vira "[NOME
-//! OMITIDO]"; a placa, o CPF, o RG, o e-mail e o telefone também saem. Ficam as empresas, quem julga, quem autua e fala
-//! pelo Estado, e os autores citados. Ver [`sem_nomes`].
+//! OMITIDO]"; a placa, o RG, o e-mail e o telefone também saem, e o CPF e o CNPJ viram `[CPF 1]` e `[CNPJ 1]`
+//! ([`Marcas`]). Ficam as empresas, quem julga, quem autua e fala pelo Estado, e os autores citados. Ver [`sem_nomes`].
 //!
 //! GUARDAS — param a rodada sem gravar nada: a listagem sem o cabeçalho, com menos de [`MIN_ARQUIVOS`] PDFs de Câmara ou
 //! sem os de um ano; [`MAX_FALHAS_SEGUIDAS`] PDFs seguidos que não baixam; mais de [`MAX_FORA`] em 100 sem as marcas do
@@ -42,7 +42,9 @@ use anyhow::{Context, Result, anyhow, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::pessoais::{NOME_OMITIDO, pessoas, pessoas_do_texto, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{
+    Marcas, NOME_OMITIDO, pessoas, pessoas_do_texto, sem_dados_pessoais,
+};
 use auli_scraper_kit::{build_agent, cache, clean, pdf};
 
 use crate::faqs::bytes;
@@ -451,58 +453,6 @@ static RESOLUCAO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^RESOLU[ÇC][ÃA]O\s*[.:]?$").unwrap());
 static SESSAO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^sala\s+(?:virtual\s+)?d[ae]s?\s+sess").unwrap());
-/// O CPF com pontos, mesmo partido no fim da linha depois do hífen, e que não seja o fim de um número maior com pontos
-/// ("AIRO 000.046.028.202.051.100-10/2021").
-static CPF: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(^|\D\.|[^\d.])\d{3}\.\d{3}\.\d{3}\s?-\s*\d{2}\b").unwrap());
-
-/// O CPF sem pontuação, que vem na razão social da firma individual ("FULANO DE TAL 12345678909"): os 11 dígitos com os
-/// dígitos verificadores certos.
-fn e_cpf(digitos: &str) -> bool {
-    let d: Vec<u32> = digitos.chars().filter_map(|c| c.to_digit(10)).collect();
-    let verificador = |n: usize| {
-        let soma: u32 = (0..n).map(|i| d[i] * (n + 1 - i) as u32).sum();
-        soma * 10 % 11 % 10
-    };
-    d.len() == 11
-        && d.iter().any(|x| *x != d[0])
-        && verificador(9) == d[9]
-        && verificador(10) == d[10]
-}
-
-/// O texto sem CPF nenhum (D-CONSEF-9). Com outro separador ("123456789-09", "123.456.789/09", "123.456.789 09"), o número
-/// só é um CPF com os dígitos verificadores certos.
-fn sem_cpf(texto: &str) -> String {
-    static NUMERO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+").unwrap());
-    static OUTRO_SEPARADOR: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r"(^|\D\.|[^\d.])(\d{3}\.\d{3}\.\d{3}(?:\s*[-–/]\s*|[. ])\d{2}|\d{9}\s*[-–/]\s*\d{2})",
-        )
-        .unwrap()
-    });
-    // Depois do rótulo, também o que perdeu um dígito ("CPF 12.345.678-90", "CPF 1234567890").
-    static COM_ROTULO: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\b(CPF[\s:nº°.]*)(?:\d[\d.]{7,10}-\d{2}|\d{10})\b").unwrap());
-    let texto = CPF.replace_all(texto, "$1[CPF omitido]");
-    let texto = COM_ROTULO.replace_all(&texto, "$1[CPF omitido]");
-    let texto = OUTRO_SEPARADOR.replace_all(&texto, |c: &regex::Captures| {
-        let depois = texto[c.get(0).unwrap().end()..].chars().next();
-        if e_cpf(&c[2]) && !depois.is_some_and(|d| d.is_ascii_digit()) {
-            format!("{}[CPF omitido]", &c[1])
-        } else {
-            c[0].to_string()
-        }
-    });
-    NUMERO
-        .replace_all(&texto, |c: &regex::Captures| {
-            if e_cpf(&c[0]) {
-                "[CPF omitido]".to_string()
-            } else {
-                c[0].to_string()
-            }
-        })
-        .into_owned()
-}
 
 /// O texto sem os comentários de revisão que o Word deixou na margem direita ("Comentado [VC1]: …"). As linhas seguintes do
 /// comentário começam na mesma coluna que ele, sozinhas ou ao lado do texto.
@@ -538,8 +488,7 @@ fn sem_comentarios(texto: &str) -> String {
 
 /// As linhas do PDF sem o timbre do alto, também o digitado errado ("CONSELHO DE FZENDA ESTADUAL (CONSEF)"), e o rodapé
 /// de cada página ("ACÓRDÃO CJF Nº 0120-11/23-VD   4"), sem os comentários de revisão que o Word deixou na margem de
-/// alguns ("Comentado [VC1]: …"), com os espaços colapsados e os CPFs mascarados. Um parágrafo pode continuar na página
-/// seguinte.
+/// alguns ("Comentado [VC1]: …"), com os espaços colapsados. Um parágrafo pode continuar na página seguinte.
 fn linhas(texto: &str) -> Vec<String> {
     static TIMBRE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
@@ -550,7 +499,7 @@ fn linhas(texto: &str) -> Vec<String> {
     static RODAPE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)^AC[ÓO]RD\p{L}{2}\s+CJF\s.{0,25}/\s*\d{2}.{0,12}$").unwrap()
     });
-    let texto = sem_cpf(&sem_comentarios(texto));
+    let texto = sem_comentarios(texto);
     let mut out = Vec::new();
     for pagina in texto.split('\u{c}') {
         let mut ls: Vec<String> = pagina.lines().map(clean).collect();
@@ -904,8 +853,17 @@ fn unicos<'a>(
 
 /// O acórdão sem o nome das partes e o das outras pessoas (D-CONSEF-9): a linha da parte e a resolução dizem o papel
 /// dela; no resto, o nome de pessoa, a placa, o RG, o e-mail e o telefone saem. O nome de empresa fica.
-fn sem_nomes(ac: &Acordao) -> Acordao {
+///
+/// O CPF sai antes, porque a marca dele ajuda a achar o nome ao lado; o CNPJ, só no fim do [`documento`], porque em
+/// algarismos também ajuda.
+fn sem_nomes(ac: &Acordao, marcas: &mut Marcas) -> Acordao {
     let mut ac = ac.clone();
+    let campos = ac.campos.iter_mut().map(|(_, valor)| valor);
+    for s in campos.chain([&mut ac.retificacao, &mut ac.ementa, &mut ac.resolucao]) {
+        *s = marcas.sem_cpf(s);
+    }
+    let texto = marcas.sem_cpf(&ac.texto.join("\n"));
+    ac.texto = texto.split('\n').map(str::to_string).collect();
     let mut partes: Vec<String> = Vec::new();
     for (_, valor) in ac.campos.iter_mut().filter(|(r, v)| e_parte(r, v)) {
         let papel = papel(valor).to_string();
@@ -924,7 +882,7 @@ fn sem_nomes(ac: &Acordao) -> Acordao {
     // Os nomes que seguem o primeiro, e que o kit não vê: "Fulano de Tal e Beltrano Exemplo", "Fulano de Tal, OAB/BA 12.345,
     // Beltrana Exemplo e Dra. Sicrana de Tal". Depois da vírgula também vem o endereço: só com um prenome comum.
     static E_OUTRO: LazyLock<Regex> = LazyLock::new(|| {
-        const DO_PRIMEIRO: &str = r"(?:[\s,–(-]*OAB[/\s-]*\p{Lu}{2}\s*(?:n[º°.o]*\s*)?[\d.]+\)?|\s*\((?:fls?\.\s*\d+|\p{Lu}\p{Ll}+|\[CPF omitido\])\))";
+        const DO_PRIMEIRO: &str = r"(?:[\s,–(-]*OAB[/\s-]*\p{Lu}{2}\s*(?:n[º°.o]*\s*)?[\d.]+\)?|\s*\((?:fls?\.\s*\d+|\p{Lu}\p{Ll}+|\[CPF \d+\])\))";
         Regex::new(&format!(r"\[NOME OMITIDO\]({DO_PRIMEIRO}?(?:\s+e|(,|\s+&))\s+(?:de\s+)?(?:Dr[.ª]*\s+)?)(\p{{Lu}}\p{{L}}+)(?:\s+(?:d[aeo]s?\s+)?\p{{Lu}}(?:\p{{L}}+|\.))+")).unwrap()
     });
     // O nome inteiro antes do pedaço dele.
@@ -1051,10 +1009,10 @@ fn com_sr(texto: &str, partes: &[&str]) -> String {
     });
     // O número do ato concessório e o do código do item às vezes têm os dígitos de um CPF; e o "ME" não vem depois de um nome.
     static NAO_E_CPF: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)\b(?:concessório|item)\s+\[CPF omitido\]|\b(?:individual|porte|ltda|eirel+i|as)\b[\s.–-]*(?:mei?|epp)\b|\bme\s+un\b|\bsarl\s+qualif").unwrap()
+        Regex::new(r"(?i)\b(?:concessório|item)\s+\[CPF \d+\]|\b(?:individual|porte|ltda|eirel+i|as)\b[\s.–-]*(?:mei?|epp)\b|\bme\s+un\b|\bsarl\s+qualif").unwrap()
     });
     static ANTES_DO_CPF: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(\p{Lu}\p{L}+)(?:\s+(?:\(?\[CPF omitido\]|\(\S+@[\w-]+\.com\S*|(?:[–-]\s*)?(?:ME|EPP|MEI)\b|Responsável\s+pela\s+organização|Qualif\p{L}*|Advogad[oa]\s+OAB|\(Advogad[oa]\))|,\s+inscrit[oa]\s+na\s+Ordem|,?\s+(?:Contador[a]?,\s+)?CRC\b)").unwrap()
+        Regex::new(r"(\p{Lu}\p{L}+)(?:\s+(?:\(?\[CPF \d+\]|\(\S+@[\w-]+\.com\S*|(?:[–-]\s*)?(?:ME|EPP|MEI)\b|Responsável\s+pela\s+organização|Qualif\p{L}*|Advogad[oa]\s+OAB|\(Advogad[oa]\))|,\s+inscrit[oa]\s+na\s+Ordem|,?\s+(?:Contador[a]?,\s+)?CRC\b)").unwrap()
     });
     static DR: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\b(?:D[Rr][Aa]?[Ss]?|Bel)[.ªº]*(\s+\p{Lu})").unwrap());
@@ -1325,8 +1283,9 @@ fn sem_contato(texto: &str) -> String {
 
 /// O documento de um acórdão (D-CONSEF-8).
 fn documento(l: &Lido) -> Doc {
-    let ac = &sem_nomes(&l.ac);
-    let resumo = [primeira_linha(ac), ac.ementa.clone(), ac.resolucao.clone()].join("\n\n");
+    let mut marcas = Marcas::default();
+    let ac = &sem_nomes(&l.ac, &mut marcas);
+    let mut resumo = [primeira_linha(ac), ac.ementa.clone(), ac.resolucao.clone()].join("\n\n");
     let mut corpo: Vec<String> = ac.campos.iter().map(|(r, v)| format!("{r}: {v}")).collect();
     if !ac.retificacao.is_empty() {
         corpo.push(ac.retificacao.clone());
@@ -1335,15 +1294,14 @@ fn documento(l: &Lido) -> Doc {
     corpo.push(format!("EMENTA: {}", ac.ementa));
     corpo.push(String::new());
     corpo.extend(ac.texto.iter().cloned());
-    (
-        mddoc::cabecalho_jurisprudencia(
-            &ac.chave.titulo(),
-            &manchete(&ac.ementa),
-            &l.arquivo.url(),
-        ),
-        Some(resumo),
-        corpo.join("\n"),
-    )
+    let mut corpo = corpo.join("\n");
+    let mut h = mddoc::cabecalho_jurisprudencia(
+        &ac.chave.titulo(),
+        &manchete(&ac.ementa),
+        &l.arquivo.url(),
+    );
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// "Resultado: cobrança mantida em parte (auto de infração procedente em parte). Recurso Voluntário contra o Acórdão 3ª
@@ -1473,7 +1431,8 @@ fn recurso(valor: &str) -> String {
         .split_whitespace()
         .map(|p| match p.to_lowercase().as_str() {
             m @ ("de" | "da" | "do" | "e") => m.to_string(),
-            _ if p.contains("PGE") || p.contains("PROFIS") => p.to_string(),
+            // As siglas, e a marca, que as `Marcas` ainda vão pôr em ordem.
+            _ if p.contains("PGE") || p.contains("PROFIS") || p.starts_with('[') => p.to_string(),
             m => {
                 let mut cs = m.chars();
                 cs.next().map_or(String::new(), |i| {
@@ -1847,72 +1806,71 @@ mod tests {
     }
 
     #[test]
-    fn o_cpf_e_mascarado() {
-        assert!(COM_CPF.contains("123.456.789-09"));
-        let (_, resumo, corpo) = doc("/CONSEF/2026 acórdãos câmaras/A-0231-12.26-VD.pdf", COM_CPF);
-        assert!(corpo.contains("CPF nº [CPF omitido]"));
-        assert!(!corpo.contains("123.456.789") && !resumo.contains("123.456.789"));
-        // O CNPJ e os números de nota não são CPF.
-        let t = COM_CPF.replace(
-            "123.456.789-09",
-            "11.222.333/0001-81-65-005-000.000.004-100.000.004-7",
+    fn o_cpf_o_cnpj_e_a_chave_saem_com_a_mesma_conta_no_documento_inteiro() {
+        assert!(COM_CPF.contains("CPF nº 123.456.789-09 Posteriormente"));
+        // Outros números na manchete, na resolução e no relatório, onde o CPF também vem partido no fim da linha.
+        let t = COM_CPF
+            .replace(
+                "ICMS.    ANTECIPAÇÃO",
+                "ICMS. CNPJ 11.222.333/0001-81 E CPF 529.982.247-25. ANTECIPAÇÃO",
+            )
+            .replace(
+                "valor de R$ 46.190,25, acrescido",
+                "valor de R$ 46.190,25, por CNPJ 11222333000181 e CPF 111.222.333-44, acrescido",
+            )
+            .replace(
+                "RELATÓRIO\n",
+                "RELATÓRIO\nO CPF 123.456.789-\n   09, o CNPJ 11.444.777/0001-61 e a chave\n\
+                 29260111222333000181550010000012341123456780 vêm antes.\n\
+                 No processo do sócio Rui Lima, 11144477735, idem.\n",
+            );
+        let (h, resumo, corpo) = doc("/CONSEF/2026 acórdãos câmaras/A-0231-12.26-VD.pdf", &t);
+        let manchete =
+            "ICMS. CNPJ [CNPJ 1] E CPF [CPF 1]. ANTECIPAÇÃO PARCIAL. CONTRIBUINTE DESCREDENCIADO.";
+        assert!(h.ementa.starts_with(manchete), "{}", h.ementa);
+        assert!(resumo.contains(manchete), "{resumo}");
+        let resolucao = "por CNPJ [CNPJ 1] e CPF [CPF 2], acrescido";
+        assert!(resumo.contains(resolucao), "{resumo}");
+        assert!(
+            corpo.contains(manchete) && corpo.contains(resolucao),
+            "{corpo}"
         );
-        assert!(!linhas(&t).join("\n").contains("[CPF omitido]"));
+        assert!(
+            corpo.contains("O CPF [CPF 3], o CNPJ [CNPJ 2] e a chave\n[CHAVE_NFE 1] vêm antes."),
+            "{corpo}"
+        );
+        assert!(
+            corpo.contains("Sr. [NOME OMITIDO], CPF nº [CPF 3] Posteriormente"),
+            "{corpo}"
+        );
+        // Este só deixa de parecer o número do processo sem o nome, no fim: a conta segue a mesma.
+        assert!(
+            corpo.contains("No processo do sócio [NOME OMITIDO], [CPF 4], idem."),
+            "{corpo}"
+        );
     }
 
     #[test]
-    fn as_outras_formas_do_cpf() {
-        for (s, esperado) in [
-            (
-                "CPF nº123.456.789-09, residente",
-                "CPF nº[CPF omitido], residente",
-            ),
-            (
-                "CPF nº 123.456.789-\n   09, residente",
-                "CPF nº [CPF omitido], residente",
-            ),
-            ("Sr. Fulano.123.456.789 - 09", "Sr. Fulano.[CPF omitido]"),
-            // Com pontos e hífen é CPF mesmo com um dígito digitado errado.
-            ("CPF nº 123.456.789-00,", "CPF nº [CPF omitido],"),
-            ("CPF nº 123.456.789-\n   00,", "CPF nº [CPF omitido],"),
-            // A razão social da firma individual.
-            (
-                "“FULANO DE TAL 12345678909 (CNPJ",
-                "“FULANO DE TAL [CPF omitido] (CNPJ",
-            ),
-            // Não são CPF: o fim de um número de processo, os 11 dígitos sem os verificadores certos, a chave longa.
-            (
-                "AIRO 000.046.028.202.051.100-10/2021",
-                "AIRO 000.046.028.202.051.100-10/2021",
-            ),
-            (
-                "processos 12345678900, 12345678917 e 11111111111",
-                "processos 12345678900, 12345678917 e 11111111111",
-            ),
-            ("chave 2912345678909", "chave 2912345678909"),
-            // Os separadores trocados, que só valem com os verificadores certos.
-            ("CPF 123456789-09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789/09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789.09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789 09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789–09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789-09e outro", "CPF [CPF omitido]e outro"),
-            ("CPF 123.456.789\n   -09,", "CPF [CPF omitido],"),
-            (
-                "notas 123456789-00 e 123456789/17",
-                "notas 123456789-00 e 123456789/17",
-            ),
-            // Depois do rótulo, com um dígito a menos; o CNPJ no lugar do CPF fica.
-            ("CPF 12.345.678-90.", "CPF [CPF omitido]."),
-            ("CPF: 1234567890, que", "CPF: [CPF omitido], que"),
-            ("CPF: 11.222.333/0001-81", "CPF: 11.222.333/0001-81"),
-            ("o item 12.345.678-90", "o item 12.345.678-90"),
-            ("chave 123456789-0912", "chave 123456789-0912"),
-            ("CNPJ 11.222.333/0001-81", "CNPJ 11.222.333/0001-81"),
-            ("IE 123456789.09", "IE 123456789.09"),
-            ("processo 6.123.456.789/09", "processo 6.123.456.789/09"),
+    fn a_marca_do_cpf_acha_o_segundo_nome_em_cada_parte_do_documento() {
+        const LIMPO: &str = "[NOME OMITIDO] ([CPF 1]) e [NOME OMITIDO].";
+        // Na retificação, na ementa e na resolução.
+        for trecho in [
+            "INTERNET: 17/07/2026",
+            "Decisão unânime.",
+            "acréscimos legais.",
         ] {
-            assert_eq!(sem_cpf(s), esperado);
+            let t = COM_CPF.replace(
+                trecho,
+                &format!(
+                    "{trecho}\nRETIFICAÇÃO por João Exemplo da Silva (123.456.789-09) e Maria Exemplo Lima."
+                ),
+            );
+            let (_, resumo, corpo) = doc("/CONSEF/2026 acórdãos câmaras/A-0231-12.26-VD.pdf", &t);
+            assert!(
+                corpo.contains(&format!("RETIFICAÇÃO por {LIMPO}")),
+                "{corpo}"
+            );
+            assert!(!resumo.contains("Maria"), "{resumo}");
         }
     }
 
@@ -2094,6 +2052,14 @@ mod tests {
     }
 
     // ───────────── o resultado ─────────────
+
+    #[test]
+    fn o_recurso_nao_muda_a_marca() {
+        assert_eq!(
+            recurso("RECURSO VOLUNTÁRIO DE [CPF 1] – Acórdão 4ª JJF nº 0236-04/14"),
+            "Recurso Voluntário de [CPF 1] contra o Acórdão 4ª JJF nº 0236-04/14"
+        );
+    }
 
     #[test]
     fn o_resultado_e_o_do_lancamento_e_nunca_o_do_recurso() {
@@ -2479,7 +2445,7 @@ mod tests {
         let mut ac = ler(COMUM).unwrap();
         ac.campos = vec![("RECORRENTE".to_string(), parte.to_string())];
         ac.texto = vec![texto.to_string(), "RESOLUÇÃO".to_string()];
-        let limpo = sem_nomes(&ac).texto.join("\n");
+        let limpo = sem_nomes(&ac, &mut Marcas::default()).texto.join("\n");
         limpo.strip_suffix("\nRESOLUÇÃO").unwrap().to_string()
     }
 
@@ -2491,6 +2457,7 @@ mod tests {
             ("FICTÍCIA COMÉRCIO DE EXEMPLOS LTDA.", O_CONTRIBUINTE),
             ("FULANO DE TAL EXEMPLO", O_CONTRIBUINTE),
             ("FULANO DE TAL EXEMPLO EIRELI – ME", O_CONTRIBUINTE),
+            ("FULANO DE TAL EXEMPLO 123456789-09", O_CONTRIBUINTE),
             ("FICTÍCIA S/A. (EXEMPLO DO NORTE)", O_CONTRIBUINTE),
             (
                 "FICTÍCIA COMÉRCIO DE\n                     EXEMPLOS LTDA.",
@@ -2610,8 +2577,9 @@ mod tests {
             COM_CPF,
         ] {
             let ac = ler(t).unwrap();
-            assert_eq!(primeira_linha(&sem_nomes(&ac)), primeira_linha(&ac));
-            assert_eq!(sem_nomes(&ac).chave, ac.chave);
+            let limpo = sem_nomes(&ac, &mut Marcas::default());
+            assert_eq!(primeira_linha(&limpo), primeira_linha(&ac));
+            assert_eq!(limpo.chave, ac.chave);
         }
     }
 
@@ -2729,8 +2697,8 @@ mod tests {
                 "ADV.(A/S) : [NOME OMITIDO]\nRELATOR : MIN. CICRANO EXEMPLO",
             ),
             (
-                "a venda a Fulano de Tal [CPF omitido] foi",
-                "a venda a [NOME OMITIDO] [CPF omitido] foi",
+                "a venda a Fulano de Tal 123.456.789-09 foi",
+                "a venda a [NOME OMITIDO] [CPF 1] foi",
             ),
             (
                 "a venda a Fulano de Tal – ME foi",
@@ -2782,8 +2750,8 @@ mod tests {
                 "os médicos [NOME OMITIDO] (Radiologista) e [NOME OMITIDO] (Urologista)",
             ),
             (
-                "do Sr. Fulano de Tal ([CPF omitido]), Maria Exemplo Lima ([CPF omitido]) e Beltrano Exemplo, foi",
-                "do Sr. [NOME OMITIDO] ([CPF omitido]), [NOME OMITIDO] ([CPF omitido]) e [NOME OMITIDO], foi",
+                "do Sr. Fulano de Tal (123.456.789-09), Maria Exemplo Lima (529.982.247-25) e Beltrano Exemplo, foi",
+                "do Sr. [NOME OMITIDO] ([CPF 1]), [NOME OMITIDO] ([CPF 2]) e [NOME OMITIDO], foi",
             ),
             (
                 "a sustentação oral do Sr. Fulano de Tal - OAB/BA nº 12.345, José Exemplo, Maria do Exemplo e Beltrana Lima.",
@@ -2853,7 +2821,7 @@ mod tests {
             "a seus filhos — @ — no valor",
             "a venda ao cliente (@) foi",
             "as empresas são administradas por @, tendo",
-            "dos casos de @ ([CPF omitido]), foi",
+            "dos casos de @ ([CPF 1]), foi",
             "Nome: @ Responsável pela organização contábil",
             "Nome Empresarial: @ Qualificação: 05-Administrador",
             "Salvador, em 2025 @ Advogado OAB/BA nº 12.345",
@@ -3017,7 +2985,7 @@ mod tests {
             "como ensina o Dr. Fulano de Tal, em seu Curso",
             "com sede na Avenida Engenheiro Fulano de Tal, 100",
             "o cliente Fulano de Tal Comércio LTDA. pagou",
-            "o Ato Concessório [CPF omitido] e o CIC 201 (Código do Icms)",
+            "o Ato Concessório [CPF 1] e o CIC 201 (Código do Icms)",
             "vendeu ao cliente Fictícia Hotéis e a outros",
             "em nome da Razoabilidade e Proporcionalidade",
             "Porto Alegre, Livraria do Advogado: Porto Alegre, 2010",

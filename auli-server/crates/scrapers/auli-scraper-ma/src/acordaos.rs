@@ -23,7 +23,7 @@
 //!
 //! PARTES (D-TARFMA-9) — os nomes não são gravados: o cabeçalho e o "Vistos" dizem "o contribuinte", e a inscrição
 //! estadual sai. O nome de uma pessoa que o resto do texto repete vira "[NOME OMITIDO]" ([`auli_scraper_kit::pessoais`]);
-//! o de empresa fica no texto. O relator e os conselheiros da votação ficam, como agentes públicos.
+//! o de empresa fica no texto. O CPF e o CNPJ viram `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]). O relator e os conselheiros da votação ficam, como agentes públicos.
 //!
 //! GUARDAS — param a rodada sem gravar nada: a busca com menos de [`MIN_EDICOES`] edições ou sem as de um ano; as
 //! edições que falham em sequência; mais de [`MAX_FORA`] acórdãos em 100 que não se leem; e um buraco de mais de
@@ -37,7 +37,7 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result, anyhow, bail};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::pessoais::{
-    NOME_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
+    Marcas, NOME_OMITIDO, pessoas, pessoas_do_texto, sem_dados_pessoais,
 };
 use regex::Regex;
 
@@ -310,7 +310,7 @@ fn ler(codigo: &str, antes: &[Linha], depois: &[Linha]) -> Result<(Publicacao, O
         cab.linhas.join("\n"),
         fundamento.join("\n")
     )));
-    let limpo = |s: &str| sem_cpf(&sem_dados_pessoais(s, &nomes));
+    let limpo = |s: &str| sem_dados_pessoais(s, &nomes);
 
     let edicao = data_da_edicao(codigo);
     let (numero, impresso) = (&t[1], &t[2]);
@@ -709,21 +709,27 @@ fn buracos(unicos: &[Publicacao]) -> Vec<Buraco> {
 
 /// O documento de um acórdão (D-TARFMA-8).
 fn documento(p: &Publicacao) -> Doc {
+    // Antes do resultado: os pontos do número cortariam a frase.
+    let mut marcas = Marcas::default();
+    let p = &Publicacao {
+        ementa: marcas.tirar(&p.ementa),
+        decisao: marcas.tirar(&p.decisao),
+        ..p.clone()
+    };
     let mut corpo = p.cabecalho.clone();
     corpo.push(format!("EMENTA: {}", p.ementa));
     let mut corpo = vec![corpo.join("\n")];
     corpo.extend(p.fundamento.iter().cloned());
     corpo.push(p.decisao.clone());
     corpo.push(format!("{}.", p.fecho));
-    (
-        mddoc::cabecalho_jurisprudencia(
-            &p.chave.titulo(),
-            &p.ementa,
-            &diario::link(&p.edicao, p.pagina),
-        ),
-        Some(resumo(p)),
-        corpo.join("\n\n"),
-    )
+    let (mut resumo, mut corpo) = (resumo(p), corpo.join("\n\n"));
+    let mut h = mddoc::cabecalho_jurisprudencia(
+        &p.chave.titulo(),
+        &p.ementa,
+        &diario::link(&p.edicao, p.pagina),
+    );
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// "Resultado: cobrança mantida (lançamento procedente). Recurso Voluntário, julgado pela Terceira Câmara Julgadora em
@@ -1229,24 +1235,56 @@ mod tests {
             )
             .replace(
                 "Falta de pagamento do",
-                "Doação de Zulmira Exemplar. Falta de pagamento do",
+                "Doação de Zulmira Exemplar ao CNPJ 11.222.333/0001-81. Falta de pagamento do",
             )
             .replace(
                 "acertadamente decidiu",
                 "ouviu a sócia Zulmira Exemplar, CPF 999.999.999-99",
             );
-        let l = ler_edicao(&edicao("EX20261222", &texto));
+        let mut l = ler_edicao(&edicao("EX20261222", &texto));
         assert_eq!(l.publicacoes.len(), 3);
-        let (h, _, corpo) = documento(&l.publicacoes[0]);
+        // A decisão sem um resultado conhecido vai para o resumo.
+        l.publicacoes[0].decisao = "ACORDAM ouvir o CNPJ 11.444.777/0001-61.".to_string();
+        let (h, resumo, corpo) = documento(&l.publicacoes[0]);
+        assert!(resumo.unwrap().contains("ouvir o CNPJ [CNPJ 2]."));
+        for campo in [&h.ementa, &corpo] {
+            assert!(
+                campo.contains("Doação de [NOME OMITIDO] ao CNPJ [CNPJ 1]. Falta"),
+                "{campo}"
+            );
+        }
         assert!(
-            h.ementa.contains("Doação de [NOME OMITIDO]. Falta"),
-            "{}",
-            h.ementa
-        );
-        assert!(
-            corpo.contains("a sócia [NOME OMITIDO], CPF [CPF omitido]."),
+            corpo.contains("a sócia [NOME OMITIDO], CPF [CPF 1]."),
             "{corpo}"
         );
+    }
+
+    #[test]
+    fn o_ponto_do_cpf_nao_corta_a_leitura_do_resultado() {
+        let texto = EDICAO
+            .replace(
+                "negar-\nlhe provimento, para manter",
+                "dar-\nlhe provimento, para reformar",
+            )
+            .replace(
+                "Instância que declarou",
+                "Instância, em nome do CPF 529.982.247-25, que declarou",
+            );
+        let l = ler_edicao(&edicao("EX20261222", &texto));
+        let resumo = documento(&l.publicacoes[0]).1.unwrap();
+        assert!(
+            resumo.starts_with("Decisão: conhecer do recurso, dar-lhe provimento, para reformar"),
+            "{resumo}"
+        );
+        assert!(
+            resumo.contains("em nome do CPF [CPF 1], que declarou"),
+            "{resumo}"
+        );
+        // A decisão não diz o resultado, e a ementa só diz a nulidade que afastou.
+        let mut p = l.publicacoes[0].clone();
+        p.ementa = "ICMS. AFASTADA PELO CPF 529.982.247-25 A NULIDADE DO LANÇAMENTO.".into();
+        let resumo = documento(&p).1.unwrap();
+        assert!(resumo.starts_with("Decisão: conhecer"), "{resumo}");
     }
 
     #[test]

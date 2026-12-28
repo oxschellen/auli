@@ -22,8 +22,8 @@
 //! fragmento de texto que leva ao número. O voto, num `.doc` à parte, não entra (D-CATGO-8).
 //!
 //! PARTES (D-CATGO-9) — o sujeito passivo e os solidários viram o papel ("o contribuinte"), e o advogado não é gravado. O
-//! nome de pessoa que a ementa ou a decisão repetem vira "[NOME OMITIDO]", a placa, "[PLACA OMITIDA]" e o CPF, "[CPF
-//! omitido]" (`kit::pessoais`); o de empresa, no meio do texto, fica, e o dos conselheiros também.
+//! nome de pessoa que a ementa ou a decisão repetem vira "[NOME OMITIDO]", a placa, "[PLACA OMITIDA]", e o CPF e o
+//! CNPJ, `[CPF 1]` e `[CNPJ 1]` (`kit::pessoais`); o de empresa, no meio do texto, fica, e o dos conselheiros também.
 //!
 //! INCREMENTAL — a lista vai inteira à rede em toda rodada: o número sai até 3 anos depois do julgamento, e aparece num
 //! mês antigo. A ficha só é pedida para o processo com acórdão ainda sem `.md`, e só quando a do cache não traz esse
@@ -51,7 +51,9 @@ use regex::{Captures, Regex};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::cache;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
-use auli_scraper_kit::pessoais::{pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{
+    Marcas, pessoas, pessoas_do_texto, sem_dados_pessoais, sem_marca_partida,
+};
 
 const BUSCA: &str = "https://www.sefaz.go.gov.br/CAT/Processos/consultarProcesso/000AppBehind.asp?zion.SystemAction=";
 const SUMULAS: &str = "https://goias.gov.br/economia/sumulas/";
@@ -548,7 +550,7 @@ fn blocos(html: &str) -> Vec<Bloco> {
             .captures_iter(linhas)
             .map(|c| {
                 let nome = texto(&c[1]).trim_end_matches(':').trim_end().to_string();
-                (nome, sem_cpf(&texto(&c[2])))
+                (nome, texto(&c[2]))
             })
             .collect();
         out.push(Bloco { data, campos });
@@ -691,7 +693,8 @@ fn nomes(blocos: &[Bloco]) -> Vec<Regex> {
     let mut partes: Vec<&str> = blocos
         .iter()
         .flat_map(|b| ["Sujeito Passivo", "Advogado"].map(|c| b.campo(c).unwrap_or_default()))
-        .flat_map(|v| v.split([',', ':']))
+        // O CPF às vezes vem colado ao nome.
+        .flat_map(|v| v.split(|c: char| matches!(c, ',' | ':') || c.is_ascii_digit()))
         .map(|p| p.trim_matches([' ', '-', '.']))
         .filter(|p| !EMPRESA.is_match(p))
         .collect();
@@ -732,8 +735,11 @@ static NUMERO_DO_RECURSO: LazyLock<Regex> =
 
 fn acordao(processo: &str, id: Id, b: &Bloco, todos: &[Bloco], nomes: &[Regex]) -> Result<Acordao> {
     let numero = b.exigir("Nº do Acórdão")?;
-    let ementa = &sem_dados_pessoais(b.exigir("Ementa")?, nomes);
-    let decisao = sem_dados_pessoais(&decisao(b.exigir("Decisão/Resolução")?), nomes);
+    // Antes da manchete e do resultado, que cortam o texto.
+    let mut marcas = Marcas::default();
+    let mut limpo = |s: &str| marcas.tirar(&sem_dados_pessoais(s, nomes));
+    let ementa = &limpo(b.exigir("Ementa")?);
+    let decisao = limpo(&decisao(b.exigir("Decisão/Resolução")?));
     let (recurso, orgao) = (b.exigir("Recurso")?, b.exigir("Órgão Julgador")?);
     // Com vista ou adiamento, o julgamento acaba noutra sessão: essa é a data do acórdão (§4.2 do estudo).
     let julgado = b
@@ -807,13 +813,12 @@ fn acordao(processo: &str, id: Id, b: &Bloco, todos: &[Bloco], nomes: &[Regex]) 
         url_da_ficha(processo),
         numero.replace('/', "%2F")
     );
+    let mut h = mddoc::cabecalho_jurisprudencia(&titulo(id), &manchete(ementa), &link);
+    let (mut resumo, mut corpo) = (format!("{primeira}\n\n{ementa}"), corpo.join("\n"));
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
     Ok(Acordao {
         com_resultado: resultado.is_some(),
-        doc: (
-            mddoc::cabecalho_jurisprudencia(&titulo(id), &manchete(ementa), &link),
-            Some(format!("{primeira}\n\n{ementa}")),
-            corpo.join("\n"),
-        ),
+        doc: (h, Some(resumo), corpo),
     })
 }
 
@@ -859,7 +864,7 @@ fn manchete(ementa: &str) -> String {
     if out.chars().count() > MANCHETE_MAX {
         let cortado: String = out.chars().take(MANCHETE_MAX).collect();
         let fim = cortado.rfind(' ').unwrap_or(cortado.len());
-        out = format!("{}…", &cortado[..fim]);
+        out = format!("{}…", sem_marca_partida(&cortado[..fim]));
     }
     out
 }
@@ -1177,15 +1182,14 @@ fn ler_sumulas(html: &str) -> Result<Vec<Doc>> {
                 "\nEfeito vinculante para a Subsecretaria da Receita Estadual: {vinculante}"
             ));
         }
-        docs.push((
-            mddoc::cabecalho_jurisprudencia(
-                &format!("Súmula CAT/GO nº {numero}"),
-                enunciado,
-                SUMULAS,
-            ),
-            Some(format!("{resumo}.\n\n{enunciado}")),
-            corpo,
-        ));
+        resumo.push_str(&format!(".\n\n{enunciado}"));
+        let mut h = mddoc::cabecalho_jurisprudencia(
+            &format!("Súmula CAT/GO nº {numero}"),
+            enunciado,
+            SUMULAS,
+        );
+        Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+        docs.push((h, Some(resumo), corpo));
     }
     if docs.is_empty() {
         bail!("{SUMULAS}: a página não traz a tabela das súmulas");
@@ -1491,6 +1495,8 @@ mod tests {
                     "EMPRESA FICTÍCIA COMÉRCIO LTDA - SOLIDÁRIOS: FULANA DE TAL, SICRANO DE TAL 12345678909 - .",
                     partes,
                 )
+                .replace("Preliminar de nulidade do", "CNPJ 11.222.333/0001-81. Nulidade do")
+                .replace("<td>FULANO DE TAL</td>", "<td>FULANO DE TAL (CNPJ 11.444.777/0001-61)</td>")
                 .replace("arguida pela autuada", decisao);
             let (lidos, _) = da_ficha_de_teste(&html, &[(2024, 1232)]);
             lidos[&(2024, 1232)].doc.clone()
@@ -1500,13 +1506,23 @@ mod tests {
             "arguida por Jandira Primeira Tal (CPF 123.456.789-09), dona do veículo de placa ABC1D23, por Otacilio Segundo, \
              por FICTÍCIA S CALCADOS E ESPORTES LTDA e pelo advogado Advogada Fictícia, vencida a Conselheira Terceira Quarta",
         );
-        let limpa = "arguida por [NOME OMITIDO] (CPF [CPF omitido]), dona do veículo de placa [PLACA OMITIDA], por [NOME \
+        let limpa = "arguida por [NOME OMITIDO] (CPF [CPF 1]), dona do veículo de placa [PLACA OMITIDA], por [NOME \
                      OMITIDO], por FICTÍCIA S CALCADOS E ESPORTES LTDA e pelo advogado [NOME OMITIDO], vencida a \
                      Conselheira Terceira Quarta";
         assert!(d.2.contains(limpa), "{}", d.2);
+        for campo in [&d.0.ementa, d.1.as_ref().unwrap(), &d.2] {
+            assert!(campo.contains("Processual. CNPJ [CNPJ 1]."), "{campo}");
+        }
+        // A conta é uma só, e começa na ementa.
         assert!(d.2.contains(
-            "\nSujeito passivo: o contribuinte e responsável(is) solidário(s)\nConselheiro relator: FULANO DE TAL\n"
+            "\nSujeito passivo: o contribuinte e responsável(is) solidário(s)\nConselheiro relator: FULANO DE TAL (CNPJ [CNPJ 2])\n"
         ));
+        // O CPF colado ao nome.
+        let d = ficha(
+            "EMPRESA FICTÍCIA LTDA - SOLIDÁRIOS: JANDIRA PRIMEIRA TAL12345678909 - .",
+            "arguida por Jandira Primeira Tal",
+        );
+        assert!(d.2.contains("arguida por [NOME OMITIDO]"), "{}", d.2);
         let d = ficha("EMPRESA FICTÍCIA LTDA - .", "arguida pela autuada");
         assert!(
             d.2.contains("\nSujeito passivo: o contribuinte\n"),
@@ -1534,6 +1550,32 @@ mod tests {
                 d.2
             );
         }
+    }
+
+    /// A manchete acaba na primeira quebra de linha, e o resultado é lido até um ponto.
+    #[test]
+    fn o_numero_sai_antes_do_que_corta_o_texto() {
+        let html = FICHA
+            .replace("Preliminar de nulidade do", "CPF 529.982.247-\n25. Nulidade do")
+            .replace(
+                "a sentença singular que considerou procedente o auto de infração",
+                "a sentença singular que, quanto ao sócio de CPF 111.444.777-35, considerou improcedente o auto de \
+                 infração; e considerar procedente o auto de infração",
+            );
+        let (lidos, _) = da_ficha_de_teste(&html, &[(2024, 1232)]);
+        let (h, resumo, _) = &lidos[&(2024, 1232)].doc;
+        assert!(
+            h.ementa.starts_with("Processual. CPF [CPF 1]. Nulidade do"),
+            "{}",
+            h.ementa
+        );
+        // São dois resultados diferentes: o resumo repete a decisão.
+        let resumo = resumo.as_ref().unwrap();
+        assert!(resumo.starts_with("Decisão: "), "{resumo}");
+        assert!(
+            resumo.contains("quanto ao sócio de CPF [CPF 2], considerou"),
+            "{resumo}"
+        );
     }
 
     /// O campo das partes corta a lista comprida; quem ficou de fora dele aparece na decisão.
@@ -1929,6 +1971,9 @@ mod tests {
             m.ends_with("palavra…") && m.chars().count() <= MANCHETE_MAX + 1,
             "{m}"
         );
+        // O espaço de dentro da marca não é um fim de palavra.
+        let uma = format!("{}ao CPF [CPF 1] tal", "palavra ".repeat(61));
+        assert!(manchete(&uma).ends_with("palavra ao CPF…"), "{uma}");
     }
 
     #[test]

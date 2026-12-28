@@ -85,12 +85,25 @@ padroes! {
     /// Corrida, com qualquer tamanho.
     CHAVE_CORRIDA = r"[0-9]{6}[0-9A-Za-z]{12}[0-9]{2,}";
     CHAVE_ANTES = r"(?i)\bchaves?\b[^\n]{0,40}$";
+    /// O fim de uma chave que, partida na célula de uma tabela, se completou com o dia e o mês da coluna ao
+    /// lado: `999.999.999- 999999 05/10` e, depois dela, `/2024`.
+    DIA_E_MES = r"\s[0-9]{2}/[0-9]{2}$";
+    DEPOIS_O_ANO = r"^/[0-9]{4}";
 
     /// `11.222.333/0001-81`, com letras ou não, partido na linha ou com qualquer hífen. A filial pode
     /// vir com 3 algarismos, e o número com um zero a mais na frente.
     CNPJ_FORMA = r"0?[0-9A-Za-z]{2}\.[0-9A-Za-z]{3}\.[0-9A-Za-z]{3}\s*/\s*(?:[0-9A-Za-z]{4}|[0-9]{3})\s*[-‐‑–−]\s*[0-9]{2}";
+    /// Só até a filial, `11.222.333/0001`: nada mais tem essa forma. Os dois últimos algarismos ficaram noutra
+    /// linha ou noutra célula, ou são um a menos ou a mais. A filial começa por zero; o ano de um processo, não.
+    CNPJ_CORTADO = r"[0-9]{2}\.[0-9]{3}\.[0-9]{3}\s*/\s*0[0-9]{3}(?:[-‐‑–−](?:[0-9]|[0-9]{3})\b)?";
+    /// O que vem depois do hífen quando a célula foi partida: o valor, com um espaço antes, `0001- 45.234,56`, ou
+    /// a inscrição estadual, colada, `0001-16.999.999-9`.
+    VALOR_AO_LADO = r"^[0-9]{2}[.,][0-9]";
+    INSCRICAO_AO_LADO = r"^[0-9]{2}\.[0-9]{3}\.[0-9]{3}\b";
     /// `529.982.247-25`, partido na linha ou com qualquer hífen.
     CPF_FORMA = r"[0-9]{3}\.[0-9]{3}\.[0-9]{3}\s*[-‐‑–−]\s*[0-9]{2}";
+
+    CPF_PARTIDO = r"\b([0-9]{3}\.?[0-9]{3}\.?[0-9]{3}\s?[-‐‑–−])\s*\n\s*([0-9]{2})\b";
 
     /// Com barra, mas com os pontos ou o hífen fora do lugar.
     CNPJ_LARGO = r"[0-9]{2}(?:\s?\.\s?)?[0-9]{3}(?:\s?\.\s?)?[0-9]{3}\s?\.?\s*/\s*[0-9]{4}\s*[-‐‑–−.]?\s*[0-9]{2}";
@@ -161,12 +174,21 @@ fn valores(numero: &str) -> Vec<u32> {
     limpo(numero).bytes().map(|b| u32::from(b) - 48).collect()
 }
 
-/// Se o dígito verificador da posição `ate` confere com os que vêm antes. Os pesos, da direita para a
-/// esquerda, são 2, 3, 4…, e recomeçam depois de `ciclo`.
+/// O dígito verificador dos que vêm em `d`. Os pesos, da direita para a esquerda, são 2, 3, 4…, e recomeçam
+/// depois de `ciclo`.
+fn digito(d: &[u32], ciclo: usize) -> u32 {
+    let soma: u32 = d
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(i, d)| d * (2 + i % ciclo) as u32)
+        .sum();
+    soma * 10 % 11 % 10
+}
+
+/// Se o dígito verificador da posição `ate` confere com os que vêm antes.
 fn confere(d: &[u32], ate: usize, ciclo: usize) -> bool {
-    let peso = |i: usize| (2 + (ate - 1 - i) % ciclo) as u32;
-    let soma: u32 = (0..ate).map(|i| d[i] * peso(i)).sum();
-    soma * 10 % 11 % 10 == d[ate]
+    digito(&d[..ate], ciclo) == d[ate]
 }
 
 /// Se os dígitos verificadores de um CPF ou de um CNPJ, com ou sem pontuação e letras, estão certos.
@@ -218,6 +240,21 @@ pub fn achar(texto: &str) -> Vec<Achado> {
     com_chaves(numeros, sem_sobreposicao(chaves))
 }
 
+/// Junta ao CPF os dois últimos algarismos que caíram na linha seguinte, se a conta fecha. Para o texto de um PDF
+/// de que ainda vão sair as linhas só com o número da página: sozinhos na linha, sairiam com elas.
+pub fn juntar_partidos(texto: &str) -> String {
+    CPF_PARTIDO
+        .replace_all(texto, |c: &Captures| {
+            let junto = format!("{}{}", &c[1], &c[2]);
+            if valido(&junto) {
+                junto
+            } else {
+                c[0].to_string()
+            }
+        })
+        .into_owned()
+}
+
 /// Se o texto traz um CPF que um documento esconderia.
 pub fn tem_cpf(texto: &str) -> bool {
     achar(texto)
@@ -263,7 +300,9 @@ impl<'t> Leitura<'t> {
                 anterior.fim = anterior.fim.min(m.start());
             }
             let d = valores(m.as_str());
-            let certa = d.len() == 44 && confere(&d, 43, 8);
+            let com_data =
+                DIA_E_MES.is_match(m.as_str()) && DEPOIS_O_ANO.is_match(&self.texto[m.end()..]);
+            let certa = d.len() == 44 && confere(&d, 43, 8) && !com_data;
             let prova = if certa { Prova::Digitos } else { Prova::Forma };
             self.por(Tipo::ChaveNfe, prova, &m, !certa);
             de = if certa {
@@ -293,9 +332,26 @@ impl<'t> Leitura<'t> {
                 if prova == Prova::Forma && (com_zero || numero.contains("XX")) {
                     continue;
                 }
+                // Na célula partida de uma tabela, os dois últimos seriam da coluna ao lado: vale o cortado.
+                let fim = m.end() - 2;
+                let ao_lado = if self.texto[..fim].ends_with(char::is_whitespace) {
+                    &VALOR_AO_LADO
+                } else {
+                    &INSCRICAO_AO_LADO
+                };
+                if tipo == Tipo::Cnpj
+                    && prova == Prova::Forma
+                    && ao_lado.is_match(&self.texto[fim..])
+                {
+                    continue;
+                }
                 let duvidoso = numero.len() == 13 && DO_DF.is_match(self.antes(&m));
                 self.por(tipo, prova, &m, duvidoso);
             }
+        }
+        // Por último: no empate com o inteiro mal digitado, fica o que entrou antes.
+        for m in self.candidatos(&CNPJ_CORTADO, |m| self.inteiro(m, false)) {
+            self.por(Tipo::Cnpj, Prova::Forma, &m, false);
         }
     }
 
@@ -487,8 +543,9 @@ fn com_chaves(numeros: Vec<Achado>, chaves: Vec<Achado>) -> Vec<Achado> {
 /// As marcas de um documento, ou de uma pergunta. O mesmo número, com qualquer pontuação, tem sempre a
 /// mesma marca.
 ///
-/// Num documento, um `Marcas` só para todos os campos, e o [`Marcas::em_ordem`] no fim. **Nunca
-/// persistir:** guarda os números.
+/// Num documento, um `Marcas` só para todos os campos, e o [`Marcas::fechar`] no fim. O trecho que ainda
+/// vai ser cortado, resumido ou lido por outra regra passa antes por [`Marcas::tirar`]: o número partido
+/// ao meio não se acha mais. **Nunca persistir:** guarda os números.
 #[derive(Default)]
 pub struct Marcas {
     /// Os números já vistos de cada [`Tipo`], sem pontuação, e a posição de cada um.
@@ -528,6 +585,11 @@ impl Marcas {
         saida
     }
 
+    /// Tira de um documento os CPF, os CNPJ e as chaves de nota; deixa os duvidosos.
+    pub fn tirar(&mut self, texto: &str) -> String {
+        self.marcar(texto, |a, _| !a.duvidoso)
+    }
+
     /// Tira os CPF de um documento; deixa os duvidosos e o que está numa chave de nota, que sai com ela, em
     /// [`Marcas::sem_cnpj`].
     pub fn sem_cpf(&mut self, texto: &str) -> String {
@@ -546,8 +608,15 @@ impl Marcas {
             Tipo::Cnpj => ("CNPJ", "omitido"),
             Tipo::ChaveNfe => ("CHAVE_NFE", "omitida"),
         };
+        let mut n = limpo(numero);
+        // O cortado é a mesma empresa do inteiro: os dois últimos são conta dos outros.
+        if tipo == Tipo::Cnpj && n.len() == 12 {
+            for _ in 0..2 {
+                n += &digito(&valores(&n), 8).to_string();
+            }
+        }
         let i = tipo as usize;
-        let n = self.base[i] + posicao(&mut self.vistos[i], limpo(numero));
+        let n = self.base[i] + posicao(&mut self.vistos[i], n);
         if self.da_pergunta {
             format!("[{nome} {omitido} {n}]")
         } else {
@@ -555,9 +624,18 @@ impl Marcas {
         }
     }
 
-    /// O último passo de um documento: renumera as marcas na ordem de leitura, sem buraco, para o caso
-    /// de um trecho já marcado ter sido cortado. **Todos os campos vão na mesma chamada**, e nada se
-    /// marca depois: por isso consome as `Marcas`.
+    /// O último passo de um documento: [`Marcas::tirar`] em todos os `campos`, na ordem de leitura, e
+    /// [`Marcas::em_ordem`].
+    pub fn fechar(mut self, campos: &mut [&mut String]) {
+        for campo in campos.iter_mut() {
+            **campo = self.tirar(campo);
+        }
+        self.em_ordem(campos);
+    }
+
+    /// Renumera as marcas na ordem de leitura, sem buraco, para o caso de um trecho já marcado ter sido
+    /// cortado. **Todos os campos vão na mesma chamada**, e nada se marca depois: por isso consome as
+    /// `Marcas`.
     pub fn em_ordem(self, campos: &mut [&mut String]) {
         let mut vistas: [HashMap<String, usize>; 3] = Default::default();
         for campo in campos {
@@ -925,9 +1003,14 @@ mod tests {
                 "4326 0111 2223 3300 0181 5500 1000 0012 3411 #",
             ),
             (
+                "CNPJ 11.222.333 0001 43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0",
+                "CNPJ ##",
+                "CNPJ ##",
+            ),
+            (
                 "CNPJ 11.222.333/0001 43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0",
-                "CNPJ ##",
-                "CNPJ ##",
+                "CNPJ # #",
+                "CNPJ # #",
             ),
             (
                 "43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-9",
@@ -1228,6 +1311,95 @@ mod tests {
         assert!(inicio.elapsed().as_secs() < 20, "{:?}", inicio.elapsed());
     }
 
+    /// Na célula partida de uma tabela, a chave ou o CNPJ sem o fim se completaria com a coluna ao lado, e às
+    /// vezes a conta dos dígitos fecha.
+    #[test]
+    fn o_numero_partido_na_tabela_nao_leva_a_coluna_ao_lado() {
+        let tirar = |t: &str| Marcas::default().tirar(t);
+        let chave = "43-2601-11.222.333/0001-81-55-001-000.001.234-";
+        // Com o número da nota 100008, o dia e o mês, dá 44 algarismos e o dígito certo.
+        assert_eq!(
+            tirar(&format!("{chave} 100008 05/10/2026 1.234,56")),
+            "43-2601-[CNPJ 1]-55-001-000.001.234- 100008 05/10/2026 1.234,56"
+        );
+        assert_eq!(tirar(&format!("{chave} 100008 05/10")), "[CHAVE_NFE 1]");
+        for (texto, esperado) in [
+            ("11.222.333/0001- 45.234,56 10%", "[CNPJ 1]- 45.234,56 10%"),
+            // A inscrição estadual, colada; e o valor na linha de baixo.
+            (
+                "11.222.333/0001-16.999.999-\nabc 81",
+                "[CNPJ 1]-16.999.999-\nabc 81",
+            ),
+            ("11.222.333/0001-\n45,00", "[CNPJ 1]-\n45,00"),
+            (
+                "CNPJ 11.222.333/0001- 45.234,56",
+                "CNPJ [CNPJ 1]- 45.234,56",
+            ),
+            // O mal digitado, com outra coisa encostada, não é uma célula partida.
+            (
+                "a 11.222.333/0001-45, e a 11.222.333/0001-46.",
+                "a [CNPJ 1], e a [CNPJ 2].",
+            ),
+            (
+                "CNPJ 11.222.333/0001-82,11.444.777/0001-61",
+                "CNPJ [CNPJ 1],[CNPJ 2]",
+            ),
+            ("CNPJ 11.222.333/0001-82,2ª Vara", "CNPJ [CNPJ 1],2ª Vara"),
+            (
+                "CNPJ nº 11.222.333/0001-82.2 Do mérito",
+                "CNPJ nº [CNPJ 1].2 Do mérito",
+            ),
+        ] {
+            assert_eq!(tirar(texto), esperado, "{texto:?}");
+        }
+    }
+
+    /// Com a raiz e a filial já se sabe a empresa: sai mesmo sem os dois últimos, com a marca do inteiro.
+    #[test]
+    fn o_cnpj_cortado_e_a_mesma_empresa() {
+        let cortado = |t: &str| Marcas::default().tirar(&format!("{CNPJ_2}, {CNPJ_1}, {t}"));
+        for (texto, esperado) in [
+            ("11.222.333/0001-\nEFD", "[CNPJ 2]-\nEFD"),
+            ("11.222.333/0001, com", "[CNPJ 2], com"),
+            ("11.222.333/\n0001-", "[CNPJ 2]-"),
+            ("11.222.333/0001-sob", "[CNPJ 2]-sob"),
+            // Um algarismo a menos ou a mais: não se sabe qual.
+            ("11.222.333/0001-8, com", "[CNPJ 3], com"),
+            ("11.222.333/0001–811 é", "[CNPJ 3] é"),
+        ] {
+            let esperado = format!("[CNPJ 1], [CNPJ 2], {esperado}");
+            assert_eq!(cortado(texto), esperado, "{texto:?}");
+        }
+        for fica in [
+            "processo 11.222.333/2021",
+            "auto 1.222.333/0001",
+            "nº 911.222.333/0001-8",
+            "12.xxx.345/0001-67",
+            "https://exemplo.test/11.222.333/0001-",
+        ] {
+            assert_eq!(Marcas::default().tirar(fica), fica);
+        }
+    }
+
+    #[test]
+    fn os_dois_ultimos_do_cpf_voltam_da_linha_seguinte() {
+        for (texto, esperado) in [
+            (
+                "CPF 529.982.247-\n25\n   1\n\u{c}",
+                "CPF 529.982.247-25\n   1\n\u{c}",
+            ),
+            ("CPF 529982247 –\n\n   25\n", "CPF 529982247 –25\n"),
+            // O 12 é o número da página: a conta não fecha.
+            (
+                "CPF 529.982.247-\n   12\n\u{c}25, é",
+                "CPF 529.982.247-\n   12\n\u{c}25, é",
+            ),
+            ("CPF 529.982.247- 25", "CPF 529.982.247- 25"),
+        ] {
+            assert_eq!(juntar_partidos(texto), esperado);
+        }
+    }
+
     /// A chave traz o CNPJ: sai com ele, e com a marca dela.
     #[test]
     fn a_chave_de_nota_sai_com_o_cnpj() {
@@ -1242,6 +1414,23 @@ mod tests {
         assert_eq!(resto, "[CHAVE_NFE 2], [CHAVE_NFE 1] e [CHAVE_NFE 1]");
         marcas.em_ordem(&mut [&mut resto]);
         assert_eq!(resto, "[CHAVE_NFE 1], [CHAVE_NFE 2] e [CHAVE_NFE 2]");
+    }
+
+    /// O último passo tira o que falta em todos os campos e recomeça a conta do que sobrou de um corte; o
+    /// duvidoso fica.
+    #[test]
+    fn fechar_tira_o_que_falta_e_poe_em_ordem() {
+        let mut marcas = Marcas::default();
+        let corpo = marcas
+            .sem_cpf("CPF 111.222.333-44, cortado. CPF 529.982.247-25, CNPJ 11.222.333/0001-81");
+        let mut corpo = corpo.split_once(". ").unwrap().1.to_string();
+        let mut ementa =
+            "Empresa 12345678000195, chave 43260111222333000181550010000012341123456780"
+                .to_string();
+        corpo.push_str(", processo 52998224725");
+        marcas.fechar(&mut [&mut ementa, &mut corpo]);
+        assert_eq!(ementa, "Empresa [CNPJ 1], chave [CHAVE_NFE 1]");
+        assert_eq!(corpo, "CPF [CPF 1], CNPJ [CNPJ 2], processo 52998224725");
     }
 
     /// O zero a mais, na frente ou na filial, não faz outra empresa; nem junta duas.

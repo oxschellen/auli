@@ -10,9 +10,9 @@
 //!
 //! DOCUMENTO (D-RRCON-6, D-RRCON-7, D-RRCON-8) — `ementa` = o trecho de "EMENTA:", sem a abertura fixa; `## corpo` = da
 //! ementa até o "DESPACHO DECISÓRIO", que só entra quando traz a decisão. O cabeçalho do consulente (nome, CNPJ,
-//! endereço, e-mail) não é gravado; no texto, o nome de pessoa vira "[NOME OMITIDO]", e o da empresa fica. A consulta a que
-//! a DPAF negou provimento, ou que deu por prejudicada, leva um aviso no alto do corpo. O `## resumo` é a sinopse do
-//! `auli-collections rr sinopse`.
+//! endereço, e-mail) não é gravado; no texto, o nome de pessoa vira "[NOME OMITIDO]", e o da empresa fica; o CPF e o CNPJ
+//! viram `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]). A consulta a que a DPAF negou provimento, ou que deu por prejudicada, leva um
+//! aviso no alto do corpo. O `## resumo` é a sinopse do `auli-collections rr sinopse`.
 
 use std::path::Path;
 use std::sync::LazyLock;
@@ -20,7 +20,7 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result, anyhow, bail};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::docs;
-use auli_scraper_kit::pessoais::sem_dados_pessoais;
+use auli_scraper_kit::pessoais::{Marcas, sem_dados_pessoais};
 use regex::Regex;
 
 use crate::acervo::{
@@ -170,11 +170,13 @@ fn ler(texto: &str) -> Result<Solucao> {
     }
     corpo.extend([format!("EMENTA: {ementa}"), String::new()]);
     corpo.extend(sem_linhas_vazias_repetidas(&ls[i_relatorio..fim]));
+    let (mut ementa, mut corpo) = (sem_abertura(ementa), limpo(&corpo.join("\n")));
+    Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Solucao {
         numero: n[1].parse()?,
         ano: n[2].parse()?,
-        ementa: sem_abertura(ementa),
-        corpo: limpo(&corpo.join("\n")),
+        ementa,
+        corpo,
     })
 }
 
@@ -286,6 +288,28 @@ mod tests {
                 .corpo
                 .contains("por GAMA PANELAS E TALHERES LTDA, acima")
         );
+    }
+
+    #[test]
+    fn o_cpf_e_o_cnpj_saem_da_ementa_e_do_corpo() {
+        let t = PREJUDICADA
+            .replace(
+                "Operação com\n",
+                "Operação do CNPJ 11.222.333/0001-81 com\n",
+            )
+            .replace(
+                "acima qualificada",
+                "CNPJ 11222333000181, do sócio de CPF nº 529.982.247-25, acima qualificada",
+            );
+        let s = ler(&t).unwrap();
+        let operacao = "Operação do CNPJ [CNPJ 1] com sorvete";
+        assert!(s.ementa.contains(operacao), "{}", s.ementa);
+        for trecho in [
+            operacao,
+            "LTDA, CNPJ [CNPJ 1], do sócio de CPF nº [CPF 1], acima qualificada",
+        ] {
+            assert!(s.corpo.contains(trecho), "{trecho}: {}", s.corpo);
+        }
     }
 
     /// Até 2022: "PROCESSO ESPECIAL DE CONSULTA – DECISÃO N.º 009/2022"; em algumas o relatório é a seção "DA CONSULTA" ou

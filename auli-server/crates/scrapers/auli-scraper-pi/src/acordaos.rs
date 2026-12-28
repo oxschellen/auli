@@ -21,9 +21,9 @@
 //! da lista e um aviso no corpo; o `link` das que não têm arquivo é a busca pelo número.
 //!
 //! PARTES (D-TARFPI-8, a regra do DF) — o nome da parte não é gravado, seja de pessoa ou de empresa: a linha dela diz o
-//! papel ("RECORRENTE: o contribuinte"). O nome de pessoa que a ementa e o texto repetem vira "[NOME OMITIDO]", a placa de
-//! um veículo, "[PLACA OMITIDA]", e o CPF, "[CPF omitido]"; o de empresa, no meio do texto, fica. O endereço do PDF traz o
-//! nome da parte: quando ela é uma pessoa, o `link` é a busca pelo número.
+//! papel ("RECORRENTE: o contribuinte"). O nome de pessoa que a ementa e o texto repetem vira "[NOME OMITIDO]", e a placa de
+//! um veículo, "[PLACA OMITIDA]"; o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]); o nome de empresa, no meio do texto,
+//! fica. O endereço do PDF traz o nome da parte: quando ela é uma pessoa, o `link` é a busca pelo número.
 //!
 //! GUARDAS — param a rodada sem gravar nada: a janela que não mostra o que diz ter; a soma das janelas diferente do total
 //! do período, ou menor que [`MIN_ENTRADAS`]; [`MAX_FALHAS_SEGUIDAS`] PDFs seguidos que não baixam; mais de [`MAX_FORA`] em
@@ -39,7 +39,9 @@ use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::clean;
-use auli_scraper_kit::pessoais::{pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{
+    Marcas, juntar_partidos, pessoas, pessoas_do_texto, sem_dados_pessoais, sem_marca_partida,
+};
 
 use crate::busca::{Entrada, Fonte, Janela, ano_corrente, pasta, url_da_busca};
 
@@ -284,15 +286,16 @@ static TIMBRE: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
-/// As páginas do PDF, em linhas com os espaços colapsados e os CPFs mascarados, sem o cabeçalho e sem o número de cada uma.
-/// Um parágrafo pode continuar na página seguinte.
+/// As páginas do PDF, em linhas com os espaços colapsados, sem o cabeçalho e sem o número de cada uma.
+/// Um parágrafo pode continuar na página seguinte, e um CPF também.
 fn paginas(texto: &str) -> Vec<Vec<String>> {
     static NUMERO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{1,3}$").unwrap());
     // Os marcadores de lista vêm na fonte Wingdings.
     let texto = texto
         .replace('\u{ad}', "")
         .replace(|c| ('\u{e000}'..='\u{f8ff}').contains(&c), "•");
-    sem_cpf(&texto)
+    // Os dois últimos algarismos, sozinhos na linha, seriam tomados pelo número da página.
+    juntar_partidos(&texto)
         .split('\u{c}')
         .map(|pagina| {
             let mut ls: Vec<String> = pagina.lines().map(clean).collect();
@@ -640,6 +643,8 @@ fn agora_com_texto<'a>(dir: &Path, unicos: &'a [(String, Lido)]) -> Vec<&'a str>
 
 /// O documento de um acórdão (D-TARFPI-7). `pessoas` são as partes da lista inteira que são pessoas: as que estão no título
 /// ou no endereço deste (o de "FULANO DE TAL LTDA" também) saem do texto, e o `link` passa a ser a busca (D-TARFPI-8).
+/// As marcas do CPF e do CNPJ entram depois de a ementa da lista e a do PDF ([`ementa`]) e os autos de infração
+/// ([`Lido::mesmo_julgamento`]) se compararem, pelos algarismos, e antes do resumo, que corta o texto.
 fn documento(titulo: &str, l: &Lido, pessoas: &[Regex]) -> Doc {
     let url = l.e.url.as_deref().unwrap_or_default();
     let arquivo = url.replace(|c: char| !c.is_alphabetic(), " ");
@@ -656,11 +661,16 @@ fn documento(titulo: &str, l: &Lido, pessoas: &[Regex]) -> Doc {
     } else {
         url.to_string()
     };
-    let l = &sem_nomes(l, nomes);
-    let ementa = ementa(l);
+    let mut l = sem_nomes(l, nomes);
+    let mut marcas = Marcas::default();
+    let ementa = marcas.tirar(&ementa(&l));
+    if let Some(t) = &mut l.teor {
+        t.decisao = marcas.tirar(&t.decisao);
+    }
+    let l = &l;
     let numero = format!("{}/{}", l.chave.1, l.chave.0);
     let publicacao = data_da_lista(&l.e.publicacao);
-    let corpo = match &l.teor {
+    let mut corpo = match &l.teor {
         Some(t) => {
             let mut corpo = t.identificacao.clone();
             corpo.push(format!("ACÓRDÃO Nº {numero}"));
@@ -682,11 +692,10 @@ fn documento(titulo: &str, l: &Lido, pessoas: &[Regex]) -> Doc {
             )
         }
     };
-    (
-        mddoc::cabecalho_jurisprudencia(titulo, temas(&ementa), &link),
-        Some(format!("{}\n\n{ementa}", primeira_linha(l, &ementa))),
-        corpo,
-    )
+    let mut resumo = format!("{}\n\n{ementa}", primeira_linha(l, &ementa));
+    let mut h = mddoc::cabecalho_jurisprudencia(titulo, temas(&ementa), &link);
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// O acórdão sem o nome de pessoas e sem a placa de veículos (D-TARFPI-8): `nomes`, os da lista, e quem o PDF diz que é parte
@@ -710,12 +719,12 @@ fn sem_nomes(l: &Lido, mut nomes: Vec<Regex>) -> Lido {
 /// A ementa da lista, que não traz o cabeçalho das páginas no meio; a do PDF, se a da lista não está nele (o título errado,
 /// a entrada sem ementa).
 fn ementa(l: &Lido) -> String {
-    let da_lista = sem_cpf(&l.e.ementa);
+    let da_lista = &l.e.ementa;
     match &l.teor {
-        Some(t) if da_lista.is_empty() || !compacto(&t.ementa).contains(&compacto(&da_lista)) => {
+        Some(t) if da_lista.is_empty() || !compacto(&t.ementa).contains(&compacto(da_lista)) => {
             t.ementa.clone()
         }
-        _ => da_lista,
+        _ => da_lista.clone(),
     }
 }
 
@@ -1005,7 +1014,7 @@ fn dito(itens: &str, decisao: &str) -> String {
     match dito.char_indices().nth(400) {
         Some((i, _)) => {
             let fim = dito[..i].rfind(". ").or(dito[..i].rfind(' ')).unwrap_or(i);
-            format!("{}…", &dito[..fim])
+            format!("{}…", sem_marca_partida(&dito[..fim]))
         }
         None => dito,
     }
@@ -1256,25 +1265,110 @@ mod tests {
     }
 
     #[test]
-    fn o_cpf_sai_do_documento() {
-        let mut e = entrada(922, "FULANA", "2020/03/03", 1);
-        e.ementa = format!("FULANA 12345678909. {EMENTA_DA_LISTA}");
-        for texto in [Some(ACORDAO), None] {
-            let (h, r, c) = documento("T", &lido(e.clone(), texto), &[]);
-            let tudo = format!("{} {} {c}", h.ementa, r.unwrap());
-            assert!(
-                !tudo.contains("12345678909") && !tudo.contains("123.456.789"),
-                "{tudo}"
+    fn o_cpf_o_cnpj_e_a_chave_tem_uma_marca_so_no_documento_inteiro() {
+        // Os números do PDF vêm sem pontuação, e a ementa dele tem uma vírgula que a da lista não tem.
+        let texto = ACORDAO
+            .replacen("0000179.", "0000179, do CNPJ 11.444.777/0001-61.", 1)
+            .replacen(
+                "COMPRAS      –",
+                "COMPRAS DO CNPJ 11222333000181, AO CPF 52998224725 –",
+                1,
+            )
+            .replacen(
+                "Recurso de Ofício.",
+                "Recurso de Ofício do CPF 111.222.333-44.",
+                1,
+            )
+            .replace(
+                "o auto de infração em epígrafe",
+                "o auto da nota 43260111222333000181550010000012341123456780",
             );
+        let mut e = entrada(922, "FULANA", "2020/03/03", 1);
+        e.ementa = EMENTA_DA_LISTA
+            .replace(
+                "COMPRAS –",
+                "COMPRAS DO CNPJ 11.222.333/0001-81 AO CPF 529.982.247-25 –",
+            )
+            .replace("Ofício. II.", "Ofício do CPF 111.222.333-44. II.");
+        let temas = "FISCAIS DE COMPRAS DO CNPJ [CNPJ 1] AO CPF [CPF 1] – NULIDADE";
+        let item = "restando prejudicado o Recurso de Ofício do CPF [CPF 2]. II.";
+
+        let (h, resumo, corpo) = documento("T", &lido(e.clone(), Some(&texto)), &[]);
+        let resumo = resumo.unwrap();
+        assert!(h.ementa.contains(temas), "{}", h.ementa);
+        for parte in [&resumo, &corpo] {
+            assert!(parte.contains(temas) && parte.contains(item), "{parte}");
         }
-        assert!(
-            documento("T", &lido(e, Some(ACORDAO)), &[])
-                .2
-                .contains("CPF [CPF omitido], relativo")
+        for trecho in [
+            "AUTO DE INFRAÇÃO: 1500000000179, do CNPJ [CNPJ 2].",
+            "Contra a referida empresa, CPF [CPF 3], relativo",
+            "o auto da nota [CHAVE_NFE 1],",
+        ] {
+            assert!(corpo.contains(trecho), "{trecho}: {corpo}");
+        }
+
+        // Sem o texto, o corpo repete a ementa da lista.
+        let (_, _, corpo) = documento("T", &lido(e, None), &[]);
+        assert!(corpo.contains(temas) && corpo.contains(item), "{corpo}");
+    }
+
+    /// Os dois últimos algarismos, sozinhos no pé ou no alto da página, parecem o número dela.
+    #[test]
+    fn o_cpf_partido_na_virada_da_pagina_sai() {
+        for virada in [
+            "CPF 529.982.247-\n25\n    1\n\u{c}",
+            "CPF 529.982.247-\n\u{c}25\n",
+            "CPF 529982247-\n25\n    1\n\u{c}",
+            // O 12 é o número da página.
+            "CPF 529.982.247-\n    12\n\u{c}25 ",
+        ] {
+            let texto = ACORDAO.replacen(
+                "transcrita, constituiu",
+                &format!("transcrita, {virada}constituiu"),
+                1,
+            );
+            let (_, _, corpo) = documento(
+                "T",
+                &lido(entrada(922, "FULANA", "2020/03/03", 1), Some(&texto)),
+                &[],
+            );
+            assert!(corpo.contains("transcrita, CPF [CPF 2]"), "{corpo}");
+            assert!(!corpo.contains("529.982"), "{corpo}");
+        }
+    }
+
+    #[test]
+    fn o_corte_do_resumo_nao_parte_a_marca() {
+        // O 400º caractere cai depois do espaço de dentro da marca.
+        let dito = dito(
+            "",
+            &format!("{}pago tudo ao CPF [CPF 1] tal", "palavra ".repeat(47)),
         );
-        // O auto de infração e o processo não são CPF.
-        let n = "auto 1500000000179, processo 00009.000000/2024-35 e 12345678900";
-        assert_eq!(sem_cpf(n), n);
+        assert!(dito.ends_with("pago tudo ao CPF…"), "{dito}");
+    }
+
+    /// A numeração dos itens também é um ponto e dois algarismos.
+    #[test]
+    fn o_resumo_da_decisao_nao_corta_o_cpf() {
+        let mut e = entrada(922, "FULANA", "2020/03/03", 1);
+        e.ementa = "ICMS – VENDA. I. A VENDA AO CPF 529.982.247.25 FOI PROVADA. II. Decisão por unanimidade.".into();
+        let (_, resumo, _) = documento("T", &lido(e, None), &[]);
+        let resumo = resumo.unwrap();
+        assert!(
+            resumo.starts_with("Decisão: A VENDA AO CPF [CPF 1] FOI PROVADA"),
+            "{resumo}"
+        );
+    }
+
+    #[test]
+    fn o_auto_de_infracao_e_lido_antes_das_marcas() {
+        // Também quando os algarismos dele passam na conta do CPF.
+        let t = ler(&acordao(
+            "922/2020",
+            "12345678909",
+            "A Segunda Câmara Recursal",
+        ));
+        assert_eq!(t.unwrap().unwrap().auto, "12345678909");
     }
 
     // ───────────── os nomes ─────────────

@@ -28,7 +28,7 @@
 //! NOMES (D-TATMS-12, a regra do DF) — o nome das partes não é gravado, seja de pessoa ou de empresa: o campo diz o papel
 //! ("RECORRENTE: o contribuinte") e o município, e a inscrição estadual e os advogados saem com o nome. O nome de uma
 //! pessoa que a ementa ou a decisão repetem vira "[NOME OMITIDO]" ([`auli_scraper_kit::pessoais`]); o de empresa fica no
-//! texto, e o dos conselheiros também.
+//! texto, e o dos conselheiros também. O CPF e o CNPJ viram `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]).
 //!
 //! GUARDAS — a rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: a página sem o conteúdo, a
 //! linha solta fora de um acórdão, o acórdão sem a decisão ou sem a manchete, o tipo de recurso desconhecido, o
@@ -52,7 +52,7 @@ use auli_scraper_kit::cache;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::GetOpts;
 use auli_scraper_kit::pessoais::{
-    NOME_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
+    Marcas, NOME_OMITIDO, pessoas, pessoas_do_texto, sem_dados_pessoais,
 };
 
 const PESQUISA: &str = "https://www.sefaz.ms.gov.br/pesquisa-de-acordaos/";
@@ -387,7 +387,8 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
             .chain(quem_recorreu(&texto)),
     );
     nomes.extend(pessoas_do_texto(&texto));
-    let limpo = |s: &str| sem_cpf(&sem_dados_pessoais(s, &nomes));
+    let mut marcas = Marcas::default();
+    let mut limpo = |s: &str| marcas.tirar(&sem_dados_pessoais(s, &nomes));
     let (manchete, razoes, decisao) = (limpo(&manchete), limpo(&razoes), limpo(&decisao));
 
     let mut primeira = match resultado(&manchete) {
@@ -411,7 +412,7 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
     if let Some(p) = publicacao {
         primeira.push_str(&format!(" Publicação no DOE: {p}."));
     }
-    let resumo = [primeira, manchete.clone(), razoes]
+    let mut resumo = [primeira, manchete.clone(), razoes]
         .into_iter()
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
@@ -419,15 +420,14 @@ fn acordao(e: &Entrada, url: &str) -> Result<Acordao> {
 
     let titulo = format!("Acórdão TAT/MS nº {numero}/{ano}");
     let link = format!("{url}#:~:text={}", fragmento(rotulo));
+    let mut h = mddoc::cabecalho_jurisprudencia(&titulo, &manchete, &link);
+    let mut corpo = format!("{sem_nomes}\n{}", limpo(&texto));
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
     Ok(Acordao {
         ano,
         numero,
         publicado,
-        doc: (
-            mddoc::cabecalho_jurisprudencia(&titulo, &manchete, &link),
-            Some(resumo),
-            format!("{sem_nomes}\n{}", limpo(&texto)),
-        ),
+        doc: (h, Some(resumo), corpo),
     })
 }
 
@@ -611,18 +611,27 @@ fn resultado(manchete: &str) -> Option<String> {
         } else {
             "cobrança mantida"
         };
-        let escopo = c[2].trim().to_lowercase();
+        let escopo = minusculas(c[2].trim());
         let escopo = if escopo.is_empty() {
             String::new()
         } else {
             format!(" {escopo}")
         };
-        let r = format!("{cobranca}{escopo} ({})", c[0].trim().to_lowercase());
+        let r = format!("{cobranca}{escopo} ({})", minusculas(c[0].trim()));
         if !vistos.contains(&r) {
             vistos.push(r);
         }
     }
     (!vistos.is_empty()).then(|| vistos.join("; "))
+}
+
+/// Em minúsculas, menos as marcas, que as [`Marcas`] ainda vão pôr em ordem.
+fn minusculas(s: &str) -> String {
+    static MARCA: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\[(?:cpf|cnpj|chave_nfe) \d+\]").unwrap());
+    MARCA
+        .replace_all(&s.to_lowercase(), |c: &regex::Captures| c[0].to_uppercase())
+        .into_owned()
 }
 
 /// O que a decisão decidiu: o trecho depois da votação ou, sem ela, do "acordam" em diante.
@@ -877,16 +886,14 @@ fn ler_sumulas(texto: &str) -> Result<Vec<Doc>> {
             .ok_or_else(|| anyhow!("a súmula {numero} não tem o enunciado e a \"Referência\""))?;
         let enunciado = ls[..r].join(" ");
         let titulo = format!("Súmula TAT/MS nº {numero}");
-        let resumo = format!(
+        let mut resumo = format!(
             "Súmula do Tribunal Administrativo Tributário de Mato Grosso do Sul, vigente na consolidação da \
              Resolução/TAT/MS nº 8/2022.\n\n{enunciado}"
         );
-        let corpo = format!("{numero}. {enunciado}\n{}", ls[r..].join("\n"));
-        docs.push((
-            mddoc::cabecalho_jurisprudencia(&titulo, &enunciado, SUMULAS),
-            Some(resumo),
-            corpo,
-        ));
+        let mut corpo = format!("{numero}. {enunciado}\n{}", ls[r..].join("\n"));
+        let mut h = mddoc::cabecalho_jurisprudencia(&titulo, &enunciado, SUMULAS);
+        Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+        docs.push((h, Some(resumo), corpo));
     }
     Ok(docs)
 }
@@ -1265,22 +1272,22 @@ mod tests {
             "A venda de Fulano de Tal Exemplo pelo sócio Nestor Exemplo Lima, CPF 111.444.777-35, no veículo de placa ABC-1234.",
         );
         linhas[1] = linhas[1].replace("Empresa Fictícia Ltda.", "Fulano de Tal Exemplo");
-        linhas[2] = "EMENTA: VENDA DE FULANO DE TAL EXEMPLO E NESTOR EXEMPLO LIMA. RECURSO VOLUNTÁRIO DESPROVIDO.".into();
+        linhas[2] = "EMENTA: VENDA DE FULANO DE TAL EXEMPLO E NESTOR EXEMPLO LIMA AO CNPJ 11.222.333/0001-81. RECURSO VOLUNTÁRIO DESPROVIDO.".into();
         linhas[5] = "Vistos, acordam os membros do Tribunal, por maioria, pelo desprovimento do recurso voluntário \
                      interposto por Dalva Exemplo Reis e, na parte conhecida, do recurso voluntário, interposto por Via \
                      Fictícia Transportes S.A., e dos recursos voluntários, relativos a Beltrana Exemplo Luz e Sicrano \
-                     Exemplo Sá, nos termos do voto do Cons. Hugo Exemplo Serpa. Vencida a Cons. Cecília Exemplo Vaz."
+                     Exemplo Sá, do CNPJ 11.444.777/0001-61, nos termos do voto do Cons. Hugo Exemplo Serpa. Vencida a Cons. Cecília Exemplo Vaz."
             .into();
         let (es, _) = entradas(&linhas);
         let (h, resumo, corpo) = acordao(&es[0], URL).unwrap().doc;
         assert_eq!(
             h.ementa,
-            "VENDA DE [NOME OMITIDO] E [NOME OMITIDO]. RECURSO VOLUNTÁRIO DESPROVIDO."
+            "VENDA DE [NOME OMITIDO] E [NOME OMITIDO] AO CNPJ [CNPJ 1]. RECURSO VOLUNTÁRIO DESPROVIDO."
         );
-        let razao = "A venda de [NOME OMITIDO] pelo sócio [NOME OMITIDO], CPF [CPF omitido], no veículo de placa [PLACA OMITIDA].";
+        let razao = "A venda de [NOME OMITIDO] pelo sócio [NOME OMITIDO], CPF [CPF 1], no veículo de placa [PLACA OMITIDA].";
         let decisao = "pelo desprovimento do recurso voluntário interposto por [NOME OMITIDO] e, na parte conhecida, do \
                        recurso voluntário, interposto por Via Fictícia Transportes S.A., e dos recursos voluntários, \
-                       relativos a [NOME OMITIDO] e [NOME OMITIDO], nos termos do voto do Cons. Hugo Exemplo Serpa. \
+                       relativos a [NOME OMITIDO] e [NOME OMITIDO], do CNPJ [CNPJ 2], nos termos do voto do Cons. Hugo Exemplo Serpa. \
                        Vencida a Cons. Cecília Exemplo Vaz.";
         let resumo = resumo.unwrap();
         assert!(
@@ -1299,6 +1306,28 @@ mod tests {
                 "ACÓRDÃO".to_string(),
                 format!("Vistos, acordam os membros do Tribunal, por maioria, {decisao}"),
             ]
+        );
+    }
+
+    #[test]
+    fn o_escopo_do_resultado_nao_acaba_no_ponto_do_cpf() {
+        let mut linhas = mini(1, 2026, "5/1/2026", "A venda.");
+        linhas[2] = "EMENTA: MULTA DO CPF 111.444.777-35. EXIGÊNCIA FISCAL PROCEDENTE EM RELAÇÃO AO CPF 529.982.247-25. \
+                     RECURSO DESPROVIDO."
+            .into();
+        let (es, _) = entradas(&linhas);
+        let (h, resumo, _) = acordao(&es[0], URL).unwrap().doc;
+        assert_eq!(
+            h.ementa,
+            "MULTA DO CPF [CPF 1]. EXIGÊNCIA FISCAL PROCEDENTE EM RELAÇÃO AO CPF [CPF 2]. RECURSO DESPROVIDO."
+        );
+        // A marca não vai para as minúsculas, e entra na conta com as outras.
+        let resumo = resumo.unwrap();
+        assert!(
+            resumo.starts_with(
+                "Resultado: cobrança mantida em relação ao cpf [CPF 2] (exigência fiscal procedente em relação ao cpf [CPF 2])."
+            ),
+            "{resumo}"
         );
     }
 
@@ -1674,6 +1703,11 @@ mod tests {
         assert!(corpo.starts_with("7. O Tribunal Administrativo Tributário (TAT)"));
         assert!(corpo.contains("\nReferência:\nAcórdãos n. 14/2007"));
         assert!(!corpo.contains("REVOGADA"));
+        let com_cpf = SUMULAS_TXT.replace("não tem competência", "não tem, no CPF 529.982.247-25,");
+        let (h, resumo, corpo) = &ler_sumulas(&com_cpf).unwrap()[4];
+        for campo in [&h.ementa, resumo.as_ref().unwrap(), corpo] {
+            assert!(campo.contains("no CPF [CPF 1],"), "{campo}");
+        }
         assert!(ler_sumulas("nada").is_err());
         assert!(ler_sumulas(&SUMULAS_TXT.replace("Referência:", "Fonte:")).is_err());
     }

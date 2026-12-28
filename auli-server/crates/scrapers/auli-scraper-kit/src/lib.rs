@@ -13,7 +13,7 @@
 //! - [`sydle`]: as seções (`section-wrapper`) dos artigos do Sydle ONE (as FAQs do CE e do RO).
 //! - [`pdf`]: o texto e a data de criação de um PDF pelo poppler (as FAQs do PI e da BA).
 //! - [`docx`]: o texto de um `.docx` pelo zip e pelo XML do Word, sem LibreOffice (os pareceres da GEOT de Goiás).
-//! - [`pessoais`]: o nome de pessoa, a placa e o CPF fora do texto dos acórdãos, uma regra só para a frota.
+//! - [`pessoais`]: o nome de pessoa, a placa, o CPF e o CNPJ fora do texto dos documentos, uma regra só para a frota.
 //!
 //! A **fronteira** (tipos, versão, caminho e I/O do snapshot — incluindo o shape per-público
 //! `ServicoPerPublico`) mora no `auli-contract` (D-C1): produtor e consumidor usam as mesmas

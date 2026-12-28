@@ -12,7 +12,7 @@
 //! DOCUMENTO (D-PICON-4..7) — título `Parecer UNATRI nº 263/2023`; `ementa` = o "ASSUNTO:" da lista; `## corpo` = da linha
 //! do número até "É o parecer.", sem o "À consideração superior" e o número da página; `link` = o PDF. O consulente já
 //! vem escondido; o nome e a inscrição que escaparam, e o número do processo, viram "XXXX", a marca que o próprio Estado
-//! usa. O `## resumo` é a sinopse do `auli-collections pi sinopse`.
+//! usa; o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]). O `## resumo` é a sinopse do `auli-collections pi sinopse`.
 //!
 //! INCREMENTAL — a lista vai sempre à rede; o parecer que já tem `.md` nem baixa, e o texto de cada PDF fica no cache.
 
@@ -23,7 +23,7 @@ use anyhow::{Context, Result, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::pessoais::{CPF_OMITIDO, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, sem_dados_pessoais};
 use auli_scraper_kit::{clean, docs};
 
 use crate::busca::{Entrada, Fonte, Janela, ano_corrente};
@@ -36,6 +36,7 @@ const MAX_FALHAS_SEGUIDAS: usize = 5;
 
 #[derive(Debug, PartialEq)]
 struct Lido {
+    ementa: String,
     corpo: String,
     /// A inscrição estadual foi coberta sem que o nome ao lado dela fosse reconhecido: o nome pode ter ficado.
     conferir_nome: bool,
@@ -99,15 +100,14 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
             }
         };
         seguidas = 0;
-        match ler(&texto, (e.numero, e.ano)) {
+        match ler(&texto, &e) {
             Ok(lido) => {
                 if lido.conferir_nome {
                     println!(
                         "⚠️  {titulo}: inscrição estadual coberta, mas o nome ao lado pode ter ficado; confira o .md"
                     );
                 }
-                let ementa = coberto(&assunto(&e.ementa)).0;
-                let h = mddoc::cabecalho_jurisprudencia(&titulo, &ementa, url);
+                let h = mddoc::cabecalho_jurisprudencia(&titulo, &lido.ementa, url);
                 lote.push((h, lido.corpo));
             }
             Err(motivo) => fora.push((titulo, motivo)),
@@ -138,8 +138,8 @@ fn assunto(ementa: &str) -> String {
     ROTULO.replace(ementa, "").into_owned()
 }
 
-/// O texto do PDF, da linha do número (que tem de ser `esperado`) até "É o parecer.".
-fn ler(texto: &str, esperado: (u32, u32)) -> Result<Lido, String> {
+/// A ementa da lista e o texto do PDF, da linha do número (que tem de ser o da lista) até "É o parecer.".
+fn ler(texto: &str, e: &Entrada) -> Result<Lido, String> {
     static NUMERO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"^PARECER\s+SEFAZ\S*\s+N[º°o.]*\s*(\d{1,4})\s*/\s*(\d{4})\b").unwrap()
     });
@@ -164,7 +164,7 @@ fn ler(texto: &str, esperado: (u32, u32)) -> Result<Lido, String> {
         .find_map(|(i, l)| NUMERO.captures(l).map(|c| (i, c)))
         .map(|(i, c)| (i, (c[1].parse().unwrap_or(0), c[2].parse().unwrap_or(0))))
         .ok_or("sem a linha \"PARECER SEFAZ-PI/… Nº n/aaaa\"")?;
-    if numero != esperado {
+    if numero != (e.numero, e.ano) {
         return Err(format!(
             "o PDF é o parecer {}/{}, e não o da lista",
             numero.0, numero.1
@@ -185,15 +185,18 @@ fn ler(texto: &str, esperado: (u32, u32)) -> Result<Lido, String> {
     }
     let frase = format!("{frase}.");
     corpo.push(&frase);
-    let (corpo, conferir_nome) = coberto(&corpo.join("\n"));
+    let mut ementa = coberto(&assunto(&e.ementa)).0;
+    let (mut corpo, conferir_nome) = coberto(&corpo.join("\n"));
+    Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Lido {
+        ementa,
         corpo,
         conferir_nome,
     })
 }
 
-/// O texto com "XXXX" no lugar da inscrição estadual (CAGEP) e do nome ligado a ela, do número do processo, do CPF e do
-/// CNPJ, e sem o nome de pessoas (D-PICON-6); e se alguma inscrição foi coberta sem que o nome ao lado dela fosse reconhecido.
+/// O texto com "XXXX" no lugar da inscrição estadual (CAGEP) e do nome ligado a ela e do número do processo,
+/// e sem o nome de pessoas (D-PICON-6); e se alguma inscrição foi coberta sem que o nome ao lado dela fosse reconhecido.
 fn coberto(texto: &str) -> (String, bool) {
     // "empresa FICTÍCIA PEÇAS LTDA, inscrita no CAGEP sob o nº 19.000.000-0"
     static NOME_INSCRITA: LazyLock<Regex> = LazyLock::new(|| {
@@ -208,17 +211,14 @@ fn coberto(texto: &str) -> (String, bool) {
     });
     static INSCRICAO: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\b19\.\d{3}\.\d{3}-\d\b").unwrap());
-    static OUTROS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\b(?:\d{5}\.\d{6}/\d{4}-\d{2}|\d{2}\.\d{3}\.\d{3}/\d{4}\s?-\s?\d{2})\b")
-            .unwrap()
-    });
+    static PROCESSO: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\b\d{5}\.\d{6}/\d{4}-\d{2}\b").unwrap());
     let t = NOME_INSCRITA.replace_all(texto, "${1}XXXX${2}XXXX");
     let t = NOME_E_NUMERO.replace_all(&t, "(XXXX${1}XXXX)");
     let conferir = INSCRICAO.is_match(&t);
     let t = INSCRICAO.replace_all(&t, "XXXX");
-    let t = OUTROS.replace_all(&t, "XXXX");
-    let t = sem_cpf(&sem_dados_pessoais(&t, &[])).replace(CPF_OMITIDO, "XXXX");
-    (t, conferir)
+    let t = PROCESSO.replace_all(&t, "XXXX");
+    (sem_dados_pessoais(&t, &[]), conferir)
 }
 
 #[cfg(test)]
@@ -228,9 +228,36 @@ mod tests {
     // Um parecer no formato dos PDFs (`pdftotext -layout`), cortado, com o nome e os números trocados por fictícios.
     const PARECER: &str = include_str!("../tests/fixtures/pi-unatri.txt");
 
+    fn da_lista(numero: u32) -> Entrada {
+        Entrada {
+            numero,
+            ano: 2024,
+            titulo: String::new(),
+            url: None,
+            publicacao: String::new(),
+            ementa: "ASSUNTO: ICMS. Consulta do CNPJ 11.222.333/0001-81.".to_string(),
+        }
+    }
+
+    #[test]
+    fn o_cpf_e_o_cnpj_ganham_a_mesma_marca_na_ementa_e_no_corpo() {
+        let t = PARECER.replace(
+            "É o Parecer.",
+            "O CNPJ 11444777000161, o CNPJ 11222333000181 e o CPF 123.456.789-09.\nÉ o Parecer.",
+        );
+        let l = ler(&t, &da_lista(903)).unwrap();
+        assert_eq!(l.ementa, "ICMS. Consulta do CNPJ [CNPJ 1].");
+        assert!(
+            l.corpo
+                .contains("O CNPJ [CNPJ 2], o CNPJ [CNPJ 1] e o CPF [CPF 1]."),
+            "{}",
+            l.corpo
+        );
+    }
+
     #[test]
     fn o_corpo_vai_do_numero_ao_e_o_parecer() {
-        let l = ler(PARECER, (903, 2024)).unwrap();
+        let l = ler(PARECER, &da_lista(903)).unwrap();
         assert!(
             l.corpo
                 .starts_with("PARECER SEFAZ-PI/SUPREC/UNATRI/GETRI Nº 903/2024\n\nASSUNTO: ICMS."),
@@ -254,7 +281,7 @@ mod tests {
 
     #[test]
     fn o_consulente_e_o_processo_ficam_cobertos() {
-        let l = ler(PARECER, (903, 2024)).unwrap();
+        let l = ler(PARECER, &da_lista(903)).unwrap();
         assert!(
             l.corpo.contains("Processo nº\nXXXX, formulou"),
             "{}",
@@ -279,14 +306,9 @@ mod tests {
 
     #[test]
     fn a_inscricao_sem_o_nome_ao_lado_avisa() {
-        let (t, conferir) =
-            coberto("a FICTÍCIA LTDA, de inscrição estadual 19.000.000-0, e o CPF 123.456.789-09");
-        assert_eq!(
-            t,
-            "a FICTÍCIA LTDA, de inscrição estadual XXXX, e o CPF XXXX"
-        );
+        let (t, conferir) = coberto("a FICTÍCIA LTDA, de inscrição estadual 19.000.000-0, vendeu");
+        assert_eq!(t, "a FICTÍCIA LTDA, de inscrição estadual XXXX, vendeu");
         assert!(conferir);
-        assert_eq!(coberto("CNPJ 99.999.999/9999-99").0, "CNPJ XXXX");
         // A pessoa que o texto apresenta sai; a empresa fica.
         assert_eq!(
             coberto("o sócio Fulano de Tal vendeu à FICTÍCIA LTDA").0,
@@ -296,13 +318,13 @@ mod tests {
 
     #[test]
     fn o_parecer_de_outro_numero_ou_sem_as_marcas_fica_de_fora() {
-        let e = ler(PARECER, (904, 2024)).unwrap_err();
+        let e = ler(PARECER, &da_lista(904)).unwrap_err();
         assert!(e.contains("903/2024"), "{e}");
-        assert!(ler("(PDF sem texto)", (903, 2024)).is_err());
+        assert!(ler("(PDF sem texto)", &da_lista(903)).is_err());
         assert!(
             ler(
                 &PARECER.replace("É o Parecer", "Atenciosamente"),
-                (903, 2024)
+                &da_lista(903)
             )
             .is_err()
         );
@@ -315,7 +337,7 @@ mod tests {
             "É a informação, ora submetida à superior consideração.",
         );
         assert!(
-            ler(&t, (903, 2024))
+            ler(&t, &da_lista(903))
                 .unwrap()
                 .corpo
                 .ends_with("\n\nÉ a informação.")

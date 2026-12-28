@@ -9,6 +9,8 @@ edition = "2024"
 # depende de fastembed/ort/vector-store.
 [dependencies]
 auli-contract = { path = "../../auli-contract" }
+# A regra única de CPF, CNPJ e chave de nota fiscal (`pessoais`).
+auli-anon = { path = "../../auli-anon" }
 ureq = { version = "3", features = ["json"] }
 anyhow = "1"
 serde = { version = "1.0", features = ["derive"] }

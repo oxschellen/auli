@@ -21,9 +21,9 @@
 //! outro parecer e a ressalva que troca uma resposta; `link` = o endereço do PDF que respondeu. O `## resumo` é a sinopse
 //! do `auli-collections es sinopse`.
 //!
-//! QUEM CONSULTOU (D-ESCON-7) — os dados do cabeçalho (até 2023) não são gravados. No texto, o nome da empresa, o CNPJ, a
-//! inscrição estadual e o e-mail viram "(...)"; o nome de pessoa, a placa e o CPF saem pelo
-//! [`auli_scraper_kit::pessoais`]. Ficam os autores citados e quem fala pelo Estado.
+//! QUEM CONSULTOU (D-ESCON-7) — os dados do cabeçalho (até 2023) não são gravados. No texto, o nome da empresa, a
+//! inscrição estadual e o e-mail viram "(...)"; o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]); o nome de pessoa e a
+//! placa saem pelo [`auli_scraper_kit::pessoais`]. Ficam os autores citados e quem fala pelo Estado.
 //!
 //! INCREMENTAL — a lista vai sempre à rede, inteira; o parecer que já tem `.md`, pelo número ou pelo link, nem baixa. O
 //! texto de cada PDF fica em `cache/consultas/` — o texto, não o arquivo. O `.md` cujo link saiu da lista é avisado
@@ -41,7 +41,9 @@ use scraper::{Html, Selector};
 
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::http::{GetOpts, post_json};
-use auli_scraper_kit::pessoais::{NOME_OMITIDO, pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{
+    Marcas, NOME_OMITIDO, pessoas_do_texto, sem_dados_pessoais, tem_cpf,
+};
 use auli_scraper_kit::{cache, clean, docs, pdf};
 
 const HOST: &str = "https://s1-internet.sefaz.es.gov.br";
@@ -56,7 +58,7 @@ const TENTATIVAS: u32 = 3;
 /// A espera antes da 2ª tentativa; dobra na 3ª.
 const ESPERA: Duration = Duration::from_secs(5);
 const MAX_FALHAS_SEGUIDAS: usize = 5;
-/// O que entra no lugar do nome da empresa que consultou, do CNPJ, da inscrição estadual e do e-mail: a marca que os
+/// O que entra no lugar do nome da empresa que consultou, da inscrição estadual e do e-mail: a marca que os
 /// pareceres novos já usam. O nome de pessoa vira o [`NOME_OMITIDO`] do kit.
 const OMITIDO: &str = "(...)";
 
@@ -856,8 +858,11 @@ fn ler(texto: &str, item: &Item) -> Result<Lido, String> {
     // Quem o corpo apresenta sai também da ementa.
     let mut pessoas = pessoas_do_texto(&corpo);
     pessoas.extend(pessoa_fisica(&quem, cabecalho));
-    let (corpo, no_corpo) = sem_identificacao(&corpo, empresa.as_ref(), &pessoas);
-    let (ementa, na_ementa) = sem_identificacao(&ementa, empresa.as_ref(), &pessoas);
+    // As marcas vêm antes da inscrição estadual, que levaria um pedaço do número ao lado.
+    let mut marcas = Marcas::default();
+    let mut limpo = |t: &str| sem_identificacao(&marcas.tirar(t), empresa.as_ref(), &pessoas);
+    let ((mut corpo, no_corpo), (mut ementa, na_ementa)) = (limpo(&corpo), limpo(&ementa));
+    marcas.fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Lido {
         numero,
         ano,
@@ -965,7 +970,7 @@ fn empresa(quem: &str) -> Option<Regex> {
 /// A que acha o nome da pessoa física que consultou (a que tem CPF no cabeçalho), do primeiro nome ao último: os do meio
 /// mudam de grafia entre o cabeçalho e o texto (o 94/2022), e o `pessoas` do kit não os acharia.
 fn pessoa_fisica(quem: &str, cabecalho: &[Linha]) -> Option<Regex> {
-    if !cabecalho.iter().any(|l| sem_cpf(&l.texto) != l.texto) {
+    if !cabecalho.iter().any(|l| tem_cpf(&l.texto)) {
         return None;
     }
     let nome: Vec<&str> = quem
@@ -998,22 +1003,20 @@ fn sem_diferenca_de_acento(palavra: &str) -> String {
         .collect()
 }
 
-/// O texto sem o nome da empresa que consultou, os nomes de pessoas (os dados e os que ele mesmo apresenta), o CPF, o
-/// CNPJ, a inscrição estadual, o e-mail e a placa; e quantos nomes saíram (D-ESCON-7).
+/// O texto sem o nome da empresa que consultou, os nomes de pessoas (os dados e os que ele mesmo apresenta), a
+/// inscrição estadual, o e-mail e a placa; e quantos nomes saíram (D-ESCON-7).
 fn sem_identificacao(texto: &str, empresa: Option<&Regex>, pessoas: &[Regex]) -> (String, usize) {
-    static NUMEROS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\b\d{2}\.\d{3}\.\d{3}\s*/\s*\d{4}\s*-\s*\d{2}\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-            .unwrap()
-    });
+    static EMAIL: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+").unwrap());
     static INSCRICAO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)((?:inscri[çc][ãa]o\s+estadual|\bI\.?E\b)[^\d,;]{0,20})\d[\d.\-/]{5,}\d")
             .unwrap()
     });
     let vezes = empresa.map_or(0, |r| r.find_iter(texto).count());
     let texto = empresa.map_or(texto.into(), |r| r.replace_all(texto, OMITIDO));
-    let texto = NUMEROS.replace_all(&texto, OMITIDO);
+    let texto = EMAIL.replace_all(&texto, OMITIDO);
     let texto = INSCRICAO.replace_all(&texto, |c: &regex::Captures| format!("{}{OMITIDO}", &c[1]));
-    let texto = sem_cpf(&sem_dados_pessoais(&texto, pessoas));
+    let texto = sem_dados_pessoais(&texto, pessoas);
     let vezes = vezes + texto.matches(NOME_OMITIDO).count();
     (texto, vezes)
 }
@@ -1286,7 +1289,7 @@ mod tests {
         assert_eq!(
             l.corpo,
             "RELATÓRIO\n\n\
-             Trata-se de consulta formulada pela empresa (...), inscrição estadual nº (...), CNPJ (...), quanto ao regime das peças de reposição.\n\n\
+             Trata-se de consulta formulada pela empresa (...), inscrição estadual nº (...), CNPJ [CNPJ 1], quanto ao regime das peças de reposição.\n\n\
              1) a (...) vende mercadoria e pergunta;\n\
              2) se o regime alcança a mercadoria;\n\n\
              A resposta vai para (...).\n\n\
@@ -1301,17 +1304,17 @@ mod tests {
             "PARECER Nº 7/2022\nCONSULENTE: SICRANO EXEMPLO PRADO 12345678909",
             "Sicrano Exemplo Prado pergunta pelo sócio Beltrano de Tal Exemplo, dono do veículo de placa ABC1D23, com a \
              autorização do Auditor Fiscal Fulano de Tal. Segundo Celso de Tal, incide.\n\nBeltrano de Tal Exemplo \
-             vendeu a Sicrano Exemplo Prado 12345678909.",
+             vendeu a Sicrano Exemplo Prado 12345678909, inscrição estadual 11.444.777 / 0001-61.",
             FIM,
         )
-        .replace("ICMS – TEMA.", "ICMS – VENDA DE BELTRANO DE TAL EXEMPLO.");
+        .replace("ICMS – TEMA.", "ICMS – VENDA DE BELTRANO DE TAL EXEMPLO AO CNPJ 11.222.333/0001-81.");
         let l = ler(&p, &item(7, 2022)).unwrap();
-        assert_eq!(l.ementa, "ICMS – VENDA DE [NOME OMITIDO].");
+        assert_eq!(l.ementa, "ICMS – VENDA DE [NOME OMITIDO] AO CNPJ [CNPJ 1].");
         assert_eq!(
             l.corpo,
             "1. RELATÓRIO\n\n[NOME OMITIDO] pergunta pelo sócio [NOME OMITIDO], dono do veículo de placa [PLACA OMITIDA], com \
              a autorização do Auditor Fiscal Fulano de Tal. Segundo Celso de Tal, incide.\n\n[NOME OMITIDO] vendeu a \
-             [NOME OMITIDO] [CPF omitido].\n\nVitória/ES, 05 de julho de 2022."
+             [NOME OMITIDO] [CPF 1], inscrição estadual [CNPJ 2].\n\nVitória/ES, 05 de julho de 2022."
         );
         assert_eq!(l.nomes_omitidos, 5);
     }

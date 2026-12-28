@@ -13,7 +13,7 @@
 //! do cabeçalho quando há, e o texto da "EMENTA" ou do "RELATÓRIO" até o local e a data; saem o timbre e as assinaturas. A
 //! data é a do fim do texto ou, sem ela, a do Diário Oficial. O 348/2020, que a API só tem na ementa, entra com um aviso.
 //! O `## resumo` é a sinopse do `auli-collections ro sinopse`. O nome de pessoa que o texto traga vira "[NOME OMITIDO]"
-//! ([`auli_scraper_kit::pessoais`]).
+//! ([`auli_scraper_kit::pessoais`]); o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]).
 //!
 //! GUARDAS — param a rodada sem gravar nada: a lista com menos de [`MIN_PARECERES`] ou cortada, e o texto que não baixa.
 //! O parecer que não se lê fica de fora, com o motivo na saída.
@@ -31,7 +31,7 @@ use auli_contract::mddoc;
 use auli_scraper_kit::docs::{DocParaEmitir, emitir_consultas, relatar};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::{GetOpts, get_string};
-use auli_scraper_kit::pessoais::sem_dados_pessoais;
+use auli_scraper_kit::pessoais::{Marcas, sem_dados_pessoais};
 use auli_scraper_kit::{build_agent, cache};
 
 use crate::acordaos::{data, mascarar};
@@ -136,13 +136,10 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
         if detalhe.lei != item.lei {
             bail!("{url} trouxe a lei {}", detalhe.lei);
         }
-        match corpo(&id, item, &detalhe.texto_html.unwrap_or_default()) {
-            Ok(c) => lidos.push((
-                titulo,
-                limpo(&item.titulo.join(" ")),
-                format!("{HOST}/normas/{}", item.lei),
-                c,
-            )),
+        match documento(&id, item, &detalhe.texto_html.unwrap_or_default()) {
+            Ok((ementa, corpo)) => {
+                lidos.push((titulo, ementa, format!("{HOST}/normas/{}", item.lei), corpo))
+            }
             Err(e) => fora.push((titulo, format!("{e:#}"))),
         }
     }
@@ -198,9 +195,16 @@ fn ler_lista(json: &str) -> Result<Vec<Item>> {
     Ok(lista.resultados)
 }
 
-/// O texto sem CPF, CNPJ nem o nome das pessoas que ele apresenta.
+/// O texto sem o e-mail, o telefone nem o nome das pessoas que ele apresenta.
 fn limpo(texto: &str) -> String {
     sem_dados_pessoais(&mascarar(texto), &[])
+}
+
+/// A ementa e o corpo de um parecer, com o CPF e o CNPJ marcados numa conta só.
+fn documento(id: &Identidade, item: &Item, html: &str) -> Result<(String, String)> {
+    let (mut ementa, mut corpo) = (limpo(&item.titulo.join(" ")), corpo(id, item, html)?);
+    Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
+    Ok((ementa, corpo))
 }
 
 /// O corpo de um parecer: a linha do número e da data, e o texto da "EMENTA" ou do "RELATÓRIO" até o local e a data.
@@ -285,11 +289,8 @@ mod tests {
         <p>Auditor Fiscal de Tributos Estaduais</p>";
 
     fn ler(identificador: &str, html: &str) -> Result<String> {
-        corpo(
-            &Identidade::ler(identificador).unwrap(),
-            &item(identificador),
-            html,
-        )
+        let id = Identidade::ler(identificador).unwrap();
+        documento(&id, &item(identificador), html).map(|(_, corpo)| corpo)
     }
 
     #[test]
@@ -309,8 +310,27 @@ mod tests {
             ler("PARECER 926/2024", HTML).unwrap(),
             "Parecer GETRI nº 926/2024, de 12/11/2024.\n\
              Assunto: Consulta interna formulada por intermédio do Memorando nº 900/2023/SEFIN-GEFIS (***)\n\n\
-             EMENTA: ICMS. ATIVO IMOBILIZADO.\n1. RELATÓRIO\nA consulente, CPF (...), pergunta ***.\nÉ o parecer.\n\
+             EMENTA: ICMS. ATIVO IMOBILIZADO.\n1. RELATÓRIO\nA consulente, CPF [CPF 1], pergunta ***.\nÉ o parecer.\n\
              Porto Velho - RO, 12 de novembro de 2024."
+        );
+    }
+
+    #[test]
+    fn a_ementa_e_o_corpo_tem_uma_conta_so() {
+        let mut i = item("PARECER 926/2024");
+        i.titulo = vec!["ICMS. Venda ao CNPJ 11.444.777/0001-61.".to_string()];
+        let html = HTML.replace(
+            "A consulente,",
+            "A filial, CNPJ 11.222.333/0001-81, compra do CNPJ 11444777000161. A consulente,",
+        );
+        let id = Identidade::ler(&i.identificador).unwrap();
+        let (ementa, corpo) = documento(&id, &i, &html).unwrap();
+        assert_eq!(ementa, "ICMS. Venda ao CNPJ [CNPJ 1].");
+        assert!(
+            corpo.contains(
+                "A filial, CNPJ [CNPJ 2], compra do CNPJ [CNPJ 1]. A consulente, CPF [CPF 1],"
+            ),
+            "{corpo}"
         );
     }
 
@@ -343,7 +363,7 @@ mod tests {
         );
         let c = ler("PARECER 926/2024", &html).unwrap();
         assert!(
-            c.contains("O Sr. [NOME OMITIDO], sócio da consulente, CPF (...),"),
+            c.contains("O Sr. [NOME OMITIDO], sócio da consulente, CPF [CPF 1],"),
             "{c}"
         );
     }
