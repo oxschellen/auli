@@ -145,7 +145,7 @@ export const AbasDeEstado = ({
                   as="span"
                   fontWeight="700"
                   fontSize="11px"
-                  bg={ativa ? "accent" : "bg.muted"}
+                  bg={ativa ? "accent" : "bg.subtle"}
                   color={ativa ? "accent.fg" : "fg.muted"}
                   borderRadius="5px"
                   px={1.5}
@@ -176,7 +176,7 @@ export const AbasDeEstado = ({
                   boxSize="18px"
                   borderRadius="4px"
                   color="fg.muted"
-                  _hover={{ bg: "bg.muted", color: "fg" }}
+                  _hover={{ bg: "bg.overlay", color: "fg" }}
                   // Com o sinal no lugar do ×, só fecha com o × à vista (mouse sobre a aba).
                   pointerEvents={sinal ? "none" : undefined}
                   css={sinal ? comMouseNaAba({ pointerEvents: "auto" }) : undefined}

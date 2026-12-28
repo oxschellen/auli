@@ -89,7 +89,7 @@ export function DownloadsList() {
                       size="md"
                       bg="accent"
                       color="accent.fg"
-                      _hover={{ bg: "brand.600" }}
+                      _hover={{ bg: "accent.strong" }}
                     >
                       <a href={zipHref(atual)} download>
                         <MdFileDownload />

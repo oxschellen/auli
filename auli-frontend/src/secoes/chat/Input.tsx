@@ -121,9 +121,8 @@ export const Input = ({
           aria-label="Enviar pesquisa"
           bg="accent"
           color="accent.fg"
-          _hover={{ bg: "brand.600" }}
+          _hover={{ bg: "accent.strong" }}
           _disabled={{ bg: "border", color: "fg.disabled", cursor: "not-allowed" }}
-          _active={{ bg: "brand.700" }}
           transition="background 0.15s ease"
           disabled={loading || !valid}
           onClick={() => onEnviar(prompt)}

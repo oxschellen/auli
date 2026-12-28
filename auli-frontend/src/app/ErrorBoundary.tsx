@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <Button
               bg="accent"
               color="accent.fg"
-              _hover={{ bg: "brand.600" }}
+              _hover={{ bg: "accent.strong" }}
               onClick={this.handleReload}
             >
               Recarregar

@@ -916,6 +916,22 @@ estado ainda sem estado; escolher chama o `onSelect` da aba.
 - Testes presentes: `SearchInput`, `AsyncContent`, `linkify`, `Input`, `Messages`,
   `api/chat`, `useConversa`, `prompt`, `faqs`, `conteudos`, `camadas` (arquivos `*.test.ts(x)`).
 
+### 4.6.1 Cores da marca — as decisões (D-COR-\*)
+
+O app usava o azul e os cinzas da análise de design da Apple, e a marca é tinta e violeta. No modo
+claro nem isso aparecia por inteiro: sete tokens eram sobrescritos pelo tema padrão do Chakra. O
+estudo é o [Estudo-tema-marca.md](Estudo-tema-marca.md). **Escopo: só o frontend, e só cor e
+logotipo** — tipografia, listas e o desenho da resposta não mudam.
+
+| | O quê | Por quê |
+| --- | --- | --- |
+| **D-COR-1** | O valor claro de todo token semântico é `_light`, nunca `base` | O Chakra declara `_light` em `fg`, `fg.muted`, `fg.inverted`, `bg.subtle`, `bg.inverted`, `border` e `border.inverted`; o merge guarda as duas chaves e `_light` vence, sem erro |
+| **D-COR-2** | A paleta é a da marca: tinta `#1b1a2e`, violeta `#6d3bef` e cinzas da família da tinta. Âmbar (busca), laranja (depende de condição) e vermelho (erro) ficam | Uma cor de ação só, a mesma do ícone |
+| **D-COR-3** | No escuro o `accent` é o violeta claro `#b7a1ff`, com texto em tinta por cima (`accent.fg`) | Como link, tem de ser claro para ler sobre o fundo; e a dupla `accent` + `accent.fg` segue valendo nos botões sem mexer neles. O branco sobre o azul de antes dava 3,0:1 |
+| **D-COR-4** | Hover de botão e de link é `accent.strong`; primitivo (`brand.600`) não entra em componente | O primitivo não tem valor escuro |
+| **D-COR-5** | O logotipo é o componente `Marca`, com o token `fg.marca` | A marca tem o seu próprio tom no escuro (`#8b63f5`), diferente do `accent` |
+| **D-COR-6** | `system.test.ts` confere o contraste dos pares em uso, nos dois modos | A troca de paleta seguinte falha no teste, e não na tela |
+
 ### 4.7 Distinção ativo vs modelado (frontend)
 
 - O frontend é **single-tenant em tempo de execução por deploy**: serve os arquivos de uma
