@@ -99,7 +99,6 @@ export function BrazilMap({ onSelect }: BrazilMapProps) {
         role="group"
         aria-label="Mapa do Brasil — selecione um estado disponível"
         width="100%"
-        height="auto"
         style={{ display: "block", width: "100%", height: "auto" }}
       >
         {Object.entries(BRAZIL_UF_PATHS).map(([uf, d]) => {
