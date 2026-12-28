@@ -66,4 +66,13 @@ describe("JurisprudenciaAccordion — render progressivo", () => {
     expect(link).toHaveAttribute("href", "http://legislacao/0");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("a marca de um CPF ou CNPJ seguida de dois-pontos não some do resumo", () => {
+    const resumo = "[CNPJ 1]: remetente";
+    renderWithProvider(
+      <JurisprudenciaAccordion documentos={[{ ...gerar(1)[0], resumo }]} searchQuery="" />,
+    );
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getByText(resumo)).toBeInTheDocument();
+  });
 });

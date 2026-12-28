@@ -47,6 +47,14 @@ describe("Messages", () => {
     expect(screen.getByText("19/12/2026")).toBeInTheDocument();
   });
 
+  it("a marca de um CPF ou CNPJ seguida de dois-pontos não some da resposta", () => {
+    const text = "[CNPJ omitido 1]: remetente";
+    renderWithProvider(
+      <Messages messages={[{ id: "1", natureza: "resposta", text }]} setPrompt={vi.fn()} />,
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it("renders nothing for an empty transcript", () => {
     const { container } = renderWithProvider(<Messages messages={[]} setPrompt={vi.fn()} />);
     // The Flex wrapper renders but has no message children.

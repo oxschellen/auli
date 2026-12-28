@@ -1,6 +1,6 @@
 //! Base compartilhada pelos reconhecedores da **Fase 4** (razão social, endereço, nome).
 //!
-//! Os nove reconhecedores das Fases 0/1 duplicam o próprio `limites_ok` porque cada um tem uma
+//! Os oito reconhecedores numéricos das Fases 0/1 duplicam o próprio `limites_ok` porque cada um tem uma
 //! variação da regra (a de "separador colado a dígito", que protege CNPJ/protocolo de serem
 //! fatiados). Os três da Fase 4 casam **texto**, não dígito: a regra de separador não se aplica e
 //! a de fronteira precisa enxergar acento — daí um módulo em vez de uma quarta cópia.

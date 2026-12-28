@@ -1,6 +1,8 @@
 //! O motor do anonimizador: junta o que os reconhecedores acham, resolve as sobreposições, troca
-//! cada achado por uma marca numerada (`[CPF_1]`) e sabe desfazer a troca.
+//! cada achado por uma marca numerada (`[EMAIL_1]`) e sabe desfazer a troca.
 
+use crate::documentos::{Achado, MARCA_DA_PERGUNTA, Marcas, Prova, Tipo, achar};
+use regex::Captures;
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
@@ -23,27 +25,20 @@ impl Span {
     fn sobrepoe(self, outro: Self) -> bool {
         self.start < outro.end && outro.start < self.end
     }
+
+    fn cobre(self, outro: Self) -> bool {
+        self.start <= outro.start && outro.end <= self.end
+    }
 }
 
 /// O tipo do dado achado. É dele que sai o nome da marca.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntityType {
-    Cpf,
-    Cnpj,
+    /// CPF ou CNPJ, do módulo [`documentos`](crate::documentos), que também escreve a marca dele.
+    Numero(Tipo),
     Email,
     /// Os demais, pelo nome em `snake_case`: `Custom("razao_social")` vira `[RAZAO_SOCIAL_1]`.
     Custom(String),
-}
-
-impl EntityType {
-    fn marca(&self) -> String {
-        match self {
-            Self::Cpf => "CPF".into(),
-            Self::Cnpj => "CNPJ".into(),
-            Self::Email => "EMAIL".into(),
-            Self::Custom(nome) => nome.to_uppercase(),
-        }
-    }
 }
 
 /// Um achado. O valor não vem junto: quem precisa dele recorta o texto pelo `span`, e assim a volta
@@ -54,6 +49,19 @@ pub struct PiiEntity {
     pub span: Span,
     /// Só desempata: entre dois achados do mesmo tamanho que se sobrepõem, fica o de valor maior.
     pub confidence: f64,
+}
+
+impl From<&Achado> for PiiEntity {
+    fn from(a: &Achado) -> Self {
+        // Entre "CPF" e o número havia a palavra de outra regra, "CPF e telefone 51998765432": se ela o
+        // reconhecer, é dela.
+        let de_outra_regra = a.prova == Prova::Rotulo && a.duvidoso;
+        Self {
+            entity_type: EntityType::Numero(a.tipo),
+            span: Span::new(a.ini, a.fim),
+            confidence: if de_outra_regra { 0.0 } else { 1.0 },
+        }
+    }
 }
 
 pub trait Recognizer: Send + Sync {
@@ -83,49 +91,102 @@ impl Mapa {
     }
 }
 
-/// Acha tudo o que as `regras` reconhecem em `texto` e põe as marcas. `None` se um achado não cair
-/// em fronteira de caractere (defeito de um reconhecedor): o texto não sai pela metade.
+/// Acha os CPF, os CNPJ e tudo o que as `regras` reconhecem em `texto`, e põe as marcas. `None` se um
+/// achado não cair em fronteira de caractere (defeito de um reconhecedor): o texto não sai pela metade.
+///
+/// O CPF e o CNPJ não entram no [`Mapa`], nem dentro de outro valor: o endereço da internet que leva um
+/// volta com a marca dele. O mesmo com `+55 51998765032`, um telefone que passa na conta do CPF.
 pub fn mascarar(regras: &[Box<dyn Recognizer>], texto: &str) -> Option<(String, Mapa)> {
-    let achados = sem_sobreposicao(regras.iter().flat_map(|r| r.scan(texto)).collect());
+    let numeros = achar(texto);
+    let mut achados: Vec<PiiEntity> = regras.iter().flat_map(|r| r.scan(texto)).collect();
+    // As regras leem o texto outra vez, com cada CPF e CNPJ como uma fila de `_` do mesmo tamanho: em
+    // `(51) 99876-5432/529.982.247-25`, os algarismos dele escondem o telefone delas. E também cada marca
+    // de uma resposta anterior, colada na pergunta: ela tem espaço, e parte o endereço da internet.
+    let fila = |tamanho| "_".repeat(tamanho);
+    let mut lido = MARCA_DA_PERGUNTA
+        .replace_all(texto, |c: &Captures| fila(c[0].len()))
+        .into_owned();
+    for n in &numeros {
+        lido.replace_range(n.ini..n.fim, &fila(n.fim - n.ini));
+    }
+    if lido != texto {
+        achados.extend(regras.iter().flat_map(|r| r.scan(&lido)));
+    }
+    achados.extend(numeros.iter().map(PiiEntity::from));
+    let mut numeros = numeros.into_iter().peekable();
+    let mut marcas = Marcas::da_pergunta(texto);
+
     let mut contagem: HashMap<String, usize> = HashMap::new();
     let mut saida = String::with_capacity(texto.len());
-    let mut entries = Vec::with_capacity(achados.len());
+    let mut entries = Vec::new();
     let mut fim = 0;
-    for a in achados {
-        let nome = a.entity_type.marca();
+    for (a, trecho) in sem_sobreposicao(achados) {
+        saida.push_str(texto.get(fim..trecho.start)?);
+        fim = trecho.end;
+        let nome = match a.entity_type {
+            EntityType::Numero(tipo) => {
+                while numeros.next_if(|n| n.ini < trecho.end).is_some() {}
+                saida.push_str(&marcas.marca(tipo, texto.get(a.span.start..a.span.end)?));
+                continue;
+            }
+            EntityType::Email => "EMAIL".to_string(),
+            EntityType::Custom(nome) => nome.to_uppercase(),
+        };
+        let (mut original, mut de) = (String::new(), trecho.start);
+        while let Some(n) = numeros.next_if(|n| n.ini < trecho.end) {
+            // Do mesmo tamanho, o número é o próprio valor: a outra regra o tomou do CPF.
+            if Span::new(n.ini, n.fim) != a.span {
+                original.push_str(texto.get(de..n.ini)?);
+                original.push_str(&marcas.marca(n.tipo, &texto[n.ini..n.fim]));
+                de = n.fim;
+            }
+        }
+        original.push_str(texto.get(de..trecho.end)?);
         let n = contagem.entry(nome.clone()).or_insert(0);
         *n += 1;
         let marca = format!("[{nome}_{n}]");
-        saida.push_str(texto.get(fim..a.span.start)?);
         saida.push_str(&marca);
-        entries.push(Entrada {
-            marca,
-            original: texto.get(a.span.start..a.span.end)?.to_string(),
-        });
-        fim = a.span.end;
+        entries.push(Entrada { marca, original });
     }
     saida.push_str(texto.get(fim..)?);
     Some((saida, Mapa { entries }))
 }
 
-/// Entre achados que se sobrepõem, fica o mais longo; no empate, o de maior `confidence`.
-fn sem_sobreposicao(mut achados: Vec<PiiEntity>) -> Vec<PiiEntity> {
+/// Junta os achados que se sobrepõem: fica um, com o trecho que todos cobrem, porque o pedaço que só o
+/// outro alcança também é dado pessoal.
+fn sem_sobreposicao(mut achados: Vec<PiiEntity>) -> Vec<(PiiEntity, Span)> {
     achados.sort_by_key(|a| (a.span.start, Reverse(a.span.end)));
-    let mut fica: Vec<PiiEntity> = Vec::with_capacity(achados.len());
+    let mut fica: Vec<(PiiEntity, Span)> = Vec::with_capacity(achados.len());
     for a in achados {
         // Os que ficam estão em ordem e não se sobrepõem: basta olhar o último.
         match fica.last_mut() {
-            Some(k) if k.span.sobrepoe(a.span) => {
-                let maior = a.span.len() > k.span.len();
-                let empate = a.span.len() == k.span.len();
-                if maior || (empate && a.confidence > k.confidence) {
+            Some((k, trecho)) if trecho.sobrepoe(a.span) => {
+                trecho.end = trecho.end.max(a.span.end);
+                if vence(&a, k) {
                     *k = a;
                 }
             }
-            _ => fica.push(a),
+            _ => {
+                let trecho = a.span;
+                fica.push((a, trecho));
+            }
         }
     }
     fica
+}
+
+/// Entre dois que se sobrepõem, fica o mais longo; no empate, o de maior `confidence`. Mas o CPF ou CNPJ
+/// que o outro só cobre em parte fica sempre: o modelo tem de saber que ali havia um.
+fn vence(a: &PiiEntity, k: &PiiEntity) -> bool {
+    let numero = |e: &PiiEntity| matches!(e.entity_type, EntityType::Numero(_));
+    if numero(a) && !k.span.cobre(a.span) {
+        return true;
+    }
+    if numero(k) && !a.span.cobre(k.span) {
+        return false;
+    }
+    let (tamanho, dele) = (a.span.len(), k.span.len());
+    tamanho > dele || (tamanho == dele && a.confidence > k.confidence)
 }
 
 #[cfg(test)]
@@ -165,9 +226,19 @@ mod tests {
     }
 
     #[test]
-    fn sobreposicao_fica_o_mais_longo_e_no_empate_o_mais_confiavel() {
+    fn sobreposicao_fica_o_tipo_do_mais_longo_e_a_marca_cobre_os_dois() {
         let longo = [("curto", 0, 3, 0.9), ("longo", 1, 5, 0.1)];
-        assert_eq!(marcado("abcdef", &longo).as_deref(), Some("a[LONGO_1]f"));
+        assert_eq!(marcado("abcdef", &longo).as_deref(), Some("[LONGO_1]f"));
+        let no_fim = [("longo", 0, 5, 0.1), ("curto", 3, 6, 0.9)];
+        assert_eq!(marcado("abcdefg", &no_fim).as_deref(), Some("[LONGO_1]g"));
+        let dentro = [("longo", 0, 5, 0.1), ("curto", 1, 3, 0.9)];
+        assert_eq!(marcado("abcdef", &dentro).as_deref(), Some("[LONGO_1]f"));
+        // O terceiro é o mais longo de todos, mas é menor do que os dois primeiros juntos.
+        let em_fila = [("a", 0, 4, 0.5), ("b", 3, 8, 0.5), ("c", 7, 13, 0.5)];
+        assert_eq!(
+            marcado("abcdefghijklm.", &em_fila).as_deref(),
+            Some("[C_1].")
+        );
         for empate in [
             [("fraco", 0, 3, 0.1), ("forte", 0, 3, 0.9)],
             [("forte", 0, 3, 0.9), ("fraco", 0, 3, 0.1)],

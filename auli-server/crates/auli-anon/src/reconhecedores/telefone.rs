@@ -4,8 +4,7 @@
 //! 1. **Formatado** — número com separadores/DDD entre parênteses/+55: dispara sem contexto,
 //!    pois o formato é inequívoco. Ex.: `(51) 99876-5432`, `+55 51 3214-5678`.
 //! 2. **Corrido** — 10–11 dígitos sem separadores: só dispara com palavra de contexto
-//!    (telefone, celular, fone, whatsapp, contato...) nos ~40 caracteres anteriores,
-//!    e somente se NÃO for um CPF com dígito verificador válido (precedência do CPF).
+//!    (telefone, celular, fone, whatsapp, contato...) nos ~40 caracteres anteriores.
 
 use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
@@ -68,10 +67,6 @@ impl TelefoneBrRecognizer {
         let janela = text[ini..start].to_lowercase();
         PALAVRAS_CONTEXTO.iter().any(|p| janela.contains(p))
     }
-
-    fn digitos(candidate: &str) -> String {
-        candidate.chars().filter(char::is_ascii_digit).collect()
-    }
 }
 
 impl Recognizer for TelefoneBrRecognizer {
@@ -99,23 +94,12 @@ impl Recognizer for TelefoneBrRecognizer {
             });
         }
 
-        // 2) Corrido: contexto obrigatório + não pode ser CPF válido (precedência do CPF).
+        // 2) Corrido: contexto obrigatório.
         for m in self.corrido.find_iter(text) {
             if !Self::limites_ok(text, m.start(), m.end()) {
                 continue;
             }
             if !Self::tem_contexto(text, m.start()) {
-                continue;
-            }
-            let d = Self::digitos(m.as_str());
-            if d.len() == 11 && cpf_cnpj::cpf::validate(&d) {
-                continue; // CPF com DV válido: deixa para o CpfRecognizer
-            }
-            // Já coberto pelo formatado? (spans sobrepostos)
-            if achados
-                .iter()
-                .any(|a| a.span.start < m.end() && m.start() < a.span.end)
-            {
                 continue;
             }
             achados.push(PiiEntity {
@@ -183,12 +167,6 @@ mod tests {
         ] {
             assert_eq!(achados(&format!("Fale no {t}, 3 vezes")), [t]);
         }
-    }
-
-    #[test]
-    fn corrido_que_e_cpf_valido_cede_ao_cpf() {
-        // 52998224725 é CPF de DV válido: mesmo com contexto, não vira telefone.
-        assert!(achados("Telefone 52998224725 do contribuinte.").is_empty());
     }
 
     #[test]

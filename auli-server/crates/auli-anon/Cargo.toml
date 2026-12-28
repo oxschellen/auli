@@ -6,7 +6,9 @@ description = "Anonimização de PII (CPF, CNPJ, e-mail, telefone, …) nas perg
 
 [dependencies]
 thiserror = "2"
-# Validação de DV (mod-11), inclusive o CNPJ alfanumérico da IN RFB nº 2.229/2024.
-cpf_cnpj = "0.3"
 # Os reconhecedores (candidatos por formato antes da validação/contexto).
 regex = "1"
+
+[dev-dependencies]
+# Só para conferir a nossa conta dos dígitos verificadores contra outra.
+cpf_cnpj = "0.3"

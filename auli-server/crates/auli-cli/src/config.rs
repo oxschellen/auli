@@ -22,7 +22,7 @@ pub struct Config {
     pub embed_cache_dir: String,
     pub embed_threads: usize,
 
-    // Anonimizar a pergunta ANTES de enviá-la ao LLM externo (e restaurar a resposta).
+    // Anonimizar a pergunta ANTES de enviá-la ao LLM externo (e restaurar a resposta, menos o CPF e o CNPJ).
     // Default `true`: só desliga com valor explicitamente negativo. Ver `rag::exec_all_question`.
     pub anonimizar_llm: bool,
 }

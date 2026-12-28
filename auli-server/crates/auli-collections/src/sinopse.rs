@@ -24,7 +24,7 @@ use crate::errors::Result;
 
 /// Versão do prompt (gravada em `ResumoInfo.prompt_versao`). Bump a cada mudança do
 /// `config/prompts/sinopse.txt`. `0` é reservado ao `--fake`.
-pub const SINOPSE_PROMPT_VERSION: u32 = 1;
+pub const SINOPSE_PROMPT_VERSION: u32 = 2;
 /// Teto de entrada do corpo (chars). Acima disso, trunca com aviso no log (v1: sem chunking).
 pub(crate) const CORPO_MAX_CHARS: usize = 24_000;
 /// Margem de parada do RPD: quando o header `x-ratelimit-remaining-requests` cai a ≤ isto, o lote

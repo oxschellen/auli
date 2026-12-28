@@ -45,8 +45,8 @@ pub struct Achado {
 }
 
 macro_rules! padroes {
-    ($($(#[$doc:meta])* $nome:ident = $re:expr;)*) => {
-        $($(#[$doc])* static $nome: LazyLock<Regex> =
+    ($($(#[$doc:meta])* $vis:vis $nome:ident = $re:expr;)*) => {
+        $($(#[$doc])* $vis static $nome: LazyLock<Regex> =
             LazyLock::new(|| Regex::new($re).expect(concat!("padrão ", stringify!($nome), " é válido")));)*
     };
 }
@@ -99,6 +99,9 @@ padroes! {
         r"|(?P<b>0?[0-9]{2}\.[0-9]{2,3}\.?[0-9]{2,3}\s?/\s?[0-9]{3,5}\s?[-‐‑–−]?\s?[0-9]{2}))",
     );
 
+    /// Entre "CPF" ou "CNPJ" e o número, a palavra de quem o número é.
+    DE_OUTRO_DADO = r"(?i)\b(?:tel|telefone|fone|celular|whatsapp|zap|contato|ligar|ligue|renavam|protocolo|proc|processo|guia|GA|GNRE)\b";
+
     // O que vem antes do número. Terminam em `$`: são lidos no trecho que acaba onde ele começa.
     COM_ROTULO = concat!(r"(?i)", rotulo!("(?:CPF|CNPJ)"), "$");
     DE_PROCESSO = r"(?i)\b(?:process[oa]s?|PAT|protocolos?|agravos?|recursos?|apela[çc](?:[ãa]o|[õo]es))\b[^\d\n]{0,25}$";
@@ -112,7 +115,8 @@ padroes! {
     ENDERECO = r"(?:://|www\.)\S*";
 
     MARCA = r"\[(CPF|CNPJ) ([0-9]{1,6})\]";
-    MARCA_DA_PERGUNTA = r"\[(CPF|CNPJ) omitido ([0-9]{1,6})\]";
+    /// Com qualquer espaço: o modelo costuma pôr o estreito, U+202F, entre a palavra e o número.
+    pub(crate) MARCA_DA_PERGUNTA = r"\[(CPF|CNPJ)\s+omitido\s+([0-9]{1,6})\]";
 }
 
 /// Só os algarismos e as letras do número, em maiúsculas, e sem o zero a mais que alguns põem no CNPJ: na
@@ -278,15 +282,22 @@ impl<'t> Leitura<'t> {
         }
     }
 
-    /// Vale com qualquer dígito, e com um algarismo a menos, ou a mais na filial.
+    /// Vale com qualquer dígito, e com um algarismo a menos, ou a mais na filial. Duvidoso se a palavra de
+    /// outro dado estiver entre o rótulo mais perto e ele: `CPF e telefone 51998765432`.
     fn depois_do_rotulo(&mut self) {
-        for (re, tipo) in [(&CPF_ROTULO, Tipo::Cpf), (&CNPJ_ROTULO, Tipo::Cnpj)] {
+        for (re, rotulo, tipo) in [
+            (&CPF_ROTULO, "CPF", Tipo::Cpf),
+            (&CNPJ_ROTULO, "CNPJ", Tipo::Cnpj),
+        ] {
             for c in re.captures_iter(self.texto) {
                 let m = c.name("a").or(c.name("b")).expect("uma das duas casa");
                 // Com o rótulo na linha de cima, o número pode ser a primeira coluna de uma tabela:
                 // `000.123.456 05/10/2024` não é um CPF.
                 if self.inteiro(&m, c[0].contains('\n')) {
-                    self.por(tipo, Prova::Rotulo, &m, false);
+                    // Em `Qual CPF vai na guia? CPF 12345678900`, o achado começa no primeiro "CPF".
+                    let entre = c[0][..c[0].len() - m.len()].to_ascii_uppercase();
+                    let entre = entre.rsplit(rotulo).next().unwrap_or_default();
+                    self.por(tipo, Prova::Rotulo, &m, DE_OUTRO_DADO.is_match(entre));
                 }
             }
         }
