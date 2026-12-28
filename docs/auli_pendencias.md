@@ -1034,17 +1034,17 @@ merge limpo. Seguem **abertos**: o merge é decisão do mantenedor.
 
 As regras de CPF e CNPJ estão num módulo do `auli-anon`, o mesmo para o chat e para todas as coleções de consultas e
 acórdãos (28/12/2026), e as cópias saíram. A marca passou de `[CPF omitido]` para `[CPF 1]`; os documentos já gravados
-ficam como estão. Falta uma trava que impeça uma cópia nova de entrar.
+ficam como estão. Uma trava impede uma cópia nova de entrar.
 
 **Decisão do mantenedor (27/12/2026):** a trava fica, por enquanto, mas **nada novo roda no GitHub**, onde as
-checagens já são lentas. Ela será um script à parte, `scripts/tools/check-dados-pessoais.sh`, **ainda por escrever**.
-Roda-se à mão, nesta máquina, antes de cada PR que mexa num coletor ou no `auli-anon`, junto com
-`cargo test -p auli-anon`. Não entra no `check-scraper-boundary.sh`, que um workflow chama.
+checagens já são lentas. É um script à parte, [check-dados-pessoais.sh](scripts/tools/check-dados-pessoais.sh)
+(escrito em 28/12/2026, menos de 1 s). Roda-se à mão, nesta máquina, antes de cada PR que mexa num coletor ou no
+`auli-anon`, junto com `cargo test -p auli-anon`. Não entra no `check-scraper-boundary.sh`, que um workflow chama.
 
 O que ele barra:
 
 - o `auli-anon` depender de outro crate `auli-*`;
-- conta de dígito ou padrão de CPF ou CNPJ em código de coletor, fora de uma lista curta de exceções;
+- conta de dígito, função ou padrão de CPF ou CNPJ em código Rust fora do `auli-anon`, menos uma lista curta de exceções;
 - coletor que ainda procura `[CPF omitido]` depois da troca: a busca não acharia nada, e o nome ficaria no texto;
 - um CPF com os dígitos certos num arquivo do repositório, fora da lista dos fictícios.
 
