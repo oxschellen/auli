@@ -103,6 +103,9 @@ padroes! {
     /// `529.982.247-25`, partido na linha ou com qualquer hífen.
     CPF_FORMA = r"[0-9]{3}\.[0-9]{3}\.[0-9]{3}\s*[-‐‑–−]\s*[0-9]{2}";
 
+    /// O carimbo da assinatura digital, até o fuso da hora: `Assinado de forma digital por … Dados: 2024.03.05
+    /// 10:11:12 -03'00'`.
+    CARIMBO = r"(?i)\bAssinad[oa]\s+(?:de\s+)?(?:forma\s+)?digital(?s:.{0,2000}?)[-+][0-9]{2}'[0-9]{2}'";
     CPF_PARTIDO = r"\b([0-9]{3}\.?[0-9]{3}\.?[0-9]{3}\s?[-‐‑–−])\s*\n\s*([0-9]{2})\b";
 
     /// Com barra, mas com os pontos ou o hífen fora do lugar.
@@ -240,11 +243,12 @@ pub fn achar(texto: &str) -> Vec<Achado> {
     com_chaves(numeros, sem_sobreposicao(chaves))
 }
 
-/// Junta ao CPF os dois últimos algarismos que caíram na linha seguinte, se a conta fecha. Para o texto de um PDF
-/// de que ainda vão sair as linhas só com o número da página: sozinhos na linha, sairiam com elas.
+/// Junta ao CPF os dois últimos algarismos que caíram na linha seguinte, se a conta fecha, e os pedaços do CPF de
+/// quem assinou, que o carimbo da assinatura digital quebra. Para o texto de um PDF, antes de saírem as linhas só
+/// com o número da página: sozinhos na linha, sairiam com elas.
 pub fn juntar_partidos(texto: &str) -> String {
     CPF_PARTIDO
-        .replace_all(texto, |c: &Captures| {
+        .replace_all(&juntar_no_carimbo(texto), |c: &Captures| {
             let junto = format!("{}{}", &c[1], &c[2]);
             if valido(&junto) {
                 junto
@@ -253,6 +257,78 @@ pub fn juntar_partidos(texto: &str) -> String {
             }
         })
         .into_owned()
+}
+
+/// O carimbo tem duas colunas estreitas, cada uma com o nome e o CPF: `FULANO:5299822`, na linha de baixo
+/// `FULANO: 4725` e, às vezes depois da hora, o número inteiro. O CPF vai todo para o lugar do 1º pedaço, que vem
+/// depois dos dois-pontos do nome, e os outros pedaços saem.
+fn juntar_no_carimbo(texto: &str) -> String {
+    let n = |r: &Range<usize>| &texto[r.clone()];
+    let mut trocas: BTreeMap<usize, (usize, String)> = BTreeMap::new();
+    for m in CARIMBO.find_iter(texto) {
+        // As colunas começam até 6 linhas acima do "Assinado" e acabam até 5 abaixo da hora.
+        let acima = texto[..m.start()].rmatch_indices('\n').nth(6);
+        let abaixo = texto[m.end()..].match_indices('\n').nth(5);
+        let ini = acima.map_or(0, |(i, _)| i);
+        let fim = abaixo.map_or(texto.len(), |(i, _)| m.end() + i);
+        let soltos = soltos(texto, ini..fim);
+        let do_nome: Vec<(usize, &Range<usize>)> = soltos
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| texto[..p.start].trim_end_matches(' ').ends_with(':'))
+            .collect();
+        let inteiros = soltos.iter().map(|p| n(p).to_string());
+        let pares = do_nome.iter().flat_map(|(i, p)| {
+            let depois = &soltos[i + 1..];
+            depois.iter().map(|q| format!("{}{}", n(p), n(q)))
+        });
+        let cpfs: Vec<String> = inteiros.chain(pares).filter(|c| valido(c)).collect();
+        for (i, p) in do_nome {
+            for cpf in &cpfs {
+                let Some(mut falta) = cpf.strip_prefix(n(p)) else {
+                    continue;
+                };
+                let mut outros = Vec::new();
+                for q in &soltos[i + 1..] {
+                    if let Some(resto) = falta.strip_prefix(n(q)) {
+                        falta = resto;
+                        outros.push(q);
+                    }
+                }
+                if falta.is_empty() && !outros.is_empty() {
+                    trocas.extend(outros.iter().map(|q| (q.start, (q.end, String::new()))));
+                    trocas.insert(p.start, (p.end, cpf.clone()));
+                    break;
+                }
+            }
+        }
+    }
+    let (mut saida, mut feito) = (String::with_capacity(texto.len()), 0);
+    for (ini, (fim, novo)) in trocas {
+        saida += &texto[feito..ini];
+        saida += &novo;
+        feito = fim;
+    }
+    saida + &texto[feito..]
+}
+
+/// Os números de um trecho que não são parte de data, hora, processo ou valor.
+fn soltos(texto: &str, onde: Range<usize>) -> Vec<Range<usize>> {
+    let algarismo = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    let preso = |c: Option<char>, outro| {
+        c.is_some_and(|c| "/-'’".contains(c) || ".,:".contains(c) && algarismo(outro))
+    };
+    CORRIDO
+        .find_iter(&texto[onde.clone()])
+        .map(|m| onde.start + m.start()..onde.start + m.end())
+        .filter(|r| {
+            let mut antes = texto[..r.start].chars().rev();
+            let mut depois = texto[r.end..].chars();
+            r.len() <= 11
+                && !preso(antes.next(), antes.next())
+                && !preso(depois.next(), depois.next())
+        })
+        .collect()
 }
 
 /// Se o texto traz um CPF que um documento esconderia.
@@ -1397,6 +1473,42 @@ mod tests {
             ("CPF 529.982.247- 25", "CPF 529.982.247- 25"),
         ] {
             assert_eq!(juntar_partidos(texto), esperado);
+        }
+    }
+
+    /// As duas colunas do carimbo, com o nome e o CPF em cada uma, como o texto do PDF as traz.
+    #[test]
+    fn o_cpf_partido_no_carimbo_da_assinatura_volta_inteiro() {
+        for (texto, esperado) in [
+            // A coluna da direita em dois pedaços, e a da esquerda, inteira.
+            (
+                "FULANO DE Assinado de forma digital\n  TAL       por FULANO DE\n            TAL:5299822\n  TAL:      4725\n  52998224725 Dados: 2024.03.05\n            10:11:12 -03'00'\n",
+                "FULANO DE Assinado de forma digital\n  TAL       por FULANO DE\n            TAL:52998224725\n  TAL:      \n  52998224725 Dados: 2024.03.05\n            10:11:12 -03'00'\n",
+            ),
+            // As duas em dois pedaços, e um deles depois da hora.
+            (
+                "Assinado de forma digital por\nTAL:529982 TAL:5299822\n24725\nDados: 2024.03.05 10:11:12 -03'00'\n\n4725\n",
+                "Assinado de forma digital por\nTAL:52998224725 TAL:52998224725\n\nDados: 2024.03.05 10:11:12 -03'00'\n\n\n",
+            ),
+            // Três pedaços, um deles grudado no cargo, e o começo acima do "Assinado".
+            (
+                "TAL:5\nAssinado digitalmente por TAL:52998224725\n299822472\nDados: 2024.03.05 10:11:12\nJulgador5 -03'00'",
+                "TAL:52998224725\nAssinado digitalmente por TAL:52998224725\n\nDados: 2024.03.05 10:11:12\nJulgador -03'00'",
+            ),
+        ] {
+            assert_eq!(juntar_partidos(texto), esperado);
+        }
+        for fica in [
+            // A conta não fecha.
+            "Assinado de forma digital por\nTAL:5299822\n4726\nDados: 2024.03.05 10:11:12 -03'00'",
+            // Sem o carimbo.
+            "TAL:5299822\n4725\n",
+            // O pedaço não vem depois do nome.
+            "Assinado de forma digital por TAL\n5299822\n4725\nDados: 2024.03.05 10:11:12 -03'00'",
+            // O resto do número é parte de uma data e de um processo.
+            "Assinado de forma digital por TAL:529982247\nDados: 25.03.2024 10:11:12 -03'00'\nAuto 123/25",
+        ] {
+            assert_eq!(juntar_partidos(fica), fica);
         }
     }
 

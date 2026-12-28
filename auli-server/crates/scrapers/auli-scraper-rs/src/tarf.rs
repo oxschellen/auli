@@ -79,6 +79,7 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::{
     build_agent, cache, clean,
     http::{GetOpts, get_string},
+    pessoais::Marcas,
 };
 use regex::Regex;
 use serde::Deserialize;
@@ -275,29 +276,8 @@ pub fn run(use_cache: bool) -> Result<()> {
             )])?;
             continue;
         };
-        let sinopse = if extraido.fundamentacao.is_empty() {
-            fallbacks += 1;
-            extraido.ementa.clone() // D-TARF-6: sem fundamentação, a sinopse é a própria ementa
-        } else {
-            extraido.fundamentacao.join("\n\n")
-        };
-        lote.push((
-            DocHeader {
-                titulo: numero,
-                // Jurisprudência não tem classificação: a trilha fica vazia (D-FMT-2).
-                trilha: String::new(),
-                ementa: extraido.ementa,
-                link: item.link(),
-                orgao: None,
-                // `resumo_info` registra proveniência LLM, que aqui não existe: o resumo é do
-                // próprio acórdão. E `docs/acordaos/` está fora do alcance do passo
-                // `auli-collections <id> sinopse` (que varre só `docs/consultas/`), então o
-                // documento nunca é confundido com um pendente.
-                resumo_info: None,
-            },
-            Some(sinopse),
-            html_para_texto(&bruto),
-        ));
+        fallbacks += usize::from(extraido.fundamentacao.is_empty());
+        lote.push(documento(numero, item.link(), extraido, &bruto));
         if lote.len() >= LOTE {
             gravar(dir, &mut lote, &mut criados, &mut pulados)?;
             println!("   {}/{total} — {criados} gravados.", i + 1);
@@ -317,6 +297,36 @@ pub fn run(use_cache: bool) -> Result<()> {
         descartados.len()
     );
     Ok(())
+}
+
+/// O `.md` de um acórdão, com as marcas no lugar do CPF e do CNPJ ([`Marcas`]).
+fn documento(
+    numero: String,
+    link: String,
+    extraido: Extraido,
+    bruto: &str,
+) -> (DocHeader, Option<String>, String) {
+    let mut sinopse = if extraido.fundamentacao.is_empty() {
+        extraido.ementa.clone() // D-TARF-6: sem fundamentação, a sinopse é a própria ementa
+    } else {
+        extraido.fundamentacao.join("\n\n")
+    };
+    let mut corpo = html_para_texto(bruto);
+    let mut h = DocHeader {
+        titulo: numero,
+        // Jurisprudência não tem classificação: a trilha fica vazia (D-FMT-2).
+        trilha: String::new(),
+        ementa: extraido.ementa,
+        link,
+        orgao: None,
+        // `resumo_info` registra proveniência LLM, que aqui não existe: o resumo é do
+        // próprio acórdão. E `docs/acordaos/` está fora do alcance do passo
+        // `auli-collections <id> sinopse` (que varre só `docs/consultas/`), então o
+        // documento nunca é confundido com um pendente.
+        resumo_info: None,
+    };
+    Marcas::default().fechar(&mut [&mut h.ementa, &mut sinopse, &mut corpo]);
+    (h, Some(sinopse), corpo)
 }
 
 /// Esvazia o lote na árvore, acumulando os contadores. No-op se o lote está vazio.
@@ -1114,6 +1124,37 @@ mod tests {
         assert!(s.is_some_and(|s| !s.trim().is_empty()));
         assert!(corpo.contains("RELATÓRIO"));
         assert_eq!(mddoc::slug(&h.titulo), "acordao-510-24");
+    }
+
+    #[test]
+    fn o_numero_vira_marca_na_ementa_na_sinopse_e_no_corpo() {
+        let e = extrair(MODERNO).unwrap();
+        let comeco: String = e.ementa.chars().take(12).collect();
+        assert!(MODERNO.contains(&comeco), "{comeco}");
+        // O 2º só vai no corpo, antes da ementa.
+        let html = MODERNO
+            .replacen(&comeco, &format!("CNPJ 11.222.333/0001-81 {comeco}"), 1)
+            .replacen("RECURSO", "CNPJ 11.444.777/0001-61 RECURSO", 1);
+        for sem_fundamentacao in [false, true] {
+            let mut e = extrair(&html).unwrap();
+            if sem_fundamentacao {
+                e.fundamentacao.clear();
+            } else {
+                e.fundamentacao
+                    .push("CPF 529.982.247-25 e 11.222.333/0001-81.".into());
+            }
+            let (h, sinopse, corpo) =
+                documento("ACÓRDÃO 510/24".into(), "https://x".into(), e, &html);
+            let sinopse = sinopse.unwrap();
+            assert!(h.ementa.contains("CNPJ [CNPJ 1] "), "{}", h.ementa);
+            assert!(corpo.contains("CNPJ [CNPJ 1] "), "{corpo}");
+            assert!(corpo.contains("CNPJ [CNPJ 2] RECURSO"), "{corpo}");
+            if sem_fundamentacao {
+                assert_eq!(sinopse, h.ementa);
+            } else {
+                assert!(sinopse.ends_with("CPF [CPF 1] e [CNPJ 1]."), "{sinopse}");
+            }
+        }
     }
 
     // -----------------------------------------------------------------------

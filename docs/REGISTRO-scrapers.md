@@ -3573,6 +3573,9 @@ a URL do PDF na biblioteca.
     1ª TJ 0058/2022; os 10 estão no Ementário), e 14 escaneados sem a ementa no Ementário. Desde 18/12 (D-TATE-11),
     os 10 entram pelo Ementário, e ficam fora 17. No Pleno 0001 e 0006/2022 o voto cita acórdãos do Pleno de outros
     anos, que não contam; o PDF do vizinho traz o número de outro acórdão do mesmo ano, e esse conta.
+12. **O carimbo da assinatura digital tem duas colunas estreitas**, com o nome e o CPF de quem assinou, e o texto do PDF
+    traz o número em pedaços, em linhas alternadas. O `juntar_partidos` do `auli-anon` os junta antes de saírem as
+    linhas só com o número da página, e o CPF vira `[CPF 1]`, como os outros.
 
 ## Guardas e transporte
 
@@ -3851,8 +3854,9 @@ n/aaaa" até a data (ou até o "É o parecer."); link = o arquivo no primeiro as
 6. **O modelo do SEI às vezes fica sem preencher** ("Gabinete do << Cargo do Titular >> do (a) …", 6 de 36; "… da …"
    no 196/2022): o trecho sai da data. O marcador "[Cargo/função do usuário]" vem depois da data e sai com as
    assinaturas.
-7. **O consulente vem escondido como "(...)", mas o CNPJ escapou em 2 de 36:** todo CNPJ com pontuação vira "(...)"
-   (D-GOCON-7). O processo SEI fica no cabeçalho, que não entra.
+7. **O consulente vem escondido como "(...)", mas o CNPJ escapou em 2 de 36:** o CPF e o CNPJ viram `[CPF 1]` e
+   `[CNPJ 1]` (D-GOCON-7), pela regra única do `auli-anon`. O número de 14 algarismos sem barra e sem "CNPJ" na linha
+   fica: as listas de mercadorias trazem códigos assim, e alguns passam na conta dos dígitos. O processo SEI fica no cabeçalho, que não entra.
 8. **A numeração automática do Word** não está no texto: o `kit::docx` a escreve, decimal, romana ("I. RELATÓRIO" no
    209/2022) ou por letra ("a)"). As caixas de texto, onde os de 2020 guardam as assinaturas (3, 4 e 5/2020), viram
    linhas depois do parágrafo, sem a cópia do `mc:Fallback`, e saem com o que vem depois da data. Outro formato de

@@ -51,7 +51,7 @@ Extraído das cópias por-entidade (as ~500 linhas duplicadas de fetch/UA/clean/
 | `kit::sydle::secoes(md, base)` | as seções (`<div class="section-wrapper">`, `#section-<slug>`) de um artigo do Sydle ONE, nos moldes de 2024 (`## `, markdown) e 2026 (`<h2>`, HTML): slug, título e corpo em texto (e o corpo cru); erro quando o molde muda (D-SYDFAQ-6, `docs/faqs/ESTUDO-RO-PI-Faqs.md`) | ce e ro (FAQs) |
 | `kit::pdf::{extrair, mes_ano}` | o texto (`pdftotext -layout`) e o `(ano, mês)` da criação (`pdfinfo -isodates`) de um PDF, pelo poppler como processo; erro se o corpo não é PDF ou falta o poppler-utils (os testes usam o texto extraído como fixture) | pi, ba e rs (FAQs) |
 | `kit::pdf::{texto_em_duas_colunas, ordenar_colunas}` | o texto de um PDF em duas colunas na ordem de leitura: lê as coordenadas (`pdftotext -bbox-layout`) e ordena os blocos de cada página por (coluna, topo) — o `-layout` põe as colunas lado a lado e o modo sem ele às vezes adianta o alto da coluna da direita; `ordenar_colunas` é o miolo puro, testável | sc (TAT) |
-| `kit::pessoais::Marcas` (do `auli-anon`) | o CPF, o CNPJ e a chave de nota de um documento viram `[CPF 1]`, `[CNPJ 1]` e `[CHAVE_NFE 1]`, contados por documento na ordem de leitura; o mesmo número tem a mesma marca. `marcas.fechar(&mut [ementa, resumo, corpo])` é o último passo antes de gravar (nos acórdãos do SE, que tiram tudo ao ler, só `em_ordem`). O texto que ainda vai ser cortado, resumido ou lido por outra regra passa antes por `tirar` (ou por `sem_cpf`, quando a marca do CPF ajuda a achar o nome ao lado), com as mesmas `Marcas`: o número partido ao meio não se reconhece mais. Quem tira a linha só com o número da página chama antes `juntar_partidos`, e quem corta numa palavra, `sem_marca_partida`. Coletor não escreve regra própria para esses três; o documento gravado antes da troca (fim de dezembro de 2026) traz as marcas antigas, sem número, e no ES a de asteriscos continua `[CPF omitido]` | as coleções que ainda não tiram o CPF |
+| `kit::pessoais::Marcas` (do `auli-anon`) | o CPF, o CNPJ e a chave de nota de um documento viram `[CPF 1]`, `[CNPJ 1]` e `[CHAVE_NFE 1]`, contados por documento na ordem de leitura; o mesmo número tem a mesma marca. `marcas.fechar(&mut [ementa, resumo, corpo])` é o último passo antes de gravar (o `kit::docs::emitir_consultas` já o faz; nos acórdãos do SE, que tiram tudo ao ler, só `em_ordem`). O texto que ainda vai ser cortado, resumido ou lido por outra regra passa antes por `tirar` (ou por `sem_cpf`, quando a marca do CPF ajuda a achar o nome ao lado), com as mesmas `Marcas`: o número partido ao meio não se reconhece mais. Quem tira a linha só com o número da página, ou lê o carimbo da assinatura digital, que parte o CPF de quem assinou, chama antes `juntar_partidos`, e quem corta numa palavra, `sem_marca_partida`. Coletor não escreve regra própria para esses três; o documento gravado antes da troca (fim de dezembro de 2026) traz as marcas antigas, sem número, e no ES a de asteriscos continua `[CPF omitido]` | — (todas as coleções de consultas e acórdãos o usam) |
 | `kit::cache::read_or_bail(dir, url, use_cache)` | cache-read + miss-vira-erro do `--usecache` | ce (terminador de paginação), rs-faqs (mensagem própria) |
 | `kit::USER_AGENT` | UA de navegador (Firefox/124 Linux) — a exceção da frota, só com motivo (D-FROTA-UA) | — (os 3 antigos Chrome eram cópia acidental; recoleta ao vivo confirmou ≡) |
 | `ScraperInfo::new(nome, versao)` (contrato) | substitui o `fn scraper_info()` boilerplate | — |
@@ -285,7 +285,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   `data/mg/raw/acordaos-diario.json` e relido só nas datas novas e nas 5 últimas. Identidade pelo nome do PDF
   (`<número><aa><câmara>.pdf`, 1ª/2ª/3ª/CE). `ementa` = a EMENTA inteira em parágrafos; assunto = o tema em
   maiúsculas; corpo = do "Acórdão:" à "Sala das Sessões" (ou ao fim, sem ela) e o voto vencido; a decisão é o
-  "ACORDA a <colegiado>"; o resultado da ementa é parágrafo próprio. 6.879 acórdãos (14/12/2026), 13 testes.
+  "ACORDA a <colegiado>"; o resultado da ementa é parágrafo próprio. 6.879 acórdãos (14/12/2026), 14 testes.
   `docs/REGISTRO-scrapers.md#mg-acordaos`.
 - **Trilha das matérias** (`auli-scraper-mg acordaos-materias`, `materias.rs`, D-CCMG-9): a consulta por matéria do
   CC/MG (`…/acordaos/materia/materias.html` → `tit` → `subtit` → `topico`, ~870 páginas) dá a trilha
@@ -315,14 +315,14 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   pelo índice por assunto, lido por faixa (`kit::pdf::texto_em_faixas`). Entram as de mérito (328 de 2022–2026 em
   10/12/2026) e o Despacho DLO nº 001/2024; os não acolhimentos ficam fora. O inteiro teor é o PDF do SEI impresso
   pelo navegador, sem a impressão nem as assinaturas; a escaneada entra pela entrada dela no PDF consolidado. Guarda: um ano que perde links = erro
-  (`data/pe/raw/consultas-indice.json`). 328 resoluções (18/12/2026), 11 testes. `docs/REGISTRO-scrapers.md#pe-consultas`.
+  (`data/pe/raw/consultas-indice.json`). 328 resoluções (18/12/2026), 12 testes. `docs/REGISTRO-scrapers.md#pe-consultas`.
 - **Acórdãos do TATE** (`auli-scraper-pe acordaos`, `acordaos.rs` e `biblioteca.rs`, D-TATE-1..11): as cinco
   bibliotecas de inteiro teor pela view `Forms/AllItems.aspx` (a `_api` dá 403), ordenada por "Modificado"; a lista
   fica em `data/pe/raw/acordaos-bibliotecas.json` e a rodada seguinte lê só as páginas novas. Turmas e Pleno de 2020
   em diante (3.955 em 14/12/2026); identidade (colegiado, número, "-A", ano), a republicação vence. Resumo = a ementa
   com o dispositivo, sem LLM: o "Conteúdo do Acórdão" do e-Fisco (sem o markup que ele imprime) ou o parágrafo do
   DOE; o escaneado e o PDF só com relatório e voto entram pelo Ementário do TATE. 3.938 acórdãos (18/12/2026; 17 fora,
-  listados), 18 testes.
+  listados), 20 testes.
   `docs/REGISTRO-scrapers.md#pe-acordaos`.
 
 ### ba — SEFAZ-BA (Bahia)
@@ -475,13 +475,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   nome e o CNPJ do consulente, não é lida** (D-MTCON-2). Números de 2020 em diante (1.529 na lista de 21/12/2026).
   Identidade (área, número, sufixo, ano); inédita pelo UNID do link. Trilha = os assuntos da view; ementa = a da tabela
   do começo do texto. Guardas: a view confere as próprias contagens, e um ano que perde páginas = erro
-  (`data/mt/raw/consultas-indice.json`). 14 testes. `docs/REGISTRO-scrapers.md#mt-consultas`.
+  (`data/mt/raw/consultas-indice.json`). 15 testes. `docs/REGISTRO-scrapers.md#mt-consultas`.
 - **Ementas do CC/MT** (`auli-scraper-mt acordaos`, `acordaos.rs`, D-CCMT-1..9): a "Consulta de ementas" da Plenária
   Virtual (`conecta.sefaz.mt.gov.br`, ServiceNow), pela sessão anônima do `csm.rs` do MG: o GET da página dá o cookie
   e o token `g_ck`, e um POST por página dá 10 ementas (13 POSTs, 126 ementas em 23/12/2026, desde 04/12/2025). O
   site publica só a ementa: o corpo começa pelo aviso. Identidade = o processo; o resultado, que fala do lançamento,
   vai por extenso; o link é o arquivo no Drive na forma `/file/d/<id>/view`, sem ler o arquivo. Guardas: a paginação
-  que não fecha, o processo repetido, o resultado desconhecido e a ementa vazia. 9 testes.
+  que não fecha, o processo repetido, o resultado desconhecido e a ementa vazia. 10 testes.
   `docs/REGISTRO-scrapers.md#mt-acordaos`.
 
 ### go — SEFAZ-GO (Goiás / Secretaria de Estado da Economia)
@@ -513,7 +513,8 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   assunto (`appasp.economia.go.gov.br/pareceres/`), uma página em ISO-8859-1, inteira e sempre à rede, e um `.docx`
   por parecer, lido pelo `kit::docx` (zip + XML, sem LibreOffice). Números de 2020 em diante (695 em 23/12/2026).
   Identidade (número, ano) do texto, não do nome do arquivo (5 nomes errados e 2 cópias na 1ª coleta: 693
-  documentos); o mesmo parecer em vários assuntos é um documento só. Trilha = os assuntos da árvore; ementa = a linha "Assunto:"; o CNPJ vira "(...)". O texto lido fica
+  documentos); o mesmo parecer em vários assuntos é um documento só. Trilha = os assuntos da árvore; ementa = a linha "Assunto:"; o CPF e o CNPJ viram `[CPF 1]` e
+  `[CNPJ 1]`, menos o número de 14 algarismos sem barra e sem "CNPJ" na linha, que pode ser código de produto. O texto lido fica
   em `cache/consultas/` (mudar o `kit::docx` pede apagar o cache). Descoberta em
   `docs/REGISTRO-scrapers.md#go-consultas`.
 - **Acórdãos do CAT** (`auli-scraper-go acordaos`, `acordaos.rs`, D-CATGO-1..12): a busca de decisões do Conselho
@@ -839,7 +840,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   nº 173/2024`. A página repetida por recurso vira um documento. Os nomes das partes e dos advogados não são gravados
   ("o contribuinte", "a Fazenda Pública do Distrito Federal"); o resultado não é traduzido, e o resumo diz quem
   recorreu. As 9 súmulas vigentes vêm do portal do TARF pelo `ureq`, com o intermediário YR2 embutido (o servidor
-  manda o errado). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 25
+  manda o errado). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 26
   testes. `docs/REGISTRO-scrapers.md#df-acordaos`.
 - **Consultas** (`auli-scraper-df consultas`, `consultas.rs`, D-DFCON-1..11): as Soluções de Consulta e as Declarações
   de Ineficácia da COTRI de 2020 em diante, pela API em JSON do `ww1.receita.fazenda.df.gov.br` (outro servidor, que

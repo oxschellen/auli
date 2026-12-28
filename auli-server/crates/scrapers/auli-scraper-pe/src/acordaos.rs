@@ -45,6 +45,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use auli_contract::mddoc::{self, DocHeader};
+use auli_scraper_kit::pessoais::{Marcas, juntar_partidos, sem_marca_partida};
 use auli_scraper_kit::{clean, decode_entities, pdf};
 
 use crate::biblioteca::{self, HOST, Linha};
@@ -181,6 +182,21 @@ struct Lido {
     ementa: String,
     resumo: String,
     corpo: String,
+}
+
+impl Lido {
+    /// Com as marcas no lugar do CPF e do CNPJ, que saem antes de a ementa ser cortada do resumo.
+    fn novo(resumo: &str, mut corpo: String) -> Self {
+        let mut marcas = Marcas::default();
+        let mut resumo = marcas.tirar(resumo);
+        let mut ementa = ementa_curta(&resumo);
+        marcas.fechar(&mut [&mut ementa, &mut resumo, &mut corpo]);
+        Self {
+            ementa,
+            resumo,
+            corpo,
+        }
+    }
 }
 
 pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
@@ -621,7 +637,7 @@ fn sem_markup(t: &str) -> String {
 /// A ementa, o resumo e o corpo (D-TATE-7). `Err(motivo)` quando o texto não tem nem o "Conteúdo do Acórdão" nem a
 /// ementa do padrão do DOE, ou quando o número no texto é de outro acórdão.
 fn ler(bruto: &str, id: &Id) -> Result<Lido, String> {
-    let linhas = sem_rosto_nem_assinaturas(&sem_markup(&sem_ligaduras(bruto)));
+    let linhas = sem_rosto_nem_assinaturas(&juntar_partidos(&sem_markup(&sem_ligaduras(bruto))));
     let limpas: Vec<String> = linhas.iter().map(|l| clean(l)).collect();
     let resumo = if let Some(i) = limpas.iter().position(|l| CONTEUDO.is_match(l)) {
         conteudo_efisco(&linhas, &limpas, i)?
@@ -631,11 +647,7 @@ fn ler(bruto: &str, id: &Id) -> Result<Lido, String> {
     if letras(&resumo) < 20 {
         return Err("a ementa saiu vazia".into());
     }
-    Ok(Lido {
-        ementa: ementa_curta(&resumo),
-        resumo,
-        corpo: sem_brancos_repetidos(&limpas),
-    })
+    Ok(Lido::novo(&resumo, sem_brancos_repetidos(&limpas)))
 }
 
 /// O "Conteúdo do Acórdão" do dossiê do e-Fisco: até a linha "Recife, <data>", sem o nome de quem assina, centralizado
@@ -784,7 +796,7 @@ fn primeiras_frases(r: &str) -> String {
     match frase.char_indices().nth(300) {
         Some((i, _)) => {
             let corte = frase[..i].rsplit_once(' ').map_or(&frase[..i], |(a, _)| a);
-            format!("{corte}…")
+            format!("{}…", sem_marca_partida(corte))
         }
         None => frase.to_string(),
     }
@@ -956,11 +968,7 @@ fn escaneado(id: &Id, ementario: &HashMap<Id, String>) -> Result<Lido, String> {
     let resumo = ementario
         .get(id)
         .ok_or("escaneado (sem texto) e fora do Ementário de 2013–2024")?;
-    Ok(Lido {
-        ementa: ementa_curta(resumo),
-        resumo: resumo.clone(),
-        corpo: format!("{AVISO_ESCANEADO}\n\n{resumo}"),
-    })
+    Ok(Lido::novo(resumo, format!("{AVISO_ESCANEADO}\n\n{resumo}")))
 }
 
 /// O Ementário, lido na 1ª vez que um acórdão precisa dele.
@@ -977,7 +985,7 @@ fn carregado<'a>(
 
 /// As linhas do texto como o [`ler`] as limpa.
 fn limpas(bruto: &str) -> Vec<String> {
-    sem_rosto_nem_assinaturas(&sem_markup(&sem_ligaduras(bruto)))
+    sem_rosto_nem_assinaturas(&juntar_partidos(&sem_markup(&sem_ligaduras(bruto))))
         .iter()
         .map(|l| clean(l))
         .collect()
@@ -1011,14 +1019,13 @@ fn so_relatorio_e_voto(
     let resumo = ementario
         .get(id)
         .ok_or("só o relatório e o voto, sem a ementa, e fora do Ementário de 2013–2024")?;
-    Ok(Lido {
-        ementa: ementa_curta(resumo),
-        resumo: resumo.clone(),
-        corpo: format!(
+    Ok(Lido::novo(
+        resumo,
+        format!(
             "{AVISO_SEM_EMENTA}\n\n{}",
             sem_brancos_repetidos(&limpas(bruto))
         ),
-    })
+    ))
 }
 
 #[cfg(test)]
@@ -1659,5 +1666,85 @@ mod tests {
         );
         // Sem a data, o "ACORDA" e o "decide", fica sem ementa.
         assert!(!e.contains_key(&id(Colegiado::Turma(2), 14, false, 2020)));
+    }
+
+    /// O CPF e o CNPJ, nas três origens do texto, e no lugar em que a ementa é cortada.
+    #[test]
+    fn o_numero_sai_antes_do_corte_da_ementa_e_do_numero_da_pagina() {
+        let da_2a = id(Colegiado::Turma(2), 84, false, 2025);
+        let doe = DOE
+            .replacen("OMISSÃO DE SAÍDAS.", "CNPJ 11.222.333/0001-81.", 1)
+            // O fim do CPF sozinho na linha não é o número da página.
+            .replacen(
+                "       É como voto.",
+                "       É como voto. CPF 529.982.247-\n25\nCNPJ 11.222.333/0001-81\n12\nFim.",
+                1,
+            );
+        let l = ler(&doe, &da_2a).unwrap();
+        assert_eq!(
+            l.ementa,
+            "RECURSO ORDINÁRIO. AUTO DE INFRAÇÃO. CNPJ [CNPJ 1]. SIMPLES NACIONAL."
+        );
+        assert!(l.resumo.contains("CNPJ [CNPJ 1]"));
+        assert!(
+            l.corpo.ends_with("CPF [CPF 1]\nCNPJ [CNPJ 1]\nFim."),
+            "{}",
+            l.corpo
+        );
+
+        // O escaneado e o que só tem o relatório e o voto levam o resumo do Ementário. A ementa acaba no último ponto
+        // da caixa alta, que seria o do CNPJ, ou no espaço antes dos 300 caracteres, que seria o do CPF.
+        let voto = "VOTO\nCPF 111.444.777-\n35\nCPF 529.982.247-25 e CNPJ 11.222.333/0001-81.";
+        let longa = "a".repeat(275);
+        for (resumo, ementa) in [
+            (
+                "AUTO DE INFRAÇÃO MANTIDO. CNPJ 11.222.333/0001-81 da empresa.".to_string(),
+                "AUTO DE INFRAÇÃO MANTIDO.".to_string(),
+            ),
+            (
+                format!("ICMS. {longa} CPF 529.982.247 - 25 e CNPJ 11.222.333/0001-81"),
+                format!("ICMS. {longa} CPF [CPF 1] e…"),
+            ),
+            (
+                format!("ICMS. aaaaaaaa {longa} CPF 529.982.247 - 25 e CNPJ 11.222.333/0001-81"),
+                format!("ICMS. aaaaaaaa {longa} CPF…"),
+            ),
+        ] {
+            let e = HashMap::from([(da_2a, resumo)]);
+            for l in [
+                escaneado(&da_2a, &e).unwrap(),
+                so_relatorio_e_voto(voto, &da_2a, &e).unwrap(),
+            ] {
+                assert_eq!(l.ementa, ementa);
+                assert!(l.resumo.contains(" CNPJ [CNPJ 1]"), "{}", l.resumo);
+                assert!(l.corpo.contains("CNPJ [CNPJ 1]"));
+                assert!(!l.corpo.contains("11.222.333") && !l.corpo.contains("529.982"));
+            }
+        }
+        let e = HashMap::from([(da_2a, "AUTO DE INFRAÇÃO. CPF 529.982.247-25.".to_string())]);
+        let l = so_relatorio_e_voto(voto, &da_2a, &e).unwrap();
+        assert!(
+            l.corpo
+                .ends_with("VOTO\nCPF [CPF 2]\nCPF [CPF 1] e CNPJ [CNPJ 1]."),
+            "{}",
+            l.corpo
+        );
+    }
+
+    /// Quem assina é funcionário, e o carimbo traz o CPF, partido entre as colunas.
+    #[test]
+    fn o_cpf_do_carimbo_da_assinatura_sai() {
+        let carimbo = "\n   FULANA DE   Assinado de forma digital\n   TAL         por FULANA DE\n\
+                       \x20              TAL:5299822\n   TAL:        4725\n   52998224725 Dados: 2024.03.05\n\
+                       \x20              10:11:12 -03'00'\n";
+        let doe = DOE.replacen("É como voto.", &format!("É como voto.{carimbo}"), 1);
+        let l = ler(&doe, &id(Colegiado::Turma(2), 84, false, 2025)).unwrap();
+        assert!(
+            l.corpo
+                .contains("TAL:[CPF 1]\nTAL:\n[CPF 1] Dados: 2024.03.05\n"),
+            "{}",
+            l.corpo
+        );
+        assert!(!l.corpo.contains("4725") && !l.corpo.contains("5299822"));
     }
 }

@@ -30,6 +30,7 @@ use regex::Regex;
 
 use auli_contract::arquivo::escrever_atomico;
 use auli_contract::mddoc;
+use auli_scraper_kit::pessoais::{Marcas, sem_marca_partida};
 use auli_scraper_kit::{build_agent, clean};
 
 use crate::folio::{self, Folio, Fonte, No};
@@ -221,7 +222,9 @@ fn sincronizar(fonte: &impl Fonte, consultas: &[Consulta], dir: &Path) -> Result
             continue;
         }
         let link = folio::url(consulta.no.doc.as_deref().unwrap_or_default());
-        let corpo = corpo_da_consulta(fonte, &consulta.no)?;
+        // O número sai antes de a súmula ser cortada: ela às vezes acaba no 1º ponto, que pode ser o de um CPF.
+        let mut marcas = Marcas::default();
+        let mut corpo = marcas.tirar(&corpo_da_consulta(fonte, &consulta.no)?);
         let texto = match existente {
             Some((mut h, resumo, antigo)) if mesmo_conteudo(&antigo, &corpo) => {
                 h.link = link;
@@ -234,7 +237,9 @@ fn sincronizar(fonte: &impl Fonte, consultas: &[Consulta], dir: &Path) -> Result
                 } else {
                     c.novas += 1;
                 }
-                let h = mddoc::cabecalho_jurisprudencia(&titulo, &extract_sumula(&corpo), &link);
+                let mut h =
+                    mddoc::cabecalho_jurisprudencia(&titulo, &extract_sumula(&corpo), &link);
+                marcas.fechar(&mut [&mut h.ementa, &mut corpo]);
                 mddoc::render_doc(&h, None, &corpo)
             }
         };
@@ -398,12 +403,8 @@ fn fallback_first_sentence(lines: &[&str]) -> String {
         .unwrap_or(buf.len());
     let mut s = buf[..cut].trim().to_string();
     if s.chars().count() > 240 {
-        s = s
-            .chars()
-            .take(240)
-            .collect::<String>()
-            .trim_end()
-            .to_string();
+        let corte: String = s.chars().take(240).collect();
+        s = sem_marca_partida(corte.trim_end()).to_string();
     }
     s
 }
@@ -799,5 +800,53 @@ Expõe que efetua o desembaraço no Porto de Paranaguá.";
     fn maiuscula_distingue_sumula_de_prosa() {
         assert!(maiuscula("ICMS. CRÉDITO. IMPOSSIBILIDADE."));
         assert!(!maiuscula("O Consulente informa que adquire materiais."));
+    }
+
+    /// Sem súmula, o cabeçalho leva a 1ª frase, que acabaria no 1º ponto do CPF, ou o que couber em 240 caracteres.
+    #[test]
+    fn o_numero_sai_antes_do_corte_da_sumula() {
+        let dir = dir_de_teste("numeros");
+        let rotulo = "CONSULTA Nº: 099, de 1º de dezembro de 2022";
+        let casos = [
+            (
+                "A consulente, de CPF 529.982.247-25 e CNPJ 11.222.333/0001-81, informa que vende. Pergunta.",
+                "de CPF [CPF 1] e CNPJ [CNPJ 1], informa que vende.",
+                "de CPF [CPF 1] e CNPJ [CNPJ 1], informa",
+            ),
+            (
+                &format!(
+                    "A consulente {} de CNPJ 11.222.333/0001-81 informa. Pergunta.",
+                    "a".repeat(212)
+                ),
+                " de CNPJ",
+                " de CNPJ [CNPJ 1] informa.",
+            ),
+            // A conta começa no cabeçalho do documento, e não no do corpo.
+            (
+                "Do CNPJ 11.444.777/0001-61.\nSÚMULA: ICMS. CNPJ 11.222.333/0001-81.\nO CNPJ 11.222.333/0001-81 pergunta.",
+                "ICMS. CNPJ [CNPJ 1].",
+                "Do CNPJ [CNPJ 2].\nSÚMULA: ICMS. CNPJ [CNPJ 1].\nO CNPJ [CNPJ 1] pergunta.",
+            ),
+        ];
+        for (texto, ementa, no_corpo) in casos {
+            let _ = std::fs::remove_file(dir.join("consulta-no-99-2022.md"));
+            let fonte = FolioFalso {
+                textos: HashMap::from([("/d/c99".to_string(), format!("{rotulo}\n{texto}"))]),
+                ..Default::default()
+            };
+            let consulta = Consulta {
+                numero: 99,
+                ano: 2022,
+                no: no("c99", false, rotulo),
+            };
+            sincronizar(&fonte, &[consulta], &dir).unwrap();
+            let md = std::fs::read_to_string(dir.join("consulta-no-99-2022.md")).unwrap();
+            let (h, _, corpo) = mddoc::parse_doc(&md).unwrap();
+            assert!(h.ementa.ends_with(ementa), "{}", h.ementa);
+            assert!(corpo.contains(no_corpo), "{corpo}");
+            assert!(!md.contains("11.222.333"));
+            assert!(!md.contains("529.982"));
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

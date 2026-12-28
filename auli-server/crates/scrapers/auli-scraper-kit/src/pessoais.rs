@@ -8,7 +8,7 @@
 
 use std::sync::LazyLock;
 
-pub use auli_anon::documentos::{Marcas, juntar_partidos, tem_cpf};
+pub use auli_anon::documentos::{Marcas, Tipo, juntar_partidos, tem_cpf};
 use regex::Regex;
 
 /// O que fica no lugar do nome de uma pessoa. Em maiúsculas, para não encerrar a manchete que para na 1ª frase com

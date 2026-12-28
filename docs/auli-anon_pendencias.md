@@ -9,7 +9,7 @@ Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 > O endereço da internet comum também deixa de ser escondido; o que leva um número comprido ou uma `@` continua, por uma
 > regra nossa (`url.rs`). O que este texto diz do `cloakrs` antes desta data fica como registro.
 >
-> **O CPF e o CNPJ têm regra própria** (`src/documentos.rs`), a mesma dos coletores que já os tiram. No chat, a
+> **O CPF e o CNPJ têm regra própria** (`src/documentos.rs`), a mesma dos coletores de consultas e acórdãos. No chat, a
 > marca é `[CPF omitido 1]` ou `[CNPJ omitido 1]`, **e o número não volta na resposta** (decisão do mantenedor). A chave
 > de nota fiscal traz o CNPJ de quem a emitiu, e sai do mesmo modo, com `[CHAVE_NFE omitida 1]`. Nos
 > documentos a marca é outra, `[CPF 1]`, `[CNPJ 1]` ou `[CHAVE_NFE 1]`, para nunca se confundir com a de quem

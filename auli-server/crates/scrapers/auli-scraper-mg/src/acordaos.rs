@@ -35,6 +35,7 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 
 use auli_contract::mddoc::{self, DocHeader};
+use auli_scraper_kit::pessoais::{Marcas, sem_marca_partida};
 use auli_scraper_kit::{clean, pdf};
 
 use crate::materias;
@@ -146,8 +147,6 @@ struct Diario {
 /// O que o PDF traz.
 #[derive(Debug, PartialEq)]
 struct Acordao {
-    /// O trecho em caixa alta do 1º tema.
-    assunto: String,
     /// Os parágrafos da ementa: um por tema, mais as linhas do resultado.
     ementa: Vec<String>,
     corpo: String,
@@ -556,7 +555,6 @@ fn ler(bruto: &str, id: &Id) -> Result<Acordao, String> {
         k = i_fim + 1;
     }
     Ok(Acordao {
-        assunto: assunto(&ementa[0]),
         ementa,
         corpo: sem_brancos_repetidos(&corpo),
     })
@@ -661,7 +659,7 @@ fn assunto(tema: &str) -> String {
     }
     let frase = tema.split_inclusive(". ").next().unwrap_or(tema).trim();
     match frase.char_indices().nth(300) {
-        Some((i, _)) => format!("{}…", &frase[..i]),
+        Some((i, _)) => format!("{}…", sem_marca_partida(&frase[..i])),
         None => frase.to_string(),
     }
 }
@@ -678,16 +676,23 @@ fn sem_brancos_repetidos(linhas: &[&str]) -> String {
     out.join("\n")
 }
 
-/// O `.md` (D-CCMG-6, D-CCMG-9): o assunto no cabeçalho, a trilha das matérias, a ementa inteira no resumo.
+/// O `.md` (D-CCMG-6, D-CCMG-9): o assunto no cabeçalho, a trilha das matérias, a ementa inteira no resumo. O CPF e o
+/// CNPJ saem antes de o assunto ser cortado.
 fn documento(
     id: &Id,
     link: &str,
     trilha: &str,
     a: &Acordao,
 ) -> (DocHeader, Option<String>, String) {
-    let mut h = mddoc::cabecalho_jurisprudencia(&id.titulo(), &a.assunto, link);
+    let mut marcas = Marcas::default();
+    // Os temas juntos: o número partido na linha pode ter ficado em dois.
+    let mut resumo = marcas.tirar(&a.ementa.join("\n"));
+    let tema = resumo.lines().next().unwrap_or_default();
+    let mut h = mddoc::cabecalho_jurisprudencia(&id.titulo(), &assunto(tema), link);
     h.trilha = trilha.to_string();
-    (h, Some(a.ementa.join("\n")), a.corpo.clone())
+    let mut corpo = a.corpo.clone();
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 #[cfg(test)]
@@ -839,7 +844,7 @@ mod tests {
         let i = id("https://x/acordaos/2023/2/23354232.pdf");
         let a = ler(CAMARA, &i).unwrap();
         assert_eq!(
-            a.assunto,
+            assunto(&a.ementa[0]),
             "RESPONSABILIDADE TRIBUTÁRIA – SÓCIO - COMPROVAÇÃO DO PODER DE GERÊNCIA - CORRETA A ELEIÇÃO"
         );
         assert_eq!(
@@ -897,7 +902,7 @@ mod tests {
         let i = id("https://x/acordaos/2024/s/577524ce.pdf");
         let a = ler(CE, &i).unwrap();
         assert_eq!(
-            a.assunto,
+            assunto(&a.ementa[0]),
             "RECURSO DE REVISÃO - NÃO CONHECIMENTO - DIVERGÊNCIA JURISPRUDENCIAL NÃO COMPROVADA"
         );
         assert_eq!(a.ementa.len(), 2);
@@ -1092,6 +1097,35 @@ mod tests {
         );
     }
 
+    /// Sem caixa alta, o assunto é cortado em 300 caracteres: o número que fica no corte sai antes, inteiro.
+    #[test]
+    fn o_numero_sai_antes_de_o_assunto_ser_cortado() {
+        let i = id("https://x/acordaos/2024/s/577524ce.pdf");
+        let mut a = ler(CE, &i).unwrap();
+        a.corpo = "CPF 111.444.777-35, CPF 529.982.247-25 e CNPJ 11.222.333/0001-81.".into();
+        for (antes, fim) in [(286, " CNPJ [CNPJ 1]…"), (290, " CNPJ…")] {
+            let antes = "a".repeat(antes);
+            a.ementa = vec![
+                format!("{antes} CNPJ 11.222.333/0001-81 fim. Texto."),
+                "CPF 529.982.247-25.".into(),
+            ];
+            let (h, resumo, corpo) = documento(&i, "https://x/d.pdf", "", &a);
+            assert_eq!(h.ementa, format!("{antes}{fim}"));
+            assert_eq!(
+                resumo.unwrap(),
+                format!("{antes} CNPJ [CNPJ 1] fim. Texto.\nCPF [CPF 1].")
+            );
+            assert_eq!(corpo, "CPF [CPF 2], CPF [CPF 1] e CNPJ [CNPJ 1].");
+        }
+        // O ponto do número, no fim da linha, abre outro tema.
+        a.ementa = vec![
+            "MULTA - CNPJ 11.222.".into(),
+            "333/0001-81 - SÓCIO. Texto.".into(),
+        ];
+        let (h, ..) = documento(&i, "https://x/d.pdf", "", &a);
+        assert_eq!(h.ementa, "MULTA - CNPJ [CNPJ 1] - SÓCIO");
+    }
+
     #[test]
     fn o_md_tem_o_assunto_a_trilha_e_a_ementa_no_resumo() {
         let i = id("https://x/acordaos/2024/s/577524ce.pdf");
@@ -1104,13 +1138,13 @@ mod tests {
         );
         assert_eq!(h.titulo, "Acórdão 5.775/24/CE");
         assert_eq!(mddoc::slug(&h.titulo), "acordao-5-775-24-ce");
-        assert_eq!(h.ementa, a.assunto);
+        assert_eq!(h.ementa, assunto(&a.ementa[0]));
         assert_eq!(
             (h.link.as_str(), h.trilha.as_str()),
             ("https://x/d.pdf", "RECURSO DE REVISÃO > NÃO CONHECIMENTO")
         );
         assert!(h.resumo_info.is_none(), "o resumo não vem de LLM");
         assert_eq!(resumo.as_deref(), Some(a.ementa.join("\n").as_str()));
-        assert_eq!(corpo, a.corpo);
+        assert_eq!(corpo, a.corpo.replace("000.000.000-00", "[CPF 1]"));
     }
 }

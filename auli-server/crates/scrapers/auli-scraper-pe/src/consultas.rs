@@ -34,6 +34,7 @@ use anyhow::{Context, Result, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
+use auli_scraper_kit::pessoais::Marcas;
 use auli_scraper_kit::{clean, pdf};
 
 use crate::rede::Rede;
@@ -103,6 +104,15 @@ struct Consulta {
 struct Lida {
     ementa: String,
     corpo: String,
+}
+
+impl Lida {
+    /// Com as marcas no lugar do CPF e do CNPJ. Só aqui, no fim: o número do cabeçalho diz onde a ementa começa
+    /// ([`CAMPO`]).
+    fn nova(mut ementa: String, mut corpo: String) -> Self {
+        Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
+        Self { ementa, corpo }
+    }
 }
 
 #[derive(Default)]
@@ -412,13 +422,13 @@ fn pela_entrada_do_indice(indice: &str, c: &Consulta) -> Result<Lida, String> {
         .captures(VEJA.splitn(&entrada, 2).next().unwrap_or_default())
         .map(|e| e[1].to_string())
         .ok_or("PDF escaneado, sem texto, e sem \"EMENTA:\" na entrada do PDF consolidado")?;
-    Ok(Lida {
+    Ok(Lida::nova(
         ementa,
-        corpo: format!(
+        format!(
             "{AVISO_ESCANEADA}\n\n{}",
             VEJA.replace(&entrada, "\n\n").trim()
         ),
-    })
+    ))
 }
 
 static REF_INDICE: LazyLock<Regex> =
@@ -637,10 +647,7 @@ fn ler(texto: &str, c: &Consulta) -> Result<Lida, String> {
         .map(String::as_str)
         .filter(|l| !l.chars().all(|c| c == '_') || l.is_empty())
         .collect();
-    Ok(Lida {
-        ementa,
-        corpo: sem_brancos_repetidos(&corpo),
-    })
+    Ok(Lida::nova(ementa, sem_brancos_repetidos(&corpo)))
 }
 
 /// A ementa sem o rótulo "EMENTA:": do fim do último campo do cabeçalho até "A Diretoria de Legislação…", em caixa
@@ -1061,5 +1068,41 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(ok.is_ok());
         assert!(format!("{:#}", encolheu.unwrap_err()).contains("2022 RC: 3 → 2"));
+    }
+
+    #[test]
+    fn o_numero_vira_marca_na_resolucao_e_na_entrada_do_indice() {
+        // Sem o rótulo, a ementa começa depois do último campo do cabeçalho, que aqui é o CNPJ.
+        let texto = RC_2022
+            .replacen("EMENTA: ICMS.", "CNPJ 11.222.333/0001-81. ICMS.", 1)
+            .replacen(
+                "POR ENCOMENDA.",
+                "PELO CNPJ 11.444.777/0001-61 NO BRASIL.",
+                1,
+            )
+            .replacen(
+                "por encomenda.",
+                "do CPF 529.982.247-25 e do CNPJ 11.222.333/0001-81.",
+                1,
+            );
+        let l = ler(&texto, &consulta(rc(2022, 1), &[])).unwrap();
+        assert_eq!(
+            l.ementa,
+            "ICMS. IMPORTAÇÃO DE BEBIDAS PELO CNPJ [CNPJ 1] NO BRASIL. ICMS-ST. NÃO CABE RECOLHIMENTO NA SAÍDA INTERNA."
+        );
+        assert!(l.corpo.contains("CNPJ [CNPJ 2]. ICMS."), "{}", l.corpo);
+        assert!(
+            l.corpo
+                .contains("ocorre do CPF [CPF 1] e do CNPJ [CNPJ 2].")
+        );
+
+        let indice = INDICE_TXT.replacen("PRODUTOR RURAL.", "CNPJ 11.222.333/0001-81.", 1);
+        let l = pela_entrada_do_indice(&indice, &consulta(rc(2022, 3), &[])).unwrap();
+        assert_eq!(l.ementa, "ICMS. CNPJ [CNPJ 1].");
+        assert!(
+            l.corpo.contains("EMENTA: ICMS. CNPJ [CNPJ 1].\n"),
+            "{}",
+            l.corpo
+        );
     }
 }
