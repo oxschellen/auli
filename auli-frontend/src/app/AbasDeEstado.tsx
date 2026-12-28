@@ -1,11 +1,14 @@
-import { useEffect, useRef } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import { Box, Flex, Spinner, chakra } from "@chakra-ui/react";
 import { MdAdd, MdClose } from "react-icons/md";
 import { Tooltip } from "../ui/tooltip";
 import { getEntity } from "../contexto/entities";
 import { idDaAba, idDoPainel } from "./abas";
 import type { Abas } from "./abas";
+
+/** Quantos px o mouse anda com o botão apertado até o clique virar arrasto. */
+const INICIO_DO_ARRASTO = 5;
 
 /** Estilo da aba com o mouse sobre ela — só onde há mouse. O `_groupHover` do Chakra não tem o
  *  `@media (hover: hover)` que o `_hover` tem, e no celular o toque liga o `:hover` antes de decidir
@@ -24,6 +27,7 @@ interface AbasDeEstadoProps {
   novas: ReadonlySet<string>;
   onAtivar: (chave: string) => void;
   onFechar: (chave: string) => void;
+  onMover: (chave: string, destino: number) => void;
   onNova: () => void;
 }
 
@@ -42,6 +46,9 @@ interface AbasDeEstadoProps {
  * O spinner (esperando resposta) e o ponto (resposta nova) ocupam o lugar do ×, como o ponto do
  * arquivo não salvo no VS Code: a aba não muda de largura, e as da direita não andam. Com o mouse
  * sobre a aba, o × volta. Sem mouse (celular), o toque no sinal troca de aba em vez de fechá-la.
+ *
+ * Arrastar com o mouse muda a aba de lugar, e a aba arrastada vira a ativa, como no navegador. Só
+ * com o mouse: no celular, o dedo rola a faixa.
  */
 export const AbasDeEstado = ({
   abas,
@@ -49,6 +56,7 @@ export const AbasDeEstado = ({
   novas,
   onAtivar,
   onFechar,
+  onMover,
   onNova,
 }: AbasDeEstadoProps) => {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -82,6 +90,36 @@ export const AbasDeEstado = ({
     refs.current[proxima.chave]?.focus();
   };
 
+  // O arrasto em curso ou o último: `moveu` fica até o próximo aperto do botão, para o clique que o
+  // navegador dispara ao soltar não ativar nem fechar nada.
+  const arrasto = useRef<{ chave: string; x: number; moveu: boolean } | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+
+  const aoApertar = (chave: string) => (e: PointerEvent) => {
+    const comeca = e.pointerType === "mouse" && e.button === 0;
+    arrasto.current = comeca ? { chave, x: e.clientX, moveu: false } : null;
+  };
+
+  const aoMoverMouse = (e: PointerEvent<HTMLDivElement>) => {
+    const a = arrasto.current;
+    if (!a || !(e.buttons & 1)) return;
+    if (!a.moveu) {
+      if (Math.abs(e.clientX - a.x) < INICIO_DO_ARRASTO) return;
+      a.moveu = true;
+      // Na faixa, e não na aba: o React muda a aba de lugar no DOM, o que soltaria a captura.
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setArrastando(true);
+      onAtivar(a.chave);
+    }
+    // O lugar da aba é o número de outras abas cujo meio o mouse já passou.
+    const passadas = abas.lista.filter(({ chave }) => {
+      if (chave === a.chave) return false;
+      const r = refs.current[chave]!.getBoundingClientRect();
+      return r.left + r.width / 2 < e.clientX;
+    });
+    onMover(a.chave, passadas.length);
+  };
+
   // A única aba, ainda no mapa: fechá-la só daria outra igual, então ela não tem ×.
   const soOMapa = abas.lista.length === 1 && abas.lista[0].entityId === null;
 
@@ -95,6 +133,13 @@ export const AbasDeEstado = ({
         minW={0}
         overflowX="auto"
         css={{ scrollbarWidth: "none" }}
+        cursor={arrastando ? "grabbing" : undefined}
+        onPointerMove={aoMoverMouse}
+        onLostPointerCapture={() => setArrastando(false)}
+        onClickCapture={(e) => {
+          // `detail` é 0 no clique do teclado (Enter, espaço), que sempre vale.
+          if (arrasto.current?.moveu && e.detail > 0) e.stopPropagation();
+        }}
       >
         {abas.lista.map((aba) => {
           const entity = getEntity(aba.entityId);
@@ -123,6 +168,7 @@ export const AbasDeEstado = ({
               // Roving tabindex: só a ativa na ordem de Tab; as demais pelas setas.
               tabIndex={ativa ? 0 : -1}
               onClick={() => onAtivar(aba.chave)}
+              onPointerDown={aoApertar(aba.chave)}
               onKeyDown={aoTeclar(aba.chave)}
               className="group"
               display="flex"

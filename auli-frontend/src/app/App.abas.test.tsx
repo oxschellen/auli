@@ -54,6 +54,77 @@ describe("abas de estado", () => {
     expect(painel("SEFAZ-RS")).toBeInTheDocument();
   });
 
+  describe("arrastar com o mouse", () => {
+    /** Cada aba com 100 px, na ordem em que está na tela: o jsdom não mede nada. */
+    const medir = () =>
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: Element,
+      ) {
+        const i = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
+        return { left: i * 100, width: 100 } as DOMRect;
+      });
+    const mouse = { pointerType: "mouse", button: 0, buttons: 1, pointerId: 1 };
+    const arrastar = (nome: string, ...xs: number[]) => {
+      const [inicio, ...resto] = xs;
+      const alvo = aba(nome);
+      fireEvent.pointerDown(alvo, { ...mouse, clientX: inicio });
+      for (const x of resto) fireEvent.pointerMove(aba(nome), { ...mouse, clientX: x });
+      return alvo;
+    };
+
+    beforeEach(() => {
+      Element.prototype.setPointerCapture = vi.fn();
+      localStorage.setItem("auli.abas", JSON.stringify({ abas: ["rs", "sp", "mg"], ativa: "sp" }));
+      render(<App />);
+      const medida = medir();
+      return () => medida.mockRestore();
+    });
+
+    it("a aba passa a vizinha quando o mouse passa do meio dela, vira a ativa, e a ordem fica salva", () => {
+      arrastar("SEFAZ-RS", 50, 140);
+      expect(nomes()).toEqual(["SEFAZ-RS", "SEFAZ-SP", "SEF-MG"]);
+      expect(ativa()).toBe("SEFAZ-RS");
+
+      arrastar("SEFAZ-RS", 50, 140, 160);
+      expect(nomes()).toEqual(["SEFAZ-SP", "SEFAZ-RS", "SEF-MG"]);
+      expect(JSON.parse(localStorage.getItem("auli.abas")!)).toEqual({
+        abas: ["sp", "rs", "mg"],
+        ativa: "rs",
+      });
+
+      arrastar("SEF-MG", 250, 20);
+      expect(nomes()).toEqual(["SEF-MG", "SEFAZ-SP", "SEFAZ-RS"]);
+    });
+
+    it("não muda a ordem dos painéis no DOM, o que zeraria a rolagem deles", () => {
+      const paineis = () =>
+        screen.getAllByRole("tabpanel", { hidden: true }).filter((p) => p.id.startsWith("painel-"));
+      const antes = paineis();
+      arrastar("SEFAZ-RS", 50, 290);
+      expect(nomes()).toEqual(["SEFAZ-SP", "SEF-MG", "SEFAZ-RS"]);
+      expect(paineis()).toEqual(antes);
+    });
+
+    it("um clique com a mão tremendo segue sendo clique; o do fim do arrasto não fecha a aba", () => {
+      const rs = arrastar("SEFAZ-RS", 50, 53);
+      expect(ativa()).toBe("SEFAZ-SP");
+      fireEvent.click(rs, { detail: 1 });
+      expect(ativa()).toBe("SEFAZ-RS");
+
+      arrastar("SEFAZ-RS", 50, 160);
+      fireEvent.click(aba("SEFAZ-RS").querySelector('[title="Fechar (Delete)"]')!, { detail: 1 });
+      expect(nomes()).toEqual(["SEFAZ-SP", "SEFAZ-RS", "SEF-MG"]);
+    });
+
+    it("o dedo e o mouse sem botão apertado não arrastam", () => {
+      fireEvent.pointerDown(aba("SEFAZ-RS"), { ...mouse, pointerType: "touch", clientX: 50 });
+      fireEvent.pointerMove(aba("SEFAZ-RS"), { ...mouse, pointerType: "touch", clientX: 290 });
+      fireEvent.pointerDown(aba("SEFAZ-RS"), { ...mouse, clientX: 50 });
+      fireEvent.pointerMove(aba("SEFAZ-RS"), { ...mouse, buttons: 0, clientX: 290 });
+      expect(nomes()).toEqual(["SEFAZ-RS", "SEFAZ-SP", "SEF-MG"]);
+    });
+  });
+
   it("cada aba guarda a sua conversa e a sua seção", () => {
     localStorage.setItem("auli.entity", "rs");
     render(<App />);
