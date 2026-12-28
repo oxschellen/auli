@@ -49,6 +49,8 @@ const TIPO_LABELS: Record<string, string> = {
   faqs: "FAQs",
   consultas: "Consultas Formais",
   conteudos: "Conteúdos",
+  acordaos: "Acórdãos",
+  legislacao: "Legislação",
 };
 
 /** Rótulo de exibição de uma tabela; devolve a própria chave se for desconhecida. */
