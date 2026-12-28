@@ -55,16 +55,54 @@ macro_rules! padroes {
     };
 }
 
+/// O que pode vir entre a palavra e o número sem que ele seja de outra coisa.
+macro_rules! ligacao {
+    () => {
+        r"(?:/MF|\(MF\)|/CPF|/CNPJ|sob|de|nr|n[úu]mero|é|[ \t\r:nºo°.,(\x22–-])*"
+    };
+}
+
 /// A palavra e o que pode vir entre ela e o número: até 25 caracteres na mesma linha; ou o fim da linha,
 /// se entre os dois só houver "/MF sob o nº" e parecidos. Com outra palavra ali, o número é dela:
 /// "CNPJ e IE" e, na linha seguinte, a inscrição.
 macro_rules! rotulo {
-    ($palavra:literal) => {
+    ($palavra:ident) => {
         concat!(
             r"\b",
-            $palavra,
-            r"\b(?:[^\d\n]{0,25}|(?:/MF|sob|de|[ \t\r:nºo°.\x22–-])*\n[ \t:nº°.]*)"
+            $palavra!(),
+            r"\b(?:[^\d\n]{0,25}|",
+            ligacao!(),
+            r"\n",
+            ligacao!(),
+            ")"
         )
+    };
+}
+
+/// O mesmo, sem outra palavra nem na mesma linha: o que vem depois é o CPF ou o CNPJ, tenha a forma que tiver.
+macro_rules! rotulo_colado {
+    ($palavra:ident) => {
+        concat!(
+            r"(?i)\b",
+            $palavra!(),
+            r"\b",
+            ligacao!(),
+            r"(?:\n",
+            ligacao!(),
+            ")?"
+        )
+    };
+}
+
+/// As palavras "CPF" e "CNPJ" como os documentos as escrevem: no plural, com pontos ou com as letras trocadas.
+macro_rules! cpf {
+    () => {
+        r"(?:CPFs?|C\.\s?P\.\s?F)"
+    };
+}
+macro_rules! cnpj {
+    () => {
+        r"(?:CNPJs?|C\.\s?N\.\s?P\.\s?J|CPNJ|CNJP|CGC/MF)"
     };
 }
 
@@ -126,21 +164,32 @@ padroes! {
     /// Logo depois da palavra, mesmo que o número esteja na linha seguinte, vale o dígito errado, o
     /// espaço no lugar da pontuação e um algarismo a menos, ou a mais na filial.
     CPF_ROTULO = concat!(
-        r"(?i)(?:", rotulo!("CPF"),
-        r"(?P<a>[0-9]{3}[.,\s]?[0-9]{3}[.,\s]?[0-9]{3}\s?[-‐‑–−/.]?\s?[0-9]{2})",
-        r"|\bCPF[\s:nº°.]*(?P<b>[0-9][0-9.]{7,10}-[0-9]{2}|[0-9]{10}))",
+        r"(?i)", rotulo!(cpf),
+        r"([0-9]{3}[.,\s]?[0-9]{3}[.,\s]?[0-9]{3}\s?[-‐‑–−/.]?\s?[0-9]{2})",
     );
     CNPJ_ROTULO = concat!(
-        r"(?i)", rotulo!("CNPJ"),
-        r"(?:(?P<a>0?[0-9]{2}[.,\s]?[0-9]{3}[.,\s]?[0-9]{3}\s?/?\s?[0-9]{4}\s?[-‐‑–−]?\s?[0-9]{2})",
-        r"|(?P<b>0?[0-9]{2}\.[0-9]{2,3}\.?[0-9]{2,3}\s?/\s?[0-9]{3,5}\s?[-‐‑–−]?\s?[0-9]{2}))",
+        r"(?i)", rotulo!(cnpj),
+        r"(0?[0-9]{2}[.,\s]?[0-9]{3}[.,\s]?[0-9]{3}\s?/?\s?[0-9]{4}\s?[-‐‑–−]?\s?[0-9]{2}",
+        r"|0?[0-9]{2}\.[0-9]{2,3}\.?[0-9]{2,3}\s?/\s?[0-9]{3,5}\s?[-‐‑–−]?\s?[0-9]{2})",
     );
+    /// Colado à palavra: com algarismos a mais ou a menos, e a pontuação em qualquer lugar. O CPF, de 10 a 12, ou com
+    /// três zeros na frente, ou cortado antes dos dois últimos; o CNPJ, de 10 a 17.
+    CPF_TORTO = concat!(
+        rotulo_colado!(cpf),
+        r"((?:000)?[0-9](?:[./‐‑–−-]{0,2}[0-9]){9,11}|[0-9][0-9.]{7,10}-[0-9]{2}|[0-9]{3}\.[0-9]{3}\.[0-9]{3})",
+    );
+    CNPJ_TORTO = concat!(rotulo_colado!(cnpj), r"([0-9](?:[./‐‑–−-]{0,2}[0-9]){9,16})");
+    /// Também com espaços no meio, só com os dígitos certos: `11.2 22.333/0001-81`.
+    CPF_ESPACADO = concat!(rotulo_colado!(cpf), r"([0-9](?:[./‐‑–−-]?\s?[0-9]){10})");
+    CNPJ_ESPACADO = concat!(rotulo_colado!(cnpj), r"([0-9](?:[./‐‑–−-]?\s?[0-9]){13})");
+    /// A inscrição estadual de São Paulo, `111.222.333.444`, e a do Rio Grande do Sul, `111/2223334`.
+    INSCRICAO_ESTADUAL = r"^[0-9]{3}(?:(?:\.[0-9]{3}){3}|/[0-9]{7})$";
 
     /// Entre "CPF" ou "CNPJ" e o número, a palavra de quem o número é.
     DE_OUTRO_DADO = r"(?i)\b(?:tel|telefone|fone|celular|whatsapp|zap|contato|ligar|ligue|renavam|protocolo|proc|processo|guia|GA|GNRE)\b";
 
     // O que vem antes do número. Terminam em `$`: são lidos no trecho que acaba onde ele começa.
-    COM_ROTULO = concat!(r"(?i)", rotulo!("(?:CPF|CNPJ)"), "$");
+    COM_ROTULO = concat!(r"(?i)(?:", rotulo!(cpf), "|", rotulo!(cnpj), ")$");
     DE_PROCESSO = r"(?i)\b(?:process[oa]s?|PAT|protocolos?|agravos?|recursos?|apela[çc](?:[ãa]o|[õo]es))\b[^\d\n]{0,25}$";
     /// Regime especial, resolução, auto de infração e guias também têm 14 algarismos, e alguns passam
     /// na conta.
@@ -194,6 +243,12 @@ fn confere(d: &[u32], ate: usize, ciclo: usize) -> bool {
     digito(&d[..ate], ciclo) == d[ate]
 }
 
+/// O número, só algarismos, com os zeros da frente que faltam ou sem os que sobram.
+fn com_os_zeros(tipo: Tipo, numero: &str) -> String {
+    let tamanho = if tipo == Tipo::Cpf { 11 } else { 14 };
+    format!("{:0>tamanho$}", numero.trim_start_matches('0'))
+}
+
 /// Se os dígitos verificadores de um CPF ou de um CNPJ, com ou sem pontuação e letras, estão certos.
 pub fn valido(numero: &str) -> bool {
     let d = valores(numero);
@@ -228,6 +283,7 @@ pub fn achar(texto: &str) -> Vec<Achado> {
     leitura.soltos();
     leitura.corridos();
     leitura.depois_do_rotulo();
+    leitura.tortos();
     let (mut chaves, numeros): (Vec<_>, Vec<_>) = leitura
         .achados
         .into_iter()
@@ -510,7 +566,7 @@ impl<'t> Leitura<'t> {
             (&CNPJ_ROTULO, "CNPJ", Tipo::Cnpj),
         ] {
             for c in re.captures_iter(self.texto) {
-                let m = c.name("a").or(c.name("b")).expect("uma das duas casa");
+                let m = c.get(1).expect("o número casa");
                 // Com o rótulo na linha de cima, o número pode ser a primeira coluna de uma tabela:
                 // `000.123.456 05/10/2024` não é um CPF.
                 if self.inteiro(&m, c[0].contains('\n')) {
@@ -518,6 +574,30 @@ impl<'t> Leitura<'t> {
                     let entre = c[0][..c[0].len() - m.len()].to_ascii_uppercase();
                     let entre = entre.rsplit(rotulo).next().unwrap_or_default();
                     self.por(tipo, Prova::Rotulo, &m, DE_OUTRO_DADO.is_match(entre));
+                }
+            }
+        }
+    }
+
+    /// Colado ao rótulo, vale o número mal digitado, de qualquer forma. Se o rótulo está na linha de cima, o
+    /// número pode ser a primeira coluna de uma tabela: precisa do hífen, da barra ou da conta certa.
+    fn tortos(&mut self) {
+        for (re, tipo, com_espacos) in [
+            // Antes: no empate com o pedaço que vem antes do espaço, fica o que entrou primeiro.
+            (&CPF_ESPACADO, Tipo::Cpf, true),
+            (&CNPJ_ESPACADO, Tipo::Cnpj, true),
+            (&CPF_TORTO, Tipo::Cpf, false),
+            (&CNPJ_TORTO, Tipo::Cnpj, false),
+        ] {
+            for c in re.captures_iter(self.texto) {
+                let m = c.get(1).expect("o número casa");
+                let certo = valido(&com_os_zeros(tipo, &limpo(m.as_str())));
+                let na_linha = !c[0][..c[0].len() - m.len()].contains('\n');
+                let com_forma = na_linha || m.as_str().contains(['/', '-', '‐', '‑', '–', '−']);
+                let aceito =
+                    certo || !com_espacos && com_forma && !INSCRICAO_ESTADUAL.is_match(m.as_str());
+                if aceito && self.inteiro(&m, true) {
+                    self.por(tipo, Prova::Rotulo, &m, false);
                 }
             }
         }
@@ -685,11 +765,22 @@ impl Marcas {
             Tipo::ChaveNfe => ("CHAVE_NFE", "omitida"),
         };
         let mut n = limpo(numero);
-        // O cortado é a mesma empresa do inteiro: os dois últimos são conta dos outros.
-        if tipo == Tipo::Cnpj && n.len() == 12 {
+        // O cortado é o mesmo número do inteiro: os dois últimos são conta dos outros.
+        let filial_no_fim = || {
+            let depois = numero.rsplit_once('/').map(|(_, d)| limpo(d).len());
+            depois == Some(4)
+        };
+        let ciclo = match (tipo, n.len()) {
+            (Tipo::Cpf, 9) => Some(10),
+            (Tipo::Cnpj, 12) if filial_no_fim() => Some(8),
+            _ => None,
+        };
+        if let Some(ciclo) = ciclo {
             for _ in 0..2 {
-                n += &digito(&valores(&n), 8).to_string();
+                n += &digito(&valores(&n), ciclo).to_string();
             }
+        } else if tipo != Tipo::ChaveNfe && valido(&com_os_zeros(tipo, &n)) {
+            n = com_os_zeros(tipo, &n);
         }
         let i = tipo as usize;
         let n = self.base[i] + posicao(&mut self.vistos[i], n);
@@ -1186,6 +1277,117 @@ mod tests {
             }
         }
         assert!(erros.is_empty(), "{}", erros.join("\n"));
+    }
+
+    /// Colado ao rótulo, o número mal digitado sai inteiro, tenha a forma que tiver; com outra palavra no meio, ou
+    /// sem o rótulo, fica.
+    #[test]
+    fn o_mal_digitado_colado_ao_rotulo() {
+        for texto in [
+            // CNPJ com algarismo a mais, a menos, ou com a pontuação fora do lugar.
+            "CNPJ 11.2222.333/0001-81",
+            "CNPJ: 11.222.3333/0001-81",
+            "CNPJ nº 1.222.333/0001-28",
+            "CNPJ 1.222.333/0001-29",
+            "(CNPJ 1222333000128)",
+            "CNPJ (11.2222.333/0001-81)",
+            "CNPJ nº\n1222333000128",
+            "CNPJ nº 112.2233300.01-81",
+            "CNPJ nº. 11.222.333.001-81",
+            "CNPJ/MF sob nº 112223.3300/01-8",
+            "CNPJ/MF nº 11.222.333/00/-81",
+            "CNPJ 11.222.333//0001-81",
+            "CNPJ 11.222..333/0001-82",
+            "CNPJ: 11.222-333/0001-82",
+            "CNPJ 11.222.333/0001111-81",
+            "CNPJ nº 11.222.333/81",
+            // Com um espaço no meio, só com os dígitos certos.
+            "CNPJ 11.2 22.333/0001-81",
+            "CNPJ 11.222.333/00 01-81",
+            "CPF sob o nº5 29.982.247-25",
+            // CPF.
+            "CPF nº 529.982.247-2",
+            "CPF,\n529982247-2",
+            "CPF 529.982.2477-25",
+            "CPF 529.982.247.-25",
+            "CPF.52.998.224.725",
+            "CPF:00052998224725",
+            "CPF nº529.982.247",
+            "CPF 529...247-25",
+            // O rótulo escrito de outro jeito, e o que pode vir entre ele e o número.
+            "C.P.F. nº 52998224726",
+            "C. N. P. J.: 11222333000182",
+            "CNPJs nºs 11222333000182",
+            "CPFs nº 529.982.247-2",
+            "CNJP 11222333000182",
+            "CPNJ 11222333000182",
+            "CGC/MF nº 11222333000182",
+            "CNPJ (MF) nº 11.2222.333/0001-81",
+            "CNPJ/CPF Nº : 11.2 22.333/0001-81",
+            "CNPJ sob o\nnr. 11.222.333 0001-81",
+            "CNPJ o\nnúmero 112223.330.001-82",
+            "meu CPF é 529982247-2",
+        ] {
+            let i = texto.find("nº5 ").map_or_else(
+                || texto.find(|c: char| c.is_ascii_digit()).unwrap(),
+                |i| i + "nº".len(),
+            );
+            let fim = texto.trim_end_matches(')').len();
+            let esperado = format!("{}#{}", &texto[..i], &texto[fim..]);
+            assert_eq!(com_cerquilha(texto, |a| !a.duvidoso), esperado, "{texto:?}");
+        }
+        for fica in [
+            // Sem o rótulo, ou com outra palavra entre ele e o número.
+            "nota 11.2222.333/0001-81 e auto 529.982.247-2",
+            "CNPJ e IE 1222333000128",
+            "CNPJ (fls. 12345/67890)",
+            "CPF e RG 529.982.247-2",
+            // Com um espaço no meio e os dígitos errados.
+            "CNPJ 11.2 22.333/0001-82",
+            // A inscrição estadual no lugar do CPF ou do CNPJ, ou depois de "CGC".
+            "CNPJ 111.222.333.444",
+            "CNPJ 111/2223334",
+            "CGC/TE 111/2223334",
+            "CGC/TE 1112223334 e CGC 1112223334",
+            "CCICMS/CPF/CNPJ: 11.222.333-4",
+            // A atividade, a data, o dinheiro e a raiz.
+            "CNPJ 4711-3/02",
+            "CNPJ 05/10/2026",
+            "CPF: 12.345.678,90",
+            "CNPJ 11.222.333",
+            // A primeira coluna de uma tabela, debaixo do título da última.
+            "NF CNPJ\n1234567890 05/10/2026",
+            "NF CPF\n111.222.333 05/10/2026",
+        ] {
+            assert_eq!(com_cerquilha(fica, |_| true), fica);
+        }
+    }
+
+    /// O pedaço que vem antes do espaço, com dois zeros na frente, também passa na conta: vale o número inteiro.
+    #[test]
+    fn o_pedaco_certo_por_acaso_nao_vence_o_inteiro() {
+        assert!(valido("00112223130001"));
+        let texto = "CNPJ 11.222.313/0001- 99, via";
+        assert_eq!(com_cerquilha(texto, |a| !a.duvidoso), "CNPJ #, via");
+    }
+
+    /// Os zeros da frente que faltam ou sobram, e os dois últimos que faltam, não fazem outro número.
+    #[test]
+    fn o_mal_digitado_tem_a_marca_do_certo() {
+        let mut marcas = Marcas::default();
+        assert_eq!(
+            marcas
+                .tirar("CPF 529.982.247-25, CPF 00052998224725, CPF 529.982.247, CPF 111.444.777"),
+            "CPF [CPF 1], CPF [CPF 1], CPF [CPF 1], CPF [CPF 2]"
+        );
+        assert_eq!(
+            marcas.tirar("01.222.333/0001-28, CNPJ 1.222.333/0001-28, CNPJ 1222333000128, CNPJ 1.222.333/0001-29"),
+            "[CNPJ 1], CNPJ [CNPJ 1], CNPJ [CNPJ 1], CNPJ [CNPJ 2]"
+        );
+        assert_eq!(
+            marcas.tirar("00.222.333/0001-65, CNPJ 222.333/0001-65"),
+            "[CNPJ 3], CNPJ [CNPJ 3]"
+        );
     }
 
     #[test]
