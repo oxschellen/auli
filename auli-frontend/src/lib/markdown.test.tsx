@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import ReactMarkdown from "react-markdown";
-import { compactMarkdownComponents, markdownPlugins } from "./markdown";
+import { compactMarkdownComponents, markdownPlugins, protegerMarcas } from "./markdown";
 
 function renderMd(md: string) {
   return render(
@@ -11,6 +11,35 @@ function renderMd(md: string) {
     </ReactMarkdown>,
   );
 }
+
+describe("as marcas de CPF e CNPJ", () => {
+  it("ficam na tela seguidas de dois-pontos ou de parêntese", () => {
+    for (const md of [
+      "[CNPJ omitido 1]: remetente",
+      "[CPF 1]: sócio",
+      "O [CNPJ 12](matriz) e o [CPF omitido 2] recorreram.",
+      "[CNPJ omitido\u202f1]: remetente",
+    ]) {
+      const { container } = renderMd(protegerMarcas(md));
+      expect(container.textContent).toBe(md);
+      expect(container.querySelector("a")).toBeNull();
+    }
+  });
+
+  it("não quebram o link que tem uma delas no título", () => {
+    const { container } = renderMd(
+      protegerMarcas("[Acórdão 12/2024, [CNPJ 1]: decisão](https://exemplo.test/a)"),
+    );
+    const a = container.querySelector("a");
+    expect(a?.getAttribute("href")).toBe("https://exemplo.test/a");
+    expect(a?.textContent).toBe("Acórdão 12/2024, [CNPJ 1]: decisão");
+  });
+
+  it("não muda o resto", () => {
+    const md = "[CPF 1] e [CPF omitido]: [Ver](https://exemplo.test) [FAQ 2](#x)";
+    expect(protegerMarcas(md)).toBe(md);
+  });
+});
 
 describe("markdown rendering", () => {
   it("renders GFM tables as a real <table> (rows on their own lines)", () => {

@@ -308,8 +308,8 @@ fn controle_fase4_zero_falsos_positivos() {
 /// Sobreposição nome × razão social (D-ANON-4.7): em `João Pereira Ltda` precedido do gatilho
 /// `sócio`, os dois reconhecedores disparam sobre spans que se sobrepõem — o nome dentro da razão.
 ///
-/// Quem resolve é o `sem_sobreposicao` do motor: o trecho mais longo vence; no empate, o de maior
-/// confiança.
+/// Quem resolve é o `sem_sobreposicao` do motor: fica o mais longo, ou, no empate, o de maior
+/// confiança, e a marca cobre os dois.
 #[test]
 fn sobreposicao_nome_dentro_de_razao_social() {
     let anon = Anonimizador::novo().expect("construir anonimizador");

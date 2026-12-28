@@ -3,11 +3,16 @@
 Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 [`docs/IMPLEMENTACAO_auli-anon.md`](docs/IMPLEMENTACAO_auli-anon.md).
 
-> **27/12/2026 — o `cloakrs` saiu.** O motor é nosso (`src/motor.rs`), com as mesmas marcas e a mesma regra de
-> sobreposição, e o CPF, o CNPJ numérico e o e-mail são reconhecedores nossos. Saíram com ele as regras genéricas que
+> **27/12/2026 — o `cloakrs` saiu.** O motor é nosso (`src/motor.rs`), com as mesmas marcas, e o e-mail é um
+> reconhecedor nosso. Saíram com ele as regras genéricas que
 > vinham ligadas (cartão, IP, conta internacional, telefone estrangeiro e os nomes, endereços e datas em inglês da §4.0).
 > O endereço da internet comum também deixa de ser escondido; o que leva um número comprido ou uma `@` continua, por uma
 > regra nossa (`url.rs`). O que este texto diz do `cloakrs` antes desta data fica como registro.
+>
+> **O CPF e o CNPJ têm regra própria** (`src/documentos.rs`), a mesma que os coletores vão usar. No chat, a
+> marca é `[CPF omitido 1]` ou `[CNPJ omitido 1]`, **e o número não volta na resposta** (decisão do mantenedor). Nos
+> documentos ela será outra, `[CPF 1]`, para nunca se confundir com a de quem pergunta. As outras marcas continuam a
+> voltar.
 
 ## O que já está pronto (Fases 0–3)
 
@@ -20,7 +25,7 @@ Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 - **Fase 2** (PR #55): anonimização no **stdout** (o `info!` publica só a pergunta anonimizada) e
   omissão de IP. **⚠️ Corrigido em 2026-07-25:** esta linha dizia "anonimização no log de auditoria
   (`./logs`) e no stdout" — o log em disco **nunca foi anonimizado**. Ele grava a pergunta crua em
-  `PERGUNTA (ORIGINAL)` e a resposta já restaurada em `RESPOSTA`, divergindo do §4 do plano, que
+  `PERGUNTA (ORIGINAL)` e a resposta já restaurada (hoje, menos o CPF e o CNPJ) em `RESPOSTA`, divergindo do §4 do plano, que
   marcava a persistência anonimizada como *obrigatória*. Auditoria de 118 arquivos: 3 com PII do
   usuário na pergunta, 1 na resposta (os 26 do `CONTEXTO RAG` são dado institucional de documento
   público, outra categoria). **Requisito revisto, não corrigido:** o log é deliberadamente íntegro,
@@ -534,9 +539,8 @@ sem recorte.
   e-mail são substituídos automaticamente por marcadores"*, com a ressalva do MCP (nenhum
   modelo externo é chamado). Alinhado com a §7.0 do `auli_operations.md` e com a §29 do
   `auli_pendencias.md`.
-- **Dois achados que se cruzam só em parte.** Fica o mais longo, e o pedaço do outro que ele não cobre sai à mostra: em
-  "contribuinte Ana Lima Av. Mauá, 1155", o endereço vence e o nome aparece. Já era assim com o `cloakrs` (visto em
-  27/12/2026). O conserto é estender a marca à união dos dois trechos; cabe no próximo PR do chat.
+- ~~**Dois achados que se cruzam só em parte.**~~ ✅ **Resolvida (27/12/2026):** em "contribuinte Ana Lima Av. Mauá,
+  1155", o endereço vencia e o nome aparecia. A marca do mais longo passou a cobrir os dois trechos.
 - **Placa dentro de um endereço da internet** (`…/veiculo/IVW4D21/dados`) não é escondida.
 - ~~**`cloakrs` jovem, e a árvore de criptografia que ele traz.**~~ ✅ **Resolvida (27/12/2026):** o
   `cloakrs` saiu, e com ele a árvore.

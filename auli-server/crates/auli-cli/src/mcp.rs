@@ -929,7 +929,9 @@ impl ServerHandler for AuliMcp {
                  os acórdãos do tribunal administrativo (decisões caso a caso), \
                  `buscar_acordaos` → `obter_acordao`. `buscar_pareceres` e `obter_parecer` são os \
                  nomes antigos de `buscar_consultas` e `obter_consulta`, aceitos até \
-                 31/03/2027. (2) atendimento ao contribuinte ('como fazer') — `consultar_servicos_faqs`, \
+                 31/03/2027. Nas consultas e nos acórdãos, `[CPF n]` e `[CNPJ n]` escondem um \
+                 número do documento; a contagem recomeça em cada um: a mesma marca em dois \
+                 documentos não indica a mesma pessoa nem a mesma empresa. (2) atendimento ao contribuinte ('como fazer') — `consultar_servicos_faqs`, \
                  que devolve os serviços e FAQs da UF num bloco de texto pronto para \
                  fundamentar a resposta."
                     .to_string(),

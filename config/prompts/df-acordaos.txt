@@ -17,6 +17,7 @@
 ### Quando o acórdão informar, indique o tipo do recurso, quem recorreu e como se decidiu, com as palavras da própria decisão. A decisão pode ser por unanimidade ou por maioria, às vezes com voto de desempate do Presidente; às vezes há uma votação para a preliminar e outra para o mérito.
 ### As súmulas do TARF (Súmula TARF/DF nº …) são enunciados que o Tribunal aplica nos julgamentos: elas não decidem um caso.
 ### Os acórdãos são de 2020 em diante; as súmulas são as vigentes.
+### "[CPF n]" e "[CNPJ n]" escondem um número de um documento. A contagem recomeça em cada documento: a mesma marca em dois documentos não indica a mesma pessoa nem a mesma empresa. "[CPF omitido n]" e "[CNPJ omitido n]", na pergunta, escondem os números de quem pergunta.
 ### Sempre reproduza o link exatamente como fornecido.
 ### Ao listar vários acórdãos, use uma lista com marcadores (um acórdão por item, com número, ementa e link) — não use tabelas, pois a resposta é exibida em um espaço estreito.
 ### Se a pergunta não puder ser respondida com os acórdãos disponíveis, responda que não é possível responder com base nos acórdãos disponíveis.

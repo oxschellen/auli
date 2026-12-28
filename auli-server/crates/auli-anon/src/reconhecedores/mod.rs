@@ -2,9 +2,7 @@
 //! [`Recognizer`](crate::motor::Recognizer) e entra na lista de `Anonimizador::novo`.
 
 mod cep;
-mod cnpj_alfanumerico;
 mod comum;
-mod cpf_cnpj;
 mod data_nascimento;
 mod email;
 mod endereco;
@@ -19,8 +17,6 @@ mod telefone;
 mod url;
 
 pub use cep::CepRecognizer;
-pub use cnpj_alfanumerico::CnpjAlfanumericoRecognizer;
-pub use cpf_cnpj::{CnpjRecognizer, CpfRecognizer};
 pub use data_nascimento::DataNascimentoRecognizer;
 pub use email::EmailRecognizer;
 pub use endereco::EnderecoRecognizer;

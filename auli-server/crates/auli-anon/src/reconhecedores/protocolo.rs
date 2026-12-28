@@ -5,8 +5,7 @@
 //!    sequência de 6–12 dígitos. Dispara sem contexto: referências de legislação têm a
 //!    forma invertida (`número/ano`, ex.: `IN 2.229/2024`, `Convênio 190/2017`) e não
 //!    casam, pois exigimos 6+ dígitos após a barra.
-//! 2. **Corrido** (9–15 dígitos) — só com contexto ("protocolo", "processo", "proc.")
-//!    e com precedência para CPF/CNPJ: se os dígitos validam pelo DV, o span é deles.
+//! 2. **Corrido** (9–15 dígitos) — só com contexto ("protocolo", "processo", "proc.").
 
 use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
@@ -56,10 +55,6 @@ impl ProtocoloRecognizer {
         }
         self.contexto.is_match(&text[ini..start])
     }
-
-    fn digitos(candidate: &str) -> String {
-        candidate.chars().filter(char::is_ascii_digit).collect()
-    }
 }
 
 impl Recognizer for ProtocoloRecognizer {
@@ -87,25 +82,12 @@ impl Recognizer for ProtocoloRecognizer {
             });
         }
 
-        // 2) Corrido: contexto obrigatório + precedência de CPF/CNPJ por DV.
+        // 2) Corrido: contexto obrigatório.
         for m in self.corrido.find_iter(text) {
             if !Self::limites_ok(text, m.start(), m.end()) {
                 continue;
             }
             if !self.tem_contexto(text, m.start()) {
-                continue;
-            }
-            let d = Self::digitos(m.as_str());
-            if d.len() == 11 && cpf_cnpj::cpf::validate(&d) {
-                continue; // CPF com DV válido: o CpfRecognizer assume
-            }
-            if d.len() == 14 && cpf_cnpj::cnpj::validate(&d) {
-                continue; // CNPJ com DV válido: o CnpjRecognizer assume
-            }
-            if achados
-                .iter()
-                .any(|a| a.span.start < m.end() && m.start() < a.span.end)
-            {
                 continue;
             }
             achados.push(PiiEntity {
@@ -146,13 +128,6 @@ mod tests {
             achados("O protocolo 123456789012 foi aberto."),
             ["123456789012"]
         );
-    }
-
-    #[test]
-    fn corrido_cede_a_cpf_e_cnpj_validos() {
-        // 52998224725 é CPF válido; 11222333000181 é CNPJ válido → o span é deles.
-        assert!(achados("processo do CPF 52998224725 aberto.").is_empty());
-        assert!(achados("processo do CNPJ 11222333000181 aberto.").is_empty());
     }
 
     #[test]

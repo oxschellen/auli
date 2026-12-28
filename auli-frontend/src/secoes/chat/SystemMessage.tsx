@@ -6,7 +6,12 @@ import { MdCopyAll, MdReceiptLong } from "react-icons/md";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import { utilsCopyTextToClipboard } from "../../ui/copiar";
-import { compactMarkdownComponents, markdownPlugins, MarkdownLink } from "../../lib/markdown";
+import {
+  compactMarkdownComponents,
+  markdownPlugins,
+  MarkdownLink,
+  protegerMarcas,
+} from "../../lib/markdown";
 import { LogModal } from "./LogModal";
 import { Fontes } from "./Fontes";
 import { CitacaoSelo } from "./CitacaoSelo";
@@ -42,7 +47,7 @@ const REALCE_MS = 2500;
 const Markdown = ({ children, components }: { children: string; components: Components }) => (
   <Box fontSize="16px" lineHeight="1.6" color="fg" fontFamily="body">
     <ReactMarkdown remarkPlugins={markdownPlugins} components={components}>
-      {children}
+      {protegerMarcas(children)}
     </ReactMarkdown>
   </Box>
 );

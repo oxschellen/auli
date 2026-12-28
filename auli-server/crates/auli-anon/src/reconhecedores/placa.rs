@@ -91,12 +91,6 @@ impl Recognizer for PlacaRecognizer {
             if !self.tem_contexto(text, m.start()) {
                 continue;
             }
-            if achados
-                .iter()
-                .any(|a| a.span.start < m.end() && m.start() < a.span.end)
-            {
-                continue; // já coberto pela via Mercosul
-            }
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
                 span: Span::new(m.start(), m.end()),

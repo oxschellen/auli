@@ -7,9 +7,6 @@
 //! ex.: 1118 emolumentos, 221 ICMS), não identificador de guia — aparece o tempo
 //! todo em pergunta tributária e NÃO pode ser mascarado. O mínimo de 10 dígitos
 //! no padrão é o que protege esse caso.
-//!
-//! Precedência por DV: 11 dígitos que validam como CPF ou 14 que validam como
-//! CNPJ ficam com os reconhecedores próprios.
 
 use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
@@ -57,10 +54,6 @@ impl GaRecognizer {
         }
         self.contexto.is_match(&text[ini..start])
     }
-
-    fn digitos(candidate: &str) -> String {
-        candidate.chars().filter(char::is_ascii_digit).collect()
-    }
 }
 
 impl Recognizer for GaRecognizer {
@@ -76,13 +69,6 @@ impl Recognizer for GaRecognizer {
                 continue;
             }
             if !self.tem_contexto(text, m.start()) {
-                continue;
-            }
-            let d = Self::digitos(m.as_str());
-            if d.len() == 11 && cpf_cnpj::cpf::validate(&d) {
-                continue;
-            }
-            if d.len() == 14 && cpf_cnpj::cnpj::validate(&d) {
                 continue;
             }
             achados.push(PiiEntity {
@@ -125,12 +111,6 @@ mod tests {
     #[test]
     fn exige_contexto() {
         assert!(achados("O número 0312026000987654 apareceu no lote.").is_empty());
-    }
-
-    #[test]
-    fn cede_a_cpf_e_cnpj_validos() {
-        assert!(achados("guia do CPF 52998224725 emitida.").is_empty());
-        assert!(achados("GA do CNPJ 11222333000181 emitida.").is_empty());
     }
 
     #[test]

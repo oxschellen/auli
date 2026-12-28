@@ -7,9 +7,6 @@
 //! DV (mod-11) como reforço, não porteiro — mesmo padrão da IE:
 //! DV válido → confiança 0.9; DV inválido com contexto explícito → 0.7 e
 //! mascara mesmo assim (digitação errada não pode virar vazamento).
-//!
-//! Precedência: 11 dígitos que validam como CPF ficam com o CpfRecognizer —
-//! o número é mascarado de qualquer forma, apenas com o rótulo [CPF_n].
 
 use crate::motor::{EntityType, PiiEntity, Recognizer, Span};
 use regex::Regex;
@@ -72,9 +69,6 @@ impl Recognizer for RenavamRecognizer {
                 continue;
             }
             let d: String = m.as_str().chars().filter(char::is_ascii_digit).collect();
-            if d.len() == 11 && cpf_cnpj::cpf::validate(&d) {
-                continue; // CPF com DV válido: o CpfRecognizer assume o span
-            }
             let confianca = if dv_renavam(&d) { 0.9 } else { 0.7 };
             achados.push(PiiEntity {
                 entity_type: self.entity_type(),
@@ -134,12 +128,6 @@ mod tests {
     #[test]
     fn exige_contexto() {
         assert!(achados("O código 12345678900 consta no lote.").is_empty());
-    }
-
-    #[test]
-    fn cede_a_cpf_valido() {
-        // 52998224725 é CPF válido → o span é do CpfRecognizer.
-        assert!(achados("renavam informado é 52998224725 no sistema.").is_empty());
     }
 
     #[test]

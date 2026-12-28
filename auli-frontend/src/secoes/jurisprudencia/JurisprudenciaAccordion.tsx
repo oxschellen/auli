@@ -4,7 +4,7 @@ import { comoBotao, PainelRevelado } from "../../ui/Acordeao";
 import { MdExpandMore, MdExpandLess } from "react-icons/md";
 import ReactMarkdown from "react-markdown";
 import type { Documento } from "./jurisprudencia";
-import { compactMarkdownComRealce, markdownPlugins } from "../../lib/markdown";
+import { compactMarkdownComRealce, markdownPlugins, protegerMarcas } from "../../lib/markdown";
 import { LinkExterno } from "../../ui/LinkExterno";
 import { Highlight } from "../../lib/highlight";
 import { parseQuery } from "../../lib/textSearch";
@@ -64,7 +64,7 @@ function DocumentoItem({ p, terms }: { p: Documento; terms: string[] }) {
                 rehypePlugins={rehypePlugins}
                 components={compactMarkdownComRealce}
               >
-                {p.resumo}
+                {protegerMarcas(p.resumo)}
               </ReactMarkdown>
             </Box>
           ) : (
