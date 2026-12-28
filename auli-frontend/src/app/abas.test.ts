@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { abrirNova, escolher, fechar, lerAbas } from "./abas";
+import { abrirNova, escolher, fechar, lerAbas, mover } from "./abas";
 import type { Abas } from "./abas";
 
 /** Abas a partir dos ids das entidades (`null` = no mapa); a chave é o id, ou "mapa". */
@@ -63,6 +63,22 @@ describe("fechar", () => {
   it("chave que não existe não muda nada", () => {
     const antes = abas(["rs"], "rs");
     expect(fechar(antes, "xx")).toBe(antes);
+  });
+});
+
+describe("mover (arrastar)", () => {
+  const antes = abas(["rs", "sp", "mg"], "sp");
+
+  it("põe a aba na posição pedida, para os dois lados, sem mudar a ativa", () => {
+    expect(ids(mover(antes, "rs", 1))).toEqual(["sp", "rs", "mg"]);
+    expect(ids(mover(antes, "rs", 2))).toEqual(["sp", "mg", "rs"]);
+    expect(ids(mover(antes, "mg", 0))).toEqual(["mg", "rs", "sp"]);
+    expect(ativa(mover(antes, "mg", 0))).toBe("sp");
+  });
+
+  it("no mesmo lugar, ou com chave que não existe, não muda nada", () => {
+    expect(mover(antes, "sp", 1)).toBe(antes);
+    expect(mover(antes, "xx", 0)).toBe(antes);
   });
 });
 

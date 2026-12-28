@@ -31,9 +31,12 @@ const alternarSidebar = () =>
  * andamento. Cada aba tem o seu `EntityProvider`, então o que está dentro dela lê o estado dela.
  */
 const AppShell = () => {
-  const { abas, abrirNova, ativar, fechar, escolher } = useAbas();
+  const { abas, abrirNova, ativar, fechar, mover, escolher } = useAbas();
   const { respondendo, novas, marcarRespondendo } = useAbasRespondendo(abas.ativa);
   const entity = getEntity(abas.lista.find((a) => a.chave === abas.ativa)?.entityId) ?? null;
+  // Em ordem de chave, não na da faixa: arrastar uma aba mudaria o painel de lugar no DOM, e o
+  // navegador zera a rolagem do que muda de lugar. Só um painel aparece por vez.
+  const paineis = [...abas.lista].sort((a, b) => (a.chave < b.chave ? -1 : 1));
   // Aqui e não no Home: o botão mora no cabeçalho, ao lado do logo, e a sidebar no Home. Uma
   // escolha só para todas as abas (e, pelo `storage`, para as outras janelas do navegador).
   const sidebarAberta = useTextoGravado(CHAVES.sidebar) !== "recolhida";
@@ -69,13 +72,14 @@ const AppShell = () => {
           novas={novas}
           onAtivar={ativar}
           onFechar={fechar}
+          onMover={mover}
           onNova={abrirNova}
         />
       </AppHeader>
       {/* Clip here; Home owns the single scroll container so the chat's
           scroll-to-bottom has exactly one scrollable ancestor. */}
       <Box flex="1" minH={0} overflow="hidden">
-        {abas.lista.map((aba) => {
+        {paineis.map((aba) => {
           const daAba = getEntity(aba.entityId);
           return (
             <Box

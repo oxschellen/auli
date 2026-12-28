@@ -764,7 +764,8 @@ A versão exibida e um `__BUILD_ID__` para cache-busting são injetados em build
   interna é por **abas** (as de estado e, dentro do `Home`, as de seção).
 - **Abas de estado.** [app/abas.ts](auli-frontend/src/app/abas.ts) abre, fecha e persiste as
   abas em `localStorage` (chave `auli.abas`; migra o `auli.entity` de antes delas); um estado abre
-  numa aba só. [contexto/EntityContext.tsx](auli-frontend/src/contexto/EntityContext.tsx) dá a cada aba
+  numa aba só. Arrastar uma aba com o mouse muda o lugar dela (`mover`), e a ordem fica salva; os
+  painéis ficam em ordem de chave no DOM, para não perder a rolagem. [contexto/EntityContext.tsx](auli-frontend/src/contexto/EntityContext.tsx) dá a cada aba
   a sua entidade (`useSelectedEntity`). [contexto/RespostaDaAba.tsx](auli-frontend/src/contexto/RespostaDaAba.tsx)
   põe um spinner na aba enquanto a conversa dela espera resposta e, se a resposta chega com a aba
   escondida, um ponto até ela ser aberta — os dois no lugar do ×, que volta com o mouse sobre a

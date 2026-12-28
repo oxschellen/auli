@@ -63,6 +63,15 @@ export function fechar(s: Abas, chave: string): Abas {
   return { lista, ativa: lista[Math.min(i, lista.length - 1)].chave };
 }
 
+/** Põe a aba `chave` na posição `destino` da faixa (arrastar com o mouse). A ativa não muda. */
+export function mover(s: Abas, chave: string, destino: number): Abas {
+  const i = s.lista.findIndex((a) => a.chave === chave);
+  if (i < 0 || i === destino) return s;
+  const lista = s.lista.filter((a) => a.chave !== chave);
+  lista.splice(destino, 0, s.lista[i]);
+  return { ...s, lista };
+}
+
 /**
  * As abas salvas. Só as que têm estado persistem (a aba no mapa é passageira); ids que o registry
  * não conhece mais e repetidos caem. Sem nada salvo, migra o `auli.entity`; sem ele, só o mapa.
@@ -108,6 +117,7 @@ export function useAbas() {
     abrirNova: () => setAbas(abrirNova),
     ativar: (chave: string) => setAbas((s) => ({ ...s, ativa: chave })),
     fechar: (chave: string) => setAbas((s) => fechar(s, chave)),
+    mover: (chave: string, destino: number) => setAbas((s) => mover(s, chave, destino)),
     escolher: (chave: string, entityId: string) => setAbas((s) => escolher(s, chave, entityId)),
   };
 }
