@@ -2,8 +2,14 @@
 
 This project has **one source of truth for color**: [`src/theme/system.js`](src/theme/system.js).
 Components never use raw color literals — they consume **semantic tokens**, which
-carry both a light (`base`) and a `_dark` value, so color mode is a data change,
+carry both a light (`_light`) and a `_dark` value, so color mode is a data change,
 not a code change.
+
+Always write `_light`, never `base`. Chakra's default theme declares `fg`,
+`fg.muted`, `fg.inverted`, `bg.subtle`, `bg.inverted`, `border` and
+`border.inverted` with `_light`; merging keeps both keys and `_light` wins, so a
+`base` of ours is silently ignored in light mode.
+[`src/theme/system.test.ts`](src/theme/system.test.ts) fails if it happens again.
 
 A lint rule (`no-restricted-syntax` in [`eslint.config.js`](eslint.config.js))
 **fails the build** on any raw hex / `rgb()` / `hsl()` literal inside
