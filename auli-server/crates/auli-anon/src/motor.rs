@@ -34,7 +34,7 @@ impl Span {
 /// O tipo do dado achado. É dele que sai o nome da marca.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntityType {
-    /// CPF ou CNPJ, do módulo [`documentos`](crate::documentos), que também escreve a marca dele.
+    /// CPF, CNPJ ou chave de nota, do módulo [`documentos`](crate::documentos), que também escreve a marca dele.
     Numero(Tipo),
     Email,
     /// Os demais, pelo nome em `snake_case`: `Custom("razao_social")` vira `[RAZAO_SOCIAL_1]`.
@@ -91,15 +91,15 @@ impl Mapa {
     }
 }
 
-/// Acha os CPF, os CNPJ e tudo o que as `regras` reconhecem em `texto`, e põe as marcas. `None` se um
-/// achado não cair em fronteira de caractere (defeito de um reconhecedor): o texto não sai pela metade.
+/// Acha os CPF, os CNPJ, as chaves de nota e tudo o que as `regras` reconhecem em `texto`, e põe as
+/// marcas. `None` se um achado não cair em fronteira de caractere (defeito de um reconhecedor): o texto não sai pela metade.
 ///
-/// O CPF e o CNPJ não entram no [`Mapa`], nem dentro de outro valor: o endereço da internet que leva um
+/// Os três não entram no [`Mapa`], nem dentro de outro valor: o endereço da internet que leva um
 /// volta com a marca dele. O mesmo com `+55 51998765032`, um telefone que passa na conta do CPF.
 pub fn mascarar(regras: &[Box<dyn Recognizer>], texto: &str) -> Option<(String, Mapa)> {
     let numeros = achar(texto);
     let mut achados: Vec<PiiEntity> = regras.iter().flat_map(|r| r.scan(texto)).collect();
-    // As regras leem o texto outra vez, com cada CPF e CNPJ como uma fila de `_` do mesmo tamanho: em
+    // As regras leem o texto outra vez, com cada um dos três como uma fila de `_` do mesmo tamanho: em
     // `(51) 99876-5432/529.982.247-25`, os algarismos dele escondem o telefone delas. E também cada marca
     // de uma resposta anterior, colada na pergunta: ela tem espaço, e parte o endereço da internet.
     let fila = |tamanho| "_".repeat(tamanho);
@@ -175,8 +175,8 @@ fn sem_sobreposicao(mut achados: Vec<PiiEntity>) -> Vec<(PiiEntity, Span)> {
     fica
 }
 
-/// Entre dois que se sobrepõem, fica o mais longo; no empate, o de maior `confidence`. Mas o CPF ou CNPJ
-/// que o outro só cobre em parte fica sempre: o modelo tem de saber que ali havia um.
+/// Entre dois que se sobrepõem, fica o mais longo; no empate, o de maior `confidence`. Mas o CPF, o
+/// CNPJ ou a chave que o outro só cobre em parte fica sempre: o modelo tem de saber que ali havia um.
 fn vence(a: &PiiEntity, k: &PiiEntity) -> bool {
     let numero = |e: &PiiEntity| matches!(e.entity_type, EntityType::Numero(_));
     if numero(a) && !k.span.cobre(a.span) {

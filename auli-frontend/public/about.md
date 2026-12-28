@@ -46,9 +46,9 @@ O conector expõe hoje o acervo de pareceres e respostas a consultas tributária
 
 **O que fica registrado:** a pergunta, o horário e os documentos consultados. Serve para auditar a qualidade das respostas e o mascaramento automático descrito abaixo. Como a pergunta é guardada exatamente como você a escreveu, **dados pessoais que você mesmo digitar ficam gravados** — se incluir um CPF ou CNPJ, ele fica no registro. Evite informar dados que não sejam necessários à dúvida.
 
-**O que não sai daqui:** antes de a pergunta ser enviada ao modelo de linguagem que redige a resposta, os identificadores escritos nela como CPF, CNPJ, telefone e e-mail são substituídos automaticamente por marcadores. O provedor do modelo não recebe esses dados. O CPF e o CNPJ também não voltam na resposta: no lugar deles você lê `[CPF omitido 1]` ou `[CNPJ omitido 1]`. A exceção são as suas Minhas Notas, que seguem sem esse mascaramento. No conector MCP, nenhum modelo externo é chamado — a pergunta não sai do servidor.
+**O que não sai daqui:** antes de a pergunta ser enviada ao modelo de linguagem que redige a resposta, os identificadores escritos nela como CPF, CNPJ, chave de nota fiscal, telefone e e-mail são substituídos automaticamente por marcadores. O provedor do modelo não recebe esses dados. O CPF, o CNPJ e a chave da nota também não voltam na resposta: no lugar deles você lê `[CPF omitido 1]`, `[CNPJ omitido 1]` ou `[CHAVE_NFE omitida 1]`. A exceção são as suas Minhas Notas, que seguem sem esse mascaramento. No conector MCP, nenhum modelo externo é chamado — a pergunta não sai do servidor.
 
-**Nas consultas e nos acórdãos,** uma marca como `[CPF 1]` ou `[CNPJ 1]` está no lugar de um número que o documento trazia. A contagem recomeça em cada documento: a mesma marca em dois deles não indica a mesma pessoa nem a mesma empresa. Nem todo documento tem essas marcas.
+**Nas consultas e nos acórdãos,** uma marca como `[CPF 1]`, `[CNPJ 1]` ou `[CHAVE_NFE 1]` está no lugar de um número que o documento trazia. A contagem recomeça em cada documento: a mesma marca em dois deles não indica a mesma pessoa, a mesma empresa nem a mesma nota. Nem todo documento tem essas marcas.
 
 ## Tecnologia
 

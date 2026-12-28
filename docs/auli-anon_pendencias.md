@@ -10,9 +10,10 @@ Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 > regra nossa (`url.rs`). O que este texto diz do `cloakrs` antes desta data fica como registro.
 >
 > **O CPF e o CNPJ têm regra própria** (`src/documentos.rs`), a mesma que os coletores vão usar. No chat, a
-> marca é `[CPF omitido 1]` ou `[CNPJ omitido 1]`, **e o número não volta na resposta** (decisão do mantenedor). Nos
-> documentos ela será outra, `[CPF 1]`, para nunca se confundir com a de quem pergunta. As outras marcas continuam a
-> voltar.
+> marca é `[CPF omitido 1]` ou `[CNPJ omitido 1]`, **e o número não volta na resposta** (decisão do mantenedor). A chave
+> de nota fiscal traz o CNPJ de quem a emitiu, e sai do mesmo modo, com `[CHAVE_NFE omitida 1]`. Nos
+> documentos a marca será outra, `[CPF 1]`, `[CNPJ 1]` ou `[CHAVE_NFE 1]`, para nunca se confundir com a de quem
+> pergunta. As outras marcas continuam a voltar.
 
 ## O que já está pronto (Fases 0–3)
 
@@ -25,7 +26,7 @@ Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 - **Fase 2** (PR #55): anonimização no **stdout** (o `info!` publica só a pergunta anonimizada) e
   omissão de IP. **⚠️ Corrigido em 2026-07-25:** esta linha dizia "anonimização no log de auditoria
   (`./logs`) e no stdout" — o log em disco **nunca foi anonimizado**. Ele grava a pergunta crua em
-  `PERGUNTA (ORIGINAL)` e a resposta já restaurada (hoje, menos o CPF e o CNPJ) em `RESPOSTA`, divergindo do §4 do plano, que
+  `PERGUNTA (ORIGINAL)` e a resposta já restaurada (hoje, menos o CPF, o CNPJ e a chave de nota) em `RESPOSTA`, divergindo do §4 do plano, que
   marcava a persistência anonimizada como *obrigatória*. Auditoria de 118 arquivos: 3 com PII do
   usuário na pergunta, 1 na resposta (os 26 do `CONTEXTO RAG` são dado institucional de documento
   público, outra categoria). **Requisito revisto, não corrigido:** o log é deliberadamente íntegro,

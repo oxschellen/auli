@@ -1,4 +1,5 @@
-//! Acha, confere e marca **CPF** e **CNPJ**: a regra única, para o chat e para os coletores.
+//! Acha, confere e marca **CPF**, **CNPJ** e a **chave de nota fiscal**, que traz um CNPJ: a regra única,
+//! para o chat e para os coletores.
 //!
 //! Todo achado diz o que o prova ([`Prova`]) e se é **duvidoso**, isto é, se o mesmo número também
 //! pode ser de um processo, de um código ou de um endereço da internet. Quem chama decide o que
@@ -20,20 +21,23 @@ use std::sync::LazyLock;
 pub enum Tipo {
     Cpf,
     Cnpj,
+    /// A chave de acesso de um documento fiscal eletrônico (NF-e, NFC-e, CT-e…): 44 algarismos.
+    ChaveNfe,
 }
 
-/// O que garante que o número é um CPF ou um CNPJ, da prova mais forte à mais fraca.
+/// O que garante que o número é o que o [`Tipo`] diz, da prova mais forte à mais fraca.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Prova {
     /// Os dígitos verificadores estão certos.
     Digitos,
-    /// A pontuação é a oficial, que nada mais usa; os dígitos estão errados (número mal digitado).
+    /// A pontuação é a oficial, que nada mais usa; os dígitos estão errados (número mal digitado). Na
+    /// chave de nota, o tamanho, o começo ou a palavra "chave" antes.
     Forma,
     /// Só a palavra "CPF" ou "CNPJ" logo antes.
     Rotulo,
 }
 
-/// Um CPF ou CNPJ no texto: `texto[ini..fim]` é o número, com a pontuação que tiver.
+/// Um CPF, um CNPJ ou uma chave no texto: `texto[ini..fim]` é o número, com a pontuação que tiver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Achado {
     pub tipo: Tipo,
@@ -64,7 +68,24 @@ macro_rules! rotulo {
     };
 }
 
+/// O que pode vir entre dois algarismos de uma chave de nota: ela aparece corrida, em grupos de 4, partida
+/// na linha e como `43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-5`.
+macro_rules! junta {
+    () => {
+        r"[\s./‐‑–−-]{0,3}"
+    };
+}
+
 padroes! {
+    /// No lugar do CNPJ cabem letras (Nota Técnica Conjunta 2025.001). Com menos de 44 algarismos, a chave
+    /// mal copiada.
+    CHAVE = concat!(
+        r"((?:[0-9]", junta!(), r"){6}(?:[0-9A-Za-z]", junta!(), r"){12}(?:[0-9]", junta!(), r"){17,25}[0-9])(?:[^0-9]|$)",
+    );
+    /// Corrida, com qualquer tamanho.
+    CHAVE_CORRIDA = r"[0-9]{6}[0-9A-Za-z]{12}[0-9]{2,}";
+    CHAVE_ANTES = r"(?i)\bchaves?\b[^\n]{0,40}$";
+
     /// `11.222.333/0001-81`, com letras ou não, partido na linha ou com qualquer hífen. A filial pode
     /// vir com 3 algarismos, e o número com um zero a mais na frente.
     CNPJ_FORMA = r"0?[0-9A-Za-z]{2}\.[0-9A-Za-z]{3}\.[0-9A-Za-z]{3}\s*/\s*(?:[0-9A-Za-z]{4}|[0-9]{3})\s*[-‐‑–−]\s*[0-9]{2}";
@@ -83,7 +104,7 @@ padroes! {
     /// juntar palavras.
     CNPJ_LETRAS = r"[0-9A-Za-z]{2}\.?[0-9A-Za-z]{3}\.?[0-9A-Za-z]{3}[./-]?[0-9A-Za-z]{4}[-/]?[0-9]{2}";
 
-    /// Tudo o que vem corrido: interessam os de 11 e os de 14.
+    /// Tudo o que vem corrido: interessam os de 11, os de 14 e os que podem ser uma chave de nota.
     CORRIDO = r"[0-9]+";
 
     /// Logo depois da palavra, mesmo que o número esteja na linha seguinte, vale o dígito errado, o
@@ -114,9 +135,10 @@ padroes! {
     /// Do começo do endereço da internet até o próximo espaço.
     ENDERECO = r"(?:://|www\.)\S*";
 
-    MARCA = r"\[(CPF|CNPJ) ([0-9]{1,6})\]";
-    /// Com qualquer espaço: o modelo costuma pôr o estreito, U+202F, entre a palavra e o número.
-    pub(crate) MARCA_DA_PERGUNTA = r"\[(CPF|CNPJ)\s+omitido\s+([0-9]{1,6})\]";
+    MARCA = r"\[(CPF|CNPJ|CHAVE_NFE) ([0-9]{1,6})\]";
+    /// Com qualquer espaço: o modelo costuma pôr o estreito, U+202F, antes do número, e às vezes um
+    /// invisível, U+200B, depois do colchete.
+    pub(crate) MARCA_DA_PERGUNTA = r"\[[\s\x{200B}]*(CPF|CNPJ|CHAVE_NFE)[\s\x{200B}]+omitid[oa][\s\x{200B}]+([0-9]{1,6})\]";
 }
 
 /// Só os algarismos e as letras do número, em maiúsculas, e sem o zero a mais que alguns põem no CNPJ: na
@@ -134,40 +156,66 @@ fn limpo(numero: &str) -> String {
     n
 }
 
-/// Se os dígitos verificadores de um CPF ou de um CNPJ, com ou sem pontuação, estão certos. No CNPJ
-/// com letras, cada uma vale o código ASCII menos 48 (IN RFB 2.229/2024).
+/// Quanto vale cada caractere na conta dos dígitos: a letra, o código ASCII menos 48 (IN RFB 2.229/2024).
+fn valores(numero: &str) -> Vec<u32> {
+    limpo(numero).bytes().map(|b| u32::from(b) - 48).collect()
+}
+
+/// Se o dígito verificador da posição `ate` confere com os que vêm antes. Os pesos, da direita para a
+/// esquerda, são 2, 3, 4…, e recomeçam depois de `ciclo`.
+fn confere(d: &[u32], ate: usize, ciclo: usize) -> bool {
+    let peso = |i: usize| (2 + (ate - 1 - i) % ciclo) as u32;
+    let soma: u32 = (0..ate).map(|i| d[i] * peso(i)).sum();
+    soma * 10 % 11 % 10 == d[ate]
+}
+
+/// Se os dígitos verificadores de um CPF ou de um CNPJ, com ou sem pontuação e letras, estão certos.
 pub fn valido(numero: &str) -> bool {
-    let d: Vec<u32> = limpo(numero).bytes().map(|b| u32::from(b) - 48).collect();
+    let d = valores(numero);
     let n = d.len();
     let cpf_com_letra = n == 11 && d.iter().any(|x| *x > 9);
     if !matches!(n, 11 | 14) || cpf_com_letra || d.iter().all(|x| *x == d[0]) {
         return false;
     }
-    // Pesos da direita para a esquerda: 2, 3, 4… até 11 no CPF; de 2 a 9, recomeçando, no CNPJ.
-    let confere = |ate: usize| {
-        let peso = |i: usize| {
-            let p = (ate - i + 1) as u32;
-            if n == 11 || p < 10 { p } else { p - 8 }
-        };
-        let soma: u32 = (0..ate).map(|i| d[i] * peso(i)).sum();
-        soma * 10 % 11 % 10 == d[ate]
-    };
-    confere(n - 2) && confere(n - 1)
+    // Os pesos vão até 11 no CPF e até 9 no CNPJ.
+    let ciclo = if n == 11 { 10 } else { 8 };
+    confere(&d, n - 2, ciclo) && confere(&d, n - 1, ciclo)
 }
 
-/// Os CPF e os CNPJ do texto, na ordem em que aparecem, sem sobreposição.
+/// Se um número sem pontuação começa como uma chave de nota: depois do estado e do ano, o mês e o CNPJ de
+/// quem a emitiu, ou o CPF, com três zeros na frente.
+fn comeco_de_chave(numero: &str) -> bool {
+    let emitente = &numero[6..20];
+    ("01"..="12").contains(&&numero[4..6])
+        && (valido(emitente) || emitente.strip_prefix("000").is_some_and(valido))
+}
+
+/// Os CPF, os CNPJ e as chaves de nota do texto, na ordem em que aparecem, sem sobreposição.
 pub fn achar(texto: &str) -> Vec<Achado> {
     let mut leitura = Leitura {
         texto,
         enderecos: ENDERECO.find_iter(texto).map(|m| m.range()).collect(),
         achados: Vec::new(),
     };
+    leitura.chaves();
     leitura.forma_oficial();
     leitura.outro_separador();
     leitura.soltos();
     leitura.corridos();
     leitura.depois_do_rotulo();
-    sem_sobreposicao(leitura.achados)
+    let (mut chaves, numeros): (Vec<_>, Vec<_>) = leitura
+        .achados
+        .into_iter()
+        .partition(|a| a.tipo == Tipo::ChaveNfe);
+    let numeros = sem_sobreposicao(numeros);
+    // A chave duvidosa não leva um número certo que está dentro dela. Sai antes de as chaves se compararem:
+    // a que levou o CPF seguinte venceria a que acaba antes dele.
+    chaves.retain(|c| {
+        let depois = &numeros[numeros.partition_point(|n| n.ini < c.ini)..];
+        let mut dentro = depois.iter().take_while(|n| n.fim <= c.fim);
+        !(c.duvidoso && dentro.any(|n| !n.duvidoso))
+    });
+    com_chaves(numeros, sem_sobreposicao(chaves))
 }
 
 /// Se o texto traz um CPF que um documento esconderia.
@@ -199,6 +247,34 @@ impl<'t> Leitura<'t> {
             }
         }
         aceitos
+    }
+
+    /// Com o começo de uma chave, vale também a que tem dígito errado ou algarismos a menos. Esta pode
+    /// levar o começo da seguinte: a busca recomeça logo depois do CNPJ dela, e, se outra começar ali, a
+    /// anterior acaba onde essa começa.
+    fn chaves(&mut self) {
+        let mut de = 0;
+        while let Some(m) = CHAVE.captures_at(self.texto, de).and_then(|c| c.get(1)) {
+            if !comeco_de_chave(&limpo(m.as_str())) || !self.inteiro(&m, false) {
+                de = m.start() + 1;
+                continue;
+            }
+            if let Some(anterior) = self.achados.last_mut() {
+                anterior.fim = anterior.fim.min(m.start());
+            }
+            let d = valores(m.as_str());
+            let certa = d.len() == 44 && confere(&d, 43, 8);
+            let prova = if certa { Prova::Digitos } else { Prova::Forma };
+            self.por(Tipo::ChaveNfe, prova, &m, !certa);
+            de = if certa {
+                m.end()
+            } else {
+                let mut numero = m
+                    .as_str()
+                    .match_indices(|c: char| c.is_ascii_alphanumeric());
+                m.start() + numero.nth(20).expect("tem 36 ou mais").0
+            };
+        }
     }
 
     /// Vale com qualquer dígito.
@@ -260,10 +336,22 @@ impl<'t> Leitura<'t> {
         }
     }
 
-    /// Só com os dígitos certos.
+    /// O CPF e o CNPJ, só com os dígitos certos. A chave de nota também com eles errados, se o tamanho, o
+    /// começo ou a palavra antes a denunciar.
     fn corridos(&mut self) {
+        // Cada fila uma vez só: experimentar todo começo, numa fila comprida, custaria demais.
+        for m in CHAVE_CORRIDA.find_iter(self.texto) {
+            if comeco_de_chave(&limpo(m.as_str())) {
+                self.por(Tipo::ChaveNfe, Prova::Forma, &m, m.len() < 40);
+            }
+        }
         for m in CORRIDO.find_iter(self.texto) {
             let n = m.as_str();
+            let anunciada = || n.len() >= 40 && CHAVE_ANTES.is_match(self.antes(&m));
+            if n.len() == 44 || anunciada() {
+                self.por(Tipo::ChaveNfe, Prova::Forma, &m, true);
+                continue;
+            }
             if !matches!(n.len(), 11 | 14) || !valido(n) || !self.inteiro(&m, false) {
                 continue;
             }
@@ -371,6 +459,31 @@ fn sem_sobreposicao(mut achados: Vec<Achado>) -> Vec<Achado> {
     fica.into_values().collect()
 }
 
+/// Junta as chaves de nota aos CPF e CNPJ. O número que está dentro de uma chave é dela. O que passa de uma das pontas fica, e a chave perde aquela ponta: mal copiada, ela
+/// levava o começo de um CPF que vem logo depois.
+fn com_chaves(numeros: Vec<Achado>, chaves: Vec<Achado>) -> Vec<Achado> {
+    let mut fica: BTreeMap<usize, Achado> = numeros.into_iter().map(|n| (n.ini, n)).collect();
+    for mut chave in chaves {
+        let cruzam: Vec<Achado> = fica
+            .range(..chave.fim)
+            .rev()
+            .map(|(_, n)| *n)
+            .take_while(|n| n.fim > chave.ini)
+            .collect();
+        for n in cruzam {
+            if n.ini < chave.ini {
+                chave.ini = n.fim;
+            } else if n.fim > chave.fim {
+                chave.fim = n.ini;
+            } else {
+                fica.remove(&n.ini);
+            }
+        }
+        fica.insert(chave.ini, chave);
+    }
+    fica.into_values().collect()
+}
+
 /// As marcas de um documento, ou de uma pergunta. O mesmo número, com qualquer pontuação, tem sempre a
 /// mesma marca.
 ///
@@ -378,10 +491,10 @@ fn sem_sobreposicao(mut achados: Vec<Achado>) -> Vec<Achado> {
 /// persistir:** guarda os números.
 #[derive(Default)]
 pub struct Marcas {
-    /// Os números já vistos, sem pontuação, e a posição de cada um: os CPF e os CNPJ.
-    vistos: [HashMap<String, usize>; 2],
+    /// Os números já vistos de cada [`Tipo`], sem pontuação, e a posição de cada um.
+    vistos: [HashMap<String, usize>; 3],
     /// De onde cada conta parte.
-    base: [usize; 2],
+    base: [usize; 3],
     da_pergunta: bool,
 }
 
@@ -415,25 +528,28 @@ impl Marcas {
         saida
     }
 
-    /// Tira os CPF de um documento; deixa os duvidosos.
+    /// Tira os CPF de um documento; deixa os duvidosos e o que está numa chave de nota, que sai com ela, em
+    /// [`Marcas::sem_cnpj`].
     pub fn sem_cpf(&mut self, texto: &str) -> String {
         self.marcar(texto, |a, _| a.tipo == Tipo::Cpf && !a.duvidoso)
     }
 
-    /// Tira os CNPJ de um documento; deixa os duvidosos.
+    /// Tira os CNPJ de um documento, e as chaves de nota, que trazem um; deixa os duvidosos.
     pub fn sem_cnpj(&mut self, texto: &str) -> String {
-        self.marcar(texto, |a, _| a.tipo == Tipo::Cnpj && !a.duvidoso)
+        self.marcar(texto, |a, _| a.tipo != Tipo::Cpf && !a.duvidoso)
     }
 
     /// A marca de um número que a regra própria de um coletor achou.
     pub fn marca(&mut self, tipo: Tipo, numero: &str) -> String {
-        let (nome, i) = match tipo {
-            Tipo::Cpf => ("CPF", 0),
-            Tipo::Cnpj => ("CNPJ", 1),
+        let (nome, omitido) = match tipo {
+            Tipo::Cpf => ("CPF", "omitido"),
+            Tipo::Cnpj => ("CNPJ", "omitido"),
+            Tipo::ChaveNfe => ("CHAVE_NFE", "omitida"),
         };
+        let i = tipo as usize;
         let n = self.base[i] + posicao(&mut self.vistos[i], limpo(numero));
         if self.da_pergunta {
-            format!("[{nome} omitido {n}]")
+            format!("[{nome} {omitido} {n}]")
         } else {
             format!("[{nome} {n}]")
         }
@@ -443,7 +559,7 @@ impl Marcas {
     /// de um trecho já marcado ter sido cortado. **Todos os campos vão na mesma chamada**, e nada se
     /// marca depois: por isso consome as `Marcas`.
     pub fn em_ordem(self, campos: &mut [&mut String]) {
-        let mut vistas: [HashMap<String, usize>; 2] = Default::default();
+        let mut vistas: [HashMap<String, usize>; 3] = Default::default();
         for campo in campos {
             let renumerado = MARCA.replace_all(campo, |c: &Captures| {
                 format!(
@@ -457,9 +573,14 @@ impl Marcas {
     }
 }
 
-/// O tipo da marca que um padrão casou, como índice: 0 é CPF, 1 é CNPJ.
+/// O [`Tipo`] da marca que um padrão casou, como índice.
 fn qual(marca: &Captures) -> usize {
-    usize::from(&marca[1] == "CNPJ")
+    let tipo = match &marca[1] {
+        "CPF" => Tipo::Cpf,
+        "CNPJ" => Tipo::Cnpj,
+        _ => Tipo::ChaveNfe,
+    };
+    tipo as usize
 }
 
 /// A posição em que `item` apareceu, a partir de 1.
@@ -725,10 +846,173 @@ mod tests {
                 "https://a.test/x e https://b.test/doc/#",
                 "=",
             ),
+            // Chave de nota fiscal: corrida, em grupos, pontuada ou partida na linha; com CNPJ de letras; com CPF.
+            (
+                "chave 43260111222333000181550010000012341123456780 10 notas",
+                "chave # 10 notas",
+                "chave # 10 notas",
+            ),
+            (
+                "fls. 12 4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780.",
+                "fls. 12 #.",
+                "fls. 12 #.",
+            ),
+            (
+                "4326 0111 2223 3300 0181\n5500 1000 0012 3411 2345 6780",
+                "#",
+                "#",
+            ),
+            (
+                "43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0",
+                "#",
+                "#",
+            ),
+            (
+                "43-2601-11.222.333/0001-81-55-001-000.001.234-1-\n12345678-0",
+                "#",
+                "#",
+            ),
+            (
+                "43260812ABC34501DE35550010000012341123456786 e 43260100052998224725559200000012341123456787",
+                "# e #",
+                "# e #",
+            ),
+            (
+                "43260111222333000181550010000012341123456780 43260111222333000181550010000012341123456780\n4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780 4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780",
+                "# #\n# #",
+                "# #\n# #",
+            ),
+            (
+                "NFe43260111222333000181550010000012341123456780-nfe.xml",
+                "NFe#-nfe.xml",
+                "NFe#-nfe.xml",
+            ),
+            (
+                "chave 4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780 10 notas",
+                "chave # 10 notas",
+                "chave # 10 notas",
+            ),
+            // Mal copiada: o começo ainda diz que é uma chave.
+            ("35200111222333000181550010000000011000000012", "#", "#"),
+            (
+                "4326011122233300018155001000001234112345678 e 432601112223330001815500100000123411234567809",
+                "# e #",
+                "# e #",
+            ),
+            (
+                "432601112223330001815500100000 e 4326011122233300018",
+                "# e 4326011122233300018",
+                "=",
+            ),
+            (
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6781 4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780",
+                "# #",
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6781 #",
+            ),
+            (
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 ",
+                "# ",
+                "=",
+            ),
+            (
+                "43260111222333000181550010000012341123001 529.982.247-25",
+                "##",
+                "##",
+            ),
+            (
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 529.982.247-25",
+                "##",
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 #",
+            ),
+            (
+                "CNPJ 11.222.333/0001 43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0",
+                "CNPJ ##",
+                "CNPJ ##",
+            ),
+            (
+                "43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-9",
+                "43-2601-#-55-001-000.001.234-1-12345678-9",
+                "43-2601-#-55-001-000.001.234-1-12345678-9",
+            ),
+            (
+                "43 2601 11 222 333 0001 81 55 001 000001234 1 12345678 9",
+                "#",
+                "=",
+            ),
+            (
+                "nota 123405 - 11.222.333/0001-81 - 4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780",
+                "nota 123405 - # - #",
+                "nota 123405 - # - #",
+            ),
+            (
+                "nota 123405 - 11.222.333/0001-81 - 43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0",
+                "nota 123405 - # - #",
+                "nota 123405 - # - #",
+            ),
+            (
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 2345\n4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780",
+                "##",
+                "4326 0111 2223 3300 0181 5500 1000 0012 3411 2345\n#",
+            ),
+            (
+                "4326011122233300018155001000001234112345\n4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780",
+                "#\n#",
+                "#\n#",
+            ),
+            (
+                "432601112223330001815500100000 529.982.247-25",
+                "# #",
+                "432601112223330001815500100000 #",
+            ),
+            (
+                "43260812ABC34501DE355500100000123411234567860 e 43260812ABC34501DE355500100",
+                "# e #",
+                "# e 43260812ABC34501DE355500100",
+            ),
+            (
+                "4326 0112 ABC3 4501 DE35 5500 1000 0012 3411 2345 6780",
+                "#",
+                "#",
+            ),
+            ("nota 12.43260111222333000181550010", "nota 12.#", "="),
+            (
+                "43260111222 33300018155 00100000123 41123456780nada",
+                "#nada",
+                "#nada",
+            ),
+            // Com o CNPJ dela errado, vale o tamanho; ou a palavra "chave", que alcança a da NFS-e, de 50.
+            ("43260111222333000182550010000012341123456780", "#", "="),
+            (
+                "chave de acesso: 4326011122233300018255001000001234112345678",
+                "chave de acesso: #",
+                "=",
+            ),
+            ("4326011122233300018255001000001234112345678", "=", "="),
+            (
+                "Chave da NFS-e 43149021211222333000181000000000000126010123456789",
+                "Chave da NFS-e #",
+                "=",
+            ),
+            (
+                "43149021211222333000181000000000000126010123456789",
+                "=",
+                "=",
+            ),
+            (
+                "https://exemplo.test/nfce?p=43260111222333000181550010000012341123456780|2|1|AB",
+                "https://exemplo.test/nfce?p=#|2|1|AB",
+                "=",
+            ),
+            ("palavra-chave 20261227", "=", "="),
+            (
+                "2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025",
+                "=",
+                "=",
+            ),
+            ("4326991122233300018155001000001234112345678", "=", "="),
             // Outros números.
             ("16000.79.007349/2026-19", "=", "="),
             ("0123456-78.2020.8.21.0001", "=", "="),
-            ("35200111222333000181550010000000011000000012", "=", "="),
             ("raiz 11.222.333", "=", "="),
         ];
         let mut erros = Vec::new();
@@ -933,6 +1217,31 @@ mod tests {
             marcas.sem_cnpj("CNPJ 12.ABC.345/01DE-35, 12.abc.345/01de-35 e 011.222.333/0001-81"),
             "CNPJ [CNPJ 3], [CNPJ 3] e [CNPJ 1]"
         );
+    }
+
+    /// A pergunta não tem tamanho máximo. Uma fila comprida de algarismos, lida outra vez a partir de cada
+    /// um deles, levava 3 s com 40 mil, e o quádruplo a cada dobro.
+    #[test]
+    fn a_fila_comprida_e_lida_uma_vez_so() {
+        let inicio = std::time::Instant::now();
+        assert!(achar(&"1234567890".repeat(20_000)).is_empty());
+        assert!(inicio.elapsed().as_secs() < 20, "{:?}", inicio.elapsed());
+    }
+
+    /// A chave traz o CNPJ: sai com ele, e com a marca dela.
+    #[test]
+    fn a_chave_de_nota_sai_com_o_cnpj() {
+        let mut marcas = Marcas::default();
+        let texto = "11.222.333/0001-81, chave 43260111222333000181550010000012341123456780, 11222333000181";
+        assert_eq!(marcas.sem_cpf(texto), texto);
+        assert_eq!(
+            marcas.sem_cnpj(texto),
+            "[CNPJ 1], chave [CHAVE_NFE 1], [CNPJ 1]"
+        );
+        let mut resto = marcas.sem_cnpj("43260100052998224725559200000012341123456787, 4326 0111 2223 3300 0181 5500 1000 0012 3411 2345 6780 e 43-2601-11.222.333/0001-81-55-001-000.001.234-1-12345678-0");
+        assert_eq!(resto, "[CHAVE_NFE 2], [CHAVE_NFE 1] e [CHAVE_NFE 1]");
+        marcas.em_ordem(&mut [&mut resto]);
+        assert_eq!(resto, "[CHAVE_NFE 1], [CHAVE_NFE 2] e [CHAVE_NFE 2]");
     }
 
     /// O zero a mais, na frente ou na filial, não faz outra empresa; nem junta duas.

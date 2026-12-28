@@ -12,13 +12,16 @@ function renderMd(md: string) {
   );
 }
 
-describe("as marcas de CPF e CNPJ", () => {
+describe("as marcas de CPF, CNPJ e chave de nota", () => {
   it("ficam na tela seguidas de dois-pontos ou de parêntese", () => {
     for (const md of [
       "[CNPJ omitido 1]: remetente",
       "[CPF 1]: sócio",
       "O [CNPJ 12](matriz) e o [CPF omitido 2] recorreram.",
       "[CNPJ omitido\u202f1]: remetente",
+      "[\u200bCNPJ omitido 1]: remetente",
+      "[CHAVE_NFE omitida 1]: devolução",
+      "A [CHAVE_NFE 2](cancelada) e a [CHAVE_NFE omitida 3] são iguais.",
     ]) {
       const { container } = renderMd(protegerMarcas(md));
       expect(container.textContent).toBe(md);

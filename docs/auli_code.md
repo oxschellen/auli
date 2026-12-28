@@ -211,7 +211,7 @@ Acionado por `POST /v1/question`. Assinatura:
 
 1. **Anonimiza a pergunta**, _fail-closed_: em erro usa um placeholder fixo, nunca o texto cru. O
    `mapping` fica em memória, no escopo da requisição, para restaurar a resposta do LLM — nunca é
-   persistido. O CPF e o CNPJ não entram nele.
+   persistido. O CPF, o CNPJ e a chave de nota não entram nele.
 2. Resolve a entidade (registry); entidade desconhecida → a própria mensagem de erro é retornada
    como resposta, com HTTP 200 (sem panic).
 3. Gera o embedding da pergunta **uma vez**, in-process (`embed_dense`, executado fora da thread
@@ -242,7 +242,7 @@ Acionado por `POST /v1/question`. Assinatura:
    delimitador `'''` — ou, com o marcador `{{CONTEXTO}}` no prompt, com o contexto no lugar dele
    (§3.4.1, D-SF-8).
 8. Chama o LLM externo — com a pergunta **anonimizada** se o flag estiver ligado (default), e
-   restaura os placeholders na resposta antes de devolvê-la, menos os de CPF e CNPJ, que ficam
+   restaura os placeholders na resposta antes de devolvê-la, menos os de CPF, CNPJ e chave de nota, que ficam
    como `[CPF omitido 1]`.
 9. Retorna `{ question, answer }` e **anexa o diálogo a `$AULI_LOG_DIR/<timestamp>.txt`** (default
    `./logs` do CWD; o `start_server.sh` aponta para `<raiz>/logs`).
