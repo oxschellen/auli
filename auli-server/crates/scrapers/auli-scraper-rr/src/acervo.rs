@@ -11,7 +11,7 @@ use std::thread::sleep;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow, bail};
-use auli_scraper_kit::pessoais::{pessoas, pessoas_do_texto, sem_cpf};
+use auli_scraper_kit::pessoais::{pessoas, pessoas_do_texto};
 use auli_scraper_kit::{build_agent, cache, clean, decode_entities, pdf};
 use regex::Regex;
 
@@ -506,17 +506,12 @@ pub fn pessoas_apresentadas(texto: &str) -> Vec<Regex> {
     out
 }
 
-/// O texto sem os números de pessoa (D-CRFRR-8, D-RRCON-7): o CPF, a placa e o RENAVAM do veículo, a agência e a conta
-/// bancária, o e-mail e o telefone. Vale para o texto inteiro, porque o número pode estar partido no fim da linha.
+/// O texto sem os números de pessoa (D-CRFRR-8, D-RRCON-7): a placa e o RENAVAM do veículo, a agência e a conta bancária, o
+/// e-mail e o telefone. Vale para o texto inteiro, porque o número pode estar partido no fim da linha. O CPF e o CNPJ só
+/// saem com o documento montado: a linha do cabeçalho que começasse pela marca seria lida como outro campo.
 pub fn sem_dados_de_pessoa(texto: &str) -> String {
     static REGRAS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         [
-            // O `sem_cpf` do kit confere os dígitos do que não tem a pontuação toda, e o scanner os troca: depois da
-            // palavra CPF, sai o número como estiver ("CPF nº 111.222333-44").
-            (
-                r"(?i)(\bCPF\b[^\d\n]{0,25})\d{3}[.,\s]?\d{3}[.,\s]?\d{3}\s?[-–/.]?\s?\d{2}\b",
-                "$1[CPF omitido]",
-            ),
             (
                 r"(?i)\b(placas?)\b[\s:–-]*(?:n\s*[º°.]+\s*)?[a-z]{3}[\s-]?\d[a-z\d]\d{2}\b(?:/[a-z]{2}\b)?(?:\s*(?:,|e)\s*[a-z]{3}[\s-]?\d[a-z\d]\d{2}\b(?:/[a-z]{2}\b)?)*",
                 "$1 [PLACA OMITIDA]",
@@ -545,7 +540,7 @@ pub fn sem_dados_de_pessoa(texto: &str) -> String {
         .map(|(re, troca)| (Regex::new(re).unwrap(), troca))
         .collect()
     });
-    REGRAS.iter().fold(sem_cpf(texto), |t, (re, troca)| {
+    REGRAS.iter().fold(texto.to_string(), |t, (re, troca)| {
         re.replace_all(&t, *troca).into_owned()
     })
 }
@@ -785,18 +780,11 @@ mod tests {
         assert_eq!(l(&["ICMS -", "ST"]), "ICMS - ST");
     }
 
-    /// D-CRFRR-8 e D-RRCON-7: os números de pessoa saem; os do processo, da empresa e do órgão ficam.
+    /// D-CRFRR-8 e D-RRCON-7: os números de pessoa saem; os do processo, da empresa e do órgão ficam. O CPF e o CNPJ, só no
+    /// documento.
     #[test]
     fn os_numeros_de_pessoa_sao_mascarados() {
         for (texto, esperado) in [
-            (
-                "CPF nº 000.000.000-00, sócio",
-                "CPF nº [CPF omitido], sócio",
-            ),
-            ("CNPJ: 000.000.000-00", "CNPJ: [CPF omitido]"),
-            ("CPF: 000.000000-00.", "CPF: [CPF omitido]."),
-            ("CPF 00000000000 e", "CPF [CPF omitido] e"),
-            ("CPF nº 000.000.000-\n00", "CPF nº [CPF omitido]"),
             (
                 "veículo de placa ABC-1D23, ano",
                 "veículo de placa [PLACA OMITIDA], ano",
@@ -812,6 +800,8 @@ mod tests {
             ("fone (95)\n90000-0000", "fone [telefone omitido]"),
             ("RENAVAM nº 00000000000", "RENAVAM nº [número omitido]"),
             ("RENAVAN 000000000", "RENAVAN [número omitido]"),
+            // Também o que passa na conta do CPF.
+            ("RENAVAN 12345678909", "RENAVAN [número omitido]"),
             (
                 "agência 0000-0, conta corrente: 00.000-X",
                 "agência [número omitido], conta corrente: [número omitido]",

@@ -25,8 +25,8 @@ Todos os scrapers seguem o mesmo esqueleto:
 - Dependem de **`auli-contract`** (tipos + I/O do snapshot, shape per-público) +
   **`auli-scraper-kit`** (o cardápio comum abaixo) — **nunca** de `fastembed`/`ort`/vector-store.
   Recíproca (D-C1): nada fora de `scrapers/` depende do kit.
-  Podem depender também do **`auli-anon`**, que é leve, para achar e marcar CPF, CNPJ e chave de nota
-  (`auli_anon::documentos`, a regra única); nenhum passou a usá-lo ainda.
+  O kit depende também do **`auli-anon`**, que é leve, para achar e marcar CPF, CNPJ e chave de nota
+  (`auli_anon::documentos`, a regra única, a mesma do chat).
 - **CLI uniforme:** `auli-scraper-<id> [--usecache] <coleção>` — `servicos` em todos; `faqs`, `consultas` e
   `acordaos` onde a entidade tem a coleção (a tabela de cobertura do [README](../../../README.md#content-types)), e
   `all` (serviços + FAQs) onde há FAQs. Fora do padrão, o `acordaos-materias` do MG; apelidos: `tarf` (RS), `tat`
@@ -51,6 +51,7 @@ Extraído das cópias por-entidade (as ~500 linhas duplicadas de fetch/UA/clean/
 | `kit::sydle::secoes(md, base)` | as seções (`<div class="section-wrapper">`, `#section-<slug>`) de um artigo do Sydle ONE, nos moldes de 2024 (`## `, markdown) e 2026 (`<h2>`, HTML): slug, título e corpo em texto (e o corpo cru); erro quando o molde muda (D-SYDFAQ-6, `docs/faqs/ESTUDO-RO-PI-Faqs.md`) | ce e ro (FAQs) |
 | `kit::pdf::{extrair, mes_ano}` | o texto (`pdftotext -layout`) e o `(ano, mês)` da criação (`pdfinfo -isodates`) de um PDF, pelo poppler como processo; erro se o corpo não é PDF ou falta o poppler-utils (os testes usam o texto extraído como fixture) | pi, ba e rs (FAQs) |
 | `kit::pdf::{texto_em_duas_colunas, ordenar_colunas}` | o texto de um PDF em duas colunas na ordem de leitura: lê as coordenadas (`pdftotext -bbox-layout`) e ordena os blocos de cada página por (coluna, topo) — o `-layout` põe as colunas lado a lado e o modo sem ele às vezes adianta o alto da coluna da direita; `ordenar_colunas` é o miolo puro, testável | sc (TAT) |
+| `kit::pessoais::Marcas` (do `auli-anon`) | o CPF, o CNPJ e a chave de nota de um documento viram `[CPF 1]`, `[CNPJ 1]` e `[CHAVE_NFE 1]`, contados por documento na ordem de leitura; o mesmo número tem a mesma marca. `marcas.fechar(&mut [ementa, resumo, corpo])` é o último passo antes de gravar (nos acórdãos do SE, que tiram tudo ao ler, só `em_ordem`). O texto que ainda vai ser cortado, resumido ou lido por outra regra passa antes por `tirar` (ou por `sem_cpf`, quando a marca do CPF ajuda a achar o nome ao lado), com as mesmas `Marcas`: o número partido ao meio não se reconhece mais. Quem tira a linha só com o número da página chama antes `juntar_partidos`, e quem corta numa palavra, `sem_marca_partida`. Coletor não escreve regra própria para esses três; o documento gravado antes da troca (fim de dezembro de 2026) traz as marcas antigas, sem número, e no ES a de asteriscos continua `[CPF omitido]` | as coleções que ainda não tiram o CPF |
 | `kit::cache::read_or_bail(dir, url, use_cache)` | cache-read + miss-vira-erro do `--usecache` | ce (terminador de paginação), rs-faqs (mensagem própria) |
 | `kit::USER_AGENT` | UA de navegador (Firefox/124 Linux) — a exceção da frota, só com motivo (D-FROTA-UA) | — (os 3 antigos Chrome eram cópia acidental; recoleta ao vivo confirmou ≡) |
 | `ScraperInfo::new(nome, versao)` (contrato) | substitui o `fn scraper_info()` boilerplate | — |
@@ -352,7 +353,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   retificação ("0037-11/24-A") é outro documento. `## resumo` = o resultado do lançamento, o recurso, o julgamento, a
   votação, a ementa e a resolução, sem LLM. A linha da parte e a resolução dizem o papel dela, e os nomes de pessoas e os
   outros dados pessoais saem do texto (`kit::pessoais`). Fora do `all`. A 1ª coleta é de ~5.420 PDFs (~4 h); sem restart
-  entre ela e o pack. 78 testes no crate. `docs/REGISTRO-scrapers.md#ba-acordaos`.
+  entre ela e o pack. 79 testes no crate. `docs/REGISTRO-scrapers.md#ba-acordaos`.
 
 ### rj — SEFAZ-RJ (Rio de Janeiro)
 
@@ -437,7 +438,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   falta); título `Acórdão TAT/MS nº 1/2026`. O resultado sai da manchete ("EXIGÊNCIA FISCAL PROCEDENTE"), por extenso
   e com o escopo, nunca do "provido"; sem ele, a decisão. As 17 súmulas vigentes vêm da Resolução/TAT/MS nº 8/2022
   (`kit::pdf`). O cabeçalho diz o papel das partes e o município, sem o nome, a inscrição e os advogados
-  (`kit::pessoais`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 43
+  (`kit::pessoais`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 44
   testes no crate. `docs/REGISTRO-scrapers.md#ms-acordaos`.
 
 ### mt — SEFAZ-MT (Mato Grosso)
@@ -524,7 +525,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   fora dos votos vencidos; sem ele, ou com dois diferentes, a decisão. As partes e o advogado não são gravados: fica "o
   contribuinte", e o nome de pessoa no texto vira "[NOME OMITIDO]" (`kit::pessoais`). As 14 súmulas vigentes vêm de
   `goias.gov.br/economia/sumulas/`. O voto (`.doc`) não entra. 2 s entre os pedidos; as páginas ficam em
-  `cache/acordaos/`, e a rodada interrompida continua de lá. 9.858 acórdãos e as 14 súmulas (26/12/2026), 21 testes.
+  `cache/acordaos/`, e a rodada interrompida continua de lá. 9.858 acórdãos e as 14 súmulas (26/12/2026), 22 testes.
   `docs/REGISTRO-scrapers.md#go-acordaos`.
 
 ### pi — SEFAZ-PI (Piauí)
@@ -560,7 +561,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   e o PDF, lido pelo `pdftotext -layout` do kit; o cache guarda o texto, pelo número da pasta. Os acórdãos têm
   `## resumo` montado na coleta; o dos pareceres é a sinopse do `auli-collections pi sinopse`. As partes viram o papel
   ("o contribuinte"), e o nome de pessoa no texto, "[NOME OMITIDO]" (`kit::pessoais`). Fora do `all`. 2.148 acórdãos e
-  82 pareceres (26/12/2026), 50 testes. `docs/REGISTRO-scrapers.md#pi-acordaos`.
+  82 pareceres (26/12/2026), 55 testes. `docs/REGISTRO-scrapers.md#pi-acordaos`.
 
 ### am — SEFAZ-AM (Amazonas)
 
@@ -654,7 +655,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   Acórdão nº NNN/AAAA, da <órgão>", porque a pasta, o nome e o rótulo erram; título `Acórdão CERF 2ª Câmara nº
   288/2026`. O resultado sai da "ação fiscal procedente / improcedente / parcialmente procedente", por extenso
   ("cobrança mantida"), nunca do "provido". As linhas das partes dizem o papel, sem o nome e sem o advogado
-  (`kit::pessoais`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 75
+  (`kit::pessoais`). Guardas: tudo o que não é reconhecido vai para uma lista, e com a lista cheia nada é gravado. 76
   testes no crate. `docs/REGISTRO-scrapers.md#es-acordaos`.
 - **Consultas** (`auli-scraper-es consultas`, `consultas.rs`, D-ESCON-1..12): os pareceres da GETRI pela página
   "Pareceres Tributários" (`s1-internet.sefaz.es.gov.br`, o servidor das FAQs): lista paginada por `POST` (25 por
@@ -662,8 +663,8 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   de 2020 em diante (380 na lista de 26/12/2026: 376 documentos e 4 de fora, com o motivo em toda rodada, baixados de
   novo a cada uma). Identidade (número, ano) do texto, conferida com a lista. Trilha = `Parecer Consultivo` ou
   `Parecer Informativo` (vazia em 14); ementa = a do PDF; corpo = do relatório até a data, mais a frase do despacho que cancela
-  outro parecer ou a ressalva que troca uma resposta. O nome, o CNPJ, a inscrição estadual e o e-mail da empresa que
-  consultou viram "(...)"; o nome de pessoa, "[NOME OMITIDO]" (`kit::pessoais`, a regra do DF). O texto lido fica em
+  outro parecer ou a ressalva que troca uma resposta. O nome, a inscrição estadual e o e-mail da empresa que
+  consultou viram "(...)", e o CNPJ, `[CNPJ 1]`; o nome de pessoa, "[NOME OMITIDO]" (`kit::pessoais`, a regra do DF). O texto lido fica em
   `cache/consultas/`. O `.md` cujo link sai da lista é avisado; a lista fora de ordem para a rodada. 29 testes.
   Descoberta em `docs/REGISTRO-scrapers.md#es-consultas`.
 
@@ -695,13 +696,13 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   também. Identidade (órgão, número, ano) como a folha os escreve, com o processo no título quando o número se repete. O
   resultado sai da decisão ("mantendo … PROCEDENTE", "de procedente para IMPROCEDENTE"), nunca do "provido". O PDF
   escaneado de 2024 em diante entra com a ementa curta da lista. Mais as 7 súmulas e os 10 enunciados. 4.121 acórdãos
-  (115 deles escaneados; 26/12/2026), 48 testes. Na 1ª vez, ~1.625 pedidos (~50 min, ~1 GB); depois, 4 e os PDFs novos.
+  (115 deles escaneados; 26/12/2026), 51 testes. Na 1ª vez, ~1.625 pedidos (~50 min, ~1 GB); depois, 4 e os PDFs novos.
   1 s entre os pedidos; o texto fica em `cache/acordaos/`, e a rodada interrompida continua de lá.
   `docs/REGISTRO-scrapers.md#ro-acordaos`.
 - **Pareceres da GETRI** (`auli-scraper-ro consultas`, `consultas.rs`, D-ROCON-1..9): a API JSON da busca de legislação
   (`legislacao.sefin.ro.gov.br`), 1 pedido da lista e 1 por parecer novo. Os PDFs do portal antigo não são usados nem
   linkados, porque mostram os nomes que a API esconde. O resumo é a sinopse do `auli-collections ro sinopse`. 19
-  pareceres (26/12/2026), 7 testes. `docs/REGISTRO-scrapers.md#ro-consultas`.
+  pareceres (26/12/2026), 8 testes. `docs/REGISTRO-scrapers.md#ro-consultas`.
 
 ### to — SEFAZ-TO (Tocantins)
 
@@ -750,7 +751,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   é lido pelo `kit::pdf` em faixas (o Diário mistura página inteira e duas colunas). O cache guarda o texto da edição,
   num só lugar para as duas coleções. Os acórdãos têm `## resumo` montado na coleta e saem sem os nomes das partes
   (`kit::pessoais`); o das soluções é a sinopse do `auli-collections ma sinopse`. Fora do `all`. 2.590 acórdãos e 65
-  soluções (26/12/2026), 30 testes. `docs/REGISTRO-scrapers.md#ma-acordaos`.
+  soluções (26/12/2026), 32 testes. `docs/REGISTRO-scrapers.md#ma-acordaos`.
 
 ### ap — SEFAZ-AP (Amapá)
 
@@ -777,7 +778,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   PDF); o que não traz o próprio acórdão volta a ser pedido em toda rodada, e fica fora com o motivo, a não ser que
   outro arquivo o traga inteiro (o 23/2025). O `## resumo` é montado, sem LLM; os nomes das partes viram o papel, e o de
   pessoa, "[NOME OMITIDO]" (`kit::pessoais`). Fora do padrão (`servicos`). 208 arquivos, 204 acórdãos (26/12/2026),
-  11 min, 29 testes. `docs/REGISTRO-scrapers.md#ap-acordaos`.
+  11 min, 30 testes. `docs/REGISTRO-scrapers.md#ap-acordaos`.
 
 ### ac — SEFAZ-AC (Acre)
 
@@ -845,7 +846,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   aceita o `ureq`): um POST por tipo e ano traz a lista com o texto inteiro, em HTML do Word. 14 pedidos por rodada,
   sempre da rede. Identidade = (tipo, número, ano) da API, com o tipo conferido no título do texto; 5 registros trazem o
   texto de outro documento e ficam de fora. Param a rodada: 200 linhas (o teto da API), tipo ou ano trocado e ano
-  fechado vazio. 297 documentos (26/12/2026), 18 testes. O nome de pessoa, a placa e o CPF saem pelo kit (D-TARFDF-9).
+  fechado vazio. 297 documentos (26/12/2026), 18 testes. O nome de pessoa, a placa, o CPF e o CNPJ saem pelo kit (D-TARFDF-9).
   `docs/REGISTRO-scrapers.md#df-consultas`.
 
 ---
@@ -902,7 +903,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   decisão ("julgou improcedente o Auto de Infração"), conferido com a manchete e o voto. As 4 súmulas estão no crate.
   1 s entre os pedidos; o texto fica em `cache/acordaos/`, e a rodada interrompida continua de lá. As partes viram o
   papel ("o contribuinte"), e o nome de pessoa no texto, "[NOME OMITIDO]" (`kit::pessoais`). 4.423 acórdãos (26/12/2026;
-  10 da listagem ficam fora), 79 testes. `docs/REGISTRO-scrapers.md#pb-acordaos`.
+  10 da listagem ficam fora), 80 testes. `docs/REGISTRO-scrapers.md#pb-acordaos`.
 
 ---
 
@@ -930,9 +931,9 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   respondem às consultas fiscais, de 2020 em diante, pela API em JSON do GCS (`gcs2.sefaz.al.gov.br`): um POST por
   página da lista, até vir uma vazia, e um GET por consulta, com o PDF em base64 (uma vem em HTML e uma só tem a
   ementa). Identidade = o número e o ano da lista, que o nome do arquivo corrige em 2; o mesmo número em duas consultas
-  para a rodada. CNPJ e inscrição estadual viram "XXXX", nome de pessoa e placa saem pelo `kit::pessoais` (D-TARFDF-9),
+  para a rodada. A inscrição estadual vira "XXXX"; nome de pessoa, placa, CPF e CNPJ saem pelo `kit::pessoais` (D-TARFDF-9),
   e o aviso de parecer nulo abre a ementa e o corpo, também quando só a ementa da consulta que anula o diz (a 280/2026).
-  165 consultas (26/12/2026), 27 testes. `docs/REGISTRO-scrapers.md#al-consultas`.
+  165 consultas (26/12/2026), 28 testes. `docs/REGISTRO-scrapers.md#al-consultas`.
 
 ---
 
@@ -961,9 +962,9 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   dos acórdãos para na 1ª página já conhecida. Cada PDF é pedido uma vez, e o cache guarda o texto (`kit::pdf`). Aqui o
   `ureq` funciona, sem o `curl` dos serviços. Acórdãos: a identidade é o número da certidão; o `## resumo` é montado,
   sem LLM, e o texto avisa quando o voto publicado propõe outro resultado. Pareceres: espécie, número e ano do título; o
-  que escapou do anonimato vira "[...]" ou "[NOME OMITIDO]"; o resumo é a sinopse. Nos dois, o nome de pessoa e o CPF
+  que escapou do anonimato vira "[...]" ou "[NOME OMITIDO]"; o resumo é a sinopse. Nos dois, o nome de pessoa, o CPF e o CNPJ
   saem pelo `kit::pessoais`, e a linha das partes do acórdão diz só o papel; do acórdão saem também o e-mail particular,
-  o telefone e o endereço da casa. Fora do `all`. 6.655 acórdãos e 128 pareceres (26/12/2026), 35 testes nos três
+  o telefone e o endereço da casa. Fora do `all`. 6.655 acórdãos e 128 pareceres (26/12/2026), 39 testes nos três
   arquivos. `docs/REGISTRO-scrapers.md#se-consultas-acordaos`.
 
 ---
@@ -991,7 +992,7 @@ não têm mais motivo para o UA de navegador: são candidatos ao AuliBot, com re
   vale a que o voto confirma, com uma nota no texto. A cópia de outra resolução com o número errado no nome sai (4). O
   nome das partes não é gravado, e o de pessoa sai do texto (`kit::pessoais`); quando a parte é uma pessoa, o link é a
   página da pasta do ano, porque o nome do arquivo o repete. 1 s entre os pedidos. 1.155 resoluções e 53 soluções
-  (26/12/2026), 44 testes. `docs/REGISTRO-scrapers.md#rr-acordaos`.
+  (26/12/2026), 47 testes. `docs/REGISTRO-scrapers.md#rr-acordaos`.
 
 ---
 

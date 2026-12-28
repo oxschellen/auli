@@ -17,9 +17,9 @@
 //! data; o `## resumo` é a sinopse do `auli-collections se sinopse`. Saem o timbre e o rodapé de cada página, o texto do
 //! certificado digital e as assinaturas. A palavra partida no fim da linha volta a ser uma ([`sem_hifens`]).
 //!
-//! ANONIMATO (D-SECON-7) — a SEFAZ esconde o consulente com "[...]"; o CNPJ, a inscrição estadual, o CPF, o e-mail
-//! particular e o número da OAB que escaparam ganham a mesma marca, e o nome de pessoa vira "[NOME OMITIDO]"
-//! ([`auli_scraper_kit::pessoais`]). O nome de empresa solto no texto não se acha por regra: a rodada lista os trechos dos
+//! ANONIMATO (D-SECON-7) — a SEFAZ esconde o consulente com "[...]"; a inscrição estadual, o e-mail particular e o
+//! número da OAB que escaparam ganham a mesma marca; o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]); e o nome de
+//! pessoa vira "[NOME OMITIDO]" ([`auli_scraper_kit::pessoais`]). O nome de empresa solto no texto não se acha por regra: a rodada lista os trechos dos
 //! pareceres novos, para o mantenedor conferir.
 //!
 //! GUARDAS — param a rodada sem gravar nada: a página da lista sem linhas ou fora de ordem, a lista com menos de
@@ -35,7 +35,7 @@ use anyhow::{Context, Result, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::pessoais::{CPF_OMITIDO, NOME_OMITIDO, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, NOME_OMITIDO, sem_dados_pessoais};
 use auli_scraper_kit::{build_agent, clean, docs};
 
 use crate::biblioteca::{self, Arquivo, mostrar, textos};
@@ -221,10 +221,14 @@ fn ler(texto_do_pdf: &str, vocabulario: &HashSet<String>) -> Result<Parecer> {
     if ementa.is_empty() {
         bail!("sem a ementa");
     }
+    let corpo = sem_hifens(&ls[inicio..=fim], vocabulario).join("\n");
+    let mut marcas = Marcas::default();
+    let [mut ementa, mut corpo] = [&ementa, &corpo].map(|t| esconder(&marcas.tirar(t)));
+    marcas.fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Parecer {
         chave,
-        ementa: esconder(&ementa),
-        corpo: esconder(&sem_hifens(&ls[inicio..=fim], vocabulario).join("\n")),
+        ementa,
+        corpo,
         mostra_requerente,
     })
 }
@@ -392,15 +396,12 @@ fn e_composta(antes: &str, depois: &str, vocabulario: &HashSet<String>) -> bool 
 
 /// O texto com [`MARCA`] no que a SEFAZ deixou escapar, e [`NOME_OMITIDO`] no nome de pessoa (D-SECON-7).
 fn esconder(texto: &str) -> String {
-    /// O número de processo "16000.79.007349/2026-19" não tem os pontos do CNPJ.
-    static CNPJ: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\s?\d{2}\b").unwrap());
     /// A inscrição no CACESE começa sempre por 27.
     static INSCRICAO: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\b27\.\d{3}\.\d{3}-\d\b").unwrap());
     /// "OAB/SE sob o n° 1.234".
     static OAB: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(\bOAB\b[^\d\n(]{0,20})\d[\d.]*\d\b").unwrap());
+        LazyLock::new(|| Regex::new(r"(\bOAB\b[^\d\n(\[]{0,20})\d[\d.]*\d\b").unwrap());
     /// O nome de uma palavra só ("o Senhor Fulano"), que o kit deixa.
     static SENHOR: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
@@ -420,10 +421,9 @@ fn esconder(texto: &str) -> String {
         "Prefeito",
         "Contribuinte",
     ];
-    let t = sem_cpf(&sem_dados_pessoais(texto, &[])).replace(CPF_OMITIDO, MARCA);
+    let t = sem_dados_pessoais(texto, &[]);
     let t = OAB.replace_all(&t, format!("${{1}}{MARCA}"));
     let t = sem_email(&t, MARCA);
-    let t = CNPJ.replace_all(&t, MARCA);
     let t = INSCRICAO.replace_all(&t, MARCA);
     SENHOR
         .replace_all(&t, |c: &regex::Captures| {
@@ -523,18 +523,18 @@ mod tests {
 
     #[test]
     fn o_parecer_vai_do_relatorio_a_data_sem_timbre_rodape_e_assinatura() {
-        let p = parecer(PDF).unwrap();
+        let p = parecer(&PDF.replace("E-COMMERCE –", "CNPJ 11.444.777/0001-61 –")).unwrap();
         assert_eq!(p.chave.titulo(), "Parecer Consultivo SEFAZ/SE nº 13/2026");
         assert_eq!(
             p.ementa,
-            "ICMS – E-COMMERCE – TRANSFERÊNCIA INTERNA – NÃO INCIDÊNCIA – O estabelecimento de e-commerce não destaca o \
+            "ICMS – CNPJ [CNPJ 1] – TRANSFERÊNCIA INTERNA – NÃO INCIDÊNCIA – O estabelecimento de e-commerce não destaca o \
              imposto."
         );
         assert_eq!(
             p.corpo,
             "RELATÓRIO\n\
-             A sociedade empresária [...], inscrita no CNPJ sob o nº [...]\n\
-             e no CACESE sob o nº [...], por meio do seu sócio, o Senhor [NOME OMITIDO], CPF [...], com sede em Nossa Senhora das \
+             A sociedade empresária [...], inscrita no CNPJ sob o nº [CNPJ 2]\n\
+             e no CACESE sob o nº [...], por meio do seu sócio, o Senhor [NOME OMITIDO], CPF [CPF 1], com sede em Nossa Senhora das \
              Dores/SE, apresentou\n\
              consulta no Processo nº 16000.79.000001/2026-19, com a transferência\n\
              de mercadorias. A consulente FICTÍCIA COMÉRCIO S/A pede resposta\n\
@@ -549,6 +549,12 @@ mod tests {
              Aracaju, 16 de junho de 2026."
         );
         assert!(p.mostra_requerente);
+    }
+
+    #[test]
+    fn o_numero_da_oab_nao_leva_o_comeco_do_cpf() {
+        let p = parecer(&PDF.replace("É o parecer.", "Da OAB, CPF 529.982.247-25.")).unwrap();
+        assert!(p.corpo.contains("Da OAB, CPF [CPF 2].\n"), "{}", p.corpo);
     }
 
     #[test]
@@ -599,8 +605,12 @@ mod tests {
 
     #[test]
     fn o_que_escapou_do_anonimato_ganha_a_marca_e_o_resto_fica() {
-        assert_eq!(esconder("CNPJ 11.222.333/0001-44"), "CNPJ [...]");
         assert_eq!(esconder("(CACESE nº 27.000.001-5)"), "(CACESE nº [...])");
+        // O algarismo de uma marca não é o número da OAB.
+        assert_eq!(
+            esconder("na OAB/SE nº 1.234, na OAB e no CPF [CPF 12]"),
+            "na OAB/SE nº [...], na OAB e no CPF [CPF 12]"
+        );
         assert_eq!(
             esconder("a Senhora Beltrana\nMaria dos Santos, sócia"),
             "a Senhora [NOME OMITIDO], sócia"

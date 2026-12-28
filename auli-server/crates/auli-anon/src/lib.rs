@@ -31,8 +31,7 @@
 //!   e nome de pessoa.
 //!
 //! ## CPF, CNPJ e chave de nota também nos documentos
-//! O módulo [`documentos`] é a regra única dos três, para o chat e para os coletores. Os
-//! coletores ainda não o usam.
+//! O módulo [`documentos`] é a regra única dos três, para o chat e para os coletores.
 
 pub mod documentos;
 mod motor;
@@ -196,7 +195,7 @@ mod tests {
         for (texto, marcado) in [
             ("CPF 541.993.026 51 2401-3655.", "CPF [CPF omitido 1]."),
             (
-                "CNPJ 11.222.333/0001 51 99876-5432.",
+                "CNPJ 11.222.333 0001 51 99876-5432.",
                 "CNPJ [CNPJ omitido 1].",
             ),
             ("RG 987600053 51 99876-5432.", "RG [CPF omitido 1]."),

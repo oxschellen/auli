@@ -380,6 +380,7 @@ name = "auli-scraper-kit"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "auli-anon",
  "auli-contract",
  "regex",
  "roxmltree",

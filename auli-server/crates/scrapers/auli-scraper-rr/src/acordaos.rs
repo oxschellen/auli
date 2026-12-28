@@ -20,8 +20,8 @@
 //!
 //! PARTES (D-CRFRR-8, D-CRFRR-9) — no cabeçalho, o nome da parte vira o papel dela ("o contribuinte"), e o CNPJ, a
 //! inscrição, o endereço, o advogado e os autuantes não são gravados. No texto, o nome de pessoa vira "[NOME OMITIDO]", e
-//! o da empresa fica. O CPF, a placa, o RENAVAM e a conta bancária são mascarados. O PDF com uma pessoa no nome do arquivo
-//! tem como link a página da pasta.
+//! o da empresa fica. A placa, o RENAVAM e a conta bancária são mascarados, e o CPF e o CNPJ viram `[CPF 1]` e `[CNPJ 1]`
+//! ([`Marcas`]). O PDF com uma pessoa no nome do arquivo tem como link a página da pasta.
 //!
 //! GUARDAS — param a rodada sem gravar nada: a página que não é do acervo; a pasta de um ano que falta; menos de
 //! [`MIN_ARQUIVOS`] arquivos; 5 PDFs seguidos que não baixam; mais de [`MAX_FORA`] em 100 com texto e sem as marcas da
@@ -32,7 +32,7 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, anyhow, bail};
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::pessoais::sem_dados_pessoais;
+use auli_scraper_kit::pessoais::{Marcas, sem_dados_pessoais, tem_cpf};
 use regex::{Captures, Regex};
 
 use crate::acervo::{
@@ -701,7 +701,7 @@ fn sem_assinatura_do_relator(ls: Vec<String>, relator: &str) -> Vec<String> {
     ls.into_iter()
         .filter(|l| {
             let so = letras(l);
-            let curta = l.chars().count() <= 60 && !l.contains(char::is_numeric);
+            let curta = l.chars().count() <= 60 && (!l.contains(char::is_numeric) || tem_cpf(l));
             let assinatura = so.contains("CONSELHEIRORELATOR")
                 || so.contains("CONSELHEIRARELATORA")
                 || so.starts_with("VIDEOCONFERENCIA")
@@ -1133,7 +1133,7 @@ fn partes_pessoas(l: &Lido) -> Vec<Regex> {
     nomes
 }
 
-/// O documento de uma resolução (D-CRFRR-7), sem o nome das pessoas (D-CRFRR-8).
+/// O documento de uma resolução (D-CRFRR-7), sem o nome das pessoas, o CPF e o CNPJ (D-CRFRR-8).
 fn documento(l: &Lido) -> Doc {
     let r = &l.resolucao;
     let mut nomes = partes_pessoas(l);
@@ -1160,15 +1160,15 @@ fn documento(l: &Lido) -> Doc {
     }
     corpo.extend([format!("EMENTA: {}", r.ementa), String::new()]);
     corpo.extend(r.texto.iter().cloned());
-    (
-        mddoc::cabecalho_jurisprudencia(&l.chave.titulo(), &limpo(&r.ementa), &link),
-        Some(limpo(&format!(
-            "{}\n\n{}",
-            primeira_linha(r, l.chave.ano),
-            r.ementa
-        ))),
-        limpo(&corpo.join("\n")),
-    )
+    let mut h = mddoc::cabecalho_jurisprudencia(&l.chave.titulo(), &limpo(&r.ementa), &link);
+    let mut resumo = limpo(&format!(
+        "{}\n\n{}",
+        primeira_linha(r, l.chave.ano),
+        r.ementa
+    ));
+    let mut corpo = limpo(&corpo.join("\n"));
+    Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 #[cfg(test)]
@@ -1246,8 +1246,8 @@ mod tests {
                  EMENTA: {ementa}\n\n\
                  RELATÓRIO\n\n\
                  Trata-se o presente do pedido de restituição de ICMS pleiteado por ALFA\n\
-                 COMÉRCIO FICTÍCIO LTDA inscrita no CNPJ 00.000.000/0001-00, por seu sócio, CPF nº\n\
-                 [CPF omitido].\n\
+                 COMÉRCIO FICTÍCIO LTDA inscrita no CNPJ [CNPJ 1], por seu sócio, CPF nº\n\
+                 [CPF 1].\n\
                  O Conselheiro Relator já o tinha pedido.\n\n\
                  VOTO\n\n\
                  Voto pelo deferimento do pedido.\n\n\
@@ -1333,6 +1333,43 @@ mod tests {
         let (cabecalho, _, _) = documento(&lido(&a, &t));
         assert!(cabecalho.ementa.contains("LOJA DE [NOME OMITIDO]"));
         assert!(cabecalho.link.ends_with("%2F2021"));
+    }
+
+    /// O mesmo número tem a mesma marca na ementa, no resumo e no corpo, contada na ordem de leitura. Ela só entra com o
+    /// documento montado: a linha do cabeçalho que começa pelo número é a continuação da parte, e traz um nome.
+    #[test]
+    fn o_cpf_e_o_cnpj_saem_do_documento_inteiro() {
+        let t = ESCANEADA
+            .replace(
+                "FICTÍCIO LTDA\nASSUNTO",
+                "FICTÍCIO LTDA\n11.444.777/0001-61 E BELTRANO EXEMPLO VAZ\nASSUNTO",
+            )
+            .replace(
+                "DE TRIBUTOS – ICMS\n",
+                "DE TRIBUTOS – CNPJ 11.444.777/0001-61\n",
+            )
+            .replace(
+                "LOJA FECHADA",
+                "LOJA DO CNPJ 11.222.333/0001-81 E DO CPF 529.982.247-25",
+            )
+            .replace(
+                "Voto pelo",
+                "Beltrano Exemplo Vaz, sócio da 11222333000181, CPF 111.222333-44. Voto pelo",
+            );
+        let a = arquivo(Some(2021), "900.21 ALFA - Relator.pdf");
+        let (cabecalho, resumo, corpo) = documento(&lido(&a, &t));
+        let ementa = "– LOJA DO CNPJ [CNPJ 1] E DO CPF [CPF 1] –";
+        assert!(cabecalho.ementa.contains(ementa), "{}", cabecalho.ementa);
+        let resumo = resumo.unwrap();
+        assert!(resumo.contains(ementa), "{resumo}");
+        for trecho in [
+            "\nREQUERENTE: o contribuinte\nASSUNTO : RESTITUIÇÃO DE TRIBUTOS – CNPJ [CNPJ 2]\n",
+            ementa,
+            "inscrita no CNPJ [CNPJ 3], por seu sócio, CPF nº\n[CPF 2].",
+            "[NOME OMITIDO], sócio da [CNPJ 1], CPF [CPF 3]. Voto pelo",
+        ] {
+            assert!(corpo.contains(trecho), "{trecho}: {corpo}");
+        }
     }
 
     #[test]
@@ -1669,6 +1706,15 @@ mod tests {
             r.texto.last().unwrap(),
             "acordo com o parecer da Procuradoria do Estado, nos termos do voto do Relator."
         );
+    }
+
+    /// O CPF ao lado do nome não faz da assinatura um texto.
+    #[test]
+    fn a_assinatura_do_relator_sai_com_o_cpf() {
+        let com_cpf = "FULANO EXEMPLO DE TAL 529.982.247-25\n";
+        let r = ler(&ESCANEADA.replace("FULANO EXEMPLO DE TAL\n", com_cpf)).unwrap();
+        assert!(r.texto.iter().all(|l| !l.contains("529.982")), "{r:?}");
+        assert_eq!(r.texto, ler(ESCANEADA).unwrap().texto);
     }
 
     #[test]

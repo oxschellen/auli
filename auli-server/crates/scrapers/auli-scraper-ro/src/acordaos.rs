@@ -26,7 +26,8 @@
 //!
 //! PARTES (D-TATERO-12) — o nome da parte não é gravado: a linha dela diz o papel ("o contribuinte"; [`papel`]). No resto do
 //! texto, o nome de pessoa vira "[NOME OMITIDO]" e a placa, "[PLACA OMITIDA]" (o [`auli_scraper_kit::pessoais`]); o CPF e o
-//! CNPJ viram "(...)". O nome da empresa no meio do texto fica, e o de quem julga ou fala pela Fazenda também.
+//! CNPJ viram `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]). O nome da empresa no meio do texto fica, e o de quem julga ou fala pela
+//! Fazenda também.
 //!
 //! GUARDAS — param a rodada sem gravar nada: arquivo anual ausente ou com menos folhas que [`ANUAIS`]; menos de
 //! [`MIN_CASOS`] casos de 2024 em diante nos posts; menos de [`MIN_SUMULAS`] súmulas e enunciados; [`MAX_FALHAS_SEGUIDAS`]
@@ -47,7 +48,7 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::{GetOpts, get_string};
 use auli_scraper_kit::pessoais::{
-    CPF_OMITIDO, NOME_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
+    Marcas, NOME_OMITIDO, juntar_partidos, pessoas, pessoas_do_texto, sem_dados_pessoais,
 };
 use auli_scraper_kit::{build_agent, cache, clean, docx, pdf};
 
@@ -1174,54 +1175,16 @@ fn trecho(s: &str) -> String {
     s.chars().take(80).collect()
 }
 
-/// O texto com o CPF (a regra do kit) e o CNPJ como "(...)" (D-TATERO-12). O CNPJ sem a pontuação, só o que tem os dígitos
-/// verificadores certos e não começa como um processo ("2018…"). O e-mail e o telefone saem também.
+/// O texto sem o e-mail e o telefone (D-TATERO-12).
 pub(crate) fn mascarar(texto: &str) -> String {
-    static NUMERO: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\d{2}\.?\d{2,3}\.?\d{3}\.?\s?/\s?\d{4}\s?[-–]?\s?\d{2}|\d+").unwrap()
-    });
     static EMAIL: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+").unwrap());
     static TELEFONE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\(\d{2}\)\s?\d{4,5}[\s-]?\d{4}\b").unwrap());
-    let texto = &EMAIL.replace_all(texto, "[e-mail omitido]");
-    let texto = &TELEFONE.replace_all(texto, "[telefone omitido]");
-    let t = NUMERO.replace_all(texto, |c: &regex::Captures| {
-        let m = c.get(0).unwrap();
-        let d: String = m.as_str().chars().filter(char::is_ascii_digit).collect();
-        let pontuado = m.as_str().contains('/');
-        let inteiro = !texto[..m.start()].ends_with(|c: char| c.is_ascii_digit())
-            && !texto[m.end()..].starts_with(|c: char| c.is_ascii_digit());
-        let esconde = inteiro
-            && match d.len() {
-                // Um CNPJ que o acórdão escreve sem um dos algarismos.
-                13 => pontuado && m.as_str().contains('.'),
-                14 => pontuado || !d.starts_with("20") && e_cnpj(&d),
-                _ => false,
-            };
-        if esconde {
-            "(...)".to_string()
-        } else {
-            m.as_str().to_string()
-        }
-    });
-    sem_cpf(&t).replace(CPF_OMITIDO, "(...)")
-}
-
-/// Os 14 dígitos com os dígitos verificadores certos: a soma dos anteriores com os pesos de 2 a 9, da direita para a
-/// esquerda, recomeçando do 2.
-fn e_cnpj(digitos: &str) -> bool {
-    let d: Vec<u32> = digitos.chars().filter_map(|c| c.to_digit(10)).collect();
-    d.iter().any(|x| *x != d[0])
-        && [12, 13].iter().all(|&n| {
-            let soma: u32 = d[..n]
-                .iter()
-                .rev()
-                .zip((2..=9).cycle())
-                .map(|(x, peso)| x * peso)
-                .sum();
-            soma * 10 % 11 % 10 == d[n]
-        })
+    let texto = EMAIL.replace_all(texto, "[e-mail omitido]");
+    TELEFONE
+        .replace_all(&texto, "[telefone omitido]")
+        .into_owned()
 }
 
 // ───────────────────────────── as partes ─────────────────────────────
@@ -1311,13 +1274,14 @@ fn sem_partes(voto: &[String]) -> (Vec<String>, Vec<String>) {
 
 /// As pessoas que o kit não vê nos textos do TATE: o responsável solidário sem o "Sr." antes do nome ("a responsabilidade
 /// solidária de Fulano de Tal", "apenas para: Fulano de Tal e Beltrano de Tal"), a firma individual ("a pessoa jurídica
-/// Fulano de Tal-ME"), o empresário, o gerente, o "SR" sem o ponto e o nome depois do CPF ("CPF (...) de Fulano de Tal").
+/// Fulano de Tal-ME"), o empresário, o gerente, o "SR" sem o ponto e o nome depois do CPF ("CPF 111.222.333-44 de Fulano
+/// de Tal").
 fn solidarios(texto: &str) -> Vec<Regex> {
     static APRESENTA: LazyLock<Regex> = LazyLock::new(|| {
         let trata = r"(?:(?i:sr|sra|srª|srs|senhor|senhora|senhores)\b[.ªº:]*\s+)?";
         let nome = r"\p{Lu}(?:\.|[\p{L}']*)(?:\s+(?:(?i:d[aeo]s?)\s+)?\p{Lu}(?:\.|[\p{L}']*))+";
         Regex::new(&format!(
-            r"(?:\b[Ss]olid[áa]ri[oa]s?(?:\s+\p{{Ll}}+){{0,3}}?|\bpessoa jurídica|\b[Rr]esponsabilização d[aeo]|\b(?i:empresári[oa]|gerente)|\bSRA?|\bCPF \(\.\.\.\) de)\s*:?\s+{trata}({nome}(?:(?:,|\s+e)\s+{trata}{nome})*)"
+            r"(?:\b[Ss]olid[áa]ri[oa]s?(?:\s+\p{{Ll}}+){{0,3}}?|\bpessoa jurídica|\b[Rr]esponsabilização d[aeo]|\b(?i:empresári[oa]|gerente)|\bSRA?|\bCPF [\d./\s–-]{{11,}} de)\s*:?\s+{trata}({nome}(?:(?:,|\s+e)\s+{trata}{nome})*)"
         ))
         .unwrap()
     });
@@ -1437,6 +1401,7 @@ fn linhas_do_pdf(texto: &str) -> (Vec<String>, usize) {
     let mut out: Vec<String> = Vec::new();
     let mut sem_texto = 0;
     // O texto termina com um "\f"; o que vem depois do último não é uma página.
+    let texto = juntar_partidos(texto);
     for pagina in texto.trim_end_matches('\u{c}').split('\u{c}') {
         if TERMO.is_match(pagina) {
             continue;
@@ -1692,7 +1657,7 @@ fn documento(j: &Julgado, titulo: &str) -> Doc {
         Some((a, m, d)) => format!("Sessão de {d:02}/{m:02}/{a}."),
         None => "A folha não traz a data da sessão.".to_string(),
     });
-    // De novo, sobre o texto inteiro: o número partido no fim da linha.
+    // De novo, sobre o texto inteiro: o telefone partido no fim da linha.
     let corpo = mascarar(&corpo.join("\n"));
     // O cabeçalho que só traz a Fazenda ou um órgão não tem nome a procurar.
     let partes = f
@@ -1706,12 +1671,11 @@ fn documento(j: &Julgado, titulo: &str) -> Doc {
     nomes.extend(solidarios(&corpo));
     let limpo = |t: &str| sem_pessoais(t, &nomes);
     let ementa = limpo(&f.ementa);
-    let resumo = [primeira_linha(f), ementa.clone(), limpo(&f.decisao)].join("\n\n");
-    (
-        mddoc::cabecalho_jurisprudencia(titulo, &manchete(&ementa), &j.link),
-        Some(resumo),
-        limpo(&corpo),
-    )
+    let mut resumo = [primeira_linha(f), ementa.clone(), limpo(&f.decisao)].join("\n\n");
+    let mut corpo = limpo(&corpo);
+    let mut h = mddoc::cabecalho_jurisprudencia(titulo, &manchete(&ementa), &j.link);
+    Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// "Resultado: cobrança cancelada (auto de infração improcedente). Recurso voluntário julgado pela 1ª Câmara do TATE em
@@ -1858,14 +1822,14 @@ fn documento_escaneado(c: &Caso) -> Doc {
     );
     let aviso = "O inteiro teor está só no PDF, que é uma imagem: o número do acórdão, o resultado e os votos não estão aqui.";
     let ementa = sem_pessoais(&mascarar(&c.ementa), &[]);
-    (
-        mddoc::cabecalho_jurisprudencia(&titulo, &ementa, c.link()),
-        Some(format!("{ementa}\n\n{aviso}")),
-        format!(
-            "PROCESSO: {}\nSESSÃO: {sessao}\n\nEMENTA (da lista do TATE): {ementa}\n\n{aviso}",
-            escrever_pat(&c.pat)
-        ),
-    )
+    let mut resumo = format!("{ementa}\n\n{aviso}");
+    let mut corpo = format!(
+        "PROCESSO: {}\nSESSÃO: {sessao}\n\nEMENTA (da lista do TATE): {ementa}\n\n{aviso}",
+        escrever_pat(&c.pat)
+    );
+    let mut h = mddoc::cabecalho_jurisprudencia(&titulo, &ementa, c.link());
+    Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 // ───────────────────────────── súmulas e enunciados ─────────────────────────────
@@ -1889,7 +1853,7 @@ fn ler_sumula(texto: &str, url: &str) -> Result<Doc> {
     // A página do Diário em 3 colunas (a Súmula 1): vale a primeira, que tem menos de 50 letras de largura e parte as
     // palavras no fim da linha.
     let em_colunas = EM_COLUNAS.is_match(texto);
-    let linhas: Vec<String> = texto
+    let linhas: Vec<String> = juntar_partidos(texto)
         .replace('\u{c}', "\n")
         .lines()
         .map(|l| match em_colunas {
@@ -1902,12 +1866,10 @@ fn ler_sumula(texto: &str, url: &str) -> Result<Doc> {
         let n = linhas[i..].iter().position(|l| FIM.is_match(l));
         &linhas[i..n.map_or(linhas.len(), |n| i + n)]
     };
-    let doc = |titulo: String, ementa: String, resumo: String, corpo: String| {
-        (
-            mddoc::cabecalho_jurisprudencia(&titulo, &ementa, url),
-            Some(resumo),
-            corpo,
-        )
+    let doc = |titulo: String, ementa: String, mut resumo: String, mut corpo: String| {
+        let mut h = mddoc::cabecalho_jurisprudencia(&titulo, &ementa, url);
+        Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+        (h, Some(resumo), corpo)
     };
 
     // O último título: antes dele vem "torna público … a edição da / Súmula 03:".
@@ -2433,25 +2395,11 @@ mod tests {
     }
 
     #[test]
-    fn o_cpf_e_o_cnpj_somem_e_o_processo_fica() {
-        assert_eq!(
-            mascarar("CPF 111.444.777-35 e CNPJ 11.222.333/0001-81"),
-            "CPF (...) e CNPJ (...)"
-        );
-        assert_eq!(
-            mascarar("CPF 11144477735, CNPJ 11222333000181"),
-            "CPF (...), CNPJ (...)"
-        );
-        // Partido pelo hífen da linha.
-        assert_eq!(mascarar("CNPJ: 11.222.333/0001- 81"), "CNPJ: (...)");
+    fn o_e_mail_e_o_telefone_somem() {
         assert_eq!(
             mascarar("contato@exemplo.test.br, tel. (69) 90000-0000, (69)9000 0000"),
             "[e-mail omitido], tel. [telefone omitido], [telefone omitido]"
         );
-        // O processo, o valor e os números de 11 e de 14 dígitos sem os verificadores certos.
-        let t = "PAT 20182799000001, R$ 1.234.567,89, relatório 11144477736, processo 01-000001-5, \
-                 guia 11222333000182";
-        assert_eq!(mascarar(t), t);
     }
 
     // ───────────── as partes ─────────────
@@ -2570,8 +2518,8 @@ mod tests {
                 "a responsabilização de [NOME OMITIDO], o empresário [NOME OMITIDO], a gerente [NOME OMITIDO] e o SR [NOME OMITIDO]",
             ),
             (
-                "a identidade e o CPF (...) de Fulano Exemplo Modelo.",
-                "a identidade e o CPF (...) de [NOME OMITIDO].",
+                "a identidade e o CPF 111.222.333-44 de Fulano Exemplo Modelo.",
+                "a identidade e o CPF 111.222.333-44 de [NOME OMITIDO].",
             ),
             (
                 "pelo Sr. Fiscal, pelo Sr. Auditor, pelo Sr. Procurador e pelo Sr. Conselheiro",
@@ -2614,7 +2562,6 @@ mod tests {
         let voto = p.voto.join("\n");
         assert!(voto.starts_with("PROCESSO : 20222999000011 EPAT 99001"));
         assert!(voto.contains("ACÓRDÃO Nº 902/22/1ª CÂMARA/TATE/SEFIN"));
-        assert!(voto.contains("O sócio (CPF (...)) e a filial (CNPJ (...)) pagaram"));
         assert!(
             voto.ends_with("Porto Velho, 16 de abril de 2024."),
             "{voto}"
@@ -2634,6 +2581,17 @@ mod tests {
             assert!(RUIDO.is_match(l), "{l}");
         }
         assert!(!RUIDO.is_match("O contrato foi assinado de forma regular."));
+    }
+
+    /// A linha só com o número da página sai; os dois últimos algarismos, sozinhos na linha, não.
+    #[test]
+    fn os_dois_ultimos_do_cpf_nao_sao_o_numero_da_pagina() {
+        let texto = CASO.replacen("É como voto.", "É como voto. CPF 529.982.247-\n25\n 7\n", 1);
+        let voto = ler_pdf(&texto).unwrap().voto.join("\n");
+        assert!(voto.contains("É como voto. CPF 529.982.247-25"), "{voto}");
+        let sumula = "Súmula 09:\n\"O CPF 529.982.247-\n25\n paga.\"\n Fulano de Tal\n";
+        let (h, ..) = ler_sumula(sumula, "u").unwrap();
+        assert_eq!(h.ementa, "O CPF [CPF 1] paga.");
     }
 
     #[test]
@@ -2916,6 +2874,24 @@ mod tests {
     }
 
     #[test]
+    fn a_manchete_o_resumo_e_o_corpo_tem_uma_conta_so() {
+        let com_cnpj = CASO.replace("CONVÊNIO ICMS 93/2015", "CNPJ 11.444.777/0001-61");
+        let p = ler_pdf(&com_cnpj).unwrap();
+        let mut j = julgado(p.folha);
+        j.voto = p.voto;
+        let (h, resumo, corpo) = documento(&j, "Acórdão TATE/RO 2ª Câmara nº 901/2024");
+        for campo in [&h.ementa, &resumo.unwrap(), &corpo] {
+            assert!(campo.contains("– CNPJ [CNPJ 1] – VENDA A"), "{campo}");
+        }
+        // O voto vem antes da ementa no corpo, mas depois da manchete.
+        assert!(
+            corpo.contains("O sócio (CPF [CPF 1]) e a filial (CNPJ [CNPJ 2]) pagaram"),
+            "{corpo}"
+        );
+        assert!(corpo.starts_with("PROCESSO: 20222999000011"));
+    }
+
+    #[test]
     fn o_documento_nao_traz_o_nome_da_parte_nem_o_de_pessoa() {
         let mut f = folha(0);
         let parte = f
@@ -2932,7 +2908,9 @@ mod tests {
             "O autuado, Fulano Exemplo Modelo, dirigia o caminhão de placa ABC1D23 do Sr. Sicrano Exemplo Teste.",
             "Beltrano Exemplo Amostra vendeu para a Comercial Exemplo Ltda.",
             "O sócio tem o CPF 111.444.777-",
-            "35 e paga.",
+            "35 e paga. O telefone é (69)",
+            "90000-0000. A guia traz o CPF 529.982.247-",
+            "25 de Sicrana Exemplo Teste.",
         ]
         .map(str::to_string)
         .into();
@@ -2953,7 +2931,7 @@ mod tests {
             "INTERESSADO: o contribuinte\n",
             "O autuado, [NOME OMITIDO], dirigia o caminhão de placa [PLACA OMITIDA] do Sr. [NOME OMITIDO].",
             "[NOME OMITIDO] vendeu para a Comercial Exemplo Ltda.",
-            "O sócio tem o CPF (...) e paga.",
+            "O sócio tem o CPF [CPF 1] e paga. O telefone é [telefone omitido]. A guia traz o CPF [CPF 2] de [NOME OMITIDO].",
         ] {
             assert!(corpo.contains(trecho), "falta {trecho}: {corpo}");
         }
@@ -2991,6 +2969,11 @@ mod tests {
         assert!(
             corpo.contains("EMENTA (da lista do TATE): ICMS") && corpo.contains("não estão aqui")
         );
+        c.ementa = "ICMS – VENDA AO CPF 529.982.247-25".to_string();
+        let (h, resumo, corpo) = documento_escaneado(&c);
+        for campo in [&h.ementa, &resumo.unwrap(), &corpo] {
+            assert!(campo.contains("ICMS – VENDA AO CPF [CPF 1]"), "{campo}");
+        }
         c.plena = true;
         assert!(
             documento_escaneado(&c)
@@ -3233,6 +3216,18 @@ mod tests {
             corpo.ends_with("Decide-se: suspender os efeitos da Súmula 05/2021."),
             "{corpo}"
         );
+    }
+
+    #[test]
+    fn o_cpf_e_o_cnpj_saem_da_sumula() {
+        let t = "Súmula 09:\n\"A empresa de CNPJ 11.222.333/0001-81 e o CPF 529.982.247-25 pagam.\"\n Fulano de Tal\n";
+        let (h, resumo, corpo) = ler_sumula(t, "u").unwrap();
+        for campo in [h.ementa, resumo.unwrap(), corpo] {
+            assert!(
+                campo.contains("A empresa de CNPJ [CNPJ 1] e o CPF [CPF 1] pagam."),
+                "{campo}"
+            );
+        }
     }
 
     #[test]

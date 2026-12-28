@@ -13,8 +13,8 @@
 //!
 //! DOCUMENTO (D-MACON-4..6) — título `Solução de Consulta SEFAZ/MA nº 22/2025`; `ementa` = a ementa em maiúsculas; `##
 //! corpo` = o título, a abertura, a ementa, os itens da resposta, os dispositivos legais e a data, sem a assinatura;
-//! `link` = a edição, na página da solução. O nome de pessoa e o CPF saem ([`auli_scraper_kit::pessoais`]); o da empresa
-//! que perguntou fica. O `## resumo` é a sinopse do `auli-collections ma sinopse`.
+//! `link` = a edição, na página da solução. O nome de pessoa, o CPF e o CNPJ saem ([`auli_scraper_kit::pessoais`]); o nome
+//! da empresa que perguntou fica. O `## resumo` é a sinopse do `auli-collections ma sinopse`.
 //!
 //! GUARDAS — param a rodada sem gravar nada: a busca truncada, as edições que falham em sequência e menos de
 //! [`MIN_SOLUCOES`] soluções lidas. A solução que não se lê fica de fora, com o motivo na saída.
@@ -26,7 +26,7 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result, anyhow, bail};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::docs;
-use auli_scraper_kit::pessoais::{pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, pessoas_do_texto, sem_dados_pessoais};
 use regex::Regex;
 
 use crate::diario::{self, Diario, Edicao, Linha, junto, mostrar};
@@ -209,14 +209,15 @@ fn ler(codigo: &str, ls: &[Linha]) -> Result<Option<Solucao>> {
     let fecho = diario::fecho(&corpo).ok_or_else(|| anyhow!("sem a data no fim"))?;
     let corpo = format!("{}\n\n{}.", corpo[..fecho.inicio].trim_end(), fecho.texto);
     let nomes = pessoas_do_texto(&corpo);
-    let limpo = |s: &str| sem_cpf(&sem_dados_pessoais(s, &nomes));
+    let [mut ementa, mut corpo] = [&ementa, &corpo].map(|s| sem_dados_pessoais(s, &nomes));
+    Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Some(Solucao {
         numero,
         ano,
         edicao: codigo.to_string(),
         pagina: ls[0].pagina,
-        ementa: limpo(&ementa),
-        corpo: limpo(&corpo),
+        ementa,
+        corpo,
     }))
 }
 
@@ -235,6 +236,21 @@ mod tests {
     }
 
     #[test]
+    fn o_cnpj_ganha_a_mesma_marca_na_ementa_e_no_corpo() {
+        let (s, _) = ler_edicao(&Edicao {
+            codigo: "EX20230412".to_string(),
+            texto: EDICAO.replace("MVA-", "CNPJ 11222333000181 ").replace(
+                "dá publicidade ao",
+                "CNPJ 11444777000161, dá publicidade ao",
+            ),
+        });
+        for campo in [&s[0].ementa, &s[0].corpo] {
+            assert!(campo.contains("TRIBUTÁRIA. CNPJ [CNPJ 1] "), "{campo}");
+        }
+        assert!(s[0].corpo.contains("CNPJ [CNPJ 2], dá"), "{}", s[0].corpo);
+    }
+
+    #[test]
     fn o_edital_de_2023_e_uma_solucao_de_consulta() {
         let (s, _) = lidas();
         // O 1º edital da fixture é de outra coisa.
@@ -249,7 +265,7 @@ mod tests {
              A GESTORA DO CORPO TÉCNICO PARA A TRIBUTAÇÃO DA SECRETARIA DE ESTADO DA FAZENDA DO MARANHÃO, no uso de suas \
              atribuições legais, dá publicidade ao Parecer nº 97/2023 – Consulta Fiscal.\n\n\
              EMENTA:CONSULTA FISCAL. ICMS. SUBSTITUIÇÃO TRIBUTÁRIA. MVA-ST.\n\n\
-             I – Trata-se de consulta de [NOME OMITIDO], CPF nº [CPF omitido], sobre a mercadoria do inciso II do art. 5º;\n\n\
+             I – Trata-se de consulta de [NOME OMITIDO], CPF nº [CPF 1], sobre a mercadoria do inciso II do art. 5º;\n\n\
              II.- A resposta está na posição da norma.\n\n\
              DISPOSITIVOS LEGAIS: Decreto nº 31.865/2016.\n\n\
              São Luís, 28 de março de 2023."

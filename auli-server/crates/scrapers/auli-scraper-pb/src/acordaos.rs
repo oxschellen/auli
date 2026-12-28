@@ -27,9 +27,9 @@
 //! PARTES (D-CRFPB-9) — os nomes das partes e dos advogados não são gravados: a linha da parte diz o papel ("Recorrente: o
 //! contribuinte"), e a do advogado sai. Um rótulo do cabeçalho que a leitura não conhece também sai (pode nomear uma
 //! parte), e a rodada avisa. O nome de pessoa que o texto repete, também na tela do cadastro colada no acórdão, vira "[NOME
-//! OMITIDO]", a placa de veículo, "[PLACA OMITIDA]", o CPF, "[CPF omitido]", o e-mail, "[e-mail omitido]", e o telefone,
-//! "[telefone omitido]"; o nome de empresa no meio do texto fica. As linhas da tabela de vendas a pessoas físicas também
-//! saem.
+//! OMITIDO]", a placa de veículo, "[PLACA OMITIDA]", o e-mail, "[e-mail omitido]", o telefone, "[telefone omitido]", e o CPF,
+//! o CNPJ e a chave de nota fiscal, `[CPF 1]`, `[CNPJ 1]` e `[CHAVE_NFE 1]` ([`Marcas`]); o nome de empresa no meio do texto
+//! fica. As linhas da tabela de vendas a pessoas físicas também saem.
 //!
 //! SÚMULAS (D-CRFPB-11) — as 4 vigentes, ratificadas em 2019, transcritas do Diário Oficial em [`SUMULAS`].
 //!
@@ -52,9 +52,7 @@ use ureq::Agent;
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::{GetOpts, get_string};
-use auli_scraper_kit::pessoais::{
-    CPF_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
-};
+use auli_scraper_kit::pessoais::{Marcas, pessoas, pessoas_do_texto, sem_dados_pessoais};
 use auli_scraper_kit::{build_agent, cache, clean, decode_entities, pdf};
 
 const HOST: &str = "https://www.sefaz.pb.gov.br";
@@ -122,7 +120,7 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<()> {
     let mut docs: Vec<Doc> = Vec::new();
     for (chave, l) in identificar(lidos, &escolhidos, &mut avisos) {
         avisos.extend(l.ac.avisos().map(|a| format!("{}: {a}", chave.titulo())));
-        docs.push(documento(chave, &l));
+        docs.push(documento(chave, l));
     }
     for a in &avisos {
         println!("⚠️  {a}");
@@ -222,7 +220,11 @@ fn documento_do_artigo(
 /// traz o nome da parte. O que não se lê como acórdão fica à parte, só para o `--usecache`: o artigo pode ter sido
 /// postado pela metade ou com o arquivo errado, e é pedido de novo na rodada seguinte.
 fn guardar(data_dir: &str, link: &str, fonte: &Fonte) {
-    let recusado = if ler(fonte).is_err() { RECUSADO } else { "" };
+    let recusado = if ler(fonte, &mut Marcas::default()).is_err() {
+        RECUSADO
+    } else {
+        ""
+    };
     match fonte {
         Fonte::Pdf(t) => cache::write(data_dir, CACHE, &format!("{link}{recusado}#pdf"), t),
         Fonte::Pagina(m) => cache::write(data_dir, CACHE, &format!("{link}{recusado}"), m),
@@ -577,14 +579,15 @@ fn ano_corrente() -> u32 {
 // ───────────────────────────── a leitura ─────────────────────────────
 
 /// Um acórdão lido e o artigo de onde veio.
-#[derive(Debug)]
 struct Lido<'a> {
     entrada: &'a Entrada,
     ac: Acordao,
+    /// As dos CPFs que a leitura já tirou; [`documento`] continua a conta.
+    marcas: Marcas,
 }
 
 /// O que a rodada leu; `fora` e `falhas` são (link, motivo).
-#[derive(Debug, Default)]
+#[derive(Default)]
 struct Leitura<'a> {
     lidos: Vec<Lido<'a>>,
     fora: Vec<(String, String)>,
@@ -623,8 +626,13 @@ fn ler_todos<'a>(
             }
         };
         seguidas = 0;
-        match ler(&fonte) {
-            Ok(ac) => l.lidos.push(Lido { entrada, ac }),
+        let mut marcas = Marcas::default();
+        match ler(&fonte, &mut marcas) {
+            Ok(ac) => l.lidos.push(Lido {
+                entrada,
+                ac,
+                marcas,
+            }),
             Err(e) => l.fora.push((entrada.link.clone(), format!("{e:#}"))),
         }
     }
@@ -913,13 +921,15 @@ fn sem_moldura(texto: &str) -> Vec<String> {
     out
 }
 
-/// Lê um acórdão. Erro, com o motivo, se falta uma das marcas dele.
-fn ler(fonte: &Fonte) -> Result<Acordao> {
+/// Lê um acórdão. Erro, com o motivo, se falta uma das marcas dele. O CPF sai antes de tudo, porque é ao lado da marca dele
+/// que se acham alguns nomes; as `marcas` seguem com o acórdão até o [`documento`].
+fn ler(fonte: &Fonte, marcas: &mut Marcas) -> Result<Acordao> {
     let ls: Vec<String> = match fonte {
         Fonte::Pdf(t) if t.trim().is_empty() => bail!("PDF sem texto"),
-        Fonte::Pdf(t) => sem_moldura(&sem_cpf(t)),
+        Fonte::Pdf(t) => sem_moldura(&marcas.sem_cpf(t)),
         // Na página, cada linha é um parágrafo. Em 97, uma delas começa por um "#" que sobrou do editor do site.
-        Fonte::Pagina(m) => sem_cpf(&html_para_texto(m, Opcoes::default()))
+        Fonte::Pagina(m) => marcas
+            .sem_cpf(&html_para_texto(m, Opcoes::default()))
             .lines()
             .map(|l| l.trim_start_matches('#').trim_start())
             .flat_map(decisao_em_paragrafo)
@@ -1199,21 +1209,20 @@ fn fim_da_sessao(ls: &[String], i: usize) -> usize {
 
 /// O texto sem as linhas da tabela que lista vendas a pessoas físicas, com o nome partido em volta do CPF. São 3.599 em
 /// um acórdão; no lugar de cada sequência delas fica um aviso. Nas listas de notas fiscais de outros 2 ("04/02/2020 FULANO DE
-/// TAL [CPF omitido]"), sai só o nome.
+/// TAL [CPF 1]"), sai só o nome.
 fn sem_vendas_a_pessoas(ls: &[String]) -> Vec<String> {
     const OMITIDAS: &str = "[vendas a pessoas físicas omitidas]";
     // A data e o valor ou, na linha que a quebra da página rearruma, o período e o CPF.
     static VENDA: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\d{2}/\d{2}/\d{4}\s+[\d.]+,\d{2}|(?:^|[^/\d])\d{2}/\d{4} \[CPF omitido\]")
-            .unwrap()
+        Regex::new(r"\d{2}/\d{2}/\d{4}\s+[\d.]+,\d{2}|(?:^|[^/\d])\d{2}/\d{4} \[CPF \d+\]").unwrap()
     });
     static EMITENTE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(\d{2}/\d{2}/\d{4} )\p{Lu}[\p{Lu} ]+( \[CPF omitido\])").unwrap()
+        Regex::new(r"(\d{2}/\d{2}/\d{4} )\p{Lu}[\p{Lu} ]+( \[CPF \d+\])").unwrap()
     });
     let mut out: Vec<String> = Vec::new();
     for p in ls.split(|l| l.is_empty()).filter(|p| !p.is_empty()) {
         let venda = p.len() <= 8
-            && p.iter().any(|l| l.contains(CPF_OMITIDO))
+            && p.iter().any(|l| l.contains("[CPF "))
             && p.iter().any(|l| VENDA.is_match(l));
         if !venda {
             out.extend(
@@ -1902,7 +1911,7 @@ impl Acordao {
 }
 
 /// O documento de um acórdão (D-CRFPB-8). Sem o resultado por extenso, a decisão vem antes das teses.
-fn documento(chave: Chave, l: &Lido) -> Doc {
+fn documento(chave: Chave, l: Lido) -> Doc {
     let ac = &l.ac;
     let mut resumo = vec![primeira_linha(ac)];
     if let Resultado::Dito(_) = ac.resultado {
@@ -1918,11 +1927,12 @@ fn documento(chave: Chave, l: &Lido) -> Doc {
     corpo.extend(ac.teses.iter().cloned());
     corpo.push(String::new());
     corpo.push(ac.texto.clone());
-    (
-        mddoc::cabecalho_jurisprudencia(&chave.titulo(), &ac.manchete, &l.entrada.link),
-        Some(resumo.join("\n\n")),
-        corpo.join("\n").trim_end().to_string(),
-    )
+    let mut h = mddoc::cabecalho_jurisprudencia(&chave.titulo(), &ac.manchete, &l.entrada.link);
+    let mut resumo = resumo.join("\n\n");
+    let mut corpo = corpo.join("\n").trim_end().to_string();
+    l.marcas
+        .fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// "Resultado: cobrança cancelada (auto de infração improcedente). Recurso de ofício, julgado pela Segunda Câmara de
@@ -2061,21 +2071,21 @@ mod tests {
         entradas.iter().map(|e| (e.chave, e.clone())).collect()
     }
 
+    /// Só a leitura, sem o documento.
+    fn ler(fonte: &Fonte) -> Result<Acordao> {
+        super::ler(fonte, &mut Marcas::default())
+    }
+
     fn pdf(texto: &str) -> Acordao {
         ler(&Fonte::Pdf(texto.to_string())).unwrap()
     }
 
     /// (cabeçalho, resumo, corpo) do documento de uma fonte.
     fn doc(fonte: Fonte) -> (DocHeader, String, String) {
-        let ac = ler(&fonte).unwrap();
         let entrada = entrada(80, 2025, 100);
-        let (h, r, c) = documento(
-            k(80, 2025),
-            &Lido {
-                entrada: &entrada,
-                ac,
-            },
-        );
+        let fonte = std::cell::Cell::new(Some(fonte));
+        let mut l = ler_todos(&[&entrada], 0, |_| Ok(fonte.take())).unwrap();
+        let (h, r, c) = documento(k(80, 2025), l.lidos.pop().unwrap());
         (h, r.unwrap(), c)
     }
 
@@ -2344,7 +2354,11 @@ mod tests {
                 .map(|entrada| {
                     let mut ac = pdf(COMUM);
                     ac.numero = Some(numero);
-                    Lido { entrada, ac }
+                    Lido {
+                        entrada,
+                        ac,
+                        marcas: Marcas::default(),
+                    }
                 })
                 .collect::<Vec<_>>()
         };
@@ -2377,7 +2391,11 @@ mod tests {
                 .map(|entrada| {
                     let mut ac = pdf(COMUM);
                     ac.numero = (entrada.id == ARQUIVO_TROCADO.0).then_some(numero);
-                    Lido { entrada, ac }
+                    Lido {
+                        entrada,
+                        ac,
+                        marcas: Marcas::default(),
+                    }
                 })
                 .collect::<Vec<_>>()
         };
@@ -2416,7 +2434,7 @@ mod tests {
         assert_eq!(p.len(), 4);
         assert!(
             p[3].starts_with("A C O R D A M")
-                && p[3].ends_with("em desfavor de [NOME OMITIDO] [CPF omitido].")
+                && p[3].ends_with("em desfavor de [NOME OMITIDO] [CPF 1].")
         );
         // A decisão atravessa a página: a moldura não fica no meio dela.
         assert!(
@@ -2455,6 +2473,39 @@ mod tests {
         assert_eq!(c.matches("FALTA DE RECOLHIMENTO DO ICMS").count(), 1);
         // A nota de rodapé depois da assinatura fica.
         assert!(c.ends_with("a declaração de inconstitucionalidade."));
+    }
+
+    #[test]
+    fn um_numero_tem_uma_marca_so_no_documento_inteiro() {
+        // O CPF do autuante sai com a linha dele, e não deixa buraco na conta. O último, partido pelo carimbo, só se lê
+        // depois de a moldura sair, e não pode levar a marca de outro.
+        let texto = COMUM
+            .replace("Autuante: SICRANO DE EXEMPLO", "Autuante: SICRANO DE EXEMPLO 529.982.247-25")
+            .replace("IMPROCEDENCIA.", "IMPROCEDENCIA. CNPJ 11.222.333/0001-81.")
+            .replace("- Contribuinte com", "- Contribuinte de CNPJ 11.222.333/0001-81 com")
+            .replace(
+                "Em exame o recurso de ofício.",
+                "Em exame a chave 43260111222333000181550010000012341123456780, do CNPJ 11222333000181, e os CPFs \
+                 111.222.333-44 e 222.333.444-\nIDENTIFICADOR: 0A1B.2C3D.4E5F.6A7B\n55.",
+            );
+        let (h, r, c) = doc(Fonte::Pdf(texto));
+        assert!(
+            h.ementa
+                .contains("IMPROCEDENCIA. CNPJ [CNPJ 1]. RECURSO DE OFÍCIO."),
+            "{}",
+            h.ementa
+        );
+        assert!(
+            r.contains("- Contribuinte de CNPJ [CNPJ 1] com inscrição")
+                && r.ends_with("em desfavor de [NOME OMITIDO] [CPF 1]."),
+            "{r}"
+        );
+        assert!(
+            c.contains(
+                "Em exame a chave [CHAVE_NFE 1], do CNPJ [CNPJ 1], e os CPFs [CPF 2] e [CPF 3]."
+            ),
+            "{c}"
+        );
     }
 
     #[test]
@@ -2514,10 +2565,7 @@ mod tests {
             "em desfavor de MARIA\n   IDENTIFICADOR: 0A1B.2C3D.4E5F.6A7B\n\n\n\n",
             1,
         )));
-        assert!(
-            r.ends_with("em desfavor de [NOME OMITIDO] [CPF omitido]."),
-            "{r}"
-        );
+        assert!(r.ends_with("em desfavor de [NOME OMITIDO] [CPF 1]."), "{r}");
         // Em 4 a ementa é só a manchete.
         let (antes, teses) = COMUM.split_once("- A documentação").unwrap();
         let sem_teses = format!("{antes}{}", &teses[teses.find("Vistos").unwrap()..]);
@@ -2992,7 +3040,11 @@ mod tests {
             let mut e = e[0].clone();
             e.processo = processo.map(str::to_string);
             let mut avisos = Vec::new();
-            let lidos = vec![Lido { entrada: &e, ac }];
+            let lidos = vec![Lido {
+                entrada: &e,
+                ac,
+                marcas: Marcas::default(),
+            }];
             let v = identificar(lidos, &listados(&[e.clone()]), &mut avisos);
             let lido = v.into_values().next().unwrap();
             (lido.ac.cabecalho, avisos)
@@ -3687,7 +3739,7 @@ mod tests {
             "cadastral jurídica estabelecimento\nZULMIRO EMPRESÁRIO UNIDADE\n01/01/2009 --- ATIVO MATRIZ NORMAL PATOS\n\
              DE EXEMPLO ME (INDIVIDUAL) PRODUTIVA\nZULMIRA\nEMPRESÁRIO UNIDADE JOAO\n01/01/2009 01/02/2010 MODELO DE \
              ATIVO MATRIZ\n(INDIVIDUAL) PRODUTIVA PESSOA\n\nEXEMPLO\nPETRUS MODELO UNIDADE SIMPLES PATOS\n\
-             01/01/2009 [CPF omitido] ATIVO EMPRESÁRIO (INDIVIDUAL) MATRIZ\nFICTÍCIA CARNES UNIDADE SIMPLES PATOS\n\
+             01/01/2009 [CPF 1] ATIVO EMPRESÁRIO (INDIVIDUAL) MATRIZ\nFICTÍCIA CARNES UNIDADE SIMPLES PATOS\n\
              01/01/2012 --- LTDA ATIVO SOCIEDADE EMPRESÁRIA LIMITADA",
         );
         assert_eq!(
@@ -3695,7 +3747,7 @@ mod tests {
             "cadastral jurídica estabelecimento\n[NOME OMITIDO] EMPRESÁRIO UNIDADE\n01/01/2009 --- ATIVO MATRIZ NORMAL \
              PATOS\n[NOME OMITIDO] ME (INDIVIDUAL) PRODUTIVA\n[NOME OMITIDO]\nEMPRESÁRIO UNIDADE JOAO\n01/01/2009 \
              01/02/2010 [NOME OMITIDO] ATIVO MATRIZ\n(INDIVIDUAL) PRODUTIVA PESSOA\n\n[NOME OMITIDO]\n[NOME OMITIDO] \
-             UNIDADE SIMPLES PATOS\n01/01/2009 [CPF omitido] ATIVO EMPRESÁRIO (INDIVIDUAL) MATRIZ\nFICTÍCIA CARNES \
+             UNIDADE SIMPLES PATOS\n01/01/2009 [CPF 1] ATIVO EMPRESÁRIO (INDIVIDUAL) MATRIZ\nFICTÍCIA CARNES \
              UNIDADE SIMPLES PATOS\n01/01/2012 --- LTDA ATIVO SOCIEDADE EMPRESÁRIA LIMITADA"
         );
         // Na página, uma coluna por parágrafo.
@@ -3715,6 +3767,15 @@ mod tests {
         )
         .texto;
         assert!(!t.contains("ZULMIRO") && !t.contains("MODELO"), "{t}");
+        // Na página, com o CPF ao lado do nome.
+        let (_, _, c) = doc(pagina_com(
+            " o recurso.",
+            " o recurso.</p><p>ZULMIRO MODELO 529.982.247-25 ATIVO</p><p>EMPRES&Aacute;RIO (INDIVIDUAL)",
+        ));
+        assert!(
+            c.contains("[NOME OMITIDO] [CPF 1] ATIVO\nEMPRESÁRIO"),
+            "{c}"
+        );
     }
 
     #[test]
@@ -3799,7 +3860,7 @@ mod tests {
             t.contains("As vendas:\n\n[vendas a pessoas físicas omitidas]\n\nLoja FICTÍCIA CARNES"),
             "{t}"
         );
-        assert!(!t.contains("ZULMIRA") && t.contains("O CPF [CPF omitido] fica."));
+        assert!(!t.contains("ZULMIRA") && t.contains("O CPF [CPF 1] fica."));
 
         // A linha que atravessa a página traz a mercadoria entre a data e o valor.
         let quebrada = "Pessoa Física 02/2017 111.444.777-35 ZULMIRA MODELO 240041 04/02/2017 FARELO 7.414,64 1.334,64\n(CPF) DE \
@@ -3818,7 +3879,7 @@ mod tests {
                      CARNES LTDA Autorizada R$ 285,00";
         let t = com("Recorrida: FICTÍCIA LTDA", notas).texto;
         assert!(
-            t.contains("259 1 06/06/2020 [NOME OMITIDO] [CPF omitido] Autorizada R$ 987,40\n260 1 07/06/2020 FICTÍCIA CARNES LTDA"),
+            t.contains("259 1 06/06/2020 [NOME OMITIDO] [CPF 1] Autorizada R$ 987,40\n260 1 07/06/2020 FICTÍCIA CARNES LTDA"),
             "{t}"
         );
     }

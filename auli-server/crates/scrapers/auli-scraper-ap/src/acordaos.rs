@@ -22,8 +22,8 @@
 //! SIGDoc (D-CERFAP-11), que não traz nome.
 //!
 //! NOMES (D-CERFAP-9, a regra da D-TARFDF-9) — as partes viram o papel ("o contribuinte"), e o CAD/ICMS e o CNPJ delas saem;
-//! o nome de pessoa e a placa que o texto repete viram "[NOME OMITIDO]" e "[PLACA OMITIDA]"; o CPF e o código da doença
-//! (CID) também saem. O relator fica.
+//! o nome de pessoa e a placa que o texto repete viram "[NOME OMITIDO]" e "[PLACA OMITIDA]"; o CPF e o CNPJ, `[CPF 1]` e
+//! `[CNPJ 1]` ([`Marcas`]); o código da doença (CID) também sai. O relator fica.
 //!
 //! GUARDAS — param a rodada sem gravar nada: uma pasta que não se acha; menos de [`MIN_ARQUIVOS`] arquivos;
 //! [`MAX_FALHAS_SEGUIDAS`] seguidos que não vêm; mais de [`MAX_FORA`] sem o próprio acórdão.
@@ -39,7 +39,7 @@ use scraper::{Html, Selector};
 use ureq::tls::{Certificate, RootCerts, TlsConfig};
 
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::pessoais::{pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, pessoas, pessoas_do_texto, sem_dados_pessoais};
 use auli_scraper_kit::{cache, clean, pdf};
 
 /// A página do CERF no portal da SEFAZ, de onde sai o endereço da pasta "Acórdãos".
@@ -669,8 +669,9 @@ fn documento(a: &Arquivo, ac: &Acordao) -> Doc {
     let mut nomes = pessoas(ac.partes.iter().map(String::as_str).chain(firmas));
     // Quem a decisão apresenta sai também da ementa.
     nomes.extend(pessoas_do_texto(&texto));
-    let limpo = |t: &str| {
-        let t = sem_cpf(&sem_dados_pessoais(t, &nomes));
+    let mut marcas = Marcas::default();
+    let mut limpo = |t: &str| {
+        let t = marcas.tirar(&sem_dados_pessoais(t, &nomes));
         CID.replace_all(&t, "[CID omitido]").into_owned()
     };
     let ementa = limpo(&ac.ementa);
@@ -678,7 +679,7 @@ fn documento(a: &Arquivo, ac: &Acordao) -> Doc {
     let cabecalho: Vec<String> = ac.cabecalho.iter().map(|l| limpo(l)).collect();
 
     let linha = primeira_linha(&cabecalho, &ementa, &decisao);
-    let resumo = format!("{linha}\n\n{ementa}");
+    let mut resumo = format!("{linha}\n\n{ementa}");
     let mut corpo = vec![a.chave.titulo()];
     corpo.extend(cabecalho);
     corpo.push(format!("\nEMENTA: {ementa}\n\nACÓRDÃO"));
@@ -689,11 +690,10 @@ fn documento(a: &Arquivo, ac: &Acordao) -> Doc {
     } else {
         decisao
     });
-    (
-        mddoc::cabecalho_jurisprudencia(&a.chave.titulo(), &manchete(&ementa), &a.link),
-        Some(resumo),
-        corpo.join("\n"),
-    )
+    let mut corpo = corpo.join("\n");
+    let mut h = mddoc::cabecalho_jurisprudencia(&a.chave.titulo(), &manchete(&ementa), &a.link);
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 const CORTADO: &str =
@@ -1089,7 +1089,7 @@ mod tests {
              REC: a Fazenda Pública Estadual\nINT: o contribuinte\nRELATOR: PEDRO EXEMPLO NEVES\n\
              DATA DO JULGAMENTO: 26/02/2025\n\nEMENTA: ICMS SUBSTITUIÇÃO TRIBUTÁRIA. AUTO DE INFRAÇÃO. ENCERRAMENTO DE \
              FASE. APLICAÇÃO DA SÚMULA 03 - CERF/AP. IMPROCEDÊNCIA. 1. Aplicação do enunciado da súmula 03 do CERF/ AP, \
-             citado no acórdão ACÓRDÃO Nº 020/2024 e no recurso de [NOME OMITIDO], CPF [CPF omitido], sobre o veículo de \
+             citado no acórdão ACÓRDÃO Nº 020/2024 e no recurso de [NOME OMITIDO], CPF [CPF 1], sobre o veículo de \
              placa [PLACA OMITIDA], impõe-se a verdade material. 2. Improcedência da ação fiscal, uma vez constatado o \
              pagamento.\n\nACÓRDÃO\nVistos, relatados, e discutidos os presentes autos, o Conselho Estadual de Recursos \
              Fiscais CERF/AP, por unanimidade de votos de seus membros, conheceu do Recurso de Ofício, para, no mérito, \
@@ -1245,17 +1245,35 @@ mod tests {
     #[test]
     fn a_pessoa_que_a_decisao_apresenta_sai_tambem_da_ementa() {
         let ac = Acordao {
-            cabecalho: vec![],
+            cabecalho: vec!["PROCESSO: 1, do CPF 111.444.777-35".into()],
             partes: vec![],
-            ementa: "ICMS. Autuação de BELTRANA EXEMPLO DIAS.".into(),
+            ementa: "ICMS. AUTUAÇÃO DE BELTRANA EXEMPLO DIAS, CPF 123.456.789-09.".into(),
             decisao: "Vistos, manteve a exigência do sócio Beltrana Exemplo Dias.".into(),
         };
         let (h, resumo, corpo) = documento(&arquivo(1, 2024), &ac);
-        let tudo = format!("{}{}{corpo}", h.ementa, resumo.unwrap()).to_uppercase();
+        let resumo = resumo.unwrap();
+        for campo in [&h.ementa, &resumo, &corpo] {
+            assert!(campo.contains("DE [NOME OMITIDO], CPF [CPF 1]"), "{campo}");
+        }
+        // A conta é uma só, e começa na ementa.
+        assert!(corpo.contains("PROCESSO: 1, do CPF [CPF 2]\n"), "{corpo}");
+        let tudo = format!("{}{resumo}{corpo}", h.ementa).to_uppercase();
         assert!(
             tudo.contains("[NOME OMITIDO]") && !tudo.contains("BELTRANA"),
             "{tudo}"
         );
+    }
+
+    #[test]
+    fn a_manchete_nao_corta_o_cpf_partido_na_linha() {
+        let ac = Acordao {
+            cabecalho: vec![],
+            partes: vec![],
+            ementa: "ICMS. MULTA DO CPF 529.982. 247-25 mantida.".into(),
+            decisao: "Vistos, manteve a multa.".into(),
+        };
+        let (h, ..) = documento(&arquivo(1, 2024), &ac);
+        assert_eq!(h.ementa, "ICMS. MULTA DO CPF [CPF 1] mantida.");
     }
 
     #[test]

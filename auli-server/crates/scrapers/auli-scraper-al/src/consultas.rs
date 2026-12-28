@@ -15,8 +15,9 @@
 //! DOCUMENTO (D-ALCON-4..8 e 11) — título `Solução de Consulta nº 349/2026`; `ementa` = a do PDF, achada pela da lista,
 //! que vem cortada em 40; `## corpo` = do fim da ementa até a data ou a primeira assinatura, com as linhas do PDF juntas
 //! em parágrafos e as notas de rodapé que vêm depois das assinaturas; sem o cabeçalho, sem a moldura de cada página e
-//! sem quem assina. CNPJ, CPF e inscrição estadual viram "XXXX", e também o nome da empresa que ficou aberto na linha
-//! "INTERESSADO:"; o nome de pessoa e a placa saem pela regra do [`auli_scraper_kit::pessoais`]. O aviso "PARECER NULO
+//! sem quem assina. A inscrição estadual vira "XXXX", e também o nome da empresa que ficou aberto na linha
+//! "INTERESSADO:"; o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]); o nome de pessoa e a placa saem pela regra do
+//! [`auli_scraper_kit::pessoais`]. O aviso "PARECER NULO
 //! CONFORME…", do alto do PDF, abre a ementa e o corpo. `link` = a página do portal, que baixa o PDF. A consulta que
 //! outra declara nula sem que o PDF dela o diga (a 280/2026) leva o mesmo aviso. O `## resumo` é a sinopse do
 //! `auli-collections al sinopse`.
@@ -39,9 +40,7 @@ use serde_json::{Value, json};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::{GetOpts, get_string, post_json};
-use auli_scraper_kit::pessoais::{
-    CPF_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
-};
+use auli_scraper_kit::pessoais::{Marcas, pessoas, pessoas_do_texto, sem_dados_pessoais};
 use auli_scraper_kit::{cache, clean, docs, pdf};
 
 const API: &str = "https://gcs2.sefaz.al.gov.br/sfz-gcs-api/api";
@@ -641,14 +640,14 @@ fn ler(id: (u32, u32), d: &Documento, ementa_da_lista: &str) -> Result<Lido, Str
         None => pessoas_abertas(&ls[..inicio]),
     };
     nomes.extend(pessoas_do_texto(&sem_fundo(&corpo)));
-    let limpo = |t: &str| {
+    let mut marcas = Marcas::default();
+    let mut limpo = |t: &str| {
         let t = sem_dados_pessoais(&sem_fundo(t), &nomes).replace(MARCA_DO_FUNDO, "");
-        mascarar(&t, empresa.as_deref())
+        mascarar(&marcas.tirar(&t), empresa.as_deref())
     };
-    Ok(Lido {
-        ementa: limpo(&ementa),
-        corpo: limpo(&corpo),
-    })
+    let [mut ementa, mut corpo] = [&ementa, &corpo].map(|t| limpo(t));
+    marcas.fechar(&mut [&mut ementa, &mut corpo]);
+    Ok(Lido { ementa, corpo })
 }
 
 /// As linhas do parecer, sem a moldura: a linha que, com os algarismos trocados, está em todas as páginas sai do alto e
@@ -821,19 +820,13 @@ fn sem_fundo(texto: &str) -> String {
         .into_owned()
 }
 
-/// CNPJ, CPF, inscrição estadual e a empresa do cabeçalho viram "XXXX", a marca do próprio portal (D-ALCON-7).
+/// A inscrição estadual e a empresa do cabeçalho viram "XXXX", a marca do próprio portal (D-ALCON-7).
 fn mascarar(texto: &str, empresa: Option<&str>) -> String {
-    static CADASTRO: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\b(?:\d{2}\.\d{3}\.\d{3}/\d{4}|\d{3}\.\d{3}\.\d{3})\s?[-‐‑–]\s?\d{2}\b")
-            .unwrap()
-    });
     static INSCRICAO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)\b((?:CACEAL|inscri[çc][ãa]o\s+estadual)\s*(?:n\s*[.º°o]+)?\s*:?\s*)\d[\d. ‐‑–-]{6,}\d\b")
             .unwrap()
     });
-    // O kit acha também o CPF sem pontuação; o hífen U+2010, que veio em 2 CNPJs, só o `CADASTRO` lê.
-    let t = sem_cpf(&CADASTRO.replace_all(texto, "XXXX")).replace(CPF_OMITIDO, "XXXX");
-    let t = INSCRICAO.replace_all(&t, "${1}XXXX");
+    let t = INSCRICAO.replace_all(texto, "${1}XXXX");
     match empresa {
         // "… S.A., atuando": o ponto da sigla vai junto.
         Some(nome) => t.replace(&format!("{nome}."), "XXXX").replace(nome, "XXXX"),
@@ -1294,24 +1287,41 @@ Criado por 00000000191, versão 31 por 00000000191 em 19/08/2021 10:59:32.
     }
 
     #[test]
-    fn cnpj_cpf_e_inscricao_viram_xxxx_e_as_normas_ficam() {
+    fn a_inscricao_vira_xxxx_e_as_normas_ficam() {
         assert_eq!(
             mascarar(
-                "inscrita no CNPJ n.º 00.000.000/0001-91 e Inscrição Estadual n.º 24000000-0, (CACEAL n.º \
-                 240000000); CNPJ 00.000.000/0001- 91 e 00.000.000/0001‐91; CPF 000.000.001-91; Decreto n.º \
-                 25.370/2013, CACEAL, item 21 e inscrição estadual, conforme § 9º",
+                "inscrita com a Inscrição Estadual n.º 24000000-0, (CACEAL n.º 240000000); Decreto n.º 25.370/2013, \
+                 CACEAL, item 21 e inscrição estadual, conforme § 9º",
                 None
             ),
-            "inscrita no CNPJ n.º XXXX e Inscrição Estadual n.º XXXX, (CACEAL n.º XXXX); CNPJ XXXX e XXXX; CPF \
-             XXXX; Decreto n.º 25.370/2013, CACEAL, item 21 e inscrição estadual, conforme § 9º"
+            "inscrita com a Inscrição Estadual n.º XXXX, (CACEAL n.º XXXX); Decreto n.º 25.370/2013, CACEAL, item 21 \
+             e inscrição estadual, conforme § 9º"
         );
-        // O número do item seguinte não faz parte da inscrição, e o CPF pode vir sem pontuação.
+        // O número do item seguinte não faz parte da inscrição.
         assert_eq!(
-            mascarar(
-                "FICTÍCIO 12345678909, CACEAL n.º 240000000\n\n2. Assim",
-                None
+            mascarar("CACEAL n.º 240000000\n\n2. Assim", None),
+            "CACEAL n.º XXXX\n\n2. Assim"
+        );
+    }
+
+    /// Os portais escrevem alguns CNPJ com o hífen U+2010.
+    #[test]
+    fn o_cpf_e_o_cnpj_ganham_a_mesma_marca_na_ementa_e_no_corpo() {
+        let ementa = "EMENTA: CONSULTA FISCAL. Isenção para o CNPJ 11.222.333/0001‐81.\n\n";
+        // A filial vem antes, e a conta é uma só. A regra da inscrição não leva um pedaço do CNPJ.
+        let meio = "1. A filial, inscrição estadual nº 11.444.777/0001-61, a consulente, CNPJ n.º 11.222.333/0001- 81, e o \
+                    sócio, CPF 529.982.247-25, perguntam.\n\n";
+        let l = lido(
+            &format!("{ALTO}{ementa}{meio}{RELATO}{FECHO}"),
+            "CONSULTA FISCAL. Isenção para...",
+        );
+        assert_eq!(l.ementa, "CONSULTA FISCAL. Isenção para o CNPJ [CNPJ 1].");
+        assert!(
+            l.corpo.contains(
+                "nº [CNPJ 2], a consulente, CNPJ n.º [CNPJ 1], e o sócio, CPF [CPF 1], perguntam."
             ),
-            "FICTÍCIO XXXX, CACEAL n.º XXXX\n\n2. Assim"
+            "{}",
+            l.corpo
         );
     }
 

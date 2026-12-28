@@ -24,8 +24,8 @@
 //! IMAGEM (D-CRFAM-9) — o PDF que é imagem entra com o que a lista tem: os campos, a ementa e o resultado que ela disser.
 //!
 //! PARTES (D-CRFAM-10, a regra da D-TARFDF-9) — o nome não é gravado: o cabeçalho e o "Vistos" dizem "o contribuinte". O de
-//! pessoa que a ementa e o corpo repetem vira "[NOME OMITIDO]", a placa, "[PLACA OMITIDA]", e o CPF, "[CPF omitido]"
-//! (`kit::pessoais`); o de empresa no meio do texto fica, e o do relator e o dos auditores também.
+//! pessoa que a ementa e o corpo repetem vira "[NOME OMITIDO]", a placa, "[PLACA OMITIDA]", e o CPF e o CNPJ,
+//! `[CPF 1]` e `[CNPJ 1]` (`kit::pessoais`); o de empresa no meio do texto fica, e o do relator e o dos auditores também.
 //!
 //! GUARDAS — param a rodada sem gravar nada: a lista com menos de [`MIN_ACORDAOS`], sem os de um ano, com uma linha repetida
 //! ou cuja soma das páginas não bate com o total; mais de [`MAX_FORA`] em 100 de fora; mais de [`MAX_IMAGENS`] em 100 em
@@ -48,7 +48,7 @@ use serde::Deserialize;
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::pessoais::{
-    NOME_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
+    Marcas, NOME_OMITIDO, pessoas, pessoas_do_texto, sem_dados_pessoais,
 };
 use auli_scraper_kit::{build_agent, cache, clean};
 
@@ -835,7 +835,7 @@ fn apresentadas(corpo: &str) -> Vec<Regex> {
     )
 }
 
-/// O resumo é a linha do resultado e do julgamento, e a ementa. É aqui que os nomes, as placas e os CPFs saem de tudo.
+/// O resumo é a linha do resultado e do julgamento, e a ementa. É aqui que os nomes, as placas, os CPFs e os CNPJs saem de tudo.
 fn montar(
     item: &Item,
     ementa: &str,
@@ -872,17 +872,17 @@ fn montar(
     let limpo = |t: &str| {
         // O kit não lê a placa com o travessão entre espaços ("placa ABC – 1234").
         let t = PLACA.replace_all(t, "$1-$2");
-        sem_cpf(&sem_dados_pessoais(&t, &nomes))
+        sem_dados_pessoais(&t, &nomes)
     };
     let ementa = limpo(ementa);
     let mut linha: Vec<String> = resultado.map(|r| limpo(&r)).into_iter().collect();
     linha.push(julgado(item));
     linha.extend(votos.map(|v| format!("Votação: {v}.")));
-    (
-        mddoc::cabecalho_jurisprudencia(&item.chave.titulo(), &ementa, &item.link()),
-        Some(format!("{}\n\n{ementa}", linha.join(" "))),
-        limpo(&corpo),
-    )
+    let mut resumo = format!("{}\n\n{ementa}", linha.join(" "));
+    let mut corpo = limpo(&corpo);
+    let mut h = mddoc::cabecalho_jurisprudencia(&item.chave.titulo(), &ementa, &item.link());
+    Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// "Recurso de ofício em auto de infração, julgado pela 1ª Câmara em 05/10/2026."
@@ -1368,23 +1368,24 @@ mod tests {
     }
 
     #[test]
-    fn o_cpf_e_mascarado() {
+    fn o_cpf_e_o_cnpj_ganham_a_marca() {
         assert!(DE_OFICIO.contains("123.456.789-09"));
-        let (_, _, corpo) = doc(&item("039/2022-1ªC", EMENTA), DE_OFICIO);
-        assert!(corpo.contains("CPF [CPF omitido] (fl. 01)"));
-        assert!(!corpo.contains("123.456.789"));
-        // Partido no fim da linha, sem pontuação e com a barra; os dois últimos só com os verificadores certos.
-        assert_eq!(sem_cpf("CPF 123.456.789-\n09."), "CPF [CPF omitido].");
-        assert_eq!(sem_cpf("CPF 12345678909,"), "CPF [CPF omitido],");
-        assert_eq!(sem_cpf("CPF 123.456.789/09"), "CPF [CPF omitido]");
-        for fica in [
-            "o desembaraço 12345678900",
-            "01.01.014101.012345/2019-00",
-            "11.222.333/0001-81",
-            "NCM 1234.56.78",
-        ] {
-            assert_eq!(sem_cpf(fica), fica);
+        let xhtml = DE_OFICIO.replace(">UNÂNIME.<", ">11.222.333/0001-81.<");
+        let (h, resumo, corpo) = doc(&item("039/2022-1ªC", EMENTA), &xhtml);
+        for campo in [&h.ementa, &resumo, &corpo] {
+            assert!(campo.contains("DECISÃO [CNPJ 1]."), "{campo}");
         }
+        assert!(corpo.contains("CPF [CPF 1] (fl. 01)"));
+        assert!(!corpo.contains("123.456.789"));
+        // A conta é uma só, e começa na ementa.
+        let mut i = item("039/2022-1ªC", "ICMS. CPF 529.982.247-25.");
+        i.linha.cd_processo = "1, do CPF 111.444.777-35".into();
+        let (h, _, corpo) = documento_da_lista(&i);
+        assert!(h.ementa.ends_with("CPF [CPF 1]."), "{}", h.ementa);
+        assert!(
+            corpo.contains("PROCESSO N°: 1, do CPF [CPF 2]\n"),
+            "{corpo}"
+        );
     }
 
     #[test]

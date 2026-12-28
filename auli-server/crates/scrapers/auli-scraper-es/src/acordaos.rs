@@ -28,10 +28,10 @@
 //! recorreu. A decisão manda sobre a manchete, e, com mais de uma votação, vale a última.
 //!
 //! PARTES (D-CERF-8) — os nomes das partes e dos advogados não são gravados: as linhas do cabeçalho dizem "o contribuinte" ou
-//! "a Fazenda Pública Estadual", e a do advogado sai. A turma que recorre de ofício fica, e também a inscrição estadual e o
-//! CNPJ. O nome de uma pessoa que o texto repete vira "[NOME OMITIDO]", e o CPF, "[CPF omitido]"
-//! ([`auli_scraper_kit::pessoais`]); o de empresa, no meio do texto, fica, e o de quem julga ou fala pelo Estado também. O
-//! nome do arquivo, no `link`, só traz o prenome de conselheiros.
+//! "a Fazenda Pública Estadual", e a do advogado sai. A turma que recorre de ofício fica, e também a inscrição estadual. O
+//! nome de uma pessoa que o texto repete vira "[NOME OMITIDO]" ([`auli_scraper_kit::pessoais`]); o de empresa, no meio do
+//! texto, fica, e o de quem julga ou fala pelo Estado também. O CPF e o CNPJ viram `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]),
+//! numa conta só para o acórdão e o "parte 02". O nome do arquivo, no `link`, só traz o prenome de conselheiros.
 //!
 //! GUARDAS — a rodada lê tudo antes de gravar e junta numa lista o que não reconheceu: o título do bloco que falta, o
 //! número em que as fontes empatam, o órgão da pasta que não bate com o do texto, os dois resultados numa votação só,
@@ -53,9 +53,7 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::cache;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::GetOpts;
-use auli_scraper_kit::pessoais::{
-    CPF_OMITIDO, pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais,
-};
+use auli_scraper_kit::pessoais::{Marcas, pessoas, pessoas_do_texto, sem_dados_pessoais};
 
 const BASE: &str = "https://www3.sefaz.es.gov.br/cerf";
 const DOCS_DIR: &str = "../data/es/docs/acordaos";
@@ -393,6 +391,13 @@ fn ler(
             problemas.len()
         );
     }
+    // O último passo, com os votos do "parte 02" já no corpo: a conta é uma só para o documento.
+    for (h, resumo, corpo) in &mut docs {
+        let mut campos = vec![&mut h.ementa];
+        campos.extend(resumo);
+        campos.push(corpo);
+        Marcas::default().fechar(&mut campos);
+    }
     Ok((docs, fora))
 }
 
@@ -473,7 +478,7 @@ fn anexar_parte(corpo: &mut String, linhas: &[String]) {
         votos = parte.replace_all(&votos, CONTRIBUINTE).into_owned();
     }
     let nomes = pessoas(citados(&votos));
-    corpo.push_str(&sem_cpf(&sem_dados_pessoais(&votos, &nomes)));
+    corpo.push_str(&sem_dados_pessoais(&votos, &nomes));
 }
 
 // ───────────────────────────── o acórdão ─────────────────────────────
@@ -804,7 +809,7 @@ fn acordao(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
     let texto = linhas[c..f].join("\n");
     let mut nomes = pessoas(partes.iter().map(String::as_str).chain(citados(&texto)));
     nomes.extend(pessoas_do_texto(&texto));
-    let limpo = |s: &str| sem_cpf(&sem_dados_pessoais(s, &nomes));
+    let limpo = |s: &str| sem_dados_pessoais(s, &nomes);
     let manchete = limpo(&manchete);
 
     let mut resumo = vec![cabeca];
@@ -815,12 +820,7 @@ fn acordao(a: &Arquivo, linhas: &[String]) -> Result<Leitura> {
     if razoes < d {
         resumo.push(limpo(&linhas[razoes..d].join("\n")));
     }
-    let corpo = format!(
-        "{tipo}\n{}\n{}\n{}",
-        linhas[t],
-        sem_cpf(&cabecalho),
-        limpo(&texto)
-    );
+    let corpo = format!("{tipo}\n{}\n{cabecalho}\n{}", linhas[t], limpo(&texto));
     Ok(Leitura::Doc(
         ano,
         Box::new((
@@ -849,8 +849,8 @@ static TURMA: LazyLock<Regex> = LazyLock::new(|| {
         .unwrap()
 });
 
-/// O cabeçalho com o papel de cada parte no lugar do nome, sem os advogados e sem o CPF, e os nomes que saíram e podem ser de
-/// pessoa. O rótulo às vezes vem sem os dois-pontos, com erro de digitação ou grudado no fim da linha anterior
+/// O cabeçalho com o papel de cada parte no lugar do nome, sem os advogados e com o CPF [`na_forma`], e os nomes que saíram e
+/// podem ser de pessoa. O rótulo às vezes vem sem os dois-pontos, com erro de digitação ou grudado no fim da linha anterior
 /// ("…/GETRIADVOGADO: FULANO DE TAL"), e o valor pode continuar na linha seguinte.
 fn sem_partes(cabecalho: &str) -> (String, Vec<String>) {
     static CAMPO: LazyLock<Regex> = LazyLock::new(|| {
@@ -863,7 +863,7 @@ fn sem_partes(cabecalho: &str) -> (String, Vec<String>) {
         LazyLock::new(|| Regex::new(r"RESOLU|ACÓRDÃO|JULGAMENTO|GETRI").unwrap());
     // Com menos de 13 algarismos, o "CNPJ" também é um CPF.
     static CPF: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(C(?:NPJ|PF)\b[^\d*]*)(?:[\d*][^\d*]*){1,12}$").unwrap());
+        LazyLock::new(|| Regex::new(r"^(C(?:NPJ|PF)\b[^\d*]*)((?:[\d*][^\d*]*){1,12})$").unwrap());
     static EMPRESA: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\b(?:LTDA|S\s?[/.]?\s?A|EIRELL?I|CIA)\b").unwrap());
     let campos: Vec<regex::Captures> = CAMPO.captures_iter(cabecalho).collect();
@@ -905,10 +905,26 @@ fn sem_partes(cabecalho: &str) -> (String, Vec<String>) {
     nomes.retain(|n| !EMPRESA.is_match(n));
     let linhas: Vec<_> = out
         .lines()
-        .map(|l| CPF.replace(l.trim(), format!("${{1}}{CPF_OMITIDO}")))
+        .map(|l| {
+            CPF.replace(l.trim(), |c: &regex::Captures| {
+                format!("{}{}", &c[1], na_forma(&c[2]))
+            })
+        })
         .filter(|l| !l.is_empty())
         .collect();
     (linhas.join("\n"), nomes)
+}
+
+/// O CPF do cabeçalho na forma oficial, que as [`Marcas`] tiram com qualquer dígito: o publicado pode ter os pontos fora do
+/// lugar, ou um algarismo a mais ou a menos. O que o próprio CERF escondeu com asteriscos não ganha número: não se sabe se
+/// dois deles são da mesma pessoa.
+fn na_forma(numero: &str) -> String {
+    if numero.contains('*') {
+        return "[CPF omitido]".to_string();
+    }
+    let n: String = numero.chars().filter(char::is_ascii_digit).collect();
+    let n = format!("{n:0<11}");
+    format!("{}.{}.{}-{}", &n[..3], &n[3..6], &n[6..9], &n[9..11])
 }
 
 /// O valor da linha de quem recorre ou do sujeito passivo com o papel no lugar do nome; `None` no que não nomeia ninguém: a
@@ -1051,14 +1067,12 @@ mod tests {
         }
     }
 
+    /// O documento pronto, como a rodada o grava.
     fn doc(html: &str, ano: &str, caminho: &str) -> (DocHeader, String, String) {
-        match ler_um(html, ano, caminho).unwrap() {
-            Leitura::Doc(_, d) => {
-                let (h, r, c) = *d;
-                (h, r.unwrap(), c)
-            }
-            Leitura::Fora(m) => panic!("ficou de fora: {m}"),
-        }
+        let (mut docs, fora) = ler(&[arq(ano, caminho)], |_| Ok(html.to_string())).unwrap();
+        assert!(fora.is_empty(), "ficou de fora: {fora:?}");
+        let (h, r, c) = docs.pop().unwrap();
+        (h, r.unwrap(), c)
     }
 
     fn erro(html: &str, ano: &str, caminho: &str) -> String {
@@ -1459,7 +1473,7 @@ mod tests {
         assert!(corpo.starts_with("RECURSO DE OFÍCIO\n"));
         assert!(corpo.ends_with("que ficam fazendo parte integrante do presente julgado."));
         assert!(!corpo.contains("INTIMAÇÃO") && !corpo.contains("Fica o sujeito passivo"));
-        assert!(corpo.contains("\nCPF: [CPF omitido]\nSUJEITO PASSIVO: o contribuinte\n"));
+        assert!(corpo.contains("\nCPF: [CPF 1]\nSUJEITO PASSIVO: o contribuinte\n"));
     }
 
     #[test]
@@ -1542,14 +1556,15 @@ mod tests {
                 "SUJEITO PASSIVO: FICTÍCIA LTDA\nNOVA RAZÃO SOCIAL: (EXEMPLO INCORPORADORA LTDA)\nRECORRENTE:",
                 "SUJEITO PASSIVO: o contribuinte\nRECORRENTE:",
             ),
-            // O CPF em cada jeito de escrever, também o errado, o que o CERF já mascarou e o do rótulo trocado.
+            // O CPF em cada jeito de escrever, também o errado e o do rótulo trocado: na forma oficial. O que o CERF já
+            // mascarou fica sem número.
             (
                 "CPF Nº: 111.222.3334-4\nCPF: 11122233344SUJEITO PASSIVO: FULANO DE TAL\nCPF Nº: ***.222.***-44:",
-                "CPF Nº: [CPF omitido]\nCPF: [CPF omitido]\nSUJEITO PASSIVO: o contribuinte\nCPF Nº: [CPF omitido]",
+                "CPF Nº: 111.222.333-44\nCPF: 111.222.333-44\nSUJEITO PASSIVO: o contribuinte\nCPF Nº: [CPF omitido]",
             ),
             (
-                "CNPJ: 1112223334-4\nCPF: 111.222.333-444\nCNPJ/CPF: 11222333000181\nCNPJ: 1222333000181",
-                "CNPJ: [CPF omitido]\nCPF: [CPF omitido]\nCNPJ/CPF: 11222333000181\nCNPJ: 1222333000181",
+                "CNPJ: 1112223334-4\nCPF: 111.222.333-444\nCPF: 11122233\nCNPJ/CPF: 11222333000181\nCNPJ: 1222333000181",
+                "CNPJ: 111.222.333-44\nCPF: 111.222.333-44\nCPF: 111.222.330-00\nCNPJ/CPF: 11222333000181\nCNPJ: 1222333000181",
             ),
         ] {
             assert_eq!(sem_partes(publicado).0, esperado);
@@ -1597,7 +1612,7 @@ mod tests {
             "2020",
             &caminho,
         );
-        assert!(corpo.contains("\nINSCRIÇÃO ESTADUAL: 313.560.34-3 CPF: [CPF omitido]\n"));
+        assert!(corpo.contains("\nINSCRIÇÃO ESTADUAL: 313.560.34-3 CPF: [CPF 1]\n"));
     }
 
     #[test]
@@ -1642,7 +1657,7 @@ mod tests {
                 .contains("ALIQUOTAS (DIFAL) DE [NOME OMITIDO] E [NOME OMITIDO], APURADO")
         );
         let razoes = "Os bens deixados por [NOME OMITIDO], a nota emitida por [NOME OMITIDO] – ME e a de Exemplo Comércio \
-                      Ltda, vendidos por [NOME OMITIDO] à Sra. [NOME OMITIDO], CPF [CPF omitido]. O Conselho Estadual";
+                      Ltda, vendidos por [NOME OMITIDO] à Sra. [NOME OMITIDO], CPF [CPF 1]. O Conselho Estadual";
         for texto in [&resumo, &corpo] {
             assert!(texto.contains(razoes), "{texto}");
             assert!(texto.contains("(DIFAL) DE [NOME OMITIDO] E [NOME OMITIDO], APURADO"));
@@ -1693,6 +1708,76 @@ mod tests {
     }
 
     #[test]
+    fn o_acordao_e_os_votos_a_parte_tem_uma_conta_so() {
+        let html = CAMARA
+            .replace("(DIFAL)", "(DIFAL) DO CNPJ 11.222.333/0001-81")
+            .replace(
+                "O Conselho Estadual de\r\nRecursos",
+                "A sócia, CPF 529.982.247-25, vendeu ao CPF 111.222.333-44. O Conselho Estadual de Recursos",
+            )
+            // No cabeçalho, o CPF com os pontos fora do lugar e o que o CERF já mascarou.
+            .replace(
+                "RECORRENTE: ",
+                "CPF Nº: 111.222.3334-4</p><p>CPF Nº: ***.222.***-44:</p><p>CNPJ: 11.222.333/0001-81</p><p>RECORRENTE: ",
+            )
+            .replace(
+                "de conformidade com o relatório",
+                "excluída a empresa de CNPJ 12.345.678/0001-95, de conformidade com o relatório",
+            );
+        let parte = "<html><body><p>INSTRUÇÃO DE SERVIÇO N.º CERF – 260.1AC</p><p>Voto: a venda ao CPF 11122233344, pelo \
+                     CNPJ 12345678000195, e a do CPF 123.456.789-09.</p></body></html>";
+        let sumula = SUMULA.replace("Fisco.", "Fisco, CNPJ 12.345.678/0001-95.");
+        let p = |n: &str| arq("2020", &format!("{PRIMEIRA_2020}/{n}"));
+        let paginas = HashMap::from([
+            (p("AC260_2020.htm").url(), html.as_str()),
+            (p("AC260_2020-parte 02.htm").url(), parte),
+            (arq("", "Súmula 0003_2010.htm").url(), &sumula),
+        ]);
+        let arquivos = [
+            p("AC260_2020.htm"),
+            p("AC260_2020-parte 02.htm"),
+            arq("", "Súmula 0003_2010.htm"),
+        ];
+        let (docs, _) = ler(&arquivos, |a| Ok(paginas[&a.url()].to_string())).unwrap();
+        let [(h, Some(resumo), corpo), (_, _, da_sumula)] = docs.as_slice() else {
+            panic!("{docs:?}")
+        };
+        // Outro documento, outra conta.
+        assert!(da_sumula.ends_with("CNPJ [CNPJ 1]."), "{da_sumula}");
+        // A conta segue a leitura: a manchete, o resumo e o corpo, com o cabeçalho e, no fim, os votos.
+        assert!(
+            h.ementa.contains("(DIFAL) DO CNPJ [CNPJ 1], APURADO"),
+            "{}",
+            h.ementa
+        );
+        for campo in [resumo, corpo] {
+            assert!(
+                campo.contains("(DIFAL) DO CNPJ [CNPJ 1], APURADO"),
+                "{campo}"
+            );
+            assert!(
+                campo.contains("A sócia, CPF [CPF 1], vendeu ao CPF [CPF 2]. O"),
+                "{campo}"
+            );
+        }
+        assert!(
+            corpo.contains(
+                "\nCPF Nº: [CPF 2]\nCPF Nº: [CPF omitido]\nCNPJ: [CNPJ 1]\nRECORRENTE: o contribuinte\n"
+            ),
+            "{corpo}"
+        );
+        assert!(
+            corpo.contains("excluída a empresa de CNPJ [CNPJ 2], de conformidade"),
+            "{corpo}"
+        );
+        assert!(
+            corpo
+                .ends_with("Voto: a venda ao CPF [CPF 2], pelo CNPJ [CNPJ 2], e a do CPF [CPF 3]."),
+            "{corpo}"
+        );
+    }
+
+    #[test]
     fn a_versao_corrigida_traz_a_data_da_errata() {
         let (h, resumo, _) = doc(
             CORRIGIDO,
@@ -1731,6 +1816,12 @@ mod tests {
         assert!(corpo.starts_with("SÚMULA N.º 003 DO CONSELHO ESTADUAL DE RECURSOS FISCAIS"));
         assert!(corpo.ends_with("perante o Fisco."));
         assert!(!corpo.contains("FULANO") && !corpo.contains("GOVERNO DO ESTADO"));
+        // O CNPJ sai dos três campos.
+        let com_cnpj = SUMULA.replace("Fisco.", "Fisco, CNPJ 11.222.333/0001-81.");
+        let (h, resumo, corpo) = doc(&com_cnpj, "", "Súmula 0003_2010.htm");
+        for campo in [&h.ementa, &resumo, &corpo] {
+            assert!(campo.ends_with("Fisco, CNPJ [CNPJ 1]."), "{campo}");
+        }
         let sem_assinatura = SUMULA.replace(">Presidente<", ">Presidenta da sessão<");
         assert!(
             erro(&sem_assinatura, "", "Súmula 0003_2010.htm").contains("assinatura do presidente")

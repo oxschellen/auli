@@ -1032,13 +1032,13 @@ merge limpo. Seguem **abertos**: o merge é decisão do mantenedor.
 
 ## 47. CPF e CNPJ num lugar só: a trava contra cópias (aberta — 2026-12-27)
 
-As regras de CPF e CNPJ vão para um módulo do `auli-anon`, o mesmo para o chat e para todos os coletores, e as
-cópias de hoje saem. Os coletores trocam hoje o CPF por `[CPF omitido]`, e alguns procuram essa marca para achar o nome
-ao lado; com o módulo, a marca muda. Falta uma trava que impeça uma cópia nova de entrar depois.
+As regras de CPF e CNPJ estão num módulo do `auli-anon`, o mesmo para o chat e para os coletores que já tiravam o CPF,
+e as cópias deles saíram. A marca passou de `[CPF omitido]` para `[CPF 1]`; os documentos já gravados ficam como estão, e
+as outras coleções vêm depois. Falta uma trava que impeça uma cópia nova de entrar.
 
 **Decisão do mantenedor (27/12/2026):** a trava fica, por enquanto, mas **nada novo roda no GitHub**, onde as
 checagens já são lentas. Ela será um script à parte, `scripts/tools/check-dados-pessoais.sh`, **ainda por escrever**: só
-faz sentido quando o último coletor tiver trocado de regra. Roda-se à mão, nesta máquina, antes de cada PR que mexa num
+faz sentido quando a última coleção tiver a regra. Roda-se à mão, nesta máquina, antes de cada PR que mexa num
 coletor ou no `auli-anon`, junto com `cargo test -p auli-anon`. Não entra no `check-scraper-boundary.sh`, que um workflow
 chama.
 

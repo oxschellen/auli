@@ -1,18 +1,28 @@
-//! Os dados pessoais fora do texto dos acórdãos (D-TARFDF-9, decisão do mantenedor para todos os estados em 25/12/2026):
-//! o nome de pessoa, a placa do veículo, o RG e o CPF.
+//! Os dados pessoais fora do texto dos documentos (D-TARFDF-9, decisão do mantenedor para todos os estados em 25/12/2026):
+//! o nome de pessoa, a placa do veículo, o RG, o CPF e o CNPJ.
 //!
-//! Quem coleta dá as linhas das partes a [`pessoas`] e passa cada texto por [`sem_dados_pessoais`] e por [`sem_cpf`]. O
-//! nome da empresa fica, e também o de quem fala pelo Estado (conselheiro, julgador, procurador, auditor).
+//! Quem coleta dá as linhas das partes a [`pessoas`] e passa cada texto por [`sem_dados_pessoais`]. O nome da empresa fica,
+//! e também o de quem fala pelo Estado (conselheiro, julgador, procurador, auditor). O CPF e o CNPJ viram `[CPF 1]` e
+//! `[CNPJ 1]` pelas [`Marcas`], a regra do `auli-anon`, a mesma do chat: [`Marcas::tirar`] antes de cortar ou resumir o
+//! texto, e [`Marcas::fechar`] no fim, com o documento montado.
 
 use std::sync::LazyLock;
 
+pub use auli_anon::documentos::{Marcas, juntar_partidos, tem_cpf};
 use regex::Regex;
 
 /// O que fica no lugar do nome de uma pessoa. Em maiúsculas, para não encerrar a manchete que para na 1ª frase com
 /// minúsculas.
 pub const NOME_OMITIDO: &str = "[NOME OMITIDO]";
-/// O que fica no lugar de um CPF.
-pub const CPF_OMITIDO: &str = "[CPF omitido]";
+
+/// O texto que um corte acabou numa palavra, sem o começo da marca que ele partiu: `[CPF 1]` e [`NOME_OMITIDO`] têm
+/// um espaço dentro.
+pub fn sem_marca_partida(cortado: &str) -> &str {
+    match cortado.rfind('[') {
+        Some(i) if !cortado[i..].contains(']') => cortado[..i].trim_end(),
+        _ => cortado,
+    }
+}
 
 // ───────────────────────────── as partes ─────────────────────────────
 
@@ -285,65 +295,21 @@ pub fn sem_dados_pessoais(texto: &str, nomes: &[Regex]) -> String {
     t
 }
 
-// ───────────────────────────── o CPF ─────────────────────────────
-
-/// Os 11 dígitos com os dígitos verificadores certos.
-fn e_cpf(numero: &str) -> bool {
-    let d: Vec<u32> = numero.chars().filter_map(|c| c.to_digit(10)).collect();
-    let verificador = |n: usize| {
-        let soma: u32 = (0..n).map(|i| d[i] * (n + 1 - i) as u32).sum();
-        soma * 10 % 11 % 10
-    };
-    d.len() == 11
-        && d.iter().any(|x| *x != d[0])
-        && verificador(9) == d[9]
-        && verificador(10) == d[10]
-}
-
-/// O texto sem CPF nenhum: o escrito com pontos e hífen, mesmo partido no fim da linha e, com os dígitos verificadores
-/// certos, o de outro separador e o sem pontuação, que vem na razão social do MEI ("FULANO DE TAL 12345678909"). O número
-/// do processo também tem 11 dígitos, e fica.
-pub fn sem_cpf(texto: &str) -> String {
-    static NUMERO: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r"(?:\d{3}\.\d{3}\.?|\d{6}\.)\d{3}(?:\s*[-–/]\s*|[. ]?)\d{2}|\d{9}\s*[-–/]\s*\d{2}|\d+",
-        )
-        .unwrap()
-    });
-    static COM_PONTOS: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\d{3}\.\d{3}\.\d{3}\s?[-–]").unwrap());
-    static DE_PROCESSO: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)(?:process[oa]s?|PAT|protocolos?)[^\d\n]{0,25}$").unwrap()
-    });
-    NUMERO
-        .replace_all(texto, |c: &regex::Captures| {
-            let m = c.get(0).unwrap();
-            let antes = &texto[..m.start()];
-            let mut fim = antes.chars().rev();
-            let solto = match (fim.next(), fim.next()) {
-                // O fim de um número maior com pontos.
-                (Some('.'), Some(d)) => !d.is_ascii_digit(),
-                (Some(d), _) => !d.is_ascii_digit(),
-                _ => true,
-            };
-            let acaba = !texto[m.end()..].starts_with(|d: char| d.is_ascii_digit());
-            let de_processo = !m.as_str().contains('.') && DE_PROCESSO.is_match(antes);
-            if solto
-                && acaba
-                && !de_processo
-                && (COM_PONTOS.is_match(m.as_str()) || e_cpf(m.as_str()))
-            {
-                CPF_OMITIDO.to_string()
-            } else {
-                m.as_str().to_string()
-            }
-        })
-        .into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn o_corte_no_meio_da_marca_a_tira_inteira() {
+        for (cortado, fica) in [
+            ("ao CPF [CPF", "ao CPF"),
+            ("a [CPF 1] e a [NOME", "a [CPF 1] e a"),
+            ("a [CPF 1] e", "a [CPF 1] e"),
+            ("sem marca", "sem marca"),
+        ] {
+            assert_eq!(sem_marca_partida(cortado), fica);
+        }
+    }
 
     /// O texto depois da retirada dos nomes, com o valor dado numa linha das partes.
     fn limpo(valor: &str, texto: &str) -> String {
@@ -642,9 +608,9 @@ mod tests {
             ),
             // O CPF que o coletor já mascarou não faz parte do nome.
             (
-                "GIL EXEMPLO SERPA [CPF omitido]",
-                "GIL EXEMPLO SERPA não informou o CPF [CPF omitido]",
-                "[NOME OMITIDO] não informou o CPF [CPF omitido]",
+                "GIL EXEMPLO SERPA [CPF 1]",
+                "GIL EXEMPLO SERPA não informou o CPF [CPF 1]",
+                "[NOME OMITIDO] não informou o CPF [CPF 1]",
             ),
             // O "e" de dentro do nome, e o nome sem o que vem depois do "e".
             (
@@ -705,8 +671,8 @@ mod tests {
                 "SOLIDÁRIO : [NOME OMITIDO]\nÓRGÃO JULGADOR : 1ª Câmara",
             ),
             (
-                "contra FULANO DE TAL EXEMPLO, CPF nº [CPF omitido], doador",
-                "contra [NOME OMITIDO], CPF nº [CPF omitido], doador",
+                "contra FULANO DE TAL EXEMPLO, CPF nº [CPF 1], doador",
+                "contra [NOME OMITIDO], CPF nº [CPF 1], doador",
             ),
             (
                 "a pessoa física Maria Exemplo Luz, e o inventário de Tito Exemplo Braga",
@@ -1095,80 +1061,5 @@ mod tests {
             ),
             "SOLIDARIEDADE DE [NOME OMITIDO] AFASTADA."
         );
-    }
-
-    /// Os casos de todos os coletores que tinham uma cópia da regra.
-    #[test]
-    fn o_cpf_sai_em_qualquer_forma() {
-        for (texto, esperado) in [
-            ("CPF n. 111.222.333-44.", "CPF n. [CPF omitido]."),
-            // Com pontos e hífen é CPF mesmo com um dígito digitado errado, e mesmo partido no fim da linha.
-            ("CPF nº 123.456.789-00,", "CPF nº [CPF omitido],"),
-            ("CPF nº 123.456.789-\n   00,", "CPF nº [CPF omitido],"),
-            ("CPF 111.222.333-\n     44,foi", "CPF [CPF omitido],foi"),
-            ("CPF nº 111.222.333 – 44,", "CPF nº [CPF omitido],"),
-            (
-                "CPF 111.222.333-44, 111.222.333-55",
-                "CPF [CPF omitido], [CPF omitido]",
-            ),
-            ("Sr. Fulano.123.456.789 - 09", "Sr. Fulano.[CPF omitido]"),
-            // Com outro separador ou sem nenhum, só com os dígitos verificadores certos.
-            ("CPF 123456789-09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789/09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789.09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789 09,", "CPF [CPF omitido],"),
-            ("CPF 123.456.789–09,", "CPF [CPF omitido],"),
-            (
-                "CPF 123.456789-09 e 123456.789-09",
-                "CPF [CPF omitido] e [CPF omitido]",
-            ),
-            ("CPF 123.456.789-09e outro", "CPF [CPF omitido]e outro"),
-            ("CPF 123.456.789\n   -09,", "CPF [CPF omitido],"),
-            (
-                "CPF 111444777-35 e 111.444.777/35",
-                "CPF [CPF omitido] e [CPF omitido]",
-            ),
-            // A razão social da firma individual.
-            (
-                "contra FULANO DE TAL 11144477735, já",
-                "contra FULANO DE TAL [CPF omitido], já",
-            ),
-            (
-                "“FULANO DE TAL 12345678909 (CNPJ",
-                "“FULANO DE TAL [CPF omitido] (CNPJ",
-            ),
-        ] {
-            assert_eq!(sem_cpf(texto), esperado);
-        }
-    }
-
-    #[test]
-    fn o_numero_que_nao_e_cpf_fica() {
-        for fica in [
-            "PROCESSO Nº 12345678909 - e-processo nº 2024.000012345-6",
-            "ACÓRDÃO Nº 1/2024 Processo nº 12345678909",
-            "o nº 12345678900 não é um CPF",
-            "processos 12345678900, 12345678917 e 11111111111",
-            "auto 1500000000179, processo 00009.000000/2024-35 e 12345678900",
-            "chave 5111444777350000",
-            "chave 2912345678909",
-            "chave 123456789-0912",
-            "chave 2812345678909000",
-            "Auto nº 93300008.09.00000001/2024-00, IE 16.000.000-0, CNPJ 00.000.000/0001-00",
-            "CNPJ 12.345.678/0001-90, processo 4010000000011",
-            "CNPJ 11.222.333/0001-81",
-            "IE 123456789.09",
-            "notas 123456789-00 e 123456789/17",
-            "protocolo 1.111.444.777-35",
-            "protocolo 016000.111.222.333-44",
-            "processo 6.123.456.789/09",
-            "AIRO 000.046.028.202.051.100-10/2021",
-            "auto nº 20212345678",
-            "01.01.014101.012345/2019-00",
-            "NCM 1234.56.78",
-            "R$ 1.606.000.000,00",
-        ] {
-            assert_eq!(sem_cpf(fica), fica);
-        }
     }
 }

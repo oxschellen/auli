@@ -23,8 +23,8 @@
 //! não o da certidão, a ementa, o resumo e o corpo avisam. Ver [`divergencia`].
 //!
 //! PARTES (D-CCSE-9) — o nome delas não é gravado: as duas linhas dizem "o contribuinte" e "a Fazenda Pública Estadual".
-//! O nome de pessoa que o texto repete, a placa de veículo e o CPF saem pelo [`auli_scraper_kit::pessoais`]; o nome de
-//! empresa no meio do texto fica, e também o de quem julga ou fala pelo Estado.
+//! O nome de pessoa que o texto repete e a placa de veículo saem pelo [`auli_scraper_kit::pessoais`]; o CPF e o CNPJ viram
+//! `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]); o nome de empresa no meio do texto fica, e também o de quem julga ou fala pelo Estado.
 //! Saem também o e-mail (o do Estado fica), o telefone e o endereço da casa de uma pessoa ([`sem_endereco`]).
 //!
 //! GUARDAS — param a rodada sem gravar nada: a página da lista sem linhas ou fora de ordem; a lista que acaba antes da
@@ -40,7 +40,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
-use auli_scraper_kit::pessoais::{pessoas, pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, pessoas, pessoas_do_texto, sem_dados_pessoais};
 use auli_scraper_kit::{build_agent, clean};
 
 use crate::biblioteca::{self, Arquivo, mostrar, textos};
@@ -349,8 +349,13 @@ fn ler(texto_do_pdf: &str) -> Result<Acordao> {
     let mut nomes = pessoas(partes.iter().map(String::as_str).chain(parentes(&tudo)));
     nomes.extend(pessoas_do_texto(&tudo));
     let de_herdeiro = tudo.contains("ITCMD");
-    let limpo = |s: &str| {
-        let s = sem_email(&sem_cpf(&sem_dados_pessoais(s, &nomes)), "[E-MAIL OMITIDO]");
+    // As marcas vêm antes do endereço, que levaria o começo do número que vem depois do CEP. O [`documento`] as põe em ordem.
+    let mut marcas = Marcas::default();
+    let cabecalho = cabecalho.iter().map(|l| marcas.tirar(l)).collect();
+    let recurso = marcas.tirar(&junto(&ls[i_recurso..i_decisao]));
+    let mut limpo = |s: &str| {
+        let s = marcas.tirar(&sem_dados_pessoais(s, &nomes));
+        let s = sem_email(&s, "[E-MAIL OMITIDO]");
         sem_endereco(&TELEFONE.replace_all(&s, "[TELEFONE OMITIDO]"), de_herdeiro)
     };
     // O que o sistema imprime no lugar da ementa que não há: "DO RELATOR", "DILIGENCIA:", ".".
@@ -371,7 +376,7 @@ fn ler(texto_do_pdf: &str) -> Result<Acordao> {
             .unwrap_or_default(),
         cabecalho,
         // O sistema da SEFAZ imprime só "PEDIDO DE" (12 em 75).
-        recurso: match junto(&ls[i_recurso..i_decisao]) {
+        recurso: match recurso {
             r if r == "PEDIDO DE" => "PEDIDO DE RECONSIDERAÇÃO".to_string(),
             r => r,
         },
@@ -891,11 +896,10 @@ fn documento(a: &Arquivo, ac: &Acordao) -> Doc {
         corpo.extend([format!("EMENTA: {}", ac.ementa), String::new()]);
     }
     corpo.extend(ac.texto.iter().cloned());
-    (
-        mddoc::cabecalho_jurisprudencia(&ac.titulo(), &ementa, &a.url()),
-        Some(resumo.join("\n\n")),
-        corpo.join("\n"),
-    )
+    let (mut resumo, mut corpo) = (resumo.join("\n\n"), corpo.join("\n"));
+    let mut h = mddoc::cabecalho_jurisprudencia(&ac.titulo(), &ementa, &a.url());
+    Marcas::default().em_ordem(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 /// "Resultado: cobrança cancelada (auto de infração improcedente). Recurso: reexame necessário. Órgão: 2ª Câmara de
@@ -996,6 +1000,47 @@ mod tests {
     }
 
     #[test]
+    fn o_cnpj_ganha_a_mesma_marca_na_ementa_no_resumo_e_no_corpo() {
+        let (ementa, resumo, corpo) = doc(&[
+            ("ICMS. FALTA", "ICMS. CNPJ 11.222.333/0001-81. FALTA"),
+            (
+                "AUTO DE INFRAÇÃO Nº 2021000001\n",
+                "AUTO DE INFRAÇÃO Nº 2021000001, CNPJ 11.444.777/0001-61\n",
+            ),
+        ]);
+        for campo in [&ementa, &resumo, &corpo] {
+            assert!(campo.contains("ICMS. CNPJ [CNPJ 1]. FALTA"), "{campo}");
+        }
+        // A conta começa na ementa, e não no cabeçalho, que se lê antes.
+        assert!(
+            corpo.contains("AUTO DE INFRAÇÃO Nº 2021000001, CNPJ [CNPJ 2]\n"),
+            "{corpo}"
+        );
+    }
+
+    #[test]
+    fn o_cpf_sai_tambem_da_linha_do_recurso() {
+        let (_, resumo, corpo) = doc(&[(
+            "REEXAME NECESSÁRIO\n\nCertificamos",
+            "REEXAME NECESSÁRIO, CPF 529.982.247-25\n\nCertificamos",
+        )]);
+        assert!(corpo.contains("REEXAME NECESSÁRIO, CPF [CPF 1]"), "{corpo}");
+        assert!(!resumo.contains("529.982"), "{resumo}");
+    }
+
+    #[test]
+    fn o_endereco_nao_leva_o_comeco_do_cpf() {
+        let (_, _, corpo) = doc(&[(
+            "Fulano de Tal, CPF nº 111.222.333-\n44, foi",
+            "Fulano de Tal, residente na Rua das Flores, nº 10, Aracaju, CEP 49000-000 529.982.247-25, foi",
+        )]);
+        assert!(
+            corpo.contains("residente na [ENDEREÇO OMITIDO] [CPF 1], foi"),
+            "{corpo}"
+        );
+    }
+
+    #[test]
     fn o_documento_de_um_reexame_com_a_cobranca_cancelada() {
         let (h, _, _) = documento(
             &arquivo(1, "202220001", "2021000001", 2022),
@@ -1031,7 +1076,7 @@ mod tests {
                 "Beltrana de Tal.\nAracaju, 27 de Setembro de 2022.\n\nEMENTA: ICMS. FALTA"
             )
         );
-        assert!(corpo.contains("por [NOME OMITIDO], CPF nº [CPF omitido], foi autuada"));
+        assert!(corpo.contains("por [NOME OMITIDO], CPF nº [CPF 1], foi autuada"));
         // O parágrafo que atravessa a página não ganha linha vazia.
         assert!(corpo.contains("decidiu pela\nimprocedência do auto.\n\nÉ o relatório."));
         // Sem os conselheiros, o presidente, o 2º cabeçalho e as duas assinaturas.

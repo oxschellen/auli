@@ -17,8 +17,8 @@
 //! `ementa` = o que fica entre as linhas do alto e o "Relatório"; `trilha` = o primeiro tributo da ementa; `link` = a
 //! página do documento no site; `## corpo` = a publicação no DODF, o aviso de revogação ou de recurso que vem no alto, o
 //! parecer (do "Relatório" até antes do "À consideração"), a decisão do coordenador e a observação da Receita. O nome e o
-//! cargo de quem assina e as frases de praxe saem; o CNPJ, a inscrição no CF/DF e o número de processo viram "(...)"; o
-//! nome de pessoa, a placa de veículo e o CPF saem pelo kit (D-TARFDF-9). O `## resumo` é a sinopse do `auli-collections df
+//! cargo de quem assina e as frases de praxe saem; a inscrição no CF/DF e o número de processo viram "(...)"; o CPF e o
+//! CNPJ, `[CPF 1]` e `[CNPJ 1]` ([`Marcas`]); o nome de pessoa e a placa de veículo saem pelo kit (D-TARFDF-9). O `## resumo` é a sinopse do `auli-collections df
 //! sinopse`.
 //!
 //! INCREMENTAL — as listas vão sempre à rede, inteiras, e o texto vem com elas; só se lê e se grava o documento que ainda
@@ -41,7 +41,7 @@ use serde_json::{Value, json};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::{GetOpts, post_json};
-use auli_scraper_kit::pessoais::{pessoas_do_texto, sem_cpf, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, pessoas_do_texto, sem_dados_pessoais};
 use auli_scraper_kit::{cache, clean, docs};
 
 const API: &str = "https://ww1.receita.fazenda.df.gov.br/WPI/api/informacoes-tributarias/informacoes-tributarias-consulta";
@@ -387,9 +387,9 @@ static PRAXE: LazyLock<Regex> = LazyLock::new(|| {
 static TRIBUTO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\b(ICMS|ISSQN|ISS|ITBI|ITCD|IPTU|IPVA|TLP|(?i:Simples Nacional))\b").unwrap()
 });
-/// O CNPJ e a inscrição no CF/DF com pontuação, o processo (SEI e antigo) e o protocolo de atendimento.
+/// A inscrição no CF/DF com pontuação, o processo (SEI e antigo) e o protocolo de atendimento.
 static NUMEROS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(?:\d{2}\.\d{3}\.\d{3}/\d{3,4}-\d{2}|\d{5}[-.]\d{8}/\d{4}-\d{2}|\d{4}-\d{6}/\d{4}|\d{8}-\d{5,6})\b")
+    Regex::new(r"\b(?:\d{2}\.\d{3}\.\d{3}/\d{3}-\d{2}|\d{5}[-.]\d{8}/\d{4}-\d{2}|\d{4}-\d{6}/\d{4}|\d{8}-\d{5,6})\b")
         .unwrap()
 });
 /// A inscrição só com os algarismos, e o processo judicial de quem consultou, que aparece como mandado de segurança.
@@ -469,19 +469,22 @@ fn ler(r: &Registro) -> Result<Lido, String> {
     let corpo = corpo.join("\n");
     // Quem o parecer apresenta sai também da ementa.
     let nomes = pessoas_do_texto(&corpo);
-    let limpo = |t: &str| sem_cpf(&sem_dados_pessoais(&sem_numeros(t), &nomes));
+    let trilha = TRIBUTO
+        .captures(&ementa)
+        .map_or(String::new(), |c| match &c[1] {
+            "ISSQN" => "ISS".to_string(),
+            t if t.len() > 5 => "Simples Nacional".to_string(),
+            t => t.to_string(),
+        });
+    let [mut ementa, mut corpo] =
+        [&ementa, &corpo].map(|t| sem_dados_pessoais(&sem_numeros(t), &nomes));
+    Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Lido {
         numero: titulo[3].parse().unwrap_or(0),
         ano: titulo[4].parse().unwrap_or(0),
-        trilha: TRIBUTO
-            .captures(&ementa)
-            .map_or(String::new(), |c| match &c[1] {
-                "ISSQN" => "ISS".to_string(),
-                t if t.len() > 5 => "Simples Nacional".to_string(),
-                t => t.to_string(),
-            }),
-        ementa: limpo(&ementa),
-        corpo: limpo(&corpo),
+        trilha,
+        ementa,
+        corpo,
     })
 }
 
@@ -861,8 +864,8 @@ mod tests {
     fn os_numeros_de_quem_consultou_viram_reticencias() {
         for (antes, depois) in [
             (
-                "A Empresa Fictícia, CNPJ nº 00.000.000/0000-00, CF/DF nº 00.000.000/000-00, vem",
-                "A Empresa Fictícia, CNPJ nº (...), CF/DF nº (...), vem",
+                "A Empresa Fictícia, CF/DF nº 00.000.000/000-00, vem",
+                "A Empresa Fictícia, CF/DF nº (...), vem",
             ),
             (
                 "Processo SEI nº 00000-00000000/2020-00.",
@@ -892,7 +895,7 @@ mod tests {
     }
 
     #[test]
-    fn o_nome_de_pessoa_a_placa_e_o_cpf_saem_da_ementa_e_do_corpo() {
+    fn o_nome_de_pessoa_a_placa_o_cpf_e_o_cnpj_saem_da_ementa_e_do_corpo() {
         let l = ler(&registro(
             24,
             3,
@@ -900,9 +903,9 @@ mod tests {
             &[
                 &[
                     "Solução de Consulta nº 3/2020",
-                    "ITCD. Doação de Fulano Exemplo de Tal à Fictícia Comércio Ltda.",
+                    "ITCD. Doação de Fulano Exemplo de Tal à Fictícia Comércio Ltda, CNPJ 11.222.333/0001-81.",
                     "Relatório",
-                    "1. A Fictícia Comércio Ltda, por seu sócio Fulano Exemplo de Tal, CPF nº 000.000.000-00, pergunta \
+                    "1. A filial (11.444.777/0001-61) da Fictícia Comércio Ltda (11.222.333/0001-81), por seu sócio Fulano Exemplo de Tal, CPF nº 111.222.333-44, pergunta \
                      sobre o veículo de placa ABC-1D23.",
                     "2. O Ministro Beltrano Modelo de Tal já decidiu assim.",
                 ],
@@ -913,11 +916,11 @@ mod tests {
         .unwrap();
         assert_eq!(
             l.ementa,
-            "ITCD. Doação de [NOME OMITIDO] à Fictícia Comércio Ltda."
+            "ITCD. Doação de [NOME OMITIDO] à Fictícia Comércio Ltda, CNPJ [CNPJ 1]."
         );
         assert!(
             l.corpo.contains(
-                "1. A Fictícia Comércio Ltda, por seu sócio [NOME OMITIDO], CPF nº [CPF omitido], pergunta sobre o \
+                "1. A filial ([CNPJ 2]) da Fictícia Comércio Ltda ([CNPJ 1]), por seu sócio [NOME OMITIDO], CPF nº [CPF 1], pergunta sobre o \
                  veículo de placa [PLACA OMITIDA].\n2. O Ministro Beltrano Modelo de Tal já decidiu assim."
             ),
             "{}",

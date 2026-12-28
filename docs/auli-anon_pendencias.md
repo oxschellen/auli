@@ -9,10 +9,10 @@ Estado atual do crate `auli-anon` e do que falta. Complementa o plano em
 > O endereço da internet comum também deixa de ser escondido; o que leva um número comprido ou uma `@` continua, por uma
 > regra nossa (`url.rs`). O que este texto diz do `cloakrs` antes desta data fica como registro.
 >
-> **O CPF e o CNPJ têm regra própria** (`src/documentos.rs`), a mesma que os coletores vão usar. No chat, a
+> **O CPF e o CNPJ têm regra própria** (`src/documentos.rs`), a mesma dos coletores que já os tiram. No chat, a
 > marca é `[CPF omitido 1]` ou `[CNPJ omitido 1]`, **e o número não volta na resposta** (decisão do mantenedor). A chave
 > de nota fiscal traz o CNPJ de quem a emitiu, e sai do mesmo modo, com `[CHAVE_NFE omitida 1]`. Nos
-> documentos a marca será outra, `[CPF 1]`, `[CNPJ 1]` ou `[CHAVE_NFE 1]`, para nunca se confundir com a de quem
+> documentos a marca é outra, `[CPF 1]`, `[CNPJ 1]` ou `[CHAVE_NFE 1]`, para nunca se confundir com a de quem
 > pergunta. As outras marcas continuam a voltar.
 
 ## O que já está pronto (Fases 0–3)
@@ -347,6 +347,9 @@ Muda também o **ponto do pipeline**: tudo no `auli-anon` hoje roda sobre a **pe
 `auli-cli`. Anonimizar documento é na **ingestão** (scraper/`auli-collections`), antes de o texto
 virar `docs/` e pack. Vale decidir cedo se o crate ganha uma API para isso ou se a lógica mora na
 ingestão — a §2.1 do plano avisa que essa escolha já foi feita errado uma vez.
+
+Para o CPF, o CNPJ e a chave de nota isso está decidido desde 27/12/2026: a regra é do crate (`documentos::Marcas`), e
+os coletores a chamam na ingestão. Segue aberto o nome das partes.
 
 ### 6.1 O acervo atual **já vem saneado da fonte**
 

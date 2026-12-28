@@ -134,6 +134,7 @@ graph TD
   collections[auli-collections] --> llm
   collections --> contract
   scrapers["auli-scraper-* (27)"] --> kit[auli-scraper-kit] --> contract
+  kit --> anon
   conv[tools/converter-fmt-md] --> contract
 ```
 

@@ -4053,8 +4053,8 @@ votos e a resolução. Link = o PDF. `trilha` vazia.
    auto, e, sem ele, "Decisão:".
 5. **A resolução transcrita:** o relatório e o voto às vezes trazem a resolução da Junta inteira; vale a última do PDF.
 6. **O que sai:** o timbre e o rodapé das páginas, as assinaturas depois da data da sessão, os comentários de revisão do
-   Word na margem ("Comentado [VC1]: …") e os CPFs ("[CPF omitido]", D-CONSEF-9): com pontos, também partido no fim da
-   linha, e sem pontos ou com outro separador, quando os dígitos verificadores conferem. Os nomes também (26/12/2026, estudo §11): a linha da parte e a resolução dizem
+   Word na margem ("Comentado [VC1]: …") e os CPFs e CNPJs (`[CPF 1]` e `[CNPJ 1]`, D-CONSEF-9), pela regra única do
+   `auli-anon`. Os nomes também (26/12/2026, estudo §11): a linha da parte e a resolução dizem
    o papel, e o nome de pessoa, a placa, o RG, o e-mail e o telefone saem do texto (`kit::pessoais` e `sem_nomes`).
 7. **Os erros de digitação do cabeçalho:** "RECUROS", "RECORRRENTE", "RECURSOS1", "ACÓRDAÕ", "1º/12/2021"; o mês
    "agsoto" e o ano "21023" ficam sem data no resumo.
@@ -4182,8 +4182,8 @@ própria). Link = o PDF. `trilha` = vazia nos acórdãos e os assuntos (as pasta
 5. **Há acórdão sem ementa** (83 em 6.655): a `ementa` diz isso e traz a decisão.
 6. **A próxima página** é a do link com o `p_ID` da última linha; a página traz também o da anterior.
 7. **O mesmo parecer em dois assuntos** (12): fica a cópia que esconde o consulente, e depois a de ID maior.
-8. **O anonimato dos pareceres falha:** CNPJ, CPF, inscrição estadual, OAB e e-mail particular viram "[...]", e o nome
-   de pessoa, "[NOME OMITIDO]". O nome de empresa solto não se acha por regra: a rodada mostra os trechos dos documentos
+8. **O anonimato dos pareceres falha:** inscrição estadual, OAB e e-mail particular viram "[...]", o CPF e o CNPJ,
+   `[CPF 1]` e `[CNPJ 1]`, e o nome de pessoa, "[NOME OMITIDO]". O nome de empresa solto não se acha por regra: a rodada mostra os trechos dos documentos
    novos, para conferir.
 9. **O nome das partes não é gravado** (D-CCSE-9, aprovada pelo mantenedor em 25/12/2026): a certidão diz "o
    contribuinte" e "a Fazenda Pública Estadual", e o nome de pessoa e a placa no texto viram "[NOME OMITIDO]" e "[PLACA
@@ -4231,7 +4231,7 @@ Título (D-CRFPB-5): `Acórdão CRF/PB nº 505/2026` e `Súmula CRF/PB nº 3`. `
 a decisão; corpo = o cabeçalho, a ementa, a decisão, o relatório e o voto. Link = a página do artigo. `trilha` vazia.
 
 Nomes (D-CRFPB-9, a regra do DF): a linha da parte diz o papel, a do advogado sai, e no texto a pessoa vira "[NOME
-OMITIDO]", a placa, "[PLACA OMITIDA]", o CPF, "[CPF omitido]", o e-mail, "[e-mail omitido]", e o telefone, "[telefone
+OMITIDO]", a placa, "[PLACA OMITIDA]", o CPF e o CNPJ, `[CPF 1]` e `[CNPJ 1]`, o e-mail, "[e-mail omitido]", e o telefone, "[telefone
 omitido]". A empresa, os conselheiros, os auditores e os julgadores ficam. São 5.759 nomes em 1.511 acórdãos e 62
 telefones em 42. Também saem o nome da parte escrito com outra grafia e o do empresário individual na tela do cadastro
 colada no acórdão. Escapam o primeiro nome solto depois de "Sr.", em cerca de 20 acórdãos, uma dezena de nomes inteiros
@@ -4349,7 +4349,8 @@ número.
    o crate decide isso antes de chamar o kit. O endereço do PDF traz o nome da parte: com o nome de uma pessoa, o link é
    a busca.
 8. **O que mais sai:** o cabeçalho e o número das páginas (também no meio da decisão), a página de formulário que vem
-   antes de um acórdão, os participantes, as assinaturas e os CPFs ("[CPF omitido]").
+   antes de um acórdão, os participantes, as assinaturas e os CPFs e CNPJs (`[CPF 1]` e
+   `[CNPJ 1]`).
 9. **Os pareceres já escondem o consulente;** o nome e a inscrição que escaparam em 2, e o número do processo em 2,
    viram "XXXX".
 10. **A forma varia** (25 acórdãos): a ementa sem o rótulo ou com "I. EMENTA:", o número escrito "149/25" ou "258//2021"
@@ -4747,8 +4748,8 @@ o endereço do PDF que respondeu.
    sai em qualquer altura.
 6. **Sílabas separadas no fim da linha** em uns 12 pareceres de 2020 e 2021 ("merca-" / "doria"): a palavra volta a ser
    uma quando aparece inteira noutro ponto do texto; as compostas ficam com o hífen.
-7. **Quem consultou está no cabeçalho até 2023** (90 pareceres): nada disso é gravado. No texto, o nome da empresa, o
-   CNPJ, a inscrição estadual e o e-mail viram "(...)", e o nome de pessoa, "[NOME OMITIDO]". O parecer que traz o CPF
+7. **Quem consultou está no cabeçalho até 2023** (90 pareceres): nada disso é gravado. No texto, o nome da empresa, a
+   inscrição estadual e o e-mail viram "(...)", o CNPJ, `[CNPJ 1]`, e o nome de pessoa, "[NOME OMITIDO]". O parecer que traz o CPF
    de alguém fica de fora, e a rodada diz qual é.
 8. **O despacho revoga pareceres que o texto não cita** (19 têm a frase; em 9 só ela diz): a frase entra no fim do
    corpo. A revogação genérica dos "pareceres com orientação divergente" não entra. **E o do 196/2022 "aprova com
@@ -4806,8 +4807,8 @@ link = a página do documento no site.
 7. **O fim do parecer** é o "À consideração …" (285) ou, sem ele, o último grupo de linhas do fecho (12). Em 14, as
    notas de rodapé vêm depois da assinatura e saem com ela. Se sobrar um cargo de auditor no corpo, o documento fica de
    fora.
-8. **O CNPJ, a inscrição no CF/DF, o processo e o protocolo** viram "(...)"; o número dos julgados citados fica. **O
-   nome de pessoa, a placa e o CPF** saem pelo kit (`pessoais`, D-TARFDF-9): nos 297 de 25/12 não há nenhum a trocar.
+8. **A inscrição no CF/DF, o processo e o protocolo** viram "(...)"; o número dos julgados citados fica. **O nome de
+   pessoa, a placa, o CPF e o CNPJ** saem pelo kit (`pessoais`, D-TARFDF-9): nos 297 de 25/12 não há nenhum a trocar.
 9. **O número repetido na lista** seria um documento perdido em silêncio: o coletor avisa a cada rodada. Hoje não há.
 
 ## Validação
@@ -4852,8 +4853,8 @@ com as notas que vêm depois delas; link = a página do portal, que baixa o PDF 
 4. **Em 7 PDFs há cabeçalho ou rodapé em todas as páginas:** sai a linha que se repete em todas, no alto ou no pé.
 5. **As notas de rodapé vêm depois das assinaturas em 10** e voltam ao fim do corpo; o que o SEI e o editor deixam
    depois delas sai (na 12/2021, com o CPF de um servidor).
-6. **O CNPJ escapou em 7 e a inscrição estadual em 5**, e na 7/2022 o nome da empresa: viram "XXXX". Nome de pessoa e
-   placa viram "[NOME OMITIDO]" e "[PLACA OMITIDA]" (regra do DF, aprovada em 25/12); nas 165 não há nenhum.
+6. **O CNPJ escapou em 7 e a inscrição estadual em 5**, e na 7/2022 o nome da empresa: o CNPJ vira `[CNPJ 1]`, e
+   os outros dois, "XXXX". Nome de pessoa e placa viram "[NOME OMITIDO]" e "[PLACA OMITIDA]" (regra do DF, aprovada em 25/12); nas 165 não há nenhum.
 7. **A 7/2022 vem em HTML e a 6/2022 só tem a ementa**, sem arquivo na resposta. Outra só com a ementa fica na lista de
    fora e é pedida de novo na rodada seguinte.
 8. **O PDF da 15/2022 perde o "ti"** ("norma vo"), em ~70 palavras; fica assim.
