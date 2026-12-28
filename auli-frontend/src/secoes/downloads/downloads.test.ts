@@ -158,6 +158,8 @@ describe("tipoLabel", () => {
     expect(tipoLabel("faqs")).toBe("FAQs");
     expect(tipoLabel("consultas")).toBe("Consultas Formais");
     expect(tipoLabel("conteudos")).toBe("Conteúdos");
+    expect(tipoLabel("acordaos")).toBe("Acórdãos");
+    expect(tipoLabel("legislacao")).toBe("Legislação");
     expect(tipoLabel("outra-coisa")).toBe("outra-coisa");
   });
 });
