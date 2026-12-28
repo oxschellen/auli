@@ -36,6 +36,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
+use auli_scraper_kit::pessoais::{Marcas, sem_marca_partida};
 use auli_scraper_kit::{build_agent, clean, pdf};
 
 use crate::consultas::{COURTESY, UA, decode_html};
@@ -478,11 +479,21 @@ fn documento(
         None => ementa_do_pdf(texto).ok_or_else(|| anyhow!("sem ementa na grade e no PDF"))?,
     };
     let corpo = format!("Data da publicação: {}\n\n{}", l.data, corpo_do_pdf(texto));
-    Ok((
-        mddoc::cabecalho_jurisprudencia(titulo, &ementa_curta(&ementa), &link(l)),
-        Some(ementa),
-        corpo,
-    ))
+    Ok(montar(l, titulo, &ementa, corpo))
+}
+
+/// O `.md` com as marcas no lugar do CPF e do CNPJ, que saem antes de a ementa ser cortada para o cabeçalho.
+fn montar(
+    l: &Linha,
+    titulo: &str,
+    ementa: &str,
+    mut corpo: String,
+) -> (DocHeader, Option<String>, String) {
+    let mut marcas = Marcas::default();
+    let mut ementa = marcas.tirar(ementa);
+    let mut h = mddoc::cabecalho_jurisprudencia(titulo, &ementa_curta(&ementa), &link(l));
+    marcas.fechar(&mut [&mut h.ementa, &mut ementa, &mut corpo]);
+    (h, Some(ementa), corpo)
 }
 
 /// O aviso do processo eletrônico cujo PDF não tem texto legível: digitalizado, ou numa fonte que o
@@ -514,11 +525,7 @@ fn so_ementa(
         aviso.into(),
     ]
     .join("\n");
-    (
-        mddoc::cabecalho_jurisprudencia(titulo, &ementa_curta(ementa), &link(l)),
-        Some(ementa.to_string()),
-        corpo,
-    )
+    montar(l, titulo, ementa, corpo)
 }
 
 /// O PDF é deste acórdão: a linha de dados da 1ª tabela `DRT Número Ano AIIM Câmara` traz o AIIM da
@@ -681,7 +688,7 @@ fn ementa_curta(ementa: &str) -> String {
     match ate.rfind(". ") {
         Some(p) if ate[..p].chars().count() >= 120 => ate[..=p].to_string(),
         _ => match ate.rfind(' ') {
-            Some(p) => format!("{}…", &ate[..p]),
+            Some(p) => format!("{}…", sem_marca_partida(&ate[..p])),
             None => format!("{ate}…"),
         },
     }
@@ -1550,6 +1557,38 @@ GR\u{3}&71\u{1e}\u{3}D\u{3}\u{14}\u{9d}\u{3}&kPDUD\u{3}Mi\u{3}GHFLGLX\u{1d}\u{3}
         assert!(corpo.contains("Processo: 26251/2017\nAIIM: 3107964-7\nRecurso: RECURSO ESPECIAL"));
         assert!(corpo.ends_with("só no PDF digitalizado da consulta do TIT."));
         assert!(h.link.ends_with("&processo=26251"));
+    }
+
+    /// O cabeçalho corta a ementa num espaço, que pode ser o de dentro de um número ou o de uma marca.
+    #[test]
+    fn o_numero_sai_antes_do_corte_da_ementa() {
+        let l = linha("ORDINARIO", "4103484", "4103484-3", "");
+        let pdf = PDF.replacen(
+            "5 acusações",
+            "CPF 111.444.777-35 e CPF 529.982.247-25 em 5 acusações",
+            1,
+        );
+        for (antes, fim) in [(282, " CPF [CPF 1] e…"), (290, " CPF…")] {
+            let antes = "A".repeat(antes);
+            let ementa = format!("{antes} CPF 529.982.247 - 25 e CNPJ 11.222.333/0001-81.");
+            let do_pdf = documento(&l, &titulo(&l), Some(&ementa), &pdf).unwrap();
+            let da_grade = so_ementa(&l, &titulo(&l), &ementa, "CPF 529.982.247-25");
+            assert!(
+                do_pdf
+                    .2
+                    .contains("por CPF [CPF 2] e CPF [CPF 1] em 5 acusações"),
+                "{}",
+                do_pdf.2
+            );
+            assert!(da_grade.2.ends_with("CPF [CPF 1]"));
+            for (h, resumo, _) in [do_pdf, da_grade] {
+                assert_eq!(h.ementa, format!("{antes}{fim}"));
+                assert_eq!(
+                    resumo.unwrap(),
+                    format!("{antes} CPF [CPF 1] e CNPJ [CNPJ 1].")
+                );
+            }
+        }
     }
 
     #[test]

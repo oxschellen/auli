@@ -37,6 +37,7 @@ use serde_json::{Value, json};
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::cache;
 use auli_scraper_kit::http::GetOpts;
+use auli_scraper_kit::pessoais::Marcas;
 
 const BASE: &str = "https://conecta.sefaz.mt.gov.br";
 /// A página "Consulta de ementas" do portal `plenarias`.
@@ -319,7 +320,8 @@ fn documento(i: &Item) -> Result<(DocHeader, Option<String>, String)> {
         .map(|c| format!("https://drive.google.com/file/d/{}/view", &c[1]))
         .ok_or_else(|| anyhow!("o link do arquivo não é do Google Drive: {:?}", i.arquivo))?;
 
-    let linhas = linhas(&i.ementa);
+    let mut marcas = Marcas::default();
+    let linhas = linhas(&marcas.tirar(&i.ementa));
     if linhas.is_empty() {
         bail!("ementa vazia: o portal omitiu o texto?");
     }
@@ -348,13 +350,11 @@ fn documento(i: &Item) -> Result<(DocHeader, Option<String>, String)> {
     let texto: Vec<&str> = std::iter::once(cabecalho.as_str())
         .chain(linhas[fim..].iter().map(String::as_str))
         .collect();
-    let corpo = format!("{AVISO}\n{resultado}\n\n{}", texto.join("\n"));
+    let mut corpo = format!("{AVISO}\n{resultado}\n\n{}", texto.join("\n"));
     let titulo = format!("Acórdão CCMT – Processo nº {}", i.processo);
-    Ok((
-        mddoc::cabecalho_jurisprudencia(&titulo, &cabecalho, &link),
-        Some(resumo),
-        corpo,
-    ))
+    let mut h = mddoc::cabecalho_jurisprudencia(&titulo, &cabecalho, &link);
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    Ok((h, Some(resumo), corpo))
 }
 
 /// As linhas da ementa, limpas: sem o número do processo e o rótulo do começo, sem as linhas de sublinhado, sem o
@@ -553,6 +553,38 @@ mod tests {
         assert!(corpo.contains("\nI. CASO EM EXAME:\n1. Recurso"));
         // A linha de sublinhado antes da tese sai.
         assert!(corpo.contains("\nTese de Julgamento:") && !corpo.contains("___"));
+    }
+
+    #[test]
+    fn o_numero_vira_marca_no_cabecalho_no_resumo_e_no_corpo() {
+        let mut i = item("51439648/2025");
+        let (h, ..) = documento(&i).unwrap();
+        // Um no texto do cabeçalho; o outro depois dele, partido na linha.
+        let comeco = h.ementa.split('.').next().unwrap().to_string();
+        assert!(i.ementa.contains(&comeco), "{comeco}");
+        i.ementa = i
+            .ementa
+            .replacen(&comeco, &format!("{comeco} DO CNPJ 11.222.333/0001-81"), 1)
+            .replacen(
+                "reformando a decisão recorrida",
+                "reformando a decisão sobre o CPF 529.982.247-\n25 e o CNPJ 11.222.333/0001-81",
+                1,
+            )
+            // Este só vai no corpo, antes do dispositivo.
+            .replacen(
+                "Contribuinte comprovou",
+                "O CPF 111.444.777-35 comprovou",
+                1,
+            );
+        let (h, resumo, corpo) = documento(&i).unwrap();
+        assert!(h.ementa.contains(" DO CNPJ [CNPJ 1]"), "{}", h.ementa);
+        assert!(corpo.contains("O CPF [CPF 2] comprovou"), "{corpo}");
+        for texto in [&resumo.unwrap(), &corpo] {
+            assert!(
+                texto.contains("a decisão sobre o CPF [CPF 1] e o CNPJ [CNPJ 1]"),
+                "{texto}"
+            );
+        }
     }
 
     #[test]

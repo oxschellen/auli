@@ -53,7 +53,7 @@ use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::cache;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::GetOpts;
-use auli_scraper_kit::pessoais::{pessoas, sem_dados_pessoais};
+use auli_scraper_kit::pessoais::{Marcas, pessoas, sem_dados_pessoais};
 
 const LISTA: &str =
     "https://www.receita.fazenda.df.gov.br/aplicacoes/tarf/TelaSaidaListaAcordaos.cfm";
@@ -592,14 +592,15 @@ fn acordao(html: &str, k: &Chave) -> Result<(Doc, Vec<String>)> {
     if recursos.is_empty() {
         bail!("sem a linha \"Recurso\"");
     }
-    // Os nomes de pessoa e a placa não vão para o texto (D-TARFDF-9).
+    // Os nomes de pessoa, a placa, o CPF e o CNPJ não vão para o texto (D-TARFDF-9).
     let nomes =
         pessoas([Campo::Recorrentes, Campo::Recorridas].map(|l| c.valor(l).unwrap_or_default()));
-    let ementa = sem_dados_pessoais(&c.ementa.join("\n"), &nomes);
+    let mut marcas = Marcas::default();
+    let ementa = marcas.tirar(&sem_dados_pessoais(&c.ementa.join("\n"), &nomes));
     if ementa.trim().is_empty() {
         bail!("a ementa está vazia");
     }
-    let decisao = sem_dados_pessoais(&c.decisao, &nomes);
+    let decisao = marcas.tirar(&sem_dados_pessoais(&c.decisao, &nomes));
     let mut decisao = NOTA_DODF.replace(&decisao, "").trim_end().to_string();
     if decisao.is_empty() {
         bail!("a decisão está vazia");
@@ -635,7 +636,7 @@ fn acordao(html: &str, k: &Chave) -> Result<(Doc, Vec<String>)> {
         primeira.push_str(&format!("; acórdão publicado em {}", data(d)));
     }
     primeira.push('.');
-    let resumo = [primeira, ementa.clone(), format!("Decisão: {decisao}")].join("\n\n");
+    let mut resumo = [primeira, ementa.clone(), format!("Decisão: {decisao}")].join("\n\n");
 
     // O corpo: o cabeçalho com as partes trocadas pelo papel e sem o advogado (D-TARFDF-9), a ementa e a decisão.
     let mut corpo: Vec<String> = Vec::new();
@@ -663,16 +664,14 @@ fn acordao(html: &str, k: &Chave) -> Result<(Doc, Vec<String>)> {
     corpo.push(format!("EMENTA: {ementa}"));
     corpo.push(format!("DECISÃO: {decisao}"));
 
-    let doc = (
-        mddoc::cabecalho_jurisprudencia(
-            &k.titulo(),
-            &manchete(&ementa.replace('\n', " ")),
-            &k.url(),
-        ),
-        Some(resumo),
-        corpo.join("\n"),
+    let mut h = mddoc::cabecalho_jurisprudencia(
+        &k.titulo(),
+        &manchete(&ementa.replace('\n', " ")),
+        &k.url(),
     );
-    Ok((doc, desconhecidos))
+    let mut corpo = corpo.join("\n");
+    marcas.fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    Ok(((h, Some(resumo), corpo), desconhecidos))
 }
 
 /// "Recurso Voluntário - 159/2022" → "Recurso Voluntário nº 159/2022"; outra forma fica como está.
@@ -884,15 +883,14 @@ fn ler_sumulas(html: &str) -> Result<Vec<Doc>> {
             }
         }
         let titulo = format!("Súmula TARF/DF nº {numero}/{ano}");
-        let resumo = format!(
+        let mut resumo = format!(
             "Súmula do Tribunal Administrativo de Recursos Fiscais do Distrito Federal, aprovada pelo Pleno{aprovada}.\
              \n\n{enunciado}"
         );
-        let doc = (
-            mddoc::cabecalho_jurisprudencia(&titulo, &enunciado, SUMULAS),
-            Some(resumo),
-            corpo.join("\n"),
-        );
+        let mut h = mddoc::cabecalho_jurisprudencia(&titulo, &enunciado, SUMULAS);
+        let mut corpo = corpo.join("\n");
+        Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+        let doc = (h, Some(resumo), corpo);
         match vigentes.entry((numero, ano)) {
             Entry::Vacant(v) => {
                 v.insert((ordem, doc));
@@ -1326,6 +1324,71 @@ mod tests {
                 assert!(!texto.to_lowercase().contains("fulano"), "{texto}");
             }
         }
+    }
+
+    /// O número fica no 1º trecho em maiúsculas, que vira a manchete, com o nome ao lado.
+    #[test]
+    fn o_cpf_e_o_cnpj_saem_da_manchete_da_decisao_e_da_sumula() {
+        let mut html = PAGINA_173.to_string();
+        for (de, por) in [
+            (
+                "Recorrentes : <b>COMERCIAL FICTÍCIA DE ALIMENTOS LTDA",
+                "Recorrentes : <b>FULANO D. EXEMPLO",
+            ),
+            (
+                "ICMS. AUTO DE",
+                "ICMS DE FULANO D. EXEMPLO, CPF 529.982.247-25, CNPJ 11.222.333/0001-81. AUTO DE",
+            ),
+            (
+                "<b>Conselheiro Marcos Exemplo",
+                "<b>Conselheiro Marcos Exemplo, CPF 111.444.777-35",
+            ),
+            (
+                "negar-lhe provimento, e,",
+                "negar provimento ao recurso do CPF 111.444.777-35 e do CPF 529.982.247-25, e,",
+            ),
+        ] {
+            assert!(html.contains(de), "{de}");
+            html = html.replacen(de, por, 1);
+        }
+        let (h, resumo, corpo) = ler(&html, k("1", 173, 2024));
+        assert!(
+            h.ementa
+                .starts_with("ICMS DE [NOME OMITIDO], CPF [CPF 1], CNPJ [CNPJ 1]. AUTO DE"),
+            "{}",
+            h.ementa
+        );
+        for texto in [&resumo.unwrap(), &corpo] {
+            assert!(texto.contains("[NOME OMITIDO], CPF [CPF 1], CNPJ [CNPJ 1]. AUTO DE"));
+            assert!(texto.contains("recurso do CPF [CPF 2] e do CPF [CPF 1], e,"));
+        }
+        assert!(corpo.contains("Relator: Conselheiro Marcos Exemplo, CPF [CPF 2]\n"));
+
+        // O ponto do número não acaba a frase da manchete.
+        let html = PAGINA_173.replacen(
+            "ICMS. AUTO DE",
+            "CNPJ 11. 222.333/0001-81 emite nota. AUTO DE",
+            1,
+        );
+        let (h, ..) = ler(&html, k("1", 173, 2024));
+        assert_eq!(h.ementa, "CNPJ [CNPJ 1] emite nota.");
+
+        let html = SUMULAS_HTML
+            .replacen("visão monocular", "visão do CNPJ 11.222.333/0001-81", 1)
+            .replacen(
+                "Pleno do TARF. Data",
+                "Pleno do TARF, CNPJ 11.444.777/0001-61. Data",
+                1,
+            );
+        let (h, resumo, corpo) = ler_sumulas(&html).unwrap().remove(0);
+        for texto in [&h.ementa, &resumo.unwrap(), &corpo] {
+            assert!(texto.contains("visão do CNPJ [CNPJ 1] "), "{texto}");
+            assert!(!texto.contains("11.222.333"), "{texto}");
+        }
+        assert!(
+            corpo.starts_with("Órgão Julgador: Pleno do TARF, CNPJ [CNPJ 2]."),
+            "{corpo}"
+        );
     }
 
     #[test]

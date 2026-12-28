@@ -36,6 +36,7 @@ use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
+use auli_scraper_kit::pessoais::Marcas;
 use auli_scraper_kit::{cache, clean_decoded, docs};
 
 const BASE: &str = "https://app1.sefaz.mt.gov.br/sistema/legislacao/respostaconsulta.nsf";
@@ -561,15 +562,16 @@ fn ler(html: &str, e: &Entrada) -> Result<Lida, String> {
         None => sem_titulo(linhas, e)
             .ok_or_else(|| format!("o texto não começa pelo título: {primeira:?}"))?,
     };
-    let corpo = sem_assinaturas(linhas)
+    let mut corpo = sem_assinaturas(linhas)
         .ok_or("o bloco de assinaturas do fim não foi reconhecido")?
         .join("\n");
-    let ementa = TABELA
+    let mut ementa = TABELA
         .find(html)
         .map(|t| texto(t.as_str()))
         .filter(|t| ROTULO_EMENTA.is_match(t))
         .map(|t| ROTULO_EMENTA.replace(&t, "").into_owned())
         .unwrap_or_default();
+    Marcas::default().fechar(&mut [&mut ementa, &mut corpo]);
     Ok(Lida {
         n,
         titulo: format!("{nome} {n}"),
@@ -1031,6 +1033,23 @@ mod tests {
         let assunto = SOLUCAO.replace("Ementa:</font>", "ASSUNTO:</font>");
         let a = ler(&assunto, &entrada("207/2026-UDCR/UNERC", "20261130")).unwrap();
         assert_eq!(a.ementa, l.ementa);
+    }
+
+    #[test]
+    fn o_numero_vira_marca_na_ementa_e_no_corpo() {
+        let html = SOLUCAO.replacen(
+            "OBRIGAÇÃO PRINCIPAL",
+            "CNPJ 11.222.333/0001-81 – CPF 529.982.247-25",
+            2,
+        );
+        let l = ler(&html, &entrada("207/2026-UDCR/UNERC", "20261130")).unwrap();
+        assert!(
+            l.ementa.starts_with("ICMS – CNPJ [CNPJ 1] – CPF [CPF 1]"),
+            "{}",
+            l.ementa
+        );
+        assert!(l.corpo.contains("CNPJ [CNPJ 1] – CPF [CPF 1]"));
+        assert!(!l.corpo.contains("11.222.333") && !l.corpo.contains("529.982"));
     }
 
     #[test]

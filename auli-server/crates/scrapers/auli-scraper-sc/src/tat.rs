@@ -36,6 +36,7 @@ use auli_scraper_kit::{
     build_agent,
     http::{GetOpts, get_string},
     pdf,
+    pessoais::Marcas,
 };
 
 use crate::consultas::{COURTESY, UA};
@@ -179,20 +180,7 @@ pub fn run(use_cache: bool) -> Result<()> {
                 );
                 fora_de_camara += 1;
             }
-            lote.push((
-                DocHeader {
-                    titulo: format!("ACÓRDÃO {}", a.numero),
-                    // Jurisprudência não tem classificação: a trilha fica vazia (D-FMT-2).
-                    trilha: String::new(),
-                    ementa: assunto(&a.ementa).to_string(),
-                    link: format!("{}#page={}", ed.url, a.pagina),
-                    orgao: None,
-                    // O resumo é a ementa do próprio acórdão, não proveniência de LLM (D-TAT-6).
-                    resumo_info: None,
-                },
-                Some(a.ementa),
-                a.corpo,
-            ));
+            lote.push(documento(a, &ed.url));
         }
         if lote.len() >= LOTE {
             gravar(dir, &mut lote, &mut criados, &mut pulados)?;
@@ -210,6 +198,25 @@ pub fn run(use_cache: bool) -> Result<()> {
         dir.display()
     );
     Ok(())
+}
+
+/// O `.md` de um acórdão. O CPF e o CNPJ saem antes de o assunto ser cortado da ementa.
+fn documento(a: Acordao, edicao: &str) -> (DocHeader, Option<String>, String) {
+    let mut marcas = Marcas::default();
+    let mut ementa = marcas.tirar(&a.ementa);
+    let mut corpo = a.corpo;
+    let mut h = DocHeader {
+        titulo: format!("ACÓRDÃO {}", a.numero),
+        // Jurisprudência não tem classificação: a trilha fica vazia (D-FMT-2).
+        trilha: String::new(),
+        ementa: assunto(&ementa).to_string(),
+        link: format!("{edicao}#page={}", a.pagina),
+        orgao: None,
+        // O resumo é a ementa do próprio acórdão, não proveniência de LLM (D-TAT-6).
+        resumo_info: None,
+    };
+    marcas.fechar(&mut [&mut h.ementa, &mut ementa, &mut corpo]);
+    (h, Some(ementa), corpo)
 }
 
 /// Esvazia o lote na árvore, acumulando os contadores. No-op se o lote está vazio.
@@ -661,6 +668,27 @@ DOCUMENTO Nº 2670000039502
         // Sem tese numerada, a ementa inteira — e "1.784" não é tese.
         let sem = "ITCMD. DOAÇÃO. ART. 1.784 DO CÓDIGO CIVIL.";
         assert_eq!(assunto(sem), sem);
+    }
+
+    #[test]
+    fn o_numero_vira_marca_no_assunto_na_ementa_e_no_corpo() {
+        let a = Acordao {
+            numero: "2670000000003".into(),
+            unidade: "Segunda Câmara".into(),
+            ementa: "ICMS. CNPJ 11.222.333/0001-81. CPF 529.982.247-25. 1. Tese do CNPJ 11.444.777/0001-61."
+                .into(),
+            corpo: "CPF 529.982.247-25, CNPJ 11.444.777/0001-61 e CPF 111.444.777-35.".into(),
+            pagina: 2,
+        };
+        let (h, resumo, corpo) = documento(a, "https://x/ed.pdf");
+        assert_eq!(h.titulo, "ACÓRDÃO 2670000000003");
+        assert_eq!(h.link, "https://x/ed.pdf#page=2");
+        assert_eq!(h.ementa, "ICMS. CNPJ [CNPJ 1]. CPF [CPF 1].");
+        assert_eq!(
+            resumo.as_deref(),
+            Some("ICMS. CNPJ [CNPJ 1]. CPF [CPF 1]. 1. Tese do CNPJ [CNPJ 2].")
+        );
+        assert_eq!(corpo, "CPF [CPF 1], CNPJ [CNPJ 2] e CPF [CPF 2].");
     }
 
     #[test]

@@ -15,7 +15,7 @@
 //! DOCUMENTO (D-GOCON-4..8) — título `Parecer GEOT nº 124/2023`; `ementa` = a linha "Assunto:" do cabeçalho; `trilha`
 //! = os assuntos da árvore, com os níveis separados por ` | ` e os assuntos por ` · `; `## corpo` = da linha do número
 //! até a data (ou até o "É o parecer.", no que não tem data), sem o cabeçalho de cima e sem o que vem depois do fim (o
-//! nome digitado, as assinaturas eletrônicas, a autenticidade e a referência ao processo); o CNPJ vira "(...)"; `link`
+//! nome digitado, as assinaturas eletrônicas, a autenticidade e a referência ao processo); o CPF e o CNPJ viram `[CPF 1]` e `[CNPJ 1]`; `link`
 //! = o arquivo no primeiro assunto da árvore. O `## resumo` é a sinopse do `auli-collections go sinopse`.
 //!
 //! INCREMENTAL — a árvore vai sempre à rede, inteira (a lição do SC, PR #248); o parecer que já tem `.md` nem baixa:
@@ -33,6 +33,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use regex::Regex;
 
 use auli_contract::mddoc::{self, DocHeader};
+use auli_scraper_kit::pessoais::{Marcas, Tipo};
 use auli_scraper_kit::{cache, clean, docs, docx};
 
 const ARVORE: &str = "https://appasp.economia.go.gov.br/pareceres/";
@@ -399,8 +400,6 @@ static MODELO: LazyLock<Regex> =
 /// O fim do parecer que não tem a data (o 93/2021).
 static E_O_PARECER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^[ÉE]\s+o\s+parecer\b").unwrap());
-static CNPJ: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b").unwrap());
 
 fn ler(texto: &str) -> Result<Lido, String> {
     let linhas: Vec<String> = texto
@@ -434,14 +433,24 @@ fn ler(texto: &str) -> Result<Lido, String> {
         .ok_or("sem a data nem o \"É o parecer.\" antes das assinaturas")?;
     let corpo = linhas[inicio..=fim]
         .iter()
-        .map(|l| sem_cnpj(&MODELO.replace_all(l, "")))
+        .map(|l| MODELO.replace_all(l, ""))
         .collect::<Vec<_>>()
         .join("\n");
+    // O que escapou do anonimato (D-GOCON-7). Do CNPJ, só o que tem barra ou a palavra "CNPJ" antes, na mesma linha: as
+    // listas de mercadorias trazem códigos de 14 algarismos que passam na conta dos dígitos.
+    let mut marcas = Marcas::default();
+    let mut tirar = |t: &str| {
+        marcas.marcar(t, |a, numero| {
+            let na_linha = t[..a.ini].rsplit('\n').next().unwrap_or_default();
+            !a.duvidoso
+                && (a.tipo != Tipo::Cnpj || numero.contains('/') || na_linha.contains("CNPJ"))
+        })
+    };
     Ok(Lido {
         numero,
         ano,
-        ementa: sem_cnpj(&ementa),
-        corpo,
+        ementa: tirar(&ementa),
+        corpo: tirar(&corpo),
     })
 }
 
@@ -525,11 +534,6 @@ fn um_por_numero(lidos: Vec<(&Parecer, Lido)>) -> (Vec<(&Parecer, Lido)>, Vec<St
         ));
     }
     (unicos, avisos)
-}
-
-/// O CNPJ que escapou do anonimato vira a marca que o próprio texto usa (D-GOCON-7).
-fn sem_cnpj(s: &str) -> String {
-    CNPJ.replace_all(s, "(...)").into_owned()
 }
 
 #[cfg(test)]
@@ -693,7 +697,7 @@ Gabinete do << Cargo do Titular >> do (a) SECRETARIA DE ESTADO DA ECONOMIA, aos 
             l.corpo
         );
 
-        // 2025: "GOIANIA, …", o nome digitado e o marcador do cargo depois da data; o CNPJ vira "(...)".
+        // 2025: "GOIANIA, …", o nome digitado e o marcador do cargo depois da data; o CNPJ vira `[CNPJ 1]`.
         let t = "Assunto: ICMS. Substituição Tributária. Pneus. Contribuinte 12.345.678/0001-90.
 PARECER ECONOMIA/GEOT-15962 Nº 9/2025
 A Consulente recolheu o ICMS-ST sob o CNPJ nº 12.345.678/0001-90, e o processo 202500004012345 segue.
@@ -705,12 +709,12 @@ FULANA DE TAL
         let l = ler(t).unwrap();
         assert_eq!(
             l.ementa,
-            "ICMS. Substituição Tributária. Pneus. Contribuinte (...)."
+            "ICMS. Substituição Tributária. Pneus. Contribuinte [CNPJ 1]."
         );
         assert_eq!(
             l.corpo,
             "PARECER ECONOMIA/GEOT-15962 Nº 9/2025
-A Consulente recolheu o ICMS-ST sob o CNPJ nº (...), e o processo 202500004012345 segue.
+A Consulente recolheu o ICMS-ST sob o CNPJ nº [CNPJ 1], e o processo 202500004012345 segue.
 É o parecer.
 GOIANIA, 16 de janeiro de 2025."
         );
@@ -726,6 +730,33 @@ Auditor Fiscal da Receita Estadual";
         assert!(
             l.corpo
                 .ends_with("É o parecer.\nGOIANIA, 11 de março de 2026."),
+            "{}",
+            l.corpo
+        );
+    }
+
+    /// A lista de produtos da 123/2024 tem códigos de 14 algarismos, que podem passar na conta do CNPJ.
+    #[test]
+    fn o_numero_vira_marca_e_o_codigo_de_produto_fica() {
+        let texto = P_2023
+            .replace(
+                "Contribuição ao FUNDEINFRA.",
+                "Contribuição do CNPJ 11.222.333/0001-81.",
+            )
+            .replace(
+                "Valor da operação | 1,65%",
+                "CNPJ e código:\n11444777000161 | BROWNIE\nCPF 529.982.247-25 | 11.444.777/0001-61 | CNPJ nº 11222333000181",
+            );
+        let l = ler(&texto).unwrap();
+        assert!(
+            l.ementa.starts_with("Contribuição do CNPJ [CNPJ 1]."),
+            "{}",
+            l.ementa
+        );
+        assert!(
+            l.corpo.contains(
+                "\n11444777000161 | BROWNIE\nCPF [CPF 1] | [CNPJ 2] | CNPJ nº [CNPJ 1]\n"
+            ),
             "{}",
             l.corpo
         );

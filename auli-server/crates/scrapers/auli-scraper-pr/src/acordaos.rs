@@ -35,6 +35,7 @@ use regex::Regex;
 use auli_contract::mddoc::{self, DocHeader};
 use auli_scraper_kit::build_agent;
 use auli_scraper_kit::html::{Opcoes, html_para_texto};
+use auli_scraper_kit::pessoais::Marcas;
 
 use crate::consultas::UA;
 use crate::folio::{self, Folio, Fonte, No};
@@ -418,7 +419,8 @@ fn paragrafos(linhas: &[Linha]) -> Vec<String> {
 }
 
 /// O `.md` de um acórdão (D-CCRF-6): o `ementa` do cabeçalho é o 1º parágrafo da ementa, o
-/// `## resumo` é a ementa inteira, e o `## corpo` é rótulo + cabeçalho + ementa + dispositivo.
+/// `## resumo` é a ementa inteira, e o `## corpo` é rótulo + cabeçalho + ementa + dispositivo. O CPF e o CNPJ viram
+/// marca ([`Marcas`]).
 fn documento(
     titulo: &str,
     rotulo: &str,
@@ -433,11 +435,10 @@ fn documento(
         corpo.push(String::new());
         corpo.push(d.clone());
     }
-    (
-        mddoc::cabecalho_jurisprudencia(titulo, &a.ementa[0], link),
-        Some(a.ementa.join("\n")),
-        corpo.join("\n"),
-    )
+    let mut h = mddoc::cabecalho_jurisprudencia(titulo, &a.ementa[0], link);
+    let (mut resumo, mut corpo) = (a.ementa.join("\n"), corpo.join("\n"));
+    Marcas::default().fechar(&mut [&mut h.ementa, &mut resumo, &mut corpo]);
+    (h, Some(resumo), corpo)
 }
 
 #[cfg(test)]
@@ -905,5 +906,36 @@ mod tests {
         assert!(corpo.starts_with("Acórdão: 97/2020 1ª CÂMARA\nP.A.F: 6623209-3\n"));
         assert!(corpo.ends_with("\n\nVistos, relatados e discutidos estes autos, acordam os Conselheiros da 1ª Câmara do CCRF."));
         assert!(!corpo.contains("Presidente"));
+    }
+
+    #[test]
+    fn o_numero_vira_marca_no_cabecalho_no_resumo_e_no_corpo() {
+        let rotulo = "Acórdão.........: 97/2020 1ª CÂMARA";
+        let html = PAF_2020
+            .replacen("ICMS&nbsp;", "ICMS do CNPJ 11.222.333/0001-81&nbsp;", 1)
+            .replacen("LTDA.", "LTDA, CPF 529.982.247-25", 1)
+            .replacen(
+                "n&atilde;o se aplica",
+                "ao CPF 111.444.777-35 e ao CNPJ 11.222.333/0001-81",
+                1,
+            );
+        let a = um(&doc(rotulo, &html));
+        let (h, resumo, corpo) = documento("ACÓRDÃO 97/2020 1ª CÂMARA", rotulo, "https://x/d", &a);
+        assert!(
+            h.ementa.starts_with("ICMS do CNPJ [CNPJ 1] - "),
+            "{}",
+            h.ementa
+        );
+        // A conta segue a ordem de leitura: o resumo vem antes do cabeçalho do corpo.
+        let resumo = resumo.unwrap();
+        assert!(
+            resumo.contains("diferimento ao CPF [CPF 1] e ao CNPJ [CNPJ 1]."),
+            "{resumo}"
+        );
+        assert!(corpo.contains("LTDA, CPF [CPF 2]\n"), "{corpo}");
+        assert!(
+            corpo.contains("diferimento ao CPF [CPF 1] e ao CNPJ [CNPJ 1]."),
+            "{corpo}"
+        );
     }
 }
