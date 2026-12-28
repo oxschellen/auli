@@ -41,11 +41,12 @@ export const AppHeader = ({
 }: AppHeaderProps) => {
   const rotuloSidebar = sidebarAberta ? "Recolher a barra lateral" : "Expandir a barra lateral";
   // Com a sidebar aberta, as abas começam na linha dela: a marca ocupa a largura da sidebar menos
-  // o padding do cabeçalho e o gap até as abas. Recolhida (64px), a faixa é mais estreita que
-  // botão + logo, e as abas seguem o logo; sem sidebar (aba no mapa, ou abaixo de md), idem.
+  // o padding do cabeçalho, o gap até as abas e o 1px da linha, que a borda da aba ativa continua.
+  // Recolhida (64px), a faixa é mais estreita que botão + logo, e as abas seguem o logo; sem
+  // sidebar (aba no mapa, ou abaixo de md), idem.
   const inicioDasAbas =
     onToggleSidebar && sidebarAberta
-      ? `calc(${SIDEBAR_WIDTH} - var(--chakra-spacing-4) - var(--chakra-spacing-3))`
+      ? `calc(${SIDEBAR_WIDTH} - var(--chakra-spacing-4) - var(--chakra-spacing-3) - 1px)`
       : undefined;
   return (
     <Box
@@ -62,7 +63,7 @@ export const AppHeader = ({
       zIndex={Z.cabecalho}
     >
       <Flex h="100%" alignItems="center" justifyContent="space-between" gap={3}>
-        <Flex alignItems="center" gap={3} flex="1" minW={0}>
+        <Flex alignItems="center" alignSelf="stretch" gap={3} flex="1" minW={0}>
           <Flex alignItems="center" gap={3} flexShrink={0} minW={{ md: inicioDasAbas }}>
             {/* Só a partir de md: abaixo dele a sidebar já é o drawer, com o seu botão de menu.
                 O atalho (Ctrl+B) é ouvido no AppShell; aqui só é anunciado. */}

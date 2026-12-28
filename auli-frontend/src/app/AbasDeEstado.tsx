@@ -47,6 +47,10 @@ interface AbasDeEstadoProps {
  * arquivo não salvo no VS Code: a aba não muda de largura, e as da direita não andam. Com o mouse
  * sobre a aba, o × volta. Sem mouse (celular), o toque no sinal troca de aba em vez de fechá-la.
  *
+ * A aba ativa desce até a página, com o fundo dela, e cobre a borda do cabeçalho: as duas viram uma
+ * peça só, como no navegador. O conteúdo das abas fica na mesma altura, ativas ou não, para nada
+ * pular na troca.
+ *
  * Arrastar com o mouse muda a aba de lugar, e a aba arrastada vira a ativa, como no navegador. Só
  * com o mouse: no celular, o dedo rola a faixa.
  */
@@ -124,11 +128,13 @@ export const AbasDeEstado = ({
   const soOMapa = abas.lista.length === 1 && abas.lista[0].entityId === null;
 
   return (
-    <Flex alignItems="center" gap={1} minW={0}>
+    // O `-1px` é a borda do cabeçalho, que a aba ativa cobre.
+    <Flex alignItems="center" alignSelf="stretch" mb="-1px" gap={1} minW={0}>
       <Flex
         role="tablist"
         aria-label="Estados abertos"
-        alignItems="center"
+        alignItems="flex-end"
+        alignSelf="stretch"
         gap={1}
         minW={0}
         overflowX="auto"
@@ -174,17 +180,23 @@ export const AbasDeEstado = ({
               display="flex"
               alignItems="center"
               gap={1.5}
-              h="32px"
+              h={ativa ? "42px" : "32px"}
+              mb={ativa ? 0 : "10px"}
+              pb={ativa ? "11px" : 0}
               pl={entity ? 1.5 : 2.5}
               pr={soOMapa ? 2.5 : 1}
               flexShrink={0}
-              borderRadius="8px"
+              borderRadius={ativa ? "8px 8px 0 0" : "8px"}
               border="1px solid"
               borderColor={ativa ? "border" : "transparent"}
-              bg={ativa ? "bg.subtle" : "transparent"}
+              borderBottomWidth={ativa ? 0 : "1px"}
+              // O fundo da página da aba: o do `Home`, ou o do mapa.
+              bg={!ativa ? "transparent" : entity ? "bg.app" : "bg.canvas"}
               color={ativa ? "fg" : "fg.muted"}
               fontWeight="500"
               _hover={ativa ? undefined : { bg: "bg.overlay", color: "fg" }}
+              // Por dentro: a faixa rola, e por isso corta o que passa da aba.
+              _focusVisible={{ outlineOffset: "-2px" }}
             >
               {entity && (
                 <Box
