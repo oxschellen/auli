@@ -113,7 +113,7 @@ const NavItem = ({
       fontFamily="body"
       fontWeight={isActive ? "600" : "500"}
       textAlign="left"
-      // Ativa: fundo azul (`bg.navActive`) e texto em `accent.strong`, sem barra lateral. O
+      // Ativa: fundo violeta (`bg.navActive`) e texto em `accent.strong`, sem barra lateral. O
       // `bg.subtle` de antes era quase da cor do `bg.app` da sidebar e o destaque sumia no claro.
       color={item.disabled ? "fg.disabled" : isActive ? "accent.strong" : "fg.muted"}
       bg={isActive ? "bg.navActive" : "transparent"}

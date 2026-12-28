@@ -1,7 +1,8 @@
-import { Box, Flex, Text, chakra } from "@chakra-ui/react";
+import { Box, Flex, chakra } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { LuPanelLeft } from "react-icons/lu";
 import { ColorModeButton } from "../ui/color-mode";
+import { Marca } from "../ui/Marca";
 import { Tooltip } from "../ui/tooltip";
 import { MenuDoUsuario } from "./MenuDoUsuario";
 import { HEADER_HEIGHT, SIDEBAR_WIDTH, Z } from "../ui/layout";
@@ -86,19 +87,9 @@ export const AppHeader = ({
                 </chakra.button>
               </Tooltip>
             )}
-            <Text
-              as="span"
-              fontSize="20px"
-              fontWeight="700"
-              letterSpacing="-0.02em"
-              color="fg"
-              pl={{ base: 1, md: 0 }}
-              flexShrink={0}
-              title={subtitle}
-              fontFamily='"SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
-            >
-              Auli
-            </Text>
+            <Box as="span" pl={{ base: 1, md: 0 }} flexShrink={0} title={subtitle}>
+              <Marca />
+            </Box>
           </Flex>
           {children}
         </Flex>

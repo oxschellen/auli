@@ -61,7 +61,7 @@ function ItemDispositivo({ d, terms }: { d: Dispositivo; terms: string[] }) {
         <Text
           fontSize="0.8rem"
           fontWeight="700"
-          color="accent.fg.muted"
+          color="fg.muted"
           w="7.5rem"
           flexShrink={0}
           pt="1px"

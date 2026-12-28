@@ -132,7 +132,7 @@ export function ServicosList() {
                 border="1px solid"
                 borderColor={activeName === ts.tipo ? "accent" : "border"}
                 borderRadius="md"
-                _hover={{ bg: activeName === ts.tipo ? "brand.600" : "bg.subtle" }}
+                _hover={{ bg: activeName === ts.tipo ? "accent.strong" : "bg.subtle" }}
               >
                 {ts.tipo}
               </Button>

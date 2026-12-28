@@ -72,7 +72,7 @@ a {
 }
 
 a:hover {
-  color: var(--chakra-colors-brand-600);
+  color: var(--chakra-colors-accent-strong);
 }
 
 /* Button reset */

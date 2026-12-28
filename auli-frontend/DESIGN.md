@@ -275,6 +275,10 @@ components:
 
 # Apple Design Analysis
 
+> **Cores substituídas em dezembro de 2026 (D-COR-2).** O azul e os cinzas descritos aqui não são
+> mais os do app: a paleta é a da marca do Auli, tinta e violeta, em [THEME.md](THEME.md). O resto
+> (tipografia, espaçamento, raios) segue como referência.
+
 ## Overview
 
 Apple's web presence is a masterclass in **reverent product photography framed by near-invisible UI**. Every page is a stack of edge-to-edge product "tiles" — alternating light and dark canvases, each centered on a hero headline, a one-line tagline, two tiny blue pill CTAs, and an impossibly crisp product render. Nothing competes with the product. Typography is confident but quiet; color is either pure white, an off-white parchment, or a near-black tile; interactive elements are a single, quiet blue.

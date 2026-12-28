@@ -514,7 +514,7 @@ What a state tab hands to the sections inside it.
 Color is centralized in a single source of truth,
 [src/theme/system.js](src/theme/system.js), built with Chakra v3's
 `createSystem`/`defineConfig`. It defines a small set of **semantic tokens**
-(`bg.app`, `fg.muted`, `accent`, `border`, …), each carrying a light (`base`)
+(`bg.app`, `fg.muted`, `accent`, `border`, …), each carrying a light (`_light`)
 and a `_dark` value, so color mode is a data change rather than per-component
 conditionals. Shadow tokens live here too (e.g. `focusRing`), keeping raw color values out of
 components. Components consume tokens only — never raw color literals — and a
