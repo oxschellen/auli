@@ -266,6 +266,22 @@ Lei inteira, 129 pares, arts. 1º a 36, em três entregas. Detalhe em
 - **Três pares com data para reconferir**: art. 3º, X (TUSD/TUST, ADI 7.195), art. 13,
   § 1º, III (Imposto Seletivo) e art. 32-A (adicionais sobre telecomunicações).
 
+### 2.8 Lei 8.820/1989 (ICMS-RS)
+
+Lei inteira, 204 pares, arts. 1º a 62 e Apêndices I a VI, em entrega única. Detalhe em
+`REGISTRO-lei8820-entrega-unica.md`; o que diverge das convenções gerais:
+
+- **Fonte** — texto consolidado da SEFAZ-RS (`inpKey=109360`), por upload, atualizado até a
+  Lei 16.496 (DOE de 09/04/2026). Pares e ref saem da mesma página (D-LEG-17).
+- **Sem corte de reforma**, como no ITCD e no IPVA. A lei não menciona IBS nem CBS.
+- **Regra do espelho** — onde a lei repete a Kandir, um par resumido com remissão à LC 87;
+  onde acrescenta, pares completos. As duas disputam as mesmas vagas do retrieve.
+- **Apêndices ancorados no artigo que os usa** (`Art. 31 e Apêndice II, Seção I (…)`): ementa
+  que comece por "Apêndice" não ganha chave (§3.2, regra 6).
+- **O que vale hoje antes da letra da lei** — as alíquotas de energia, combustíveis e
+  comunicação seguem em 25% no texto. Os pares começam pelo limite da LC 194/2022 e pela
+  alíquota fixa da LC 192/2022, porque o chat repete o primeiro número que encontra.
+
 ### 2.3 Próximas (planejadas, ordem do geral ao específico)
 
 - CF: **encerrada** — parte tributária completa (Seções I a VI, 112 pares), e as
@@ -273,7 +289,7 @@ Lei inteira, 129 pares, arts. 1º a 36, em três entregas. Detalhe em
 - LC 123/2006: **em andamento** — ver §2.4. Fora desta lista porque já tem
   pares no acervo; o que falta dela são blocos, não a lei.
 - CTN (Lei 5.172/1966) — fonte prevista: compilado do Planalto.
-- Leis estaduais RS.
+- RICMS/RS (Decreto 37.699/1997).
 
 ## 3. Convenções do dataset
 
@@ -393,7 +409,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**638 pares** na coleção `legislacao` do `rs`, em 8 normas (integrados em 29/12/2026).
+**842 pares** na coleção `legislacao` do `rs`, em 9 normas (integrados em 29/12/2026).
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
 ter errado duas vezes: enquanto esta seção mantinha uma contagem por lei e os
@@ -408,6 +424,7 @@ agregado.
 | Constituição Federal (parte tributária) | `Constituição Federal — Sistema Tributário Nacional` | §§ 2.2 a 2.2-f deste documento |
 | LC 123/2006 (Simples Nacional) | `Lei Complementar 123-2006 — Simples Nacional` | `REGISTRO-lc123-entrega1..9.md` |
 | LC 87/1996 (Lei Kandir) | `Lei Complementar 87-1996 — Lei Kandir (ICMS)` | §2.7 deste documento e `REGISTRO-lc87-entrega1..3.md` |
+| Lei 8.820/1989 (ICMS-RS) | `Lei 8820-1989 — ICMS-RS` | §2.8 deste documento e `REGISTRO-lei8820-entrega-unica.md` |
 | Decreto 32.144/1985 (RIPVA) | `Decreto 32144-1985 — Regulamento do IPVA` | §2.6 deste documento e `REGISTRO-ripva.md` |
 | Lei 8.115/1985 (IPVA) | `Lei 8115-1985 — Imposto sobre a Propriedade de Veículos Automotores (IPVA)` | §2.5 deste documento e `REGISTRO-ipva-entrega-unica.md` |
 | Lei 8.821/1989 (ITCD) | `Lei 8821-1989 — ITCD` | `REGISTRO-lei8821-entrega1..3.md` |
