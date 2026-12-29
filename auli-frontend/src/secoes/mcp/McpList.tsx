@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Box, Button, Flex, Stack, Table, Text } from "@chakra-ui/react";
 import { MdArrowBack, MdMenuBook } from "react-icons/md";
+import { useSelectedEntity } from "../../contexto/EntityContext";
+import { lerDaTela, useVoltar } from "../../lib/voltar";
 import { DocumentoMarkdown } from "../../ui/DocumentoMarkdown";
 
 /**
@@ -200,17 +202,21 @@ function LeitorManual({ manual, onVoltar }: { manual: Manual; onVoltar: () => vo
 /**
  * Aba "MCP": como consultar o acervo do Auli de dentro de cada assistente de IA.
  *
- * Duas telas num estado só: `null` = a lista (tabela com os 4 manuais), um `Manual` = o leitor.
- * Sem rota — o app inteiro é abas sem router (ver App.tsx), e o estado sobrevive à troca de aba
- * porque o Home mantém o painel montado.
+ * Duas telas num estado só: `null` = a lista (tabela com os 4 manuais), o arquivo de um manual = o
+ * leitor. Sem rota — o app inteiro é abas sem router (ver App.tsx), e o estado sobrevive à troca de
+ * aba porque o Home mantém o painel montado. O leitor é uma tela no histórico, e não uma camada: o
+ * Voltar que fecha o menu de seções fecharia o manual junto.
  */
 export function McpList() {
-  const [aberto, setAberto] = useState<Manual | null>(null);
+  const campo = `manual.${useSelectedEntity().id}`;
+  const [arquivo, setArquivo] = useState(() => lerDaTela(campo) ?? null);
+  useVoltar(campo, arquivo, setArquivo);
+  const aberto = MANUAIS.find((m) => m.arquivo === arquivo);
 
   if (aberto) {
     return (
       <Flex direction="column" flex={1} w="100%" bg="bg.app">
-        <LeitorManual manual={aberto} onVoltar={() => setAberto(null)} />
+        <LeitorManual manual={aberto} onVoltar={() => setArquivo(null)} />
       </Flex>
     );
   }
@@ -304,7 +310,7 @@ export function McpList() {
                           size="xs"
                           variant="outline"
                           color="accent"
-                          onClick={() => setAberto(m)}
+                          onClick={() => setArquivo(m.arquivo)}
                           aria-label={`Ler o manual do ${m.titulo}`}
                         >
                           <MdMenuBook />

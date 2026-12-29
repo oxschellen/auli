@@ -42,7 +42,7 @@ today, each with the collections scraped for it so far. See
 | UI library | **React 19** |
 | Build tool / dev server | **Vite 8** (Rolldown-based) with `@vitejs/plugin-react` |
 | Component library | **Chakra UI v3** (+ `@emotion/react`) |
-| Navigation | **No router** — state tabs in the header and a sidebar of sections, all in memory; the URL stays at `/` |
+| Navigation | **No router** — state tabs in the header and a sidebar of sections; the URL stays at `/`, and the browser's Back button retraces the screens |
 | Data fetching | **SWR** + **Axios** |
 | Animation | **Framer Motion** (`LazyMotion` / `domAnimation`) |
 | Icons | **react-icons** (Material Design set) |
@@ -95,11 +95,16 @@ npm run test:watch# Vitest in watch mode
     mounted and hidden, so each keeps its conversation, section and scroll.
 
 There is **no router** — the app is a single page. Sections are tabs inside
-`Home`, not routes, so the URL stays at `/`. Conversations, searches and scroll
-live in memory only. What persists, in `localStorage` only: the open state tabs
-(`auli.abas`), the question type, whether the sidebar and the "Minhas perguntas"
-panel are open, and each state's "Minhas perguntas" list (`auli.historico.<id>`).
-A reload returns to the same tabs. All of it goes through
+`Home`, not routes, so the URL stays at `/`. Each screen change is still an entry
+in the browser history ([voltar.ts](src/lib/voltar.ts)): Back closes the open
+layer (drawer, menu, modal, question-type list), then returns to the previous
+section, state or manual, and leaves the app only from the first screen.
+Conversations, searches and scroll live in memory only. What persists, in
+`localStorage` only: the open state tabs (`auli.abas`), the question type,
+whether the sidebar and the "Minhas perguntas" panel are open, and each state's
+"Minhas perguntas" list (`auli.historico.<id>`).
+A reload returns to the same tabs, and to the same section, which the history
+entry keeps. All of the `localStorage` goes through
 [src/lib/storage.ts](src/lib/storage.ts), and other browser windows of the app
 follow along (the `storage` event).
 
@@ -456,8 +461,8 @@ and fails when a rule breaks.
   "Minhas perguntas" column 21, question-type menu 30, header 100, overlays 110.
 - [Sobreposicao.tsx](src/ui/Sobreposicao.tsx) — the skeleton of the two drawers
   (sections, "Minhas perguntas") and of the question-log modal:
-  a veil that closes on click, Esc that closes (listened on the `document`), and
-  a focus trap: on open, focus moves to the panel's first focusable; Tab and
+  a veil that closes on click, Esc that closes (listened on the `document`), the
+  Back button that closes, and a focus trap: on open, focus moves to the panel's first focusable; Tab and
   Shift+Tab wrap around; focus that escapes comes back; on close, by any path, focus returns to whoever opened it.
 
 ### `src/lib/`
@@ -476,6 +481,9 @@ and fails when a rule breaks.
   (`CHAVES`), `lerTexto`/`gravarTexto` with one `try/catch` (blocked storage
   keeps the value in memory for the session), and `useTextoGravado`, which
   re-renders on writes from this window and from others.
+- [voltar.ts](src/lib/voltar.ts) — the Back button: `useVoltar` for a screen
+  (state tab, section, manual), `useVoltarFecha` for a layer (`Sobreposicao`, the
+  question-type list).
 - [textSearch.ts](src/lib/textSearch.ts), [highlight.tsx](src/lib/highlight.tsx),
   [rehypeHighlight.ts](src/lib/rehypeHighlight.ts) — the client-side search
   (accent- and case-insensitive) and the highlight of what it matched, in plain
@@ -663,7 +671,7 @@ auli-frontend/
    │  └─ sobre/
    │
    ├─ ui/                      # BASE: generic components (+ the Chakra snippets)
-   ├─ lib/                     # BASE: search, highlight, markdown, linkify
+   ├─ lib/                     # BASE: search, highlight, markdown, linkify, voltar
    ├─ api/                     # BASE: every network exit (static files, chat endpoint)
    ├─ contexto/                # BASE: what a state tab hands to its sections
    │  ├─ entities.ts           # entity registry (generated from config/registry.toml)

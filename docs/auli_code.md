@@ -770,6 +770,11 @@ A versão exibida e um `__BUILD_ID__` para cache-busting são injetados em build
   põe um spinner na aba enquanto a conversa dela espera resposta e, se a resposta chega com a aba
   escondida, um ponto até ela ser aberta — os dois no lugar do ×, que volta com o mouse sobre a
   aba. Desenho e decisões em [ESTUDO-abas-por-estado.md](ESTUDO-abas-por-estado.md).
+- **Botão Voltar.** [lib/voltar.ts](auli-frontend/src/lib/voltar.ts) põe no histórico do navegador
+  cada troca de seção, de aba de estado e de manual (Conectar), e cada camada aberta (a
+  `Sobreposicao` e a lista do tipo de consulta), sem mudar a URL. O Voltar fecha a camada, depois
+  refaz o caminho e só sai do app na primeira tela. Camada nova que não use a `Sobreposicao` chama
+  `useVoltarFecha`; tela nova dentro de uma seção, `useVoltar`.
 - **Registro de entidades (frontend).** [contexto/entities.ts](auli-frontend/src/contexto/entities.ts) é
   **gerado** de `config/registry.toml` por [scripts/tools/gen-frontend-entities.mjs](scripts/tools/gen-frontend-entities.mjs)
   (guardado por `scripts/tools/check-registry-sync.sh`), com **nove** entidades:

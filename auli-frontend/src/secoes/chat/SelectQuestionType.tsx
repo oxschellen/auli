@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MdExpandMore } from "react-icons/md";
 import type { QuestionType } from "./lib/tipoDeConsulta";
 import { useTipos } from "./lib/textoDosTipos";
+import { useVoltarFecha } from "../../lib/voltar";
 import { Z } from "../../ui/layout";
 
 interface SelectQuestionTypeProps {
@@ -19,8 +20,8 @@ interface SelectQuestionTypeProps {
  * linhas e a caixa passava de 220px.
  *
  * A lista é um `radiogroup` de verdade (setas, Tab e leitor de tela continuam funcionando), num
- * painel que abre para CIMA (a caixa fica no pé da tela). Fecha ao escolher, com Esc ou com clique
- * fora.
+ * painel que abre para CIMA (a caixa fica no pé da tela). Fecha ao escolher, com Esc, com o botão
+ * Voltar ou com clique fora.
  */
 export const SelectQuestionType = ({
   questionType,
@@ -30,14 +31,19 @@ export const SelectQuestionType = ({
   const tipos = useTipos();
   const [aberto, setAberto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
+  useVoltarFecha(() => setAberto(false), aberto);
 
+  // Fecha DEPOIS do clique (`setTimeout`), e não no `mousedown`: fechar tira a lista do histórico
+  // com um Voltar, que desfaria o que o mesmo toque acabou de escolher (uma seção, o menu). Na
+  // captura, porque o × da aba de estado para a propagação do clique.
   useEffect(() => {
     if (!aberto) return;
     const fora = (e: MouseEvent) => {
-      if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false);
+      if (raiz.current && !raiz.current.contains(e.target as Node))
+        setTimeout(() => setAberto(false));
     };
-    document.addEventListener("mousedown", fora);
-    return () => document.removeEventListener("mousedown", fora);
+    document.addEventListener("click", fora, true);
+    return () => document.removeEventListener("click", fora, true);
   }, [aberto]);
 
   // Com uma opção só não há o que escolher, e um seletor solto lê como controle quebrado.

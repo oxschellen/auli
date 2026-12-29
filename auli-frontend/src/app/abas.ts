@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getEntity } from "../contexto/entities";
 import { CHAVES, gravarTexto, lerTexto } from "../lib/storage";
+import { passarReto, useVoltar } from "../lib/voltar";
 
 /**
  * Abas de estado (D-ABAS-5..7, docs/ESTUDO-abas-por-estado.md): vários estados abertos ao mesmo
@@ -112,10 +113,21 @@ export function useAbas() {
 
   useEffect(() => salvarAbas(abas), [abas]);
 
+  const ativar = (chave: string) => setAbas((s) => ({ ...s, ativa: chave }));
+
+  // Pelo estado, e não pela `chave`, que não sobrevive ao recarregar.
+  const estadoAtivo = abas.lista.find((a) => a.chave === abas.ativa)?.entityId ?? null;
+  useVoltar("aba", estadoAtivo, (estado) => {
+    const aberta = abas.lista.find((a) => a.entityId === estado);
+    if (aberta) ativar(aberta.chave);
+    else if (estado === null) setAbas(abrirNova);
+    else passarReto("aba", estadoAtivo);
+  });
+
   return {
     abas,
     abrirNova: () => setAbas(abrirNova),
-    ativar: (chave: string) => setAbas((s) => ({ ...s, ativa: chave })),
+    ativar,
     fechar: (chave: string) => setAbas((s) => fechar(s, chave)),
     mover: (chave: string, destino: number) => setAbas((s) => mover(s, chave, destino)),
     escolher: (chave: string, entityId: string) => setAbas((s) => escolher(s, chave, entityId)),
