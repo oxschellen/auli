@@ -2,8 +2,8 @@
 
 **Logotipo:** "A" e pingo do "i" em violeta `#6D3BEF`; "u", "l" e haste do "i" em tinta `#1B1A2E`.
 Em fundo escuro, letras `#F1F0F7` e violeta clareado `#8B63F5` (mantém o contraste).
-Desenho de 60 × 25, em que uma unidade é 1 px no cabeçalho: maiúscula com 24, minúscula com 16, haste com 4.
-As hastes ficam em pixels inteiros, por isso o tamanho certo é 60 × 25 ou um múltiplo inteiro dele.
+Desenho de 55 × 23, em que uma unidade é 1 px no cabeçalho: maiúscula com 22, minúscula com 15, haste com 4.
+As hastes ficam em pixels inteiros, por isso o tamanho certo é 55 × 23 ou um múltiplo inteiro dele.
 
 **Ícone:** o "A" sem a barra, com um ponto no lugar, em branco sobre uma placa violeta `#6D3BEF`.
 A palavra inteira não se lê nos 16 px da aba do navegador; uma letra só, sim.

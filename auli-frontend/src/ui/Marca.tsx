@@ -7,9 +7,9 @@
  */
 export const Marca = () => (
   <svg
-    viewBox="0 0 60 25"
-    width={60}
-    height={25}
+    viewBox="0 0 55 23"
+    width={55}
+    height={23}
     role="img"
     aria-label="Auli"
     style={{ display: "block" }}
@@ -17,13 +17,13 @@ export const Marca = () => (
     <g fill="var(--chakra-colors-fg-marca)">
       <path
         fillRule="evenodd"
-        d="M0 24L9.6 0H14.4L24 24H19.6L17.28 18.2H6.72L4.4 24ZM8.2 14.5H15.8L12 5Z"
+        d="M0 22L8.8 0H13.2L22 22H17.8L15.6 16.5H6.4L4.2 22ZM7.8 13H14.2L11 5Z"
       />
-      <circle cx="57" cy="3" r="3" />
+      <circle cx="52" cy="2.75" r="2.75" />
     </g>
     <g fill="var(--chakra-colors-fg)">
-      <path d="M26 8H30V16.4C30 19.2 31.2 20.7 33.4 20.7C35.7 20.7 37 19.1 37 16.4V8H41V24H37V22.3C36 23.6 34.5 24.3 32.6 24.3C28.5 24.3 26 21.6 26 17.2Z" />
-      <path d="M46 0H50V24H46ZM55 8H59V24H55Z" />
+      <path d="M24 7H28V15.1C28 17.6 29 18.9 31 18.9C33 18.9 34 17.5 34 15.1V7H38V22H34V20.5C33.1 21.7 31.7 22.3 30 22.3C26.3 22.3 24 19.9 24 15.9Z" />
+      <path d="M42 0H46V22H42ZM50 7H54V22H50Z" />
     </g>
   </svg>
 );
