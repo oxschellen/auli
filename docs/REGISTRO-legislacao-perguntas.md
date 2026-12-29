@@ -245,6 +245,27 @@ diverge:
   REGISTRO contra a fonte: o calendário de 2026 no art. 14, I (Alteração 133), o
   inciso II e o § 13 do art. 14 revogados, e o § 10 do art. 4º revogado em 09/25.
 
+### 2.7 Lei Complementar 87/1996 (Lei Kandir — ICMS)
+
+Lei inteira, 129 pares, arts. 1º a 36, em três entregas. Detalhe em
+`REGISTRO-lc87-entrega{1,2,3}.md`; o que diverge das convenções gerais:
+
+- **Fonte** — compilado do Planalto (`lcp87.htm`), lido em navegador em 28/12/2026. A
+  página **não trunca**, ao contrário da `lcp123.htm`, e o tachado foi lido do próprio
+  HTML: separar o vigente do superado não dependeu de leitura a olho.
+- **Corte próprio**: última redação anterior à **LC 214/2025**, como na LC 123. Com o
+  corte da EC 132 ficaria de fora a LC 204/2023 (transferência entre filiais), que não é
+  da reforma.
+- **Uma exceção ao corte**: o art. 13, § 1º, III (LC 227/2026, Imposto Seletivo na base
+  do ICMS) entrou com par próprio, porque muda o ICMS de hoje. O art. 31-A (redução das
+  alíquotas de 2029 a 2032) fica só na sentinela.
+- **Trilha de 2 níveis**, como no IPVA: a lei não tem títulos nem capítulos.
+- **Uma nota fora do corte**: os três pares do art. 33 que citam 2033 (I, uso e consumo;
+  II, energia; IV, comunicação) avisam que o ICMS é extinto naquele mesmo ano. O rótulo é
+  próprio, `*Nota (reforma tributária):*`, e só esses três o usam.
+- **Três pares com data para reconferir**: art. 3º, X (TUSD/TUST, ADI 7.195), art. 13,
+  § 1º, III (Imposto Seletivo) e art. 32-A (adicionais sobre telecomunicações).
+
 ### 2.3 Próximas (planejadas, ordem do geral ao específico)
 
 - CF: **encerrada** — parte tributária completa (Seções I a VI, 112 pares), e as
@@ -252,7 +273,6 @@ diverge:
 - LC 123/2006: **em andamento** — ver §2.4. Fora desta lista porque já tem
   pares no acervo; o que falta dela são blocos, não a lei.
 - CTN (Lei 5.172/1966) — fonte prevista: compilado do Planalto.
-- Lei Kandir (LC 87/1996) — fonte prevista: compilado do Planalto.
 - Leis estaduais RS.
 
 ## 3. Convenções do dataset
@@ -373,7 +393,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**509 pares** na coleção `legislacao` do `rs`, em 7 normas (integrados em 20/08/2026).
+**638 pares** na coleção `legislacao` do `rs`, em 8 normas (integrados em 29/12/2026).
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
 ter errado duas vezes: enquanto esta seção mantinha uma contagem por lei e os
@@ -387,6 +407,7 @@ agregado.
 | Lei 6.537/1973 (RS) | `Lei 6.537-1973 — Processo Tributário Administrativo` | §2.1 deste documento |
 | Constituição Federal (parte tributária) | `Constituição Federal — Sistema Tributário Nacional` | §§ 2.2 a 2.2-f deste documento |
 | LC 123/2006 (Simples Nacional) | `Lei Complementar 123-2006 — Simples Nacional` | `REGISTRO-lc123-entrega1..9.md` |
+| LC 87/1996 (Lei Kandir) | `Lei Complementar 87-1996 — Lei Kandir (ICMS)` | §2.7 deste documento e `REGISTRO-lc87-entrega1..3.md` |
 | Decreto 32.144/1985 (RIPVA) | `Decreto 32144-1985 — Regulamento do IPVA` | §2.6 deste documento e `REGISTRO-ripva.md` |
 | Lei 8.115/1985 (IPVA) | `Lei 8115-1985 — Imposto sobre a Propriedade de Veículos Automotores (IPVA)` | §2.5 deste documento e `REGISTRO-ipva-entrega-unica.md` |
 | Lei 8.821/1989 (ITCD) | `Lei 8821-1989 — ITCD` | `REGISTRO-lei8821-entrega1..3.md` |
