@@ -32,13 +32,14 @@ próprio Copilot responde (veja **Teste se funcionou**); a lista está também n
 
 Há também a **legislação**: o texto da lei em pares pergunta/resposta, cada resposta com o
 dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. Os pares vêm
-de sete normas, hoje só do Rio Grande do Sul:
+de oito normas, hoje só do Rio Grande do Sul:
 
 | Norma | O que cobre |
 |---|---|
 | Constituição Federal | A parte tributária — competência, princípios, imunidades, ICMS, ITCMD e IPVA |
 | Lei 6.537/1973 | Processo tributário administrativo do RS: infração, multa, impugnação, recurso, dívida ativa |
 | Lei Complementar 123/2006 | Simples Nacional e MEI |
+| Lei Complementar 87/1996 (Lei Kandir) | ICMS: incidência, contribuinte, substituição tributária, DIFAL, base de cálculo e crédito |
 | Lei 8.821/1989 e Decreto 33.156/1989 | ITCD — o imposto sobre herança e doação — e o regulamento dele |
 | Lei 8.115/1985 e Decreto 32.144/1985 | IPVA e o regulamento dele |
 
