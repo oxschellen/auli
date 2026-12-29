@@ -34,7 +34,13 @@ if (typeof window !== "undefined") {
   }
 }
 
-// Unmount React trees between tests so queries don't leak across cases.
-afterEach(() => {
+// Unmount React trees between tests so queries don't leak across cases. The jsdom history outlives
+// the test too, and holds the screen (lib/voltar.ts): clear it, after letting a pending `back()`
+// land here instead of in the next test.
+afterEach(async () => {
   cleanup();
+  if (typeof window === "undefined") return;
+  history.replaceState(null, "");
+  await new Promise((pronto) => setTimeout(pronto));
+  history.replaceState(null, "");
 });

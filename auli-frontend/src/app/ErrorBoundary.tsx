@@ -26,6 +26,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   handleReload = () => {
+    // A tela que quebrou está no histórico (lib/voltar.ts), e recarregar cairia nela de novo.
+    history.replaceState(null, "");
     window.location.reload();
   };
 

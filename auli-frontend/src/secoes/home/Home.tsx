@@ -4,6 +4,7 @@ import { Flex, Box, Text, chakra } from "@chakra-ui/react";
 import { MdMenu, MdClose } from "react-icons/md";
 import { useSelectedEntity } from "../../contexto/EntityContext";
 import { useCodigo } from "../../contexto/usuario";
+import { lerDaTela, useVoltar } from "../../lib/voltar";
 import { SIDEBAR_RAIL_WIDTH, SIDEBAR_VAR, SIDEBAR_WIDTH, idDaSidebar } from "../../ui/layout";
 import { Sobreposicao } from "../../ui/Sobreposicao";
 import { secoesDe } from "../registro";
@@ -24,7 +25,9 @@ export const Home = ({ sidebarAberta = true }: { sidebarAberta?: boolean }) => {
   // Visíveis todas, desativadas as que a entidade não tem (ver `secoesDe`).
   const menuItems: MenuItem[] = useMemo(() => secoesDe(entity, temCodigo), [entity, temCodigo]);
 
-  const [escolhida, setEscolhida] = useState("chat");
+  // Do histórico, para que ao recarregar a tela seja a da entrada em que o navegador está.
+  const campo = `secao.${entity.id}`;
+  const [escolhida, setEscolhida] = useState(() => lerDaTela(campo) ?? "chat");
   // Quem sai (D-USR-*) com Minhas Notas aberta volta ao chat: a seção ficou inerte.
   const selectedId = menuItems.some((t) => t.id === escolhida && !t.disabled) ? escolhida : "chat";
   // Painel montado só na primeira ativação e mantido montado depois, para o estado (scroll,
@@ -40,6 +43,7 @@ export const Home = ({ sidebarAberta = true }: { sidebarAberta?: boolean }) => {
     setMountedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
     setDrawerOpen(false);
   };
+  useVoltar(campo, escolhida, (id) => id && selectTab(id));
 
   // Padrão WAI-ARIA para tabs verticais: ArrowDown/ArrowUp movem e ativam a vizinha HABILITADA,
   // com volta nas pontas (Left/Right como sinônimos). A varredura termina sempre: `chat` e
@@ -49,6 +53,7 @@ export const Home = ({ sidebarAberta = true }: { sidebarAberta?: boolean }) => {
   // passá-lo durante o render, o que a regra `react-hooks/refs` recusa (e com razão — o valor de
   // um ref não pode influenciar o render). Assim o `.current` só é lido dentro do handler.
   const onTabKeyDown = (lista: Lista) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.altKey) return; // Alt+← é o Voltar do teclado.
     const delta =
       e.key === "ArrowDown" || e.key === "ArrowRight"
         ? 1

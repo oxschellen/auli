@@ -2,6 +2,7 @@ import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 import { Box } from "@chakra-ui/react";
 import type { BoxProps } from "@chakra-ui/react";
+import { useVoltarFecha } from "../lib/voltar";
 import { Z } from "./layout";
 
 interface SobreposicaoProps extends BoxProps {
@@ -30,8 +31,8 @@ const irPara = (alvo: HTMLElement | undefined) => {
 
 /**
  * Uma camada sobre o app (I6 do docs/ESTUDO-frontend-organizacao.md): o véu que fecha ao clicar, o
- * Esc que fecha, e o painel por cima — o esqueleto dos dois drawers (seções e "Minhas perguntas")
- * e do modal do log da pergunta.
+ * Esc e o botão Voltar que fecham, e o painel por cima — o esqueleto dos dois drawers (seções e
+ * "Minhas perguntas") e do modal do log da pergunta.
  *
  * **Prende o foco** enquanto está aberta: ao abrir, o foco vai para o primeiro focável do painel;
  * o Tab e o Shift+Tab dão a volta nas pontas; o foco que escapa volta para
@@ -51,6 +52,7 @@ export function Sobreposicao({
   // O `onFechar` costuma ser recriado a cada render; como evento, ele não reinstala os ouvintes —
   // e reinstalá-los puxaria o foco de volta ao primeiro focável a cada render.
   const fechar = useEffectEvent(() => onFechar());
+  useVoltarFecha(onFechar);
 
   // `useLayoutEffect`: a volta do foco acontece no commit, antes de qualquer `requestAnimationFrame`
   // — quem fecha a camada e foca outra coisa no quadro seguinte (o histórico que devolve a pergunta

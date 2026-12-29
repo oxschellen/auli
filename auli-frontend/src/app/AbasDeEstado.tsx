@@ -78,6 +78,7 @@ export const AbasDeEstado = ({
   }, [abas]);
 
   const aoTeclar = (chave: string) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.altKey) return; // Alt+← é o Voltar do teclado.
     if (e.key === "Delete") {
       e.preventDefault();
       focarAtiva.current = true;
