@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="4.75 13 144 86" width="144" height="86">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 25" width="60" height="25">
 <title>Auli</title>
-<polyline points="14,86 34,26 54,86" fill="none" stroke="#6D3BEF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-<line x1="21" y1="67" x2="47" y2="67" stroke="#6D3BEF" stroke-width="11" stroke-linecap="round"/>
-<path d="M 66 54 V 70 A 16 16 0 0 0 98 70 V 54" fill="none" stroke="#1B1A2E" stroke-width="11" stroke-linecap="round"/>
-<line x1="98" y1="54" x2="98" y2="86" stroke="#1B1A2E" stroke-width="11" stroke-linecap="round"/>
-<line x1="118" y1="26" x2="118" y2="86" stroke="#1B1A2E" stroke-width="11" stroke-linecap="round"/>
-<line x1="138" y1="54" x2="138" y2="86" stroke="#1B1A2E" stroke-width="11" stroke-linecap="round"/>
-<circle cx="138" cy="33" r="7.5" fill="#6D3BEF"/>
+<path d="M0 24L9.6 0H14.4L24 24H19.6L17.28 18.2H6.72L4.4 24ZM8.2 14.5H15.8L12 5Z" fill="#6D3BEF" fill-rule="evenodd"/>
+<path d="M26 8H30V16.4C30 19.2 31.2 20.7 33.4 20.7C35.7 20.7 37 19.1 37 16.4V8H41V24H37V22.3C36 23.6 34.5 24.3 32.6 24.3C28.5 24.3 26 21.6 26 17.2Z" fill="#1B1A2E"/>
+<path d="M46 0H50V24H46ZM55 8H59V24H55Z" fill="#1B1A2E"/>
+<circle cx="57" cy="3" r="3" fill="#6D3BEF"/>
 </svg>
