@@ -247,6 +247,8 @@ Acionado por `POST /v1/question`. Assinatura:
 8. Chama o LLM externo — com a pergunta **anonimizada** se o flag estiver ligado (default), e
    restaura os placeholders na resposta antes de devolvê-la, menos os de CPF, CNPJ e chave de nota, que ficam
    como `[CPF omitido 1]`.
+   Nas consultas e nos acórdãos, conserta antes os links que o modelo copiou errado (`links.rs`): vale o
+   do documento cujo número está ao lado; na dúvida, fica como veio.
 9. Retorna `{ question, answer }` e **anexa o diálogo a `$AULI_LOG_DIR/<timestamp>.txt`** (default
    `./logs` do CWD; o `start_server.sh` aponta para `<raiz>/logs`).
 
