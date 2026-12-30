@@ -70,6 +70,15 @@ o que a lei complementar prevê. Decisão em `REGISTRO-itcd-lc227.md`.
 - **O par da multa por atraso (art. 71) cita o ICMS no título**, porque a busca não o achava por "ICMS com
   atraso". Achado por mais perguntas, ele precisou listar também a Dívida Ativa (25%) e o Auto de
   Lançamento (multas do art. 9º); sem isso, o chat dizia "até 20%" para quem foi autuado.
+- **Contestar o Auto de Lançamento tem par próprio, em linguagem comum** ("Fui autuado pela Receita
+  Estadual…", arts. 24 e 28), porque a busca não achava o do art. 28 por "onde impugno um auto de
+  lançamento de ITCD" nem por "como me defender". Os nomes dos portais e do serviço vêm da Carta de
+  Serviços da Receita, e não da lei: reconferir de tempos em tempos. O par do prazo diz que o protocolo é
+  eletrônico (IN DRP 45/98, Título V, Capítulo XIII, item 1.2), e o do art. 17 diz "GIA". Sem isso, o chat
+  negava o protocolo pela internet e dizia que o ICMS declarado pode ser impugnado.
+- **A multa do ITCD em atraso (Lei 8.821, art. 28) usa os percentuais desta lei, sem os 25% da Dívida
+  Ativa, de propósito:** essa regra é do IPVA e do imposto declarado em guia informativa (art. 9º, § 2º). A
+  Receita Estadual diz que o cálculo feito na DIT não é o lançamento do ITCD.
 - **A multa do Simples é um par próprio de propósito:** somada ao par da guia informativa, o chat
   respondia 30 UPF-RS para a GIA de qualquer empresa, e não 120.
 - **O ref ainda é o antigo**, com os mesmos erros. Para conferir a 6.537, use a página oficial.
@@ -466,7 +475,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**1.607 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
+**1.608 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
 por Livro.
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
