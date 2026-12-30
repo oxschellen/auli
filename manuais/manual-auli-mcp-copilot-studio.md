@@ -21,7 +21,7 @@ Copilot que já usa no Edge.
 | Transporte | **Streamable HTTP** — é o único que o Copilot Studio aceita (SSE saiu de cena em 2025) |
 | Autenticação | **Nenhuma**. Não há chave, não há OAuth, não há usuário |
 | Acervo | Consultas formais (pareceres e consultas tributárias) e acórdãos dos tribunais administrativos de vários estados; quais, e quantos de cada um, o `listar_entidades` dá na hora e o [README.md](README.md) lista |
-| Legislação | Pares pergunta/resposta do texto da lei, em onze normas — hoje só do RS (tabela abaixo) |
+| Legislação | Pares pergunta/resposta do texto da lei, em doze normas — hoje só do RS (tabela abaixo) |
 | Origem dos dados | Documentos públicos das secretarias estaduais da fazenda, com link oficial em cada resultado |
 
 Sete ferramentas são expostas (até 31/03/2027, também as obsoletas `buscar_pareceres` e
@@ -46,7 +46,8 @@ A legislação indexada, hoje toda do Rio Grande do Sul:
 | Constituição Federal | A parte tributária — competência, princípios, imunidades, ICMS, ITCMD e IPVA |
 | Lei 6.537/1973 | Processo tributário administrativo do RS: infração, multa, impugnação, recurso, dívida ativa |
 | Lei 5.172/1966 (CTN) | Normas gerais: lançamento, responsabilidade, prescrição, decadência, multas, dívida ativa e processo administrativo, já com a LC 236/2026 |
-| Lei Complementar 123/2006 | Simples Nacional e MEI |
+| Lei Complementar 123/2006 | Simples Nacional e MEI, na redação de 1º/01/2027, já com a reforma tributária |
+| Emenda Constitucional 132/2023 | Calendário da reforma tributária de 2026 a 2033: IBS, CBS, Imposto Seletivo e o fim do ICMS |
 | Lei Complementar 87/1996 (Lei Kandir) | ICMS: incidência, contribuinte, substituição tributária, DIFAL, base de cálculo e crédito |
 | Lei 8.820/1989 | ICMS do RS: alíquotas, benefícios, crédito, diferimento, substituição tributária e obrigações |
 | Decreto 37.699/1997 (RICMS) | O regulamento do ICMS do RS, na redação de 1º/01/2027: isenções, base reduzida, crédito presumido, diferimento, substituição tributária, prazos, inscrição e nota fiscal |

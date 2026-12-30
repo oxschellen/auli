@@ -27,6 +27,13 @@ Consequências práticas:
 - Fica documentada em cada dataset qual foi a última emenda/lei alteradora
   considerada.
 
+**Exceção:** a LC 123/2006 está na redação em vigor em 1º/01/2027, já com a reforma (LC 214/2025,
+227/2026 e 238/2026). Decisão de 29/12/2026, em `REGISTRO-lc123-redacao-2027.md`.
+
+**Calendário da reforma:** a pasta `Emenda Constitucional 132-2023 — Calendário da reforma tributária (2026 a 2033)`
+traz as regras de transição na posição de 29/12/2026. É exceção ao corte anterior à EC 132/2023, que continua para a
+Constituição. Decisão em `REGISTRO-calendario-reforma.md`.
+
 ## 2. Fontes por lei
 
 ### 2.1 Lei 6.537/1973 (procedimento tributário administrativo — RS)
@@ -48,6 +55,8 @@ Consequências práticas:
   também para o imposto declarado (art. 71, § 2º, par com título novo) e a lista de infrações
   qualificadas ficou completa (art. 8º, I). Fora desta lei, o art. 34 da LC 123 passou a citar a Lei
   8.820, art. 3º-A, e os pares de compensação citam a Lei 15.038/2017 (precatórios).
+- **30/12/2026:** o par da apreensão diz que o leilão só vale para o art. 81, I (art. 85, § 2º), e o do art. 16
+  ganhou título em linguagem comum, porque a busca não o achava por "ação fiscal".
 - **A multa do Simples é um par próprio de propósito:** somada ao par da guia informativa, o chat
   respondia 30 UPF-RS para a GIA de qualquer empresa, e não 120.
 - **O ref ainda é o antigo**, com os mesmos erros. Para conferir a 6.537, use a página oficial.
@@ -167,40 +176,20 @@ parte da CF, se um dia entrasse, virasse outra pasta. Ela não virá.
 Quem revisar o acervo procurando contribuições sociais não vai achar, e é isso
 que este parágrafo existe para dizer — a ausência é escolha, não lacuna.
 
-### 2.4 LC 123/2006 (Simples Nacional) — documentada por entrega
+### 2.4 LC 123/2006 (Simples Nacional) — redação de 1º/01/2027
 
-Fonte, corte e armadilhas vivem nos `REGISTRO-lc123-entrega{1..9}.md`, não aqui: a
-lei entrou depois deste documento e é gerada em blocos, um documento por entrega. O
-que vale registrar no nível do acervo é o que **diverge** das convenções gerais:
+Lei nos arts. 1º a 41 e Anexos I a V e VII, 152 pares. Detalhe em `REGISTRO-lc123-redacao-2027.md`. Os
+`REGISTRO-lc123-entrega1..9.md` descrevem a versão anterior, de 130 pares, e ficam como histórico.
 
-- **Corte próprio**: última redação anterior à **LC 214/2025** (a LC 227/2026
-  igualmente fora) — e não a EC 132/2023 do §1, que é o corte da CF. Daí a lei ter
-  sentinela própria.
-- **Fonte padrão a partir da 4ª entrega** (decisão de 14/08): PDF consolidado
-  Câmara/LEGIN "normaatualizada". O `lcp123.htm` do Planalto trunca no art. 18,
-  § 15-A para qualquer extrator — testado com três, não insistir. Os `link` dos
-  pares seguem nas âncoras do Planalto: o truncamento é do fetch, não da leitura
-  em navegador.
-- **Ressalva vinculante da fonte nova**: o PDF da Câmara já consolida a LC 214, então
-  dispositivo com "redação dada pela LC 214" mostra o texto **pós-corte**. A redação
-  anterior tem de ser recuperada na página da LC que a escreveu antes
-  (`Lcp147/155/188.htm`). Essa conferência é manual e é por dispositivo.
-- **Refs com corte aplicado a partir da 7ª entrega**: os refs dos arts. 21–27,
-  28–32 e 33–41 **não são espelho da fonte**. Onde a LC 214 ou a LC 227 já haviam
-  reescrito o dispositivo, a redação anterior foi restaurada e a marca
-  **[REDAÇÃO PRÉ-CORTE …]** anota de qual lei ela veio; dispositivos que só nascem
-  depois do corte ficam sob **[FORA DO CORTE …]**. É deliberado — um ref sem essas
-  marcas, nesses três blocos, estaria errado.
-- **Escopo de pares FECHADO em 130** (arts. 1º a 41, entregas 1 a 9). Fora ficam
-  apenas os **Anexos I–V**, em entrega própria e **só com fetch verificado**, nunca
-  de memória (decisão da 3ª entrega), com o formato das tabelas ainda por decidir.
-  **Fonte para quando for**: o PDF Câmara/LEGIN "normaatualizada", que os traz na
-  redação da LC 155/2016 — a pré-corte; alternativa é o `Lcp155.htm` do Planalto,
-  que contém os cinco anexos integralmente e **não trunca** (o `lcp123.htm` trunca
-  no art. 18, § 15-A para qualquer extrator, e insistir não resolve).
-- **Duas ausências que são conteúdo, não lacuna**: o art. 37 não tem par (o par 122
-  cobre `Arts. 36 e 36-A`), e o art. 18, § 6º, está coberto pelo par de
-  segregação/retenção da 3ª entrega, com o texto integral no ref.
+- **Corte próprio** — redação em vigor em 1º/01/2027. Ficam fora as regras que só valem em 2033 (LC 214, arts. 518
+  e 543).
+- **Janeiro e fevereiro de 2027** — o DAS é calculado como em 2026 (Resolução CGSN 200/2026). Os pares que tratam de
+  IBS e CBS trazem as duas regras, com a data de cada uma. Rever em março.
+- **Fonte** — compilado do Planalto, com as alterações de 2027 aplicadas por código. Em 29/12/2026 a página só
+  indicava "Vide". Ela abre inteira em navegador; o truncamento no art. 18, § 15-A, é do fetch.
+- **Ref único** — `rs-lc-123-2006-texto-vigente.md`, no lugar dos refs por bloco.
+- **Anexos I a V** — dez pares em lista, com link para a LC 214/2025.
+- **Art. 37** — continua sem par próprio; está no par 144.
 
 ### 2.5 Lei 8.115/1985 (IPVA — RS)
 
@@ -268,7 +257,7 @@ Lei inteira, 129 pares, arts. 1º a 36, em três entregas. Detalhe em
 - **Fonte** — compilado do Planalto (`lcp87.htm`), lido em navegador em 28/12/2026. A
   página **não trunca**, ao contrário da `lcp123.htm`, e o tachado foi lido do próprio
   HTML: separar o vigente do superado não dependeu de leitura a olho.
-- **Corte próprio**: última redação anterior à **LC 214/2025**, como na LC 123. Com o
+- **Corte próprio**: última redação anterior à **LC 214/2025**. Com o
   corte da EC 132 ficaria de fora a LC 204/2023 (transferência entre filiais), que não é
   da reforma.
 - **Uma exceção ao corte**: o art. 13, § 1º, III (LC 227/2026, Imposto Seletivo na base
@@ -323,19 +312,27 @@ o teste, no `Estudo-ctn.md` (§6). O que diverge das convenções gerais:
 - **Fonte** — compilado do Planalto (`l5172compilado.htm`), lido em navegador em 29/12/2026. A página
   **não tem âncora por artigo**: todos os pares usam o mesmo link.
 - **Corte próprio** — redação vigente em 29/12/2026, com a **LC 236/2026**, que mudou multas, denúncia
-  espontânea, prescrição e processo administrativo e não é da reforma. O corte da LC 123 e da Kandir
+  espontânea, prescrição e processo administrativo e não é da reforma. O corte da Kandir
   deixaria regra revogada no acervo.
 - **Conflito com a Lei 6.537/1973** — 22 pares trazem nota sobre o RS. A tabela dos pares da 6.537
   afetados está no registro da entrega.
 - **Trilha de 3 níveis**, com Livro, Título e Capítulo num só segmento, porque os capítulos recomeçam
   em cada título.
 
+### 2.11 Calendário da reforma tributária (EC 132/2023)
+
+15 pares: ADCT, arts. 124 a 135, com os trechos de transição da LC 214/2025 e da LC 227/2026. Detalhe em
+`REGISTRO-calendario-reforma.md`. O que diverge das convenções gerais:
+
+- **Pasta própria**, fora da Constituição, porque o corte dela é anterior à EC 132/2023.
+- **Ref** — `rs-emc-132-2023-transicao-texto-vigente.md`, só com os trechos usados.
+- **Início em 1º/03/2027** — vem de decisão do relator no STF, ainda sujeita ao Plenário.
+
 ### 2.3 Próximas (planejadas, ordem do geral ao específico)
 
 - CF: **encerrada** — parte tributária completa (Seções I a VI, 112 pares), e as
   fronteiras decididas contra a inclusão (§2.2-g). Não há próxima entrega da CF.
-- LC 123/2006: **em andamento** — ver §2.4. Fora desta lista porque já tem
-  pares no acervo; o que falta dela são blocos, não a lei.
+- LC 123/2006: **encerrada** nos arts. 1º a 41 e Anexos, na redação de 2027 (§2.4).
 
 ## 3. Convenções do dataset
 
@@ -420,6 +417,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 - Estado em 19/08/2026: as quatro sentinelas do acervo abrem seus grupos —
   CF (`Art. 145`), LC 123 (`Art. 1º`), Lei 8.821 (`Art. 1º`) e RITCD (`Art. 1º`).
+  O Calendário da reforma, de 30/12/2026, tem a sua em `Art. 124`.
   A Lei 6.537 **não tem sentinela, e está certo**: é a única norma do acervo sem
   corte temporal a declarar. A ausência é decisão, não esquecimento.
 
@@ -455,7 +453,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**1.569 pares** na coleção `legislacao` do `rs`, em 11 normas e 13 pastas, porque o RICMS tem uma
+**1.606 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
 por Livro.
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
@@ -470,7 +468,8 @@ agregado.
 | Lei 6.537/1973 (RS) | `Lei 6.537-1973 — Processo Tributário Administrativo` | §2.1 deste documento |
 | Constituição Federal (parte tributária) | `Constituição Federal — Sistema Tributário Nacional` | §§ 2.2 a 2.2-f deste documento |
 | Lei 5.172/1966 (CTN) | `Lei 5172-1966 — Código Tributário Nacional (CTN)` | §2.10 deste documento e `REGISTRO-ctn-entrega-unica.md` |
-| LC 123/2006 (Simples Nacional) | `Lei Complementar 123-2006 — Simples Nacional` | `REGISTRO-lc123-entrega1..9.md` |
+| LC 123/2006 (Simples Nacional) | `Lei Complementar 123-2006 — Simples Nacional` | §2.4 deste documento e `REGISTRO-lc123-redacao-2027.md` (histórico: `REGISTRO-lc123-entrega1..9.md`) |
+| EC 132/2023 (Calendário da reforma) | `Emenda Constitucional 132-2023 — Calendário da reforma tributária (2026 a 2033)` | §2.11 deste documento e `REGISTRO-calendario-reforma.md` |
 | LC 87/1996 (Lei Kandir) | `Lei Complementar 87-1996 — Lei Kandir (ICMS)` | §2.7 deste documento e `REGISTRO-lc87-entrega1..3.md` |
 | Lei 8.820/1989 (ICMS-RS) | `Lei 8820-1989 — ICMS-RS` | §2.8 deste documento e `REGISTRO-lei8820-entrega-unica.md` |
 | RICMS/RS, Livro I (Decreto 37.699/1997) | `Decreto 37699-1997 — RICMS, Livro I (Obrigação principal)` | §2.9 deste documento e `REGISTRO-ricms-entrega{1,3,5,6}.md` |

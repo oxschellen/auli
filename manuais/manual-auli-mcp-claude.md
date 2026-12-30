@@ -25,14 +25,15 @@ próprio Claude responde (veja **Teste se funcionou**); a lista está também no
 
 Há também a **legislação**: o texto da lei em pares pergunta/resposta, cada resposta com o
 dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. Os pares vêm
-de onze normas, hoje só do Rio Grande do Sul:
+de doze normas, hoje só do Rio Grande do Sul:
 
 | Norma | O que cobre |
 |---|---|
 | Constituição Federal | A parte tributária — competência, princípios, imunidades, ICMS, ITCMD e IPVA |
 | Lei 6.537/1973 | Processo tributário administrativo do RS: infração, multa, impugnação, recurso, dívida ativa |
 | Lei 5.172/1966 (CTN) | Normas gerais: lançamento, responsabilidade, prescrição, decadência, multas, dívida ativa e processo administrativo, já com a LC 236/2026 |
-| Lei Complementar 123/2006 | Simples Nacional e MEI |
+| Lei Complementar 123/2006 | Simples Nacional e MEI, na redação de 1º/01/2027, já com a reforma tributária |
+| Emenda Constitucional 132/2023 | Calendário da reforma tributária de 2026 a 2033: IBS, CBS, Imposto Seletivo e o fim do ICMS |
 | Lei Complementar 87/1996 (Lei Kandir) | ICMS: incidência, contribuinte, substituição tributária, DIFAL, base de cálculo e crédito |
 | Lei 8.820/1989 | ICMS do RS: alíquotas, benefícios, crédito, diferimento, substituição tributária e obrigações |
 | Decreto 37.699/1997 (RICMS) | O regulamento do ICMS do RS, na redação de 1º/01/2027: isenções, base reduzida, crédito presumido, diferimento, substituição tributária, prazos, inscrição e nota fiscal |
