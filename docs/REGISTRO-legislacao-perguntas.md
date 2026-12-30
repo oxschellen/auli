@@ -60,6 +60,16 @@ o que a lei complementar prevê. Decisão em `REGISTRO-itcd-lc227.md`.
   8.820, art. 3º-A, e os pares de compensação citam a Lei 15.038/2017 (precatórios).
 - **30/12/2026:** o par da apreensão diz que o leilão só vale para o art. 81, I (art. 85, § 2º), e o do art. 16
   ganhou título em linguagem comum, porque a busca não o achava por "ação fiscal".
+- **Notas da LC 236/2026, no mesmo dia:** 21 pares passaram a dizer o que mudou no CTN: multa de mora na
+  denúncia espontânea, limite de 75% para a multa, descontos mínimos, prazos em dias úteis e recursos. A
+  lei gaúcha ainda não mudou; onde o CTN dá prazo ao Estado (04/09/2028), a nota diz. Vinte pares só
+  ganharam nota no fim. Rever quando o Estado adaptar a lei ou a Receita Estadual orientar.
+- **O par do crédito indevido (art. 9º, II e III) lista os casos de propósito:** ele abria com "em regra,
+  60%", e o chat parava ali até para a nota sem operação efetiva, que é 100% mesmo com boa-fé (arts. 7º, I,
+  e 8º, I, "a"). Nota no fim do par não corrigia.
+- **O par da multa por atraso (art. 71) cita o ICMS no título**, porque a busca não o achava por "ICMS com
+  atraso". Achado por mais perguntas, ele precisou listar também a Dívida Ativa (25%) e o Auto de
+  Lançamento (multas do art. 9º); sem isso, o chat dizia "até 20%" para quem foi autuado.
 - **A multa do Simples é um par próprio de propósito:** somada ao par da guia informativa, o chat
   respondia 30 UPF-RS para a GIA de qualquer empresa, e não 120.
 - **O ref ainda é o antigo**, com os mesmos erros. Para conferir a 6.537, use a página oficial.
