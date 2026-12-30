@@ -119,7 +119,7 @@ Rondônia.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 
-A legislação são **1.606 pares pergunta/resposta**, em doze normas, hoje todas do Rio Grande do Sul:
+A legislação são **1.607 pares pergunta/resposta**, em doze normas, hoje todas do Rio Grande do Sul:
 
 | Norma | O que cobre |
 |---|---|
