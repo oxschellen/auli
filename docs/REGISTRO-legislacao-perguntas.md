@@ -32,10 +32,17 @@ Consequências práticas:
 ### 2.1 Lei 6.537/1973 (procedimento tributário administrativo — RS)
 
 - **Fonte:** texto compilado no site da SEFAZ-RS (`inpKey=109403`), usado como
-  `link` de todos os 134 pares.
+  `link` de todos os pares.
 - **Texto integral de referência:** `data/rs/ref/rs-lei-6537-1973-texto-vigente.md`
   (fora de `docs/`; ver §3.7).
-- **Status:** 134 pares implantados (PR #149).
+- **Status:** 134 pares implantados (PR #149); dois novos em 29/12/2026, sobre a multa por crédito
+  indevido e o imóvel alugado em dação.
+- **Conferência de 29/12/2026:** os 134 pares foram relidos contra a página oficial, atualizada até a
+  Lei 16.109/2024, e 45 foram corrigidos. Em 27, só o número do artigo: o ref de onde saíram numera
+  parte da lei com um artigo a menos. Em 18, o conteúdo: multa de 40%, alínea "j" do art. 8º, I,
+  compensação e isenção revogadas, SELIC na restituição, prazo do recurso voluntário e as regras que
+  o STF derrubou (ADI 2.405).
+- **O ref ainda é o antigo**, com os mesmos erros. Para conferir a 6.537, use a página oficial.
 
 ### 2.2 Constituição Federal — art. 155 (piloto da parte tributária)
 
@@ -300,13 +307,27 @@ conferência e o teste, no `Estudo-ricms-rag.md` (§§ 11 e 14). O que diverge d
   Os downloads e os mapas ficam em `data/rs/ref/ricms/`: tudo o que está direto em `data/rs/ref/`,
   menos os `*-texto-vigente.md`, vai para o site.
 
+### 2.10 Lei 5.172/1966 (Código Tributário Nacional)
+
+Lei inteira, 164 pares, arts. 1º a 218, em uma entrega. Detalhe em `REGISTRO-ctn-entrega-unica.md`;
+o teste, no `Estudo-ctn.md` (§6). O que diverge das convenções gerais:
+
+- **Fonte** — compilado do Planalto (`l5172compilado.htm`), lido em navegador em 29/12/2026. A página
+  **não tem âncora por artigo**: todos os pares usam o mesmo link.
+- **Corte próprio** — redação vigente em 29/12/2026, com a **LC 236/2026**, que mudou multas, denúncia
+  espontânea, prescrição e processo administrativo e não é da reforma. O corte da LC 123 e da Kandir
+  deixaria regra revogada no acervo.
+- **Conflito com a Lei 6.537/1973** — 22 pares trazem nota sobre o RS. A tabela dos pares da 6.537
+  afetados está no registro da entrega.
+- **Trilha de 3 níveis**, com Livro, Título e Capítulo num só segmento, porque os capítulos recomeçam
+  em cada título.
+
 ### 2.3 Próximas (planejadas, ordem do geral ao específico)
 
 - CF: **encerrada** — parte tributária completa (Seções I a VI, 112 pares), e as
   fronteiras decididas contra a inclusão (§2.2-g). Não há próxima entrega da CF.
 - LC 123/2006: **em andamento** — ver §2.4. Fora desta lista porque já tem
   pares no acervo; o que falta dela são blocos, não a lei.
-- CTN (Lei 5.172/1966) — fonte prevista: compilado do Planalto.
 
 ## 3. Convenções do dataset
 
@@ -426,8 +447,8 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**1.401 pares** na coleção `legislacao` do `rs`, em 10 normas e 12 pastas, porque o RICMS tem uma
-por Livro (o RICMS entrou em janeiro de 2027).
+**1.567 pares** na coleção `legislacao` do `rs`, em 11 normas e 13 pastas, porque o RICMS tem uma
+por Livro.
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
 ter errado duas vezes: enquanto esta seção mantinha uma contagem por lei e os
@@ -440,6 +461,7 @@ agregado.
 |---|---|---|
 | Lei 6.537/1973 (RS) | `Lei 6.537-1973 — Processo Tributário Administrativo` | §2.1 deste documento |
 | Constituição Federal (parte tributária) | `Constituição Federal — Sistema Tributário Nacional` | §§ 2.2 a 2.2-f deste documento |
+| Lei 5.172/1966 (CTN) | `Lei 5172-1966 — Código Tributário Nacional (CTN)` | §2.10 deste documento e `REGISTRO-ctn-entrega-unica.md` |
 | LC 123/2006 (Simples Nacional) | `Lei Complementar 123-2006 — Simples Nacional` | `REGISTRO-lc123-entrega1..9.md` |
 | LC 87/1996 (Lei Kandir) | `Lei Complementar 87-1996 — Lei Kandir (ICMS)` | §2.7 deste documento e `REGISTRO-lc87-entrega1..3.md` |
 | Lei 8.820/1989 (ICMS-RS) | `Lei 8820-1989 — ICMS-RS` | §2.8 deste documento e `REGISTRO-lei8820-entrega-unica.md` |

@@ -119,12 +119,13 @@ Rondônia.
 
 Nomes antigos, aceitos até **31/03/2027** com um aviso da troca em cada chamada: as ferramentas `buscar_pareceres`/`obter_parecer` (hoje `buscar_consultas`/`obter_consulta`), e os valores `"pareceres"` e `"tarf"` do parâmetro `colecao` delas (hoje coleções `consultas` e `acordaos`). A data é a mesma do `PRAZO_APELIDOS` em `auli-server/crates/auli-contract/src/kind.rs` e em `auli-frontend/src/secoes/mcp/McpList.tsx`.
 
-A legislação são **1.401 pares pergunta/resposta**, em dez normas, hoje todas do Rio Grande do Sul:
+A legislação são **1.567 pares pergunta/resposta**, em onze normas, hoje todas do Rio Grande do Sul:
 
 | Norma | O que cobre |
 |---|---|
 | Constituição Federal | A parte tributária — competência, princípios, imunidades, ICMS, ITCMD e IPVA |
 | Lei 6.537/1973 | Processo tributário administrativo do RS: infração, multa, impugnação, recurso, dívida ativa |
+| Lei 5.172/1966 (CTN) | Normas gerais: lançamento, responsabilidade, prescrição, decadência, multas, dívida ativa e processo administrativo, já com a LC 236/2026 |
 | Lei Complementar 123/2006 | Simples Nacional e MEI |
 | Lei Complementar 87/1996 (Lei Kandir) | ICMS: incidência, contribuinte, substituição tributária, DIFAL, base de cálculo e crédito |
 | Lei 8.820/1989 | ICMS do RS: alíquotas, benefícios, crédito, diferimento, substituição tributária e obrigações |
@@ -132,7 +133,7 @@ A legislação são **1.401 pares pergunta/resposta**, em dez normas, hoje todas
 | Lei 8.821/1989 e Decreto 33.156/1989 | ITCD — o imposto sobre herança e doação — e o regulamento dele |
 | Lei 8.115/1985 e Decreto 32.144/1985 | IPVA e o regulamento dele |
 
-Ela não tem total por norma aqui de propósito, pela mesma razão de `docs/REGISTRO-legislacao-perguntas.md`: manter dez contagens à mão em cinco arquivos é garantir que uma delas fique errada. O agregado se confere com `find data/rs/docs/legislacao -name '*.md' | wc -l`.
+Ela não tem total por norma aqui de propósito, pela mesma razão de `docs/REGISTRO-legislacao-perguntas.md`: manter onze contagens à mão em cinco arquivos é garantir que uma delas fique errada. O agregado se confere com `find data/rs/docs/legislacao -name '*.md' | wc -l`.
 
 **Os totais acima são mantidos à mão nos quatro manuais.** Quando entrar um estado novo com acervo
 de consultas, todos precisam ser atualizados juntos — e o mesmo vale para a tabela das normas, que
