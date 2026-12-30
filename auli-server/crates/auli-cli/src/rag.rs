@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::config::config;
 use crate::entities::{PROMPT_MINHAS_NOTAS, get_entity};
 use crate::error::Result;
+use crate::links::{self, Citavel};
 use crate::llm;
 use crate::triagem;
 use crate::usuarios::{Nota, Usuarios};
@@ -643,6 +644,9 @@ pub async fn exec_all_question(
     let mut fontes: Vec<Fonte> = Vec::new();
     // A nota do usuário (D-USR-*): só serviços+faqs a procura.
     let mut nota: Option<Nota> = None;
+    // As consultas e os acórdãos do contexto, para consertar os links que o modelo copia errado (ver
+    // `links`). Vazia nas outras coleções, que não têm número que as identifique.
+    let mut citaveis: Vec<Citavel> = Vec::new();
     let rag = match query_type {
         QueryType::ServicosFaqs => {
             let nota_fut = nota_mais_proxima(usuario, cfg.id.clone(), embedding.clone());
@@ -747,15 +751,34 @@ pub async fn exec_all_question(
                         MIN_DISPOSITIVOS_COMUNS,
                     );
                     let blocos = nums
-                        .iter()
-                        .filter_map(|n| engine.bloco_por_numero(&id, n).ok().flatten())
-                        .collect::<Vec<String>>();
-                    Ok::<Vec<String>, crate::error::Error>(blocos)
+                        .into_iter()
+                        .filter_map(|n| {
+                            let bloco = engine.bloco_por_numero(&id, &n).ok().flatten()?;
+                            Some((n, bloco))
+                        })
+                        .collect::<Vec<(String, String)>>();
+                    Ok::<Vec<(String, String)>, crate::error::Error>(blocos)
                 })
                 .await?
             } else {
                 Vec::new()
             };
+            if matches!(kind, Kind::Consultas | Kind::Acordaos) {
+                let dos_hits = hits
+                    .iter()
+                    .filter_map(|h| serde_json::from_str::<DocumentoPack>(&h.payload).ok())
+                    .map(|p| (p.titulo, p.link));
+                // O bloco sempre termina na linha `Link:` (ver `auli_contract::bloco`).
+                let dos_relacionados = relacionados.iter().filter_map(|(numero, bloco)| {
+                    let (_, link) = bloco.rsplit_once("\nLink: ")?;
+                    Some((numero.clone(), link.to_string()))
+                });
+                citaveis = dos_hits
+                    .chain(dos_relacionados)
+                    .map(|(titulo, link)| Citavel { titulo, link })
+                    .collect();
+            }
+            let relacionados: Vec<String> = relacionados.into_iter().map(|(_, b)| b).collect();
 
             // G3: cada doc recuperado é o payload LEVE (JSON, sem corpo). Remonta o bloco de sempre
             // lendo o corpo da árvore `docs/` da entidade (`<docs_root>/<id>/<doc_path>`). O
@@ -885,7 +908,12 @@ pub async fn exec_all_question(
             };
             trace!("System instructions with RAG: {}", system_prompt);
             let teto = nota.is_some().then_some(RESPOSTA_MISTA_MAX);
-            resposta_ou_aviso(teto, llm::chat(&system_prompt, entrada_llm)).await?
+            let texto = resposta_ou_aviso(teto, llm::chat(&system_prompt, entrada_llm)).await?;
+            let corrigida = links::corrigir(&texto, &rag_resposta, &citaveis);
+            if corrigida != texto {
+                info!("resposta com link copiado errado pelo modelo: corrigido");
+            }
+            corrigida
         }
     };
     tempos.llm_ms = t.elapsed().as_millis() as u64;
