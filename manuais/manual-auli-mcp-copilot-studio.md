@@ -21,7 +21,7 @@ Copilot que já usa no Edge.
 | Transporte | **Streamable HTTP** — é o único que o Copilot Studio aceita (SSE saiu de cena em 2025) |
 | Autenticação | **Nenhuma**. Não há chave, não há OAuth, não há usuário |
 | Acervo | Consultas formais (pareceres e consultas tributárias) e acórdãos dos tribunais administrativos de vários estados; quais, e quantos de cada um, o `listar_entidades` dá na hora e o [README.md](README.md) lista |
-| Legislação | Pares pergunta/resposta do texto da lei, em nove normas — hoje só do RS (tabela abaixo) |
+| Legislação | Pares pergunta/resposta do texto da lei, em dez normas — hoje só do RS (tabela abaixo) |
 | Origem dos dados | Documentos públicos das secretarias estaduais da fazenda, com link oficial em cada resultado |
 
 Sete ferramentas são expostas (até 31/03/2027, também as obsoletas `buscar_pareceres` e
@@ -48,6 +48,7 @@ A legislação indexada, hoje toda do Rio Grande do Sul:
 | Lei Complementar 123/2006 | Simples Nacional e MEI |
 | Lei Complementar 87/1996 (Lei Kandir) | ICMS: incidência, contribuinte, substituição tributária, DIFAL, base de cálculo e crédito |
 | Lei 8.820/1989 | ICMS do RS: alíquotas, benefícios, crédito, diferimento, substituição tributária e obrigações |
+| Decreto 37.699/1997 (RICMS) | O regulamento do ICMS do RS, na redação de 1º/01/2027: isenções, base reduzida, crédito presumido, diferimento, substituição tributária, prazos, inscrição e nota fiscal |
 | Lei 8.821/1989 e Decreto 33.156/1989 | ITCD — o imposto sobre herança e doação — e o regulamento dele |
 | Lei 8.115/1985 e Decreto 32.144/1985 | IPVA e o regulamento dele |
 

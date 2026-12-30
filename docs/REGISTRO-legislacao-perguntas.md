@@ -282,6 +282,24 @@ Lei inteira, 204 pares, arts. 1º a 62 e Apêndices I a VI, em entrega única. D
   comunicação seguem em 25% no texto. Os pares começam pelo limite da LC 194/2022 e pela
   alíquota fixa da LC 192/2022, porque o chat repete o primeiro número que encontra.
 
+### 2.9 RICMS/RS (Decreto 37.699/1997)
+
+559 pares: Livro I (arts. 1º a 62), Livro II (arts. 1º a 37, 44, 44-A e 60) e Livro III (arts. 1º a
+53-F). Foram 561 em seis entregas; duas sentinelas saíram quando as listas que elas anunciavam
+entraram. Fonte, corte e armadilhas vivem nos `REGISTRO-ricms-entrega1..6.md`; as decisões, a
+conferência e o teste, no `Estudo-ricms-rag.md` (§§ 11 e 14). O que diverge das convenções gerais:
+
+- **Uma pasta por Livro** — a numeração dos artigos recomeça em cada um dos cinco Livros.
+- **Corte próprio** — redação que vale em 1º/01/2027 (texto até o Decreto 59.158).
+- **Listas de benefícios** (arts. 9º, 23 e 32) — todo inciso não revogado está em algum par; os
+  vencidos, num par só por artigo.
+- **Listas de NCM, CEST e CFOP** — fora dos pares, só no ref.
+- **A exceção que muda a resposta vai na abertura do par** — no teste, o chat ignorava a que ficava
+  na última linha.
+- **Vigência** — `scripts/tools/vigencia-ricms.py` compara dois downloads e aponta os pares a rever.
+  Os downloads e os mapas ficam em `data/rs/ref/ricms/`: tudo o que está direto em `data/rs/ref/`,
+  menos os `*-texto-vigente.md`, vai para o site.
+
 ### 2.3 Próximas (planejadas, ordem do geral ao específico)
 
 - CF: **encerrada** — parte tributária completa (Seções I a VI, 112 pares), e as
@@ -289,7 +307,6 @@ Lei inteira, 204 pares, arts. 1º a 62 e Apêndices I a VI, em entrega única. D
 - LC 123/2006: **em andamento** — ver §2.4. Fora desta lista porque já tem
   pares no acervo; o que falta dela são blocos, não a lei.
 - CTN (Lei 5.172/1966) — fonte prevista: compilado do Planalto.
-- RICMS/RS (Decreto 37.699/1997).
 
 ## 3. Convenções do dataset
 
@@ -409,7 +426,8 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**842 pares** na coleção `legislacao` do `rs`, em 9 normas (integrados em 29/12/2026).
+**1.401 pares** na coleção `legislacao` do `rs`, em 10 normas e 12 pastas, porque o RICMS tem uma
+por Livro (o RICMS entrou em janeiro de 2027).
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
 ter errado duas vezes: enquanto esta seção mantinha uma contagem por lei e os
@@ -425,6 +443,9 @@ agregado.
 | LC 123/2006 (Simples Nacional) | `Lei Complementar 123-2006 — Simples Nacional` | `REGISTRO-lc123-entrega1..9.md` |
 | LC 87/1996 (Lei Kandir) | `Lei Complementar 87-1996 — Lei Kandir (ICMS)` | §2.7 deste documento e `REGISTRO-lc87-entrega1..3.md` |
 | Lei 8.820/1989 (ICMS-RS) | `Lei 8820-1989 — ICMS-RS` | §2.8 deste documento e `REGISTRO-lei8820-entrega-unica.md` |
+| RICMS/RS, Livro I (Decreto 37.699/1997) | `Decreto 37699-1997 — RICMS, Livro I (Obrigação principal)` | §2.9 deste documento e `REGISTRO-ricms-entrega{1,3,5,6}.md` |
+| RICMS/RS, Livro II | `Decreto 37699-1997 — RICMS, Livro II (Obrigações acessórias)` | §2.9 deste documento e `REGISTRO-ricms-entrega4.md` |
+| RICMS/RS, Livro III | `Decreto 37699-1997 — RICMS, Livro III (Substituição tributária)` | §2.9 deste documento e `REGISTRO-ricms-entrega2.md` |
 | Decreto 32.144/1985 (RIPVA) | `Decreto 32144-1985 — Regulamento do IPVA` | §2.6 deste documento e `REGISTRO-ripva.md` |
 | Lei 8.115/1985 (IPVA) | `Lei 8115-1985 — Imposto sobre a Propriedade de Veículos Automotores (IPVA)` | §2.5 deste documento e `REGISTRO-ipva-entrega-unica.md` |
 | Lei 8.821/1989 (ITCD) | `Lei 8821-1989 — ITCD` | `REGISTRO-lei8821-entrega1..3.md` |
