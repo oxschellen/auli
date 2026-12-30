@@ -235,7 +235,9 @@ Acionado por `POST /v1/question`. Assinatura:
    bandos só passam a filtrar após calibração contra perguntas reais (scores logados em `debug`).
 6. **Monta o bloco de cada documento** (`rag::blocos`): o payload do pack é leve, então o conteúdo é
    lido da árvore `docs/` na hora, só para os k escolhidos. Conteúdo ilegível degrada (o `resumo`, na
-   jurisprudência; um aviso, em serviços e FAQs) e **nunca** derruba a query.
+   jurisprudência; um aviso, em serviços e FAQs) e **nunca** derruba a query. No chat, cada **acórdão**
+   vai com até 30 mil letras (`ACORDAO_MAX_LETRAS`): ficam o começo e o fim, com o aviso do trecho
+   omitido no meio. Inteiros, dez já passaram da janela do modelo.
 7. Envolve cada bloco em `## documento {i}: {rótulo}` e concatena — o rótulo é o da entidade
    (`EntityConfig::rotulo`: o `rotulo_consulta` do registry nas consultas, "Parecer" no RS e "Consulta
    COPAT" em SC, por exemplo; "Acórdão <tribunal>" nos acórdãos); o system prompt = prompt da
@@ -301,7 +303,8 @@ Toda a parte de embeddings/busca vetorial é **in-process** (sem Ollama nem Chro
   de consulta).
 - **LLM** (`auli-cli`): chat completions compatível com Groq. `temperature 0.5`, `top_p 0.5`,
   `max_completion_tokens 4096`, `stream:false`, timeout **30s**. Até **3 tentativas** em erros de
-  conexão/timeout (sleep 500ms). Erro de API vira mensagem legível (não `Err`).
+  conexão/timeout (sleep 500ms). Erro de API vira texto (não `Err`), e o chat o troca por uma mensagem
+  clara (`llm.rs::texto_ou_aviso`); o erro cru, com o identificador da conta, só sai no terminal do servidor.
   - **Modelo de referência** (via `LLM_API_MODEL`): **openai/gpt-oss-120b** (Groq). Janela de contexto
     **131.072** tokens; saída máx. **65.536**; ~**500 tok/s** (≈8s para os 4.096 tokens do teto).
     Preço/1M tokens: input **$0,15** (cache **$0,075**), output **$0,60**. Suporta tool use, browser

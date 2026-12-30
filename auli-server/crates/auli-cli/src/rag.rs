@@ -55,6 +55,11 @@ pub(crate) const LEG_BAND: f32 = f32::INFINITY;
 /// `nota 1` da seção ADERÊNCIA do log, que registra a distância mesmo quando a nota fica de fora.
 const NOTA_DISTANCIA_MAX: f32 = 0.45;
 
+/// Teto de letras de cada acórdão no contexto do chat, com o cabeçalho e o link. Inteiros, dez
+/// acórdãos já somaram 170 mil tokens, e a janela do modelo é de 131 mil: a pergunta voltava com erro.
+/// Com o teto, dez somam de 71 a 76 mil (medido no RS, em MG e em SP em 30/12/2026).
+const ACORDAO_MAX_LETRAS: usize = 30_000;
+
 /// Quanto esperar pela resposta mista. O `auli-llm` repete até três vezes uma chamada de 30 s, e o
 /// navegador desiste aos 70 s: sem este teto, um LLM pendurado levaria a nota embora junto. Com os
 /// 20 s da triagem antes, 40 s cabem no prazo do navegador.
@@ -409,6 +414,42 @@ pub(crate) fn blocos(hits: &[Hit], docs_root: &Path, entity_id: &str) -> Vec<Str
         .collect()
 }
 
+/// Os blocos do tipo `ColecaoUnica`: os de sempre, com os acórdãos no teto de [`ACORDAO_MAX_LETRAS`].
+/// As outras coleções passam sem mudar um byte.
+fn blocos_colecao_unica(
+    kind: Kind,
+    hits: &[Hit],
+    docs_root: &Path,
+    entity_id: &str,
+) -> Vec<String> {
+    let docs = blocos(hits, docs_root, entity_id);
+    if kind != Kind::Acordaos {
+        return docs;
+    }
+    docs.iter()
+        .map(|d| recortar(d, ACORDAO_MAX_LETRAS))
+        .collect()
+}
+
+/// Corta um texto longo no MEIO, sem partir palavra: ficam os dois primeiros terços do teto e o
+/// último terço. O começo traz o cabeçalho e a ementa; o fim, a decisão de muitos acórdãos e o link.
+fn recortar(texto: &str, teto: usize) -> String {
+    let n = texto.chars().count();
+    if n <= teto {
+        return texto.to_string();
+    }
+    let ini = teto * 2 / 3;
+    let comeco: String = texto.chars().take(ini).collect();
+    let fim: String = texto.chars().skip(n - (teto - ini)).collect();
+    let comeco = comeco
+        .rsplit_once(char::is_whitespace)
+        .map_or(comeco.as_str(), |(a, _)| a);
+    let fim = fim
+        .split_once(char::is_whitespace)
+        .map_or(fim.as_str(), |(_, b)| b);
+    format!("{comeco}\n\n[… trecho omitido, íntegra no link …]\n\n{fim}")
+}
+
 /// Um documento recuperado, como a **lista de fontes** da resposta o mostra (D-SF-10).
 ///
 /// Existe para que o analista veja SEMPRE o que a busca trouxe, independentemente do que o texto do
@@ -719,7 +760,7 @@ pub async fn exec_all_question(
             // G3: cada doc recuperado é o payload LEVE (JSON, sem corpo). Remonta o bloco de sempre
             // lendo o corpo da árvore `docs/` da entidade (`<docs_root>/<id>/<doc_path>`). O
             // `doc_path` já traz a coleção, então o mesmo montador serve as duas.
-            let docs: Vec<String> = blocos(&hits, engine.docs_root(), &cfg.id);
+            let docs = blocos_colecao_unica(kind, &hits, engine.docs_root(), &cfg.id);
             info!(
                 "Foram selecionados {} {} (+{} relacionados por grafo)",
                 docs.len(),
@@ -1118,12 +1159,12 @@ pub(crate) fn log_question(reg: &RegistroConsulta) -> std::io::Result<Uuid> {
 #[cfg(test)]
 mod tests {
     use super::{
-        FAQ_BAND, FAQ_FLOOR, JUR_BAND, JUR_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO,
+        FAQ_BAND, FAQ_FLOOR, Hit, JUR_BAND, JUR_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO,
         QueryType, RegistroConsulta, SEM_RESPOSTA_MISTA, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid,
-        aderencia, bandas, bloco_documento, compor_system_prompt, contexto_com_nota, envolver,
-        fontes_servicos_faqs, format_log_record, log_question, mes_do_log, montar_aderencia,
-        montar_rag_colecao_unica, montar_rag_servicos_faqs, montar_rag_servicos_faqs_sem,
-        resposta_ou_aviso, rotulos_servicos_faqs,
+        aderencia, bandas, bloco_documento, blocos_colecao_unica, compor_system_prompt,
+        contexto_com_nota, envolver, fontes_servicos_faqs, format_log_record, log_question,
+        mes_do_log, montar_aderencia, montar_rag_colecao_unica, montar_rag_servicos_faqs,
+        montar_rag_servicos_faqs_sem, recortar, resposta_ou_aviso, rotulos_servicos_faqs,
     };
     use auli_contract::{DocumentoPack, Kind, mddoc};
     use std::path::Path;
@@ -1310,6 +1351,44 @@ mod tests {
             "## pergunta\nEmpresas | ICMS\nEmitir guia\n\n## resposta\nPassos para emitir.\nLink: http://x/1"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Dez acórdãos longos têm que caber na janela do modelo, cada um com o começo, o fim e o link. As
+    /// consultas seguem inteiras.
+    #[test]
+    fn acordaos_longos_sao_cortados_no_meio_e_consultas_nao() {
+        let dir = std::env::temp_dir().join(format!("auli-rag-corte-{}", std::process::id()));
+        let pdir = dir.join("rs").join("docs/x");
+        std::fs::create_dir_all(&pdir).unwrap();
+        let corpo = format!("COMEÇO {}DECISÃO POR MAIORIA", "ação ".repeat(20_000));
+        let header = mddoc::cabecalho_jurisprudencia("Nº 1", "ICMS – crédito", "http://x/1");
+        std::fs::write(pdir.join("a.md"), mddoc::render_doc(&header, None, &corpo)).unwrap();
+        let dez = |kind| {
+            let hit = || Hit {
+                payload: payload_de(kind, "Nº 1", "Resumo.", "docs/x/a.md"),
+                score: 0.3,
+            };
+            let hits: Vec<Hit> = std::iter::repeat_with(hit).take(10).collect();
+            blocos_colecao_unica(kind, &hits, &dir, "rs")
+        };
+
+        let acordaos = dez(Kind::Acordaos);
+        assert_eq!(acordaos.len(), 10);
+        for d in &acordaos {
+            assert!(d.starts_with("## pergunta\nNº 1\nICMS – crédito\n\n## resposta\nCOMEÇO "));
+            assert!(d.contains("ação\n\n[… trecho omitido, íntegra no link …]\n\nação"));
+            assert!(d.ends_with("DECISÃO POR MAIORIA\nLink: http://x/1"));
+            assert!(d.chars().count() <= super::ACORDAO_MAX_LETRAS + 50);
+        }
+
+        let consultas = dez(Kind::Consultas);
+        assert!(consultas.iter().all(|d| d.contains(&corpo)));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn recortar_nao_toca_no_texto_que_cabe() {
+        assert_eq!(recortar("ação\ncurta", 10), "ação\ncurta");
     }
 
     #[test]
