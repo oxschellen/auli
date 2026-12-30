@@ -35,13 +35,21 @@ Consequências práticas:
   `link` de todos os pares.
 - **Texto integral de referência:** `data/rs/ref/rs-lei-6537-1973-texto-vigente.md`
   (fora de `docs/`; ver §3.7).
-- **Status:** 134 pares implantados (PR #149); dois novos em 29/12/2026, sobre a multa por crédito
-  indevido e o imóvel alugado em dação.
+- **Status:** 134 pares implantados (PR #149); quatro novos em 29/12/2026: multa por crédito
+  indevido, imóvel alugado em dação, pedido de reconsideração ao TARF (art. 60) e multa da declaração
+  mensal do ICMS no Simples Nacional (art. 11, IV, "i").
 - **Conferência de 29/12/2026:** os 134 pares foram relidos contra a página oficial, atualizada até a
   Lei 16.109/2024, e 45 foram corrigidos. Em 27, só o número do artigo: o ref de onde saíram numera
   parte da lei com um artigo a menos. Em 18, o conteúdo: multa de 40%, alínea "j" do art. 8º, I,
   compensação e isenção revogadas, SELIC na restituição, prazo do recurso voluntário e as regras que
   o STF derrubou (ADI 2.405).
+- **Segunda revisão, no mesmo dia:** mais 7 textos e 6 capítulos do caminho corrigidos. O depósito só
+  libera a mercadoria apreendida pela própria operação (arts. 85 e 91), a multa das parcelas vale
+  também para o imposto declarado (art. 71, § 2º, par com título novo) e a lista de infrações
+  qualificadas ficou completa (art. 8º, I). Fora desta lei, o art. 34 da LC 123 passou a citar a Lei
+  8.820, art. 3º-A, e os pares de compensação citam a Lei 15.038/2017 (precatórios).
+- **A multa do Simples é um par próprio de propósito:** somada ao par da guia informativa, o chat
+  respondia 30 UPF-RS para a GIA de qualquer empresa, e não 120.
 - **O ref ainda é o antigo**, com os mesmos erros. Para conferir a 6.537, use a página oficial.
 
 ### 2.2 Constituição Federal — art. 155 (piloto da parte tributária)
@@ -447,7 +455,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**1.567 pares** na coleção `legislacao` do `rs`, em 11 normas e 13 pastas, porque o RICMS tem uma
+**1.569 pares** na coleção `legislacao` do `rs`, em 11 normas e 13 pastas, porque o RICMS tem uma
 por Livro.
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
