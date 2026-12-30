@@ -1,6 +1,6 @@
 # Estudo: o RICMS/RS na coleção `legislacao`
 
-Versão 4, de 29/12/2026: as seis entregas estão escritas, conferidas e testadas (§14). Contra o `main` em `f97387b` (#328) e o texto enviado pelo mantenedor (`ricms-rs.txt`).
+Versão 5, de 29/12/2026: as seis entregas estão conferidas, testadas (§14) e no ar, com três correções feitas depois da entrada (§15). Contra o `main` em `f97387b` (#328) e o texto enviado pelo mantenedor (`ricms-rs.txt`).
 
 **Natureza:** plano aprovado, com o andamento (§13) e **todas as decisões** (§11). O detalhe de cada entrega está no `REGISTRO-ricms-entrega{N}.md`.
 
@@ -310,3 +310,31 @@ Por entrega, a E2 é a mais fraca: 37 de 45 entre os três primeiros. Uma norma 
 ### Tela
 
 A aba Legislação abre com 12 grupos e 1.401 pares, no computador e no celular, sem erro e sem rolagem lateral. O grupo maior, o Livro I, tem 433 pares e abre em cerca de 0,3 s.
+
+## 15. Correções depois da entrada no ar
+
+As seis entregas entraram no ar em 29/12/2026. No mesmo dia, perguntas novas ao chat de produção mostraram duas respostas erradas, e três pares foram reescritos. Título, link e nome de arquivo não mudaram.
+
+| Par | O que acontecia | O que mudou |
+|---|---|---|
+| Equipamento enviado ao **exterior** para conserto (Livro I, art. 16, III, nota 04) | só o título dizia "exterior", e o chat aplicava a regra ao conserto em outro Estado | abre com "Conserto fora do Brasil" e remete ao art. 55, I |
+| Remessa para industrialização ou conserto em **outro Estado** (Livro I, art. 55, I e II) | ficava fora dos dez primeiros em quatro de cinco perguntas sobre o assunto | abre dizendo que não se paga ICMS ao enviar, se a mercadoria voltar em até 180 dias, e cita o bem do ativo imobilizado (art. 11, XV) |
+| Qual **documento fiscal eletrônico** usar (Livro II, art. 8º, agora também art. 108-D) | dava só o modelo do MDF-e, e o chat o dizia obrigatório em qualquer transporte | traz a obrigação entre municípios e entre Estados, e as dispensas (MEI, não inscrito e produtor rural) |
+
+**Medido na cópia, antes e depois:**
+
+- as 255 perguntas dos CSV e a busca pelo título dos 1.401 pares deram o mesmo resultado;
+- nas dez perguntas sobre conserto em outro Estado e MDF-e, o par certo ficou em 1º ou 2º lugar;
+- no chat, as respostas passaram a trazer a regra certa. Depois da troca, 18 perguntas em produção confirmaram.
+
+**O que o MDF-e ensinou sobre a redação:**
+
+- **A resposta afirmativa vem primeiro.** Com a frase sobre o transporte "dentro do mesmo município" em destaque, o chat entendia "dentro do RS" como dentro de uma cidade e respondia "não".
+- **Uma dispensa por item de lista.** Numa frase só, o chat lia as dispensas como condições somadas.
+
+Os mapas da rotina mensal (§8) passaram a citar os dispositivos novos desses pares.
+
+**Em aberto:**
+
+- **Bem do ativo imobilizado enviado para conserto:** o art. 11, XV, remete a instruções da Receita Estadual, que não foram consultadas. Falta um analista confirmar a frase do par.
+- **Trator usado** (art. 23, I): a base é de 5% para veículos e de 20% para máquinas, e o chat respondeu que não há redução. Falta decidir em qual das duas o trator entra, para o par dizer.
