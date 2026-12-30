@@ -24,7 +24,7 @@ próprio ChatGPT responde (veja **Teste se funcionou**); a lista está também n
 
 Há também a **legislação**: o texto da lei em pares pergunta/resposta, cada resposta com o
 dispositivo citado (*"Art. 18-A, § 2º"*) e o link para a norma na fonte oficial. Os pares vêm
-de nove normas, hoje só do Rio Grande do Sul:
+de dez normas, hoje só do Rio Grande do Sul:
 
 | Norma | O que cobre |
 |---|---|
@@ -33,6 +33,7 @@ de nove normas, hoje só do Rio Grande do Sul:
 | Lei Complementar 123/2006 | Simples Nacional e MEI |
 | Lei Complementar 87/1996 (Lei Kandir) | ICMS: incidência, contribuinte, substituição tributária, DIFAL, base de cálculo e crédito |
 | Lei 8.820/1989 | ICMS do RS: alíquotas, benefícios, crédito, diferimento, substituição tributária e obrigações |
+| Decreto 37.699/1997 (RICMS) | O regulamento do ICMS do RS, na redação de 1º/01/2027: isenções, base reduzida, crédito presumido, diferimento, substituição tributária, prazos, inscrição e nota fiscal |
 | Lei 8.821/1989 e Decreto 33.156/1989 | ITCD — o imposto sobre herança e doação — e o regulamento dele |
 | Lei 8.115/1985 e Decreto 32.144/1985 | IPVA e o regulamento dele |
 

@@ -11,10 +11,11 @@ publicar ou servir, mora aqui.
 | `gen-frontend-entities.mjs` | depois de editar `config/registry.toml` |
 | `mcp-smoke.sh` | verificar o protocolo MCP (handshake + as 4 ferramentas) |
 | `parity-replay.py` | provar que uma mudança na recuperação não alterou o contexto RAG |
+| `vigencia-ricms.py` | uma vez por mês, e na virada do ano: apontar os pares do RICMS/RS que um decreto novo mudou |
 | `check-registry-sync.sh` | guarda de CI — registry × `entities.ts` |
 | `check-scraper-boundary.sh` | guarda de CI — nada fora de `crates/scrapers/` toca o kit |
 
-Os dois `check-*` são chamados pelos workflows em `.github/workflows/`; os outros cinco são rodados
+Os dois `check-*` são chamados pelos workflows em `.github/workflows/`; os outros seis são rodados
 à mão, quando a ocasião pede.
 
 **Ao mover um script para cá ou daqui:** os que resolvem caminhos calculam a raiz do repositório
