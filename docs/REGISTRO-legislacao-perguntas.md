@@ -34,6 +34,9 @@ Consequências práticas:
 traz as regras de transição na posição de 29/12/2026. É exceção ao corte anterior à EC 132/2023, que continua para a
 Constituição. Decisão em `REGISTRO-calendario-reforma.md`.
 
+**ITCD:** os pares seguem a lei do Estado, que ainda não foi adaptada à LC 227/2026. Onde as duas diferem, uma nota diz
+o que a lei complementar prevê. Decisão em `REGISTRO-itcd-lc227.md`.
+
 ## 2. Fontes por lei
 
 ### 2.1 Lei 6.537/1973 (procedimento tributário administrativo — RS)
@@ -453,7 +456,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**1.606 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
+**1.607 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
 por Livro.
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
@@ -477,8 +480,8 @@ agregado.
 | RICMS/RS, Livro III | `Decreto 37699-1997 — RICMS, Livro III (Substituição tributária)` | §2.9 deste documento e `REGISTRO-ricms-entrega2.md` |
 | Decreto 32.144/1985 (RIPVA) | `Decreto 32144-1985 — Regulamento do IPVA` | §2.6 deste documento e `REGISTRO-ripva.md` |
 | Lei 8.115/1985 (IPVA) | `Lei 8115-1985 — Imposto sobre a Propriedade de Veículos Automotores (IPVA)` | §2.5 deste documento e `REGISTRO-ipva-entrega-unica.md` |
-| Lei 8.821/1989 (ITCD) | `Lei 8821-1989 — ITCD` | `REGISTRO-lei8821-entrega1..3.md` |
-| Decreto 33.156/1989 (RITCD) | `Decreto 33156-1989 — Regulamento do ITCD` | `REGISTRO-ritcd-entrega1..3.md` |
+| Lei 8.821/1989 (ITCD) | `Lei 8821-1989 — ITCD` | `REGISTRO-lei8821-entrega1..3.md` e `REGISTRO-itcd-lc227.md` |
+| Decreto 33.156/1989 (RITCD) | `Decreto 33156-1989 — Regulamento do ITCD` | `REGISTRO-ritcd-entrega1..3.md` e `REGISTRO-itcd-lc227.md` |
 
 **O total acima é derivado, não mantido à mão** — confira em um segundo, em vez de
 confiar nele:
