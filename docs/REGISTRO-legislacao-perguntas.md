@@ -81,6 +81,12 @@ o que a lei complementar prevê. Decisão em `REGISTRO-itcd-lc227.md`.
   Receita Estadual diz que o cálculo feito na DIT não é o lançamento do ITCD.
 - **A multa do Simples é um par próprio de propósito:** somada ao par da guia informativa, o chat
   respondia 30 UPF-RS para a GIA de qualquer empresa, e não 120.
+- **A falta de nota fiscal tem dois pares, de 30/12/2026:** o da venda (art. 11, II, "d") e o da compra ou
+  nota de entrada ("a"). Sem eles, o chat respondia com a multa do MDF-e ou dizia que não havia regra. Os
+  dois separam "com prejuízo ao Estado" (100% do imposto, art. 8º, I, "h" e "d") de "sem prejuízo" (10%)
+  de propósito: com "imposto pago" e "imposto não pago", o chat trocava um pelo outro. O CT-e tem frase
+  própria com as duas multas, e a do ISS evita a multa do ICMS na nota de serviço. O limite do STF
+  (Tema 487) e a frase do consumidor final não estão nesta lei.
 - **O ref ainda é o antigo**, com os mesmos erros. Para conferir a 6.537, use a página oficial.
 
 ### 2.2 Constituição Federal — art. 155 (piloto da parte tributária)
@@ -475,7 +481,7 @@ Permitidas com parcimônia, **sempre rotuladas** e curtas (1–2 linhas):
 
 ## 4. Inventário
 
-**1.608 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
+**1.610 pares** na coleção `legislacao` do `rs`, em 12 normas e 14 pastas, porque o RICMS tem uma
 por Livro.
 
 Este é o **único total declarado** em todo o acervo de documentos, e a regra vem de
