@@ -1484,7 +1484,10 @@ mod tests {
     async fn colchete_de_fabrica_do_modelo_vira_o_comum() {
         for limite in [None, Some((Duration::from_secs(5), SEM_RESPOSTA_MISTA))] {
             let modelo = async {
-                Ok("Peça a baixa 【FAQ 1】 em 【https://x.gov.br/s?id=2】, não [CPF 1].".to_string())
+                Ok(
+                    "Peça a baixa 【FAQ 1】 em 【https://x.gov.br/s?id=2】, não [CPF 1]."
+                        .to_string(),
+                )
             };
             assert_eq!(
                 resposta_ou_aviso(limite, modelo).await.unwrap(),
