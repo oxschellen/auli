@@ -1,7 +1,7 @@
 # Estudo-RS-Servicos-Scraper-update — a ficha inteira na descrição dos serviços do RS
 
-**Data:** 31/12/2026 · **Status:** decisões da §5 aprovadas em 31/12/2026; código em PR. Os dados do RS só
-mudam na recoleta (§7).
+**Data:** 31/12/2026 · **Status:** em produção desde 31/12/2026 (PR #345, `a22f54f`), com o
+conserto do prazo no mesmo dia (PR #346, `5ce2339`). O resultado está na §11.
 **Base:** `main` em `c3f6ece`. **Páginas:** as 593 do cache da coleta de 21/12/2026; a do serviço 1705
 foi baixada de novo em 31/12 e está igual.
 **Leitura prévia:** `auli-server/crates/scrapers/auli-scraper-rs/src/servicos/extrair_descricoes.rs`,
@@ -147,7 +147,7 @@ continuou equivalente. Três deslizes a vigiar:
 Repeti as doze com o serviço repetido já junto e os avisos fora. As respostas ficaram iguais ou melhores: a da baixa
 passou a responder só o que se perguntou, e sumiu a falsa escolha entre "empresa" e "cidadão", que era a mesma ficha
 duas vezes. Uma saiu confusa: a do prazo para contestar a avaliação misturou os 20 dias do contribuinte com os 20
-dias de análise.
+dias de análise. Tratei isso como detalhe, e era o sinal de um erro grave (§11.2).
 
 ### 3.5 O custo
 
@@ -263,11 +263,15 @@ vezes. O conserto pede outro caminho, provavelmente uma FAQ ou um par de legisla
 | **D-RSSV-12** | Programa encerrado fica, com "(encerrado)" no título, por uma lista conferida à mão | Tirar faz o chat dizer que não sabe; deixar sem marca faz oferecer o que acabou. O preço: programa que terminar depois pede uma linha nova na lista |
 | **D-RSSV-13** | Não há limpeza ficha a ficha | 2,4% do texto, à custa de uma regra por caso (§4.4) |
 | **D-RSSV-14** | As tabelas em figura não são transcritas aqui | O teste ajudou 1 de 3 perguntas. Merece um conserto próprio (§4.5) |
+| **D-RSSV-15** | O "Prazo" que é só um tempo solto vira "Prazo de atendimento", com uma linha dizendo que é o tempo do órgão | Sem isso, o chat o lê como prazo do contribuinte (§11.2). O prazo que conta da ciência do contribuinte fica como no portal |
 
-Aprovadas como estão em 31/12/2026, incluindo a **D-RSSV-2** (contatos próprios), a **D-RSSV-11** (juntar os públicos)
-e a **D-RSSV-12** (a lista dos encerrados), que muda o título que o portal dá.
+As catorze primeiras foram aprovadas como estão em 31/12/2026, incluindo a **D-RSSV-2** (contatos próprios), a
+**D-RSSV-11** (juntar os públicos) e a **D-RSSV-12** (a lista dos encerrados), que muda o título que o portal dá.
+A **D-RSSV-15** veio depois, da conferência no ar, e entrou com o PR #346.
 
 ## 6. O desenho
+
+Este é o desenho do PR #345. A `main` tem também a função `secao_prazo`, da D-RSSV-15 (§11.2).
 
 Em `extrair_descricoes.rs` saem `build_descricao`, `clean_text`, `extract_and_replace_links`,
 `extract_selector_content` e `LINK_REGEX`. Entra:
@@ -436,9 +440,9 @@ publicar. Não é preciso desfazer o código.
 ## 8. Portões humanos
 
 1. As decisões da §5. **Aprovadas em 31/12/2026.**
-2. O merge do PR.
-3. A recoleta (passo 4), que muda os dados do RS.
-4. O reinício e a publicação.
+2. O merge do PR. **Feito em 31/12/2026.**
+3. A recoleta (passo 4), que muda os dados do RS. **Feita em 31/12/2026.**
+4. O reinício e a publicação. **Feitos em 31/12/2026**, e de novo depois do conserto do prazo.
 
 ## 9. Fora de escopo
 
@@ -456,3 +460,51 @@ publicar. Não é preciso desfazer o código.
 - As doze rodaram com a versão junta e limpa, antes da marca de "(encerrado)". A marca só muda oito títulos.
 - Na opção Geral medi só o tamanho do pedido, não a qualidade das respostas.
 - O tempo da recoleta com as 593 páginas vindas da rede.
+
+## 11. O que aconteceu no ar
+
+### 11.1 A recoleta
+
+As páginas vieram todas, sem falha: 427 serviços, nenhum a mais nem a menos que os do estudo, e nove
+avisando no título que acabaram. Só duas fichas tinham mudado no portal desde 21/12.
+
+No chat, Refaz Óticas e Plano Rio Grande passaram a ser dados como encerrados, com a data. A devolução de IPVA ganhou
+o prazo, e a baixa de inscrição, os documentos. Na aba Serviços, a ficha 1705 aparece inteira no computador e no
+celular.
+
+### 11.2 O erro que a ficha inteira trouxe
+
+A seção "Prazo" é quanto o **órgão** leva para atender, mas a página não diz isso. O chat a leu como prazo do
+**contribuinte**:
+
+| Pergunta | Resposta no ar, antes do conserto | O certo |
+| --- | --- | --- |
+| Qual o prazo para recorrer ao TARF? | "até 300 dias" | 15 dias no recurso voluntário (Lei 6.537/73, art. 45); a ficha não informa |
+| A mesma, na opção Geral | 15 dias, mais "até 300 dias para a entrega da petição" | só os 15 dias |
+| Qual o prazo para impugnar um auto de lançamento? | 30 dias, mais um "até 1 ano" | só os 30 dias |
+
+Antes da ficha inteira, o chat dizia que o portal não informa o prazo para recorrer. O erro ficou no ar das 2h45 às
+10h28 de 31/12/2026.
+
+**O conserto (D-RSSV-15).** Em 168 das 427 fichas, o texto passa a ser:
+
+```text
+Prazo de atendimento:
+Até 300 (trezentos) dias.
+Esse é o tempo que o órgão leva para concluir, e não o prazo para pedir ou recorrer.
+```
+
+Nada mais mudou nas fichas. Com o conserto no ar, fiz onze perguntas em Serviços e na opção Geral, dez delas de prazo ou
+de tempo de atendimento, e nenhuma resposta confundiu os dois.
+
+**A lição:** ao pôr um campo novo no contexto do chat, perguntar por ele do jeito que o contribuinte perguntaria, antes
+de publicar. As doze perguntas da §3.4 não tinham nenhuma sobre o prazo para recorrer.
+
+### 11.3 O que ficou em aberto
+
+- **O prazo para contestar a avaliação do ITCD.** Serviços responde com os 20 dias da segunda etapa, contados do parecer.
+  A primeira etapa também tem 20 dias, mas contados da ciência da avaliação (Lei 8.821/89, art. 14), e nenhuma
+  ficha do portal diz isso.
+- **As tabelas em figura** (§4.5) continuam fora.
+- **A conferência foi menor que a do passo 6.** Em vez das dezoito perguntas três vezes cada, foram oito depois da
+  recoleta e onze depois do conserto, uma vez cada.
