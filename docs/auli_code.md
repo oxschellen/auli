@@ -299,7 +299,7 @@ D-GER-13 a D-GER-18.
 | Decisão | O quê | Por quê |
 | --- | --- | --- |
 | **D-GER-1** | Tipo **5**, `label()` = `geral`. Os códigos 1 a 4 não mudam | São contrato com o frontend |
-| **D-GER-2** | Cotas da busca: legislação 10, consultas 10, acórdãos 20, serviços 5, FAQs 10 | São as cotas de cada tipo; só a dos acórdãos é maior, por causa da D-GER-5 |
+| **D-GER-2** | Cotas da busca: legislação 10, consultas 10, acórdãos 20, serviços 5, FAQs 40 (vão 10) | São as cotas de cada tipo; a dos acórdãos é maior por causa da D-GER-5, e a das FAQs, da D-GER-21 |
 | **D-GER-3** | A consulta vai ao contexto com o corpo, até 12 mil letras. O **acórdão não vai ao modelo**: aparece só na lista de fontes, com a ementa e o parágrafo "ACORDAM…" copiados do documento | No protótipo, com acórdãos no contexto, o modelo contou errado o que o tribunal decidiu em 7 de 8 respostas à mesma pergunta. A opção Acórdãos, com prompt próprio, continua respondendo sobre eles |
 | **D-GER-4** | A consulta longa perde o meio, e não o fim (`recortar`) | A conclusão do parecer vem no fim |
 | **D-GER-5** | Acórdãos com ementa quase igual (Jaccard ≥ 0,7) viram um item, com o número dos parecidos; até 5 assuntos | Os primeiros costumam ser a mesma tese: em "transferência entre filiais", 20 acórdãos eram 4 assuntos |
@@ -312,6 +312,7 @@ D-GER-13 a D-GER-18.
 | **D-GER-12** | Fora desta versão: triagem, Minhas Notas, consultas relacionadas por grafo e ferramenta MCP | Medir a versão simples antes |
 | **D-GER-19** | O servidor revisa o texto (`geral::revisar`): tira inteiro o bloco "Como a Receita interpreta" sem parecer, serviço ou FAQ citado e o "Como fazer" sem serviço nem FAQ; põe `【Legislação 1】` e `[Parecer 26355]` na grafia da lista | O prompt já pede, e o modelo não obedece sempre: em 8 de 18 respostas o "Como fazer" não tinha fonte. Tirar linha a linha foi testado e descartado: levava embora conteúdo certo |
 | **D-GER-20** | O marcador `{{HOJE}}` do prompt vira a data do dia | Sem a data, o modelo oferecia como aberto um programa cuja adesão já tinha terminado |
+| **D-GER-21** | Depois dos documentos vêm os **avisos da busca**: o número dos acórdãos da lista, ou que não há nenhum, e o nome dos programas encerrados. A FAQ com "(encerrado)" na trilha sai do contexto e da lista, e a seguinte toma o lugar dela | O modelo concluía do que não recebia: dizia "não há acórdão do TARF" com cinco na lista. E usava como regra geral a do REFAZ RECONSTRUÇÃO, que terminou: à pergunta "ainda posso aderir?", respondia "Sim". Quem já aderiu encontra as regras na opção Serviços + FAQs |
 
 ### 3.5 Clientes e adaptadores (embeddings/busca/LLM in-process)
 

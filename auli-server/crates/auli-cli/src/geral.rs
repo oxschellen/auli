@@ -3,7 +3,8 @@
 //! A legislação, as consultas, os serviços e as FAQs vão ao contexto do modelo. Os **acórdãos não**
 //! (D-GER-3): no protótipo de 30/12/2026, com eles no contexto, o modelo contou errado o que o tribunal
 //! decidiu em 7 de 8 respostas à mesma pergunta. Eles aparecem só na lista de fontes, com a ementa e a
-//! decisão copiadas do acórdão, sem passar pelo modelo.
+//! decisão copiadas do acórdão, sem passar pelo modelo, que recebe apenas o número deles (ver
+//! [`avisos`]).
 //!
 //! Aqui ficam a busca e a montagem. A chamada ao modelo e o registro no log são os de todos os tipos,
 //! no `rag.rs`.
@@ -37,6 +38,13 @@ const ACORDAO_DISTANCIA_MAX: f32 = 0.45;
 /// tese: em "transferência entre filiais", 20 acórdãos eram só 4 assuntos.
 const ACORDAOS_BUSCA: usize = 20;
 const ACORDAOS_ASSUNTOS: usize = 5;
+
+/// Quantas FAQs buscar. Vão as `n_results` primeiras de programa que ainda vale (D-GER-21): as do
+/// encerrado tomariam o lugar delas, e na pergunta sobre parcelar ICMS já eram metade das dez.
+const FAQS_BUSCA: usize = 40;
+
+/// Como o Portal marca, na trilha, as FAQs de um programa que já terminou.
+const ENCERRADO: &str = "(encerrado)";
 
 /// A partir de quanto duas ementas contam como o mesmo assunto (Jaccard das palavras).
 const EMENTA_IGUAL: f32 = 0.7;
@@ -73,6 +81,12 @@ pub(crate) struct Montagem {
     pub aderencia: Vec<Aderencia>,
 }
 
+fn n_results(kind: Kind) -> usize {
+    corpus::from_kind(kind.as_str())
+        .expect("todo Kind é um kind de corpus — ver o teste de cobertura")
+        .n_results
+}
+
 /// As cinco buscas, ao mesmo tempo. Coleção ausente volta vazia (ver [`retrieve`]).
 pub(crate) async fn buscar(
     engine: &Arc<Engine>,
@@ -83,11 +97,8 @@ pub(crate) async fn buscar(
         let (floor, band) = bandas(kind);
         let n = match kind {
             Kind::Acordaos => ACORDAOS_BUSCA,
-            _ => {
-                corpus::from_kind(kind.as_str())
-                    .expect("todo Kind é um kind de corpus — ver o teste de cobertura")
-                    .n_results
-            }
+            Kind::Faqs => FAQS_BUSCA,
+            _ => n_results(kind),
         };
         let (engine, embedding) = (engine.clone(), embedding.to_vec());
         let colecao = cfg.collection(kind.as_str());
@@ -110,12 +121,13 @@ pub(crate) async fn buscar(
 }
 
 /// Monta o contexto e a lista de fontes, na ordem da D-GER-7: legislação, consultas, acórdãos (estes só
-/// na lista), serviços e FAQs.
+/// na lista), serviços e FAQs. Os avisos da busca fecham o contexto.
 pub(crate) fn montar(cfg: &EntityConfig, docs_root: &Path, achados: Achados) -> Montagem {
     let (consultas, longe): (Vec<Hit>, Vec<Hit>) = achados
         .consultas
         .into_iter()
         .partition(|h| h.score <= CONSULTA_DISTANCIA_MAX);
+    let (faqs, encerrados) = separar_encerrados(achados.faqs, n_results(Kind::Faqs));
 
     let mut m = Montagem::default();
     m.incluir(cfg, docs_root, Kind::Legislacao, &achados.legislacao);
@@ -126,8 +138,64 @@ pub(crate) fn montar(cfg: &EntityConfig, docs_root: &Path, achados: Achados) -> 
     ));
     m.listar_acordaos(cfg, docs_root, &achados.acordaos);
     m.incluir(cfg, docs_root, Kind::Servicos, &achados.servicos);
-    m.incluir(cfg, docs_root, Kind::Faqs, &achados.faqs);
+    m.incluir(cfg, docs_root, Kind::Faqs, &faqs);
+    if !m.rag.is_empty() {
+        m.rag += &avisos(cfg, &m.fontes, &encerrados);
+    }
     m
+}
+
+/// Separa as `n` FAQs mais próximas de programa que ainda vale, e o nome dos programas encerrados que
+/// estariam entre as `n` primeiras. Só esses: um programa que só apareceu lá no fim da busca não é
+/// assunto da pergunta.
+fn separar_encerrados(hits: Vec<Hit>, n: usize) -> (Vec<Hit>, BTreeSet<String>) {
+    let (mut valem, mut programas) = (Vec::new(), BTreeSet::new());
+    for (i, h) in hits.into_iter().enumerate() {
+        match programa_encerrado(&h.payload) {
+            Some(nome) if i < n => {
+                programas.insert(nome);
+            }
+            Some(_) => {}
+            None => valem.push(h),
+        }
+    }
+    valem.truncate(n);
+    (valem, programas)
+}
+
+/// O programa encerrado de que a FAQ trata: o trecho da trilha que traz a marca, sem ela.
+fn programa_encerrado(payload: &str) -> Option<String> {
+    let p: DocumentoPack = serde_json::from_str(payload).ok()?;
+    let nome = p
+        .trilha
+        .split(" | ")
+        .find_map(|t| t.strip_suffix(ENCERRADO))?;
+    Some(nome.trim().to_string())
+}
+
+/// O que a busca achou e o modelo não vê (D-GER-21). Sem isto, ele conclui do que não recebeu: disse que
+/// "não há acórdão do TARF" com cinco deles na lista, sobre o próprio caso.
+fn avisos(cfg: &EntityConfig, fontes: &[Fonte], encerrados: &BTreeSet<String>) -> String {
+    let rotulo = cfg.rotulo(Kind::Acordaos);
+    let acordaos: Vec<&str> = fontes
+        .iter()
+        .filter(|f| f.rotulo.starts_with(&rotulo))
+        .filter_map(|f| f.titulo.split(" — ").next())
+        .collect();
+    let mut texto = String::from("\n## avisos da busca\n");
+    texto += &if acordaos.is_empty() {
+        format!("- {rotulo}: a busca não encontrou nenhum perto do assunto da pergunta.\n")
+    } else {
+        format!(
+            "- {rotulo}: a busca encontrou {}. Eles estão na lista de fontes, com a decisão de cada um; o \
+             texto deles não está aqui.\n",
+            acordaos.join(", ")
+        )
+    };
+    for programa in encerrados {
+        texto += &format!("- Programa encerrado: {programa}. Os documentos dele não estão aqui.\n");
+    }
+    texto
 }
 
 impl Montagem {
@@ -436,7 +504,7 @@ mod tests {
     }
 
     /// A trava do desenho: o que o modelo cita (`[Parecer 1]`) tem que existir na lista de fontes com o
-    /// mesmo nome, e nenhum acórdão pode chegar ao contexto dele.
+    /// mesmo nome, e do acórdão só o número pode chegar ao contexto dele.
     #[test]
     fn os_rotulos_da_lista_sao_os_do_contexto_e_os_acordaos_ficam_fora_dele() {
         let m = montar(&cfg(), Path::new("/nao-existe"), achados());
@@ -465,7 +533,8 @@ mod tests {
             do_contexto,
             ["Legislação 1", "Parecer 1", "Serviço 1", "FAQ 1"]
         );
-        assert!(!m.rag.contains("ACÓRDÃO"), "{}", m.rag);
+        assert!(!m.rag.contains("GLOSA"), "{}", m.rag);
+        assert!(!m.rag.contains("DOAÇÃO"), "{}", m.rag);
     }
 
     /// O documento no limite ainda entra; o que passa dele sai do contexto e da lista, e a distância vai
@@ -533,6 +602,68 @@ mod tests {
         // Corpo ilegível: a linha segue, sem decisão nenhuma no lugar.
         assert_eq!(f("Acórdão TARF 2").detalhe, None);
         assert_eq!(f("Parecer 1").detalhe, None);
+    }
+
+    /// Uma FAQ na trilha do Portal, com a marca de encerrado ou sem ela.
+    fn faq(titulo: &str, assunto: &str) -> Hit {
+        let mut h = hit(Kind::Faqs, titulo, "", 0.3);
+        let mut p: DocumentoPack = serde_json::from_str(&h.payload).unwrap();
+        p.trilha = format!("Inicial | 1. ICMS | {assunto}");
+        h.payload = serde_json::to_string(&p).unwrap();
+        h
+    }
+
+    /// Caso real (30/12/2026): "Ainda posso aderir ao REFAZ Reconstrução?" tinha "Sim" como resposta, com
+    /// dez FAQs de um programa encerrado no contexto.
+    #[test]
+    fn a_faq_de_programa_encerrado_sai_e_a_seguinte_toma_o_lugar() {
+        let mut faqs = vec![
+            faq("Quantas parcelas?", "REFAZ (encerrado)"),
+            faq("Pode cancelar?", "REFAZ (encerrado)"),
+        ];
+        faqs.extend((1..=9).map(|i| faq(&format!("Vale {i}"), "Parcelamento")));
+        // Longe demais para ir ao aviso, e perto o bastante para tomar a última vaga.
+        faqs.push(faq("Longe", "TRANSAÇÃO (encerrado)"));
+        faqs.push(faq("Vale 10", "Parcelamento"));
+        faqs.push(faq("Vale 11", "Parcelamento"));
+        let m = montar(
+            &cfg(),
+            Path::new("/nao-existe"),
+            Achados {
+                faqs,
+                ..Default::default()
+            },
+        );
+        let titulos: Vec<&str> = m.fontes.iter().map(|f| f.titulo.as_str()).collect();
+        let esperado: Vec<String> = (1..=10).map(|i| format!("Vale {i}")).collect();
+        assert_eq!(titulos, esperado);
+        assert_eq!(m.fontes[0].rotulo, "FAQ 1");
+        // Só o nome do programa vai ao modelo, uma vez, e só o dos que disputavam uma das dez vagas.
+        assert_eq!(m.rag.matches("REFAZ").count(), 1, "{}", m.rag);
+        assert!(m.rag.contains("- Programa encerrado: REFAZ. "));
+        assert!(!m.rag.contains("TRANSAÇÃO"));
+    }
+
+    #[test]
+    fn os_avisos_dizem_os_acordaos_da_lista_ou_que_nao_ha() {
+        let avisos = |a: Achados| {
+            let m = montar(&cfg(), Path::new("/nao-existe"), a);
+            let (_, avisos) = m.rag.split_once("## avisos da busca\n").unwrap();
+            avisos.to_string()
+        };
+        assert_eq!(
+            avisos(achados()),
+            "- Acórdão TARF: a busca encontrou ACÓRDÃO 153/25, ACÓRDÃO 300/24. Eles estão na lista de \
+             fontes, com a decisão de cada um; o texto deles não está aqui.\n"
+        );
+        let sem = Achados {
+            acordaos: vec![],
+            ..achados()
+        };
+        assert_eq!(
+            avisos(sem),
+            "- Acórdão TARF: a busca não encontrou nenhum perto do assunto da pergunta.\n"
+        );
     }
 
     #[test]
