@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
  * como app travado.
  *
  * As etapas são **por tempo decorrido, não progresso real** — o servidor não informa a fase. Por
- * isso as frases valem para os quatro tipos de consulta (nem todos têm triagem) e nenhuma promete
+ * isso as frases valem para todos os tipos de consulta (nem todos têm triagem) e nenhuma promete
  * prazo. Os limites seguem o que se mediu no `rs` com `medium`: triagem ~5 s, total
  * 7–9 s.
  *

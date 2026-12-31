@@ -28,7 +28,7 @@ today, each with the collections scraped for it so far. See
   `{ question, entity?, type }` → `{ answer, log_id?, fontes? }`) — `entity` is
   the state of the tab, so the backend queries the right tenant's collections,
   and `type` is the question type (Serviços + FAQs, Consultas Formais, Acórdãos,
-  Legislação).
+  Legislação, Geral).
   An answer's audit log is `GET /v1/log/{log_id}`. Override the URL with
   `VITE_API_URL`; both calls live in [src/api/chat.ts](src/api/chat.ts).
 
@@ -208,7 +208,12 @@ The conversational core.
   log and copy buttons; an error is a plain bubble with no actions. What a
   message is lives in one field, `natureza` (`pergunta`, `espera`, `resposta`,
   `erro`), in [tipos.ts](src/secoes/chat/tipos.ts): it picks who draws it and
-  where the scroll goes.
+  where the scroll goes. A "Geral" answer has two versions, each with its own
+  copy button: the short one in view and the full one behind a button
+  ([RespostaCompleta.tsx](src/secoes/chat/RespostaCompleta.tsx), D-GER-15).
+- [Fontes.tsx](src/secoes/chat/Fontes.tsx) — the sources of a Serviços + FAQs or
+  "Geral" answer, in groups: cited ones in view; rulings with the court's
+  decision ("Geral" only, D-GER-22), also-considered and discarded ones folded.
 - [Historico.tsx](src/secoes/chat/Historico.tsx) — the "Minhas perguntas" panel:
   the questions sent in this state, starred ones on top, kept only in this
   browser (`lib/historico.ts`, `hooks/useHistorico.ts`; whether it is open,
@@ -227,6 +232,7 @@ The conversational core.
 - [tipoDeConsulta.ts](src/secoes/chat/lib/tipoDeConsulta.ts) — the question
   type (`QuestionType`, a backend contract), the collection each one needs, and
   `tiposDisponiveis(entity)`; `hooks/useQuestionType.ts` persists the choice.
+  "Geral" needs no single collection: `entity.geral` turns it on (D-GER-9).
 - [prompt.ts](src/secoes/chat/lib/prompt.ts) — the single source of truth for
   the prompt-length rule: `MIN_PROMPT_LENGTH` (10), `isPromptValid`, and
   `charsRemaining`, used by the send guard, the button's disabled state, and the

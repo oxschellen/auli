@@ -25,6 +25,9 @@ export interface Entity {
    *  nome à descrição, ao placeholder e aos exemplos do tipo "3" do chat (a aba e o seletor dizem
    *  só "Acórdãos"). Default do registry: o TARF do RS. */
   tribunal: { sigla: string; nome: string };
+  /** Se o chat oferece a consulta Geral (tipo "5"): a entidade tem `prompt_geral` no registry
+   *  (D-GER-9). Sem ele, o servidor não tem com que redigir a resposta. */
+  geral: boolean;
 }
 
 export const ENTITIES: Entity[] = [
@@ -35,6 +38,7 @@ export const ENTITIES: Entity[] = [
     state: "Rio Grande do Sul",
     collections: ["servicos", "faqs", "consultas", "conteudos", "acordaos", "legislacao"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: true,
   },
   {
     id: "sc",
@@ -43,6 +47,7 @@ export const ENTITIES: Entity[] = [
     state: "Santa Catarina",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TAT", nome: "Tribunal Administrativo Tributário" },
+    geral: false,
   },
   {
     id: "pr",
@@ -51,6 +56,7 @@ export const ENTITIES: Entity[] = [
     state: "Paraná",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "CCRF", nome: "Conselho de Contribuintes e Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "sp",
@@ -59,6 +65,7 @@ export const ENTITIES: Entity[] = [
     state: "São Paulo",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TIT", nome: "Tribunal de Impostos e Taxas" },
+    geral: false,
   },
   {
     id: "mg",
@@ -67,6 +74,7 @@ export const ENTITIES: Entity[] = [
     state: "Minas Gerais",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "CCMG", nome: "Conselho de Contribuintes do Estado de Minas Gerais" },
+    geral: false,
   },
   {
     id: "pe",
@@ -75,6 +83,7 @@ export const ENTITIES: Entity[] = [
     state: "Pernambuco",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TATE", nome: "Tribunal Administrativo Tributário do Estado de Pernambuco" },
+    geral: false,
   },
   {
     id: "ba",
@@ -83,6 +92,7 @@ export const ENTITIES: Entity[] = [
     state: "Bahia",
     collections: ["servicos", "faqs", "acordaos"],
     tribunal: { sigla: "CONSEF", nome: "Conselho de Fazenda Estadual da Bahia" },
+    geral: false,
   },
   {
     id: "rj",
@@ -91,6 +101,7 @@ export const ENTITIES: Entity[] = [
     state: "Rio de Janeiro",
     collections: ["servicos", "faqs", "consultas"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "ce",
@@ -99,6 +110,7 @@ export const ENTITIES: Entity[] = [
     state: "Ceará",
     collections: ["servicos", "faqs"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "ms",
@@ -107,6 +119,7 @@ export const ENTITIES: Entity[] = [
     state: "Mato Grosso do Sul",
     collections: ["servicos", "faqs", "acordaos"],
     tribunal: { sigla: "TAT", nome: "Tribunal Administrativo Tributário do Estado de Mato Grosso do Sul" },
+    geral: false,
   },
   {
     id: "mt",
@@ -115,6 +128,7 @@ export const ENTITIES: Entity[] = [
     state: "Mato Grosso",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "CCMT", nome: "Conselho de Contribuintes do Estado de Mato Grosso" },
+    geral: false,
   },
   {
     id: "go",
@@ -123,6 +137,7 @@ export const ENTITIES: Entity[] = [
     state: "Goiás",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "CAT", nome: "Conselho Administrativo Tributário do Estado de Goiás" },
+    geral: false,
   },
   {
     id: "pi",
@@ -131,6 +146,7 @@ export const ENTITIES: Entity[] = [
     state: "Piauí",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais do Estado do Piauí" },
+    geral: false,
   },
   {
     id: "am",
@@ -139,6 +155,7 @@ export const ENTITIES: Entity[] = [
     state: "Amazonas",
     collections: ["servicos", "faqs", "acordaos"],
     tribunal: { sigla: "CRF", nome: "Conselho de Recursos Fiscais do Amazonas" },
+    geral: false,
   },
   {
     id: "pa",
@@ -147,6 +164,7 @@ export const ENTITIES: Entity[] = [
     state: "Pará",
     collections: ["servicos", "faqs"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "es",
@@ -155,6 +173,7 @@ export const ENTITIES: Entity[] = [
     state: "Espírito Santo",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "CERF", nome: "Conselho Estadual de Recursos Fiscais do Espírito Santo" },
+    geral: false,
   },
   {
     id: "ro",
@@ -163,6 +182,7 @@ export const ENTITIES: Entity[] = [
     state: "Rondônia",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TATE", nome: "Tribunal Administrativo de Tributos Estaduais de Rondônia" },
+    geral: false,
   },
   {
     id: "to",
@@ -171,6 +191,7 @@ export const ENTITIES: Entity[] = [
     state: "Tocantins",
     collections: ["servicos"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "ma",
@@ -179,6 +200,7 @@ export const ENTITIES: Entity[] = [
     state: "Maranhão",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais do Maranhão" },
+    geral: false,
   },
   {
     id: "ap",
@@ -187,6 +209,7 @@ export const ENTITIES: Entity[] = [
     state: "Amapá",
     collections: ["servicos", "acordaos"],
     tribunal: { sigla: "CERF", nome: "Conselho Estadual de Recursos Fiscais do Amapá" },
+    geral: false,
   },
   {
     id: "ac",
@@ -195,6 +218,7 @@ export const ENTITIES: Entity[] = [
     state: "Acre",
     collections: ["servicos", "faqs"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "df",
@@ -203,6 +227,7 @@ export const ENTITIES: Entity[] = [
     state: "Distrito Federal",
     collections: ["servicos", "faqs", "consultas", "acordaos"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais do Distrito Federal" },
+    geral: false,
   },
   {
     id: "rn",
@@ -211,6 +236,7 @@ export const ENTITIES: Entity[] = [
     state: "Rio Grande do Norte",
     collections: ["servicos", "faqs"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "pb",
@@ -219,6 +245,7 @@ export const ENTITIES: Entity[] = [
     state: "Paraíba",
     collections: ["servicos", "faqs", "acordaos"],
     tribunal: { sigla: "CRF", nome: "Conselho de Recursos Fiscais da Paraíba" },
+    geral: false,
   },
   {
     id: "al",
@@ -227,6 +254,7 @@ export const ENTITIES: Entity[] = [
     state: "Alagoas",
     collections: ["servicos", "consultas"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+    geral: false,
   },
   {
     id: "se",
@@ -235,6 +263,7 @@ export const ENTITIES: Entity[] = [
     state: "Sergipe",
     collections: ["servicos", "consultas", "acordaos"],
     tribunal: { sigla: "CONTRIB", nome: "Conselho de Contribuintes do Estado de Sergipe" },
+    geral: false,
   },
   {
     id: "rr",
@@ -243,6 +272,7 @@ export const ENTITIES: Entity[] = [
     state: "Roraima",
     collections: ["servicos", "consultas", "acordaos"],
     tribunal: { sigla: "CRF", nome: "Conselho de Recursos Fiscais do Estado de Roraima" },
+    geral: false,
   },
 ];
 

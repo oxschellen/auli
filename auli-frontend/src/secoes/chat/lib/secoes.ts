@@ -9,6 +9,9 @@
  *
  * Só é rótulo a linha em que a palavra está MARCADA (negrito, título ou dois-pontos) ou sozinha:
  * "Resumo do caso: …" no meio do texto é prosa, não seção.
+ *
+ * A consulta Geral usa os títulos "Resposta simplificada" e "Resposta completa" (D-GER-8), que caem
+ * nas mesmas duas seções: a parte curta e a parte longa. O nome que aparece na tela é de quem desenha.
  */
 export interface Secoes {
   /** O que vem antes da primeira seção (normalmente vazio). */
@@ -18,9 +21,16 @@ export interface Secoes {
 }
 
 const ROTULO =
-  /^[ \t]*(#{1,6}[ \t]*)?(\*\*|__)?[ \t]*(resumo|detalhes)[ \t]*(:)?[ \t]*(\*\*|__)?[ \t]*(:)?[ \t]*(.*)$/i;
+  /^[ \t]*(#{1,6}[ \t]*)?(\*\*|__)?[ \t]*(resumo|detalhes|resposta simplificada|resposta completa)[ \t]*(:)?[ \t]*(\*\*|__)?[ \t]*(:)?[ \t]*(.*)$/i;
 
 type Nome = "antes" | "resumo" | "detalhes";
+
+const SECAO: Record<string, Nome> = {
+  resumo: "resumo",
+  detalhes: "detalhes",
+  "resposta simplificada": "resumo",
+  "resposta completa": "detalhes",
+};
 
 export function dividirSecoes(texto: string): Secoes {
   const partes: Record<Nome, string[]> = { antes: [], resumo: [], detalhes: [] };
@@ -35,7 +45,7 @@ export function dividirSecoes(texto: string): Secoes {
       const [, titulo, negritoA, palavra, doisPontosA, negritoB, doisPontosB, resto] = m;
       const negrito = Boolean(negritoA && negritoB);
       const marcado = Boolean(titulo) || negrito || Boolean(doisPontosA || doisPontosB);
-      const nome = palavra.toLowerCase() as Nome;
+      const nome = SECAO[palavra.toLowerCase()];
       // Negrito só abre de um lado ("**Resumo texto") não é rótulo; e a seção não se repete.
       if (
         (marcado || resto.trim() === "") &&
@@ -57,4 +67,13 @@ export function dividirSecoes(texto: string): Secoes {
     resumo: vistas.has("resumo") ? juntar("resumo") : null,
     detalhes: vistas.has("detalhes") ? juntar("detalhes") : null,
   };
+}
+
+/**
+ * Põe em parágrafo próprio cada linha que é só um título em negrito. A resposta completa da Geral tem
+ * até cinco blocos ("**O que diz a lei**"), e sem a linha em branco o markdown cola o título no texto
+ * de baixo — ou no fim da lista de cima.
+ */
+export function soltarTitulos(md: string): string {
+  return md.replace(/^(\*\*[^*\n]+\*\*:?)[ \t]*$/gm, "\n$1\n");
 }

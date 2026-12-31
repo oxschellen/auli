@@ -46,11 +46,15 @@ Os conteúdos oficiais são previamente **coletados do portal** da secretaria (s
 
 - Resposta a perguntas em **português, em linguagem natural**, fundamentada nos conteúdos
   oficiais do estado selecionado.
-- **Quatro fontes, e o usuário escolhe qual consultar** no seletor da caixa de mensagem:
+- **O usuário escolhe qual fonte consultar** no seletor da caixa de mensagem:
   **Serviços+FAQs** juntos (o atendimento — "como faço para…"), **Consultas Formais** (a interpretação
-  da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte) e **Acórdãos** (as decisões do tribunal administrativo do
-  estado em recursos de contribuintes). Cada fonte tem prompt próprio; o seletor só mostra o que aquela
-  entidade tem.
+  da legislação pela Receita Estadual, em resposta à dúvida de um contribuinte), **Acórdãos** (as decisões do tribunal administrativo do
+  estado em recursos de contribuintes) e **Legislação** (leis e regulamentos, em perguntas e respostas).
+  Cada fonte tem prompt próprio; o seletor só mostra o que aquela entidade tem.
+- **Geral** (hoje só no RS): uma pergunta a todas as fontes de uma vez. A resposta vem em duas versões, a
+  **simplificada**, à vista, e a **completa**, atrás de um botão, com a base legal, a interpretação da
+  Receita, o passo a passo e os pontos de atenção. Os acórdãos sobre o assunto aparecem na lista de
+  fontes, com a decisão do tribunal. Cada versão tem o seu botão de copiar, que leva as fontes citadas.
 - Respostas com **links oficiais** para o serviço/página de origem.
 - Cada estado tem seu **prompt de sistema próprio**, que define o comportamento e o tom do
   assistente para aquela secretaria.

@@ -77,6 +77,19 @@ export const TIPOS: Record<QuestionType, TextoDoTipo> = {
       "Quais penalidades se aplicam à falta de recolhimento do ICMS?",
     ],
   },
+  // As cinco fontes são nomeadas aqui: entidade sem uma delas pede texto próprio (há teste).
+  "5": {
+    rotulo: "Geral",
+    descricao: "Todas as fontes numa resposta fundamentada",
+    apresentacao:
+      "procura na legislação, nas consultas formais, nos acórdãos, nos serviços e nas FAQs, e responde em duas versões: simplificada e completa.",
+    placeholder: "Pergunte a todas as fontes de uma vez…",
+    exemplos: [
+      "Incide ICMS na transferência de mercadoria entre filiais, e como fica o crédito?",
+      "Qual a base de cálculo do ITCD na doação com reserva de usufruto?",
+      "O que acontece com a empresa do Simples que passa do sublimite?",
+    ],
+  },
 };
 
 /** Os textos com o tribunal de uma entidade no tipo "3". */

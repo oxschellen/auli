@@ -25,7 +25,7 @@ export interface Message {
    *  Ausente fora das respostas e quando o log falhou — e é essa ausência que
    *  esconde o ícone: não existe registro para abrir. */
   logId?: string;
-  /** Lista de fontes recuperadas (D-SF-10) — só em respostas de Serviços + FAQs. */
+  /** Lista de fontes recuperadas (D-SF-10) — só em respostas de Serviços + FAQs e da Geral. */
   fontes?: Fonte[];
   /** A nota do usuário, mostrada antes do texto (D-USR-*) — o `text` é então a resposta mista. */
   nota?: Nota;

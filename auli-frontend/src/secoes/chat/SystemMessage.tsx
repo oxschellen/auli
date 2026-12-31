@@ -15,7 +15,9 @@ import {
 import { LogModal } from "./LogModal";
 import { Fontes } from "./Fontes";
 import { CitacaoSelo } from "./CitacaoSelo";
-import { dividirSecoes } from "./lib/secoes";
+import { RespostaCompleta } from "./RespostaCompleta";
+import { dividirSecoes, soltarTitulos } from "./lib/secoes";
+import { comFontesCitadas } from "./lib/fontes";
 import { ancora, marcarCitacoes, rotuloDoHref, rotulosCitados } from "./lib/citacoes";
 import { useTipos } from "./lib/textoDosTipos";
 import type { QuestionType } from "./lib/tipoDeConsulta";
@@ -61,6 +63,41 @@ const Secao = ({ rotulo, children }: { rotulo: string; children: ReactNode }) =>
   </Box>
 );
 
+/** Um botão do pé da resposta: o log e os de copiar. */
+const Acao = ({
+  dica,
+  rotulo,
+  icone,
+  onClick,
+  children,
+}: {
+  dica: string;
+  rotulo: string;
+  icone: ReactNode;
+  onClick: () => void;
+  children: ReactNode;
+}) => (
+  <Tooltip content={dica}>
+    <Button
+      borderRadius="8px"
+      aria-label={rotulo}
+      size="xs"
+      h="32px"
+      px={2.5}
+      gap={1.5}
+      fontSize="13px"
+      fontWeight="normal"
+      color="fg.muted"
+      bg="transparent"
+      _hover={{ bg: "bg.overlay" }}
+      onClick={onClick}
+    >
+      {icone}
+      {children}
+    </Button>
+  </Tooltip>
+);
+
 export const SystemMessage = ({
   id,
   messageText,
@@ -78,14 +115,12 @@ export const SystemMessage = ({
   const comFontes = natureza === "resposta" && !!fontes && fontes.length > 0;
 
   // Citações só viram selos quando há lista de fontes para onde levar (D-UI-7).
-  const texto = useMemo(
-    () => (comFontes ? marcarCitacoes(messageText) : messageText),
-    [comFontes, messageText],
+  const rotulos = useMemo(
+    () => (comFontes ? fontes!.map((f) => f.rotulo) : []),
+    [comFontes, fontes],
   );
-  const citados = useMemo(
-    () => (comFontes ? rotulosCitados(messageText) : new Set<string>()),
-    [comFontes, messageText],
-  );
+  const texto = useMemo(() => marcarCitacoes(messageText, rotulos), [messageText, rotulos]);
+  const citados = useMemo(() => rotulosCitados(messageText, rotulos), [messageText, rotulos]);
   const secoes = useMemo(() => dividirSecoes(texto), [texto]);
   const titulos = useMemo(() => new Map((fontes ?? []).map((f) => [f.rotulo, f.titulo])), [fontes]);
 
@@ -108,8 +143,8 @@ export const SystemMessage = ({
     () => ({
       ...compactMarkdownComponents,
       a: ({ href, children }) => {
-        const rotulo = rotuloDoHref(href);
-        if (rotulo && comFontes) {
+        const rotulo = rotuloDoHref(href, rotulos);
+        if (rotulo) {
           return (
             <CitacaoSelo
               rotulo={rotulo}
@@ -121,7 +156,7 @@ export const SystemMessage = ({
         return <MarkdownLink href={href}>{children}</MarkdownLink>;
       },
     }),
-    [comFontes, titulos, citar],
+    [rotulos, titulos, citar],
   );
 
   // O erro (tempo esgotado, servidor fora, limite) é um balão simples: não há o que copiar nem
@@ -143,6 +178,22 @@ export const SystemMessage = ({
       </Flex>
     );
   }
+
+  // A Geral responde em duas versões. Se o modelo escreveu uma só, o cartão é o de sempre.
+  const geral = tipo === "5";
+  const duasRespostas = geral && !!secoes.resumo && !!secoes.detalhes;
+  const nomeDoResumo = geral ? "Resposta simplificada" : "Resumo";
+  const detalhes = secoes.detalhes !== null && (
+    <Markdown components={components}>
+      {geral ? soltarTitulos(secoes.detalhes) : secoes.detalhes}
+    </Markdown>
+  );
+  // Do texto CRU, e não de `secoes`, que já traz as citações trocadas por links.
+  const copiarVersao = (secao: "resumo" | "detalhes", aviso: string) =>
+    utilsCopyTextToClipboard(
+      comFontesCitadas(dividirSecoes(messageText)[secao] ?? "", fontes ?? []),
+      aviso,
+    );
 
   return (
     <Flex id={idBase} px={3} py={2} w="100%" scrollMarginTop="72px">
@@ -193,7 +244,7 @@ export const SystemMessage = ({
         {secoes.resumo !== null && (
           <Box
             as="section"
-            aria-label="Resumo"
+            aria-label={nomeDoResumo}
             bg="bg.resumo"
             borderRadius="12px"
             px={{ base: 3.5, md: 4.5 }}
@@ -205,72 +256,90 @@ export const SystemMessage = ({
               fontWeight="700"
               letterSpacing="0.08em"
               color="accent.strong"
+              textTransform="uppercase"
               mb={1}
             >
-              RESUMO
+              {nomeDoResumo}
             </Text>
             <Markdown components={components}>{secoes.resumo}</Markdown>
           </Box>
         )}
 
-        {secoes.detalhes !== null && (
-          <Secao rotulo="Detalhes">
-            <Markdown components={components}>{secoes.detalhes}</Markdown>
-          </Secao>
-        )}
+        {detalhes &&
+          (duasRespostas ? (
+            <RespostaCompleta>{detalhes}</RespostaCompleta>
+          ) : (
+            <Secao rotulo={geral ? "Resposta completa" : "Detalhes"}>{detalhes}</Secao>
+          ))}
 
         {comFontes && (
           <Fontes fontes={fontes!} citados={citados} idBase={idBase} destaque={destaque} />
         )}
 
-        <Flex justify="flex-end" gap={1} pt={2} borderTop="1px solid" borderColor="border">
+        <Flex
+          justify="flex-end"
+          wrap="wrap"
+          gap={1}
+          pt={2}
+          borderTop="1px solid"
+          borderColor="border"
+        >
           {/* Só existe quando o backend devolveu `log_id` — sem registro gravado não há o que
               abrir, e o botão some em vez de levar a um 404. */}
           {logId && (
-            <Tooltip content="Ver o log desta resposta">
-              <Button
-                borderRadius="8px"
-                aria-label="Ver o log de auditoria desta resposta"
-                size="xs"
-                h="32px"
-                px={2.5}
-                gap={1.5}
-                fontSize="13px"
-                fontWeight="normal"
-                color="fg.muted"
-                bg="transparent"
-                _hover={{ bg: "bg.overlay" }}
-                onClick={() => setLogAberto(true)}
-              >
-                <MdReceiptLong size={16} color="var(--chakra-colors-fg-muted)" />
-                Log da consulta
-              </Button>
-            </Tooltip>
+            <Acao
+              dica="Ver o log desta resposta"
+              rotulo="Ver o log de auditoria desta resposta"
+              icone={<MdReceiptLong size={16} color="var(--chakra-colors-fg-muted)" />}
+              onClick={() => setLogAberto(true)}
+            >
+              Log da consulta
+            </Acao>
           )}
-          <Tooltip content="Copiar resposta">
-            <Button
-              borderRadius="8px"
-              aria-label="Copiar resposta para a área de transferência"
-              size="xs"
-              h="32px"
-              px={2.5}
-              gap={1.5}
-              fontSize="13px"
-              fontWeight="normal"
-              color="fg.muted"
-              bg="transparent"
-              _hover={{ bg: "bg.overlay" }}
-              onClick={() => {
+          {duasRespostas ? (
+            <>
+              <Acao
+                dica="Copiar a resposta simplificada, com as fontes citadas"
+                rotulo="Copiar a resposta simplificada para a área de transferência"
+                icone={<MdCopyAll size={16} color="var(--chakra-colors-fg-muted)" />}
+                onClick={() =>
+                  copiarVersao(
+                    "resumo",
+                    "A resposta simplificada foi copiada para a área de transferência",
+                  )
+                }
+              >
+                Copiar simplificada
+              </Acao>
+              <Acao
+                dica="Copiar a resposta completa, com as fontes citadas"
+                rotulo="Copiar a resposta completa para a área de transferência"
+                icone={<MdCopyAll size={16} color="var(--chakra-colors-fg-muted)" />}
+                onClick={() =>
+                  copiarVersao(
+                    "detalhes",
+                    "A resposta completa foi copiada para a área de transferência",
+                  )
+                }
+              >
+                Copiar completa
+              </Acao>
+            </>
+          ) : (
+            <Acao
+              dica="Copiar resposta"
+              rotulo="Copiar resposta para a área de transferência"
+              icone={<MdCopyAll size={16} color="var(--chakra-colors-fg-muted)" />}
+              onClick={() =>
                 utilsCopyTextToClipboard(
                   messageText,
                   "A resposta foi copiada para a área de transferência",
-                );
-              }}
+                )
+              }
             >
-              <MdCopyAll size={16} color="var(--chakra-colors-fg-muted)" />
               Copiar resposta
-            </Button>
-          </Tooltip>
+            </Acao>
+          )}
         </Flex>
       </Flex>
 

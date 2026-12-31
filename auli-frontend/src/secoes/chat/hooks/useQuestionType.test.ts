@@ -8,13 +8,14 @@ import type { Entity } from "../../../contexto/entities";
 const STORAGE_KEY = "auli.questionType";
 
 /** Entidade sintética: as coleções são o que importa aqui, o resto é preenchimento. */
-const entidade = (collections: Entity["collections"]): Entity => ({
+const entidade = (collections: Entity["collections"], geral = false): Entity => ({
   id: "xx",
   name: "SEFAZ-XX",
   uf: "XX",
   state: "Estado",
   collections,
   tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+  geral,
 });
 
 /** O acervo completo de hoje — o do RS, única entidade com TARF e com legislação. */
@@ -35,6 +36,15 @@ describe("tiposDisponiveis", () => {
     expect(tiposDisponiveis(SO_SERVICOS)).toEqual(["1"]);
     // Legislação sem consultas nem acórdãos: o seletor mostra só o padrão e ela.
     expect(tiposDisponiveis(entidade(["servicos", "legislacao"]))).toEqual(["1", "4"]);
+  });
+
+  it("a Geral vem primeiro, e só onde o registry a liga — ter as cinco coleções não basta", () => {
+    expect(tiposDisponiveis(entidade(["servicos", "faqs", "consultas"], true))).toEqual([
+      "5",
+      "1",
+      "2",
+    ]);
+    expect(tiposDisponiveis(COMPLETA)).not.toContain("5");
   });
 
   it("o tipo padrão existe mesmo sem coleção nenhuma", () => {
@@ -75,6 +85,14 @@ describe("useQuestionType", () => {
     act(() => result.current.updateQuestionType("4"));
     expect(result.current.questionType).toBe("4");
     expect(localStorage.getItem(STORAGE_KEY)).toBe("4");
+  });
+
+  it("a Geral é aceita onde está ligada, e o padrão continua sendo Serviços + FAQs", () => {
+    const { result } = renderHook(() => useQuestionType(entidade(["servicos"], true)));
+    expect(result.current.questionType).toBe("1");
+    act(() => result.current.updateQuestionType("5"));
+    expect(result.current.questionType).toBe("5");
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("5");
   });
 
   it("a legislação é recusada onde a entidade não a tem", () => {

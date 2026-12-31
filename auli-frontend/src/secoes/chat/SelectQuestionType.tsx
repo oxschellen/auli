@@ -88,6 +88,9 @@ export const SelectQuestionType = ({
           bottom="calc(100% + 10px)"
           left={0}
           w="min(340px, calc(100vw - 32px))"
+          // Tela baixa (celular deitado): a lista abre para cima e a primeira opção sairia da tela.
+          maxH="calc(100dvh - 160px)"
+          overflowY="auto"
           p={1.5}
           bg="bg.canvas"
           border="1px solid"

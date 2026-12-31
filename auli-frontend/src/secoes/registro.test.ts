@@ -10,6 +10,7 @@ const so = (...collections: Entity["collections"]): Entity => ({
   state: "Estado XX",
   collections,
   tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
+  geral: false,
 });
 
 describe("registro das seções", () => {
