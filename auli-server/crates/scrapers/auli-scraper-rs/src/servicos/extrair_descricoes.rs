@@ -1,4 +1,4 @@
-use regex::Regex;
+use regex::{Captures, Regex};
 use scraper::{Html, Selector};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -380,7 +380,39 @@ fn secao_prazo(corpo: &str) -> String {
     }
 }
 
-static IMG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<img\b[^>]*>").unwrap());
+/// A tabela do 1701 ("Parcelamentos - Informações Gerais"): quantas parcelas, que entrada e com que garantia. O
+/// portal a publica como figura, e sem ela o chat dizia que o ICMS da GIA não se parcela sem garantia. Foi
+/// digitada em 31/12/2026 e só vale para a figura daquele dia ([`FIGURA_PARCELAMENTO`]): se o portal a trocar, a
+/// tabela sai do texto, e a coleta avisa. Vem separada por garantia porque, linha a linha como na figura, o chat
+/// deu "30 parcelas sem garantia".
+const TABELA_PARCELAMENTO: &str = "<p>Número máximo de parcelas e entrada mínima, por pedido.</p>\
+<p>Sem garantia, pela internet:</p><ul>\
+<li>ICMS informado em GIA, GIA-SN, GIA-ST e DeSTDA: até 12 parcelas, com entrada mínima de 1/12.</li>\
+<li>Demais naturezas (ICMS não declarado, multas formais, ITCD, taxas, não tributários etc.): até 36 parcelas, com \
+entrada mínima de 1/36.</li>\
+<li>IPVA (Auto de Lançamento e Dívida Ativa): até 5 parcelas, com entrada mínima de 1/5.</li></ul>\
+<p>Com garantia (fiança pessoal, seguro garantia, fiança bancária ou hipoteca), por Protocolo Eletrônico:</p><ul>\
+<li>ICMS informado em GIA, GIA-SN, GIA-ST e DeSTDA: até 30 parcelas, com entrada mínima de 1/30, ou até 60 \
+parcelas, com entrada mínima de 6%.</li>\
+<li>Demais naturezas (ICMS não declarado, multas formais, ITCD, taxas, não tributários etc.): até 60 parcelas, com \
+entrada mínima de 6%.</li></ul>";
+
+/// A impressão digital (FNV-1a) do `src` da figura que a [`TABELA_PARCELAMENTO`] transcreve.
+const FIGURA_PARCELAMENTO: u64 = 0x1b2c_9792_1a48_58ad;
+
+/// Abre a descrição do 1701. A busca lê só os 300 primeiros caracteres, e os da página não falam em ICMS nem em
+/// GIA: em 12 perguntas sobre parcelar, a ficha só chegou ao chat em 4.
+pub(super) const ABERTURA_PARCELAMENTO: &str = "Número máximo de parcelas, entrada mínima e garantia para parcelar \
+ICMS informado em GIA, auto de lançamento, dívida ativa, ITCD, multas e taxas.";
+
+fn impressao_digital(texto: &str) -> u64 {
+    texto.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+static IMG: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"<img\b(?:[^>]*?\bsrc="([^"]*)")?[^>]*>"#).unwrap());
 
 static FICHA: LazyLock<Selector> =
     LazyLock::new(|| Selector::parse("div.ficha-carta-servico").unwrap());
@@ -391,11 +423,23 @@ static FICHA: LazyLock<Selector> =
 /// O texto da "Descrição" vai primeiro e sem título, porque os 300 primeiros caracteres são o que a busca
 /// vetoriza; o botão "Acessar o serviço", que na página vem no topo, vai para o fim pelo mesmo motivo.
 fn descricao_da_ficha(html: &str) -> Option<String> {
+    descricao_com_tabela(html, FIGURA_PARCELAMENTO)
+}
+
+/// [`descricao_da_ficha`], com a [`TABELA_PARCELAMENTO`] no lugar da figura de impressão digital `figura`.
+fn descricao_com_tabela(html: &str, figura: u64) -> Option<String> {
     let doc = Html::parse_document(html);
-    // A imagem sai e o link em volta dela fica. Quase todas são telas e botões; as poucas tabelas coladas como
-    // figura (1701, 1815, 2977, 4485, 4548) não têm texto que se possa ler aqui.
+    // A imagem sai e o link em volta dela fica. Quase todas são telas e botões; das poucas tabelas coladas como
+    // figura (1701, 1815, 2977, 4485, 4548), que não têm texto que se possa ler aqui, só a do 1701 foi digitada.
     let ficha = doc.select(&FICHA).next()?.html();
-    let ficha = IMG.replace_all(&ficha, "");
+    let mut com_tabela = false;
+    let ficha = IMG.replace_all(&ficha, |img: &Captures| {
+        let e_a_tabela = img
+            .get(1)
+            .is_some_and(|src| impressao_digital(src.as_str()) == figura);
+        com_tabela |= e_a_tabela;
+        if e_a_tabela { TABELA_PARCELAMENTO } else { "" }
+    });
     let texto = |h: &str| {
         let opcoes = Opcoes {
             base: Some(SERVICOS_API_BASE),
@@ -429,6 +473,9 @@ fn descricao_da_ficha(html: &str) -> Option<String> {
         .collect();
     partes.retain(|p| !p.is_empty());
     let mut ficha = partes.join("\n\n");
+    if com_tabela {
+        ficha = format!("{ABERTURA_PARCELAMENTO}\n{ficha}");
+    }
     // Do topo (o botão e os links dos aplicativos) só entra a linha com endereço que o texto ainda não tem.
     for linha in texto(botao).lines() {
         let mut urls = linha.split('"').skip(1).step_by(2);
@@ -651,6 +698,30 @@ mod tests {
             };
             assert_eq!(descricao_da_ficha(&ficha).unwrap(), esperado);
         }
+    }
+
+    #[test]
+    fn a_tabela_digitada_so_entra_no_lugar_da_figura_que_ela_transcreve() {
+        let ficha = r#"<div class="ficha-carta-servico"><h4>Descrição</h4><p>Nas seguintes condições:</p>
+            <p><img style="width: 9px" src="data:image/jpeg;base64,TABELA"></p><p>Regras.</p>
+            <p><img src="data:image/png;base64,OUTRA"></p><h4>Público</h4><p>Todos</p></div>"#;
+        let da_tabela = impressao_digital("data:image/jpeg;base64,TABELA");
+        let com = descricao_com_tabela(ficha, da_tabela).unwrap();
+        let abre =
+            format!("{ABERTURA_PARCELAMENTO}\nNas seguintes condições:\nNúmero máximo de parcelas");
+        assert!(com.starts_with(&abre), "{com}");
+        assert_eq!(com.matches("até 12 parcelas").count(), 1, "{com}");
+        let sem_garantia = com.split_once("Com garantia").unwrap().0;
+        assert!(!sem_garantia.contains("até 30 parcelas"), "{com}");
+        assert!(
+            com.ends_with("entrada mínima de 6%.\nRegras.\n\nPúblico:\nTodos"),
+            "{com}"
+        );
+        // O portal trocou a figura: a ficha sai como a de qualquer serviço.
+        assert_eq!(
+            descricao_com_tabela(ficha, da_tabela ^ 1).unwrap(),
+            "Nas seguintes condições:\nRegras.\n\nPúblico:\nTodos"
+        );
     }
 
     #[test]

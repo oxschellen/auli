@@ -17,6 +17,9 @@
 //! Este módulo é PURO (sem rede, sem I/O). A chamada vive no `rag.rs`.
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
+
+use regex::{Captures, Regex};
 
 /// Um documento do contexto que a resposta pode citar.
 pub(crate) struct Citavel {
@@ -56,6 +59,49 @@ pub(crate) fn corrigir(resposta: &str, contexto: &str, docs: &[Citavel]) -> Stri
         anterior = (url, certo);
     }
     corrigida + resto
+}
+
+/// Um link do Markdown: `[rótulo](endereço)`. O rótulo pode ter um `[Serviço 1]` dentro.
+static LINK: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(https?://[^)\s]*\)").unwrap());
+
+/// A resposta com cada link que leva o nome de um serviço do contexto apontando para ele. O texto do
+/// serviço traz links para outros, e o modelo às vezes copia um deles: "Parcelamentos - Informações Gerais"
+/// saiu com o endereço do parcelamento com garantia.
+///
+/// Serviço não tem número como o acórdão ([`corrigir`]), então quem decide é o nome: o rótulo é o título,
+/// ou termina nele depois de um separador ("Cidadãos | Débitos – Parcelamentos - Informações Gerais").
+/// Rótulo que serve a dois serviços fica como veio.
+pub(crate) fn corrigir_servicos(resposta: &str, servicos: &[Citavel]) -> String {
+    LINK.replace_all(resposta, |c: &Captures| {
+        let rotulo = comparavel(&c[1]);
+        let mut citados = servicos.iter().filter(|s| {
+            rotulo
+                .strip_suffix(&comparavel(&s.titulo))
+                .is_some_and(|antes| {
+                    antes.is_empty() || antes.trim_end().ends_with(['-', '|', ':', ']'])
+                })
+        });
+        match (citados.next(), citados.next()) {
+            (Some(unico), None) => format!("[{}]({})", &c[1], unico.link),
+            _ => c[0].to_string(),
+        }
+    })
+    .into_owned()
+}
+
+/// O texto sem o que o modelo muda ao copiar um título: o traço, o negrito, a caixa e o espaço invisível.
+fn comparavel(texto: &str) -> String {
+    texto
+        .replace(
+            ['\u{2010}', '\u{2011}', '\u{2012}', '\u{2013}', '\u{2014}'],
+            "-",
+        )
+        .replace(['*', '\u{200B}', '\u{2060}'], "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 /// Os links dos documentos que os números citados identificam, sem repetir.
@@ -276,6 +322,46 @@ mod tests {
             ("https://x.org/a.", "https://x.org/a"),
         ] {
             assert_eq!(url_no_comeco(texto), url);
+        }
+    }
+
+    #[test]
+    fn o_link_com_o_nome_do_servico_leva_a_ele() {
+        const GERAIS: &str =
+            "https://www.fazenda.rs.gov.br/servicos-ao-cidadao/servicos?servico=1701";
+        const GARANTIA: &str =
+            "https://www.fazenda.rs.gov.br/servicos-ao-cidadao/servicos?servico=1702";
+        let servicos = [
+            ("Parcelamentos - Informações Gerais", GERAIS),
+            ("Solicitar Parcelamento com Garantia", GARANTIA),
+            ("Certidões", "https://exemplo.test/a"),
+            ("Certidões", "https://exemplo.test/b"),
+        ]
+        .map(|(titulo, link)| Citavel {
+            titulo: titulo.into(),
+            link: link.into(),
+        });
+        let outro = "https://atendimento.receita.rs.gov.br/pessoa-juridica/servicos?servico=1702";
+        // Rótulos que o modelo escreveu nos testes de 31/12/2026.
+        for rotulo in [
+            "Parcelamentos - Informações Gerais",
+            "**Parcelamentos – Informações Gerais**",
+            "Cidadãos | Débitos, Pagamentos e Parcelamentos – Parcelamentos - Informações Gerais",
+            "[Serviço 1] Parcelamentos \u{2011} Informações Gerais",
+        ] {
+            assert_eq!(
+                corrigir_servicos(&format!("Veja [Serviço 1] [{rotulo}]({outro})."), &servicos),
+                format!("Veja [Serviço 1] [{rotulo}]({GERAIS}).")
+            );
+        }
+        // Não é o nome de um serviço, só acaba como um, ou serve a dois: fica como veio.
+        for rotulo in [
+            "clique aqui",
+            "Quero Solicitar Parcelamento com Garantia",
+            "Certidões",
+        ] {
+            let resposta = format!("Veja [{rotulo}]({outro}).");
+            assert_eq!(corrigir_servicos(&resposta, &servicos), resposta);
         }
     }
 }
