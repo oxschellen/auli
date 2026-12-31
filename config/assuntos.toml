@@ -47,7 +47,7 @@ id = "bares-restaurantes"
 nome = "Refeições: bares, restaurantes e similares"
 tributos = ["icms"]
 aspectos = ["base-de-calculo", "isencao-e-beneficio"]
-nomes = ["bares e restaurantes", "bares, restaurantes", "fornecimento de refeições"]
+nomes = ["bares e restaurantes", "restaurantes", "refeições"]
 
 [[assunto]]
 id = "cesta-basica"
@@ -86,7 +86,16 @@ id = "credito-ativo-uso-consumo"
 nome = "Crédito de ativo imobilizado, uso e consumo"
 tributos = ["icms"]
 aspectos = ["apuracao-e-credito"]
-nomes = ["ativo permanente", "ativo imobilizado", "uso e consumo"]
+# "Uso e consumo" sozinho é também o destino da mercadoria no DIFAL e na ST: aqui é o bem e o material.
+nomes = [
+    "ativo permanente",
+    "ativo imobilizado",
+    "bens de uso e consumo",
+    "bens destinados ao uso e consumo",
+    "material de uso e consumo",
+    "materiais de uso e consumo",
+    "uso e consumo do estabelecimento",
+]
 
 # --- A substituição tributária ---
 
@@ -103,7 +112,12 @@ id = "ajuste-st"
 nome = "Complemento e restituição do ICMS-ST pela base efetiva"
 tributos = ["icms"]
 aspectos = ["responsavel", "base-de-calculo", "restituicao"]
-nomes = ["ajuste ST", "ajuste do imposto retido por substituição tributária"]
+nomes = [
+    "ajuste ST",
+    "ajuste do imposto retido por substituição tributária",
+    "complemento do ICMS-ST",
+    "complementação do ICMS-ST",
+]
 relacionados = ["rot-st", "recuperacao-st"]
 
 [[assunto]]
@@ -118,7 +132,8 @@ id = "recuperacao-st"
 nome = "Recuperação do ICMS-ST pago nas compras"
 tributos = ["icms"]
 aspectos = ["restituicao"]
-nomes = ["ressarcimento do ICMS-ST", "ressarcimento de ICMS-ST", "ressarcimento ST", "restituição do ICMS-ST"]
+# "Restituição do ICMS-ST" fica de fora: nos acórdãos, é a da base efetiva (`ajuste-st`).
+nomes = ["ressarcimento do ICMS-ST", "ressarcimento de ICMS-ST", "ressarcimento ST"]
 relacionados = ["ajuste-st"]
 
 [[assunto]]
@@ -226,7 +241,19 @@ id = "ipva-pagamento"
 nome = "IPVA: quem paga, quando e como"
 tributos = ["ipva"]
 aspectos = ["incidencia", "pagamento-e-parcelamento"]
-nomes = ["pagamento do IPVA", "IPVA de veículo", "IPVA em atraso", "parcelamento do IPVA", "IPVA pago"]
+nomes = [
+    "pagamento do IPVA",
+    "pagamento de IPVA",
+    "pagar IPVA",
+    "parcelamento do IPVA",
+    "IPVA de veículo",
+    "IPVA do ano atual",
+    "IPVA em atraso",
+    "IPVA pago",
+    "IPVA vencido",
+    "fato gerador do IPVA",
+    "o que é o IPVA",
+]
 relacionados = ["parcelamento"]
 
 [[assunto]]
@@ -264,5 +291,7 @@ nomes = [
     "impugnação ao auto de lançamento",
     "impugnar um auto de lançamento",
     "impugnação intempestiva",
+    "intempestividade da impugnação",
+    "impugnação indeferida",
     "impugnações e recursos",
 ]
