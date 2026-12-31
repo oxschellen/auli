@@ -585,6 +585,8 @@ pub async fn exec_all_question(
     query_type: QueryType,
     usuario: Option<Usuario>,
 ) -> Result<RespostaChat> {
+    // Separa uma consulta da outra no terminal.
+    println!();
     debug!("Executando consulta: {}", question);
 
     let t_total = Instant::now();
