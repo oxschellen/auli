@@ -345,20 +345,25 @@ pub fn compose_text_to_embed(numero: &str, assunto: &str, resumo: &str) -> Strin
 ///
 /// **A key é limitada a [`TETO_TEXT_TO_EMBED`] caracteres**, cortando pelo fim. A ordem acima é o
 /// que torna o corte seguro: título e ementa — que já são resumo por natureza — ficam sempre
-/// inteiros, e o que se descarta é a cauda da fundamentação, onde mora a repetição.
+/// inteiros, e o que se descarta é a cauda da fundamentação, onde mora a repetição. Os serviços têm
+/// um teto próprio, o [`TETO_SERVICO`].
 pub fn compose_unificado(trilha: &str, titulo: &str, ementa: &str, resumo: &str) -> String {
-    [trilha, titulo, ementa, resumo]
+    compose_ate(TETO_TEXT_TO_EMBED, [trilha, titulo, ementa, resumo])
+}
+
+fn compose_ate(teto: usize, slots: [&str; 4]) -> String {
+    slots
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
         .join("\n")
         .chars()
-        .take(TETO_TEXT_TO_EMBED)
+        .take(teto)
         .collect()
 }
 
 /// Teto de comprimento da key, em **caracteres** (nunca bytes — cortar UTF-8 no meio de um caractere
-/// quebraria a key; é a mesma disciplina do [`snippet`], que os serviços já praticam com 300).
+/// quebraria a key).
 ///
 /// **O motivo é densidade do vetor, não memória.** A key precisa ser longa o bastante para conter o
 /// texto que responde à busca, e curta o bastante para que esse texto seja bem representado por 1024
@@ -385,13 +390,22 @@ pub fn compose_unificado(trilha: &str, titulo: &str, ementa: &str, resumo: &str)
 /// Mudar este número muda vetores ⇒ **bump obrigatório de `STRATEGY_VERSION`**.
 pub const TETO_TEXT_TO_EMBED: usize = 6_000;
 
-/// Key de embedding de um serviço: breadcrumb `tipo | classe` + título + snippet
-/// da descrição (300 chars). Vive no contrato porque os DOIS lados precisam dela:
+/// Teto da key de um **serviço**, em caracteres: o maior que cabe nos 8.192 tokens do encoder pela
+/// razão medida acima (`17.000 / 2,17` ≈ 7.800). Decisão do Carlos (31/12/2026): o serviço entra
+/// inteiro no vetor. Na prática nada é cortado — o maior dos 4.137 serviços dos 27 estados tem
+/// 15.953 caracteres e 4.040 tokens —, e só 55 passam dos 6.000 das outras coleções.
+pub const TETO_SERVICO: usize = 17_000;
+
+/// Key de embedding de um serviço: breadcrumb `tipo | classe` + título + a descrição
+/// inteira (até o [`TETO_SERVICO`]). Vive no contrato porque os DOIS lados precisam dela:
 /// o produtor (`servicos::process`) ao materializar, e o `auli update` ao
 /// rematerializar na leitura da árvore `docs/servicos/*.md`.
 ///
 /// Adaptador do compose único: `trilha = "tipo | classe"` (a breadcrumb pré-composta, que é também
-/// o que vai para o frontmatter), `titulo`, ementa vazia e `resumo = snippet`.
+/// o que vai para o frontmatter), `titulo`, ementa vazia e `resumo = descrição`.
+///
+/// Até 31/12/2026 só entravam os 300 primeiros caracteres da descrição, herança do encoder de 512
+/// tokens: quem perguntava por algo dito mais abaixo na página não achava o serviço.
 pub fn compose_servico_text_to_embed(
     tipo: &str,
     classe: &str,
@@ -400,11 +414,9 @@ pub fn compose_servico_text_to_embed(
 ) -> String {
     // O `.trim()` final reproduz o da fórmula congelada: com `tipo` e `classe` vazios a trilha vira
     // `" | "`, e a fórmula antiga aparava esse espaço à esquerda.
-    compose_unificado(
-        &trilha_servico(tipo, classe),
-        titulo,
-        "",
-        &snippet(descricao),
+    compose_ate(
+        TETO_SERVICO,
+        [&trilha_servico(tipo, classe), titulo, "", descricao.trim()],
     )
     .trim()
     .to_string()
@@ -448,16 +460,6 @@ pub fn lei_da_trilha(trilha: &str) -> &str {
         Some((lei, _)) => lei,
         None => trilha,
     }
-}
-
-/// Snippet da descrição que entra na key: 300 chars contados em CHARS (há acentos), aparado.
-fn snippet(descricao: &str) -> String {
-    descricao
-        .chars()
-        .take(300)
-        .collect::<String>()
-        .trim()
-        .to_string()
 }
 
 /// Key de embedding de uma FAQ (D-FAQPR-1): assunto (= breadcrumb `origin`) +
@@ -670,8 +672,8 @@ mod tests {
         }
 
         pub fn servico(tipo: &str, classe: &str, titulo: &str, descricao: &str) -> String {
-            let snippet: String = descricao.chars().take(300).collect();
-            format!("{} | {}\n{}\n{}", tipo, classe, titulo, snippet.trim())
+            // Sem o corte de 300 caracteres que ela tinha até 31/12/2026 (ver TETO_SERVICO).
+            format!("{} | {}\n{}\n{}", tipo, classe, titulo, descricao.trim())
                 .trim()
                 .to_string()
         }
@@ -1012,6 +1014,7 @@ mod tests {
             ("Cidadãos", "IPVA", "Guia", descricao_longa.as_str()),
             ("Empresas", "ICMS", "Sem descrição", ""),
             ("Empresas", "ICMS", "Descrição só de espaço", "   "),
+            ("Empresas", "ICMS", "Espaço nas pontas", "\n Passos. \n"),
             ("", "", "Sem breadcrumb", "Descrição."), // trilha vira " | " e é aparada
             ("Cidadãos", "", "Classe vazia", "Descrição."),
         ];
@@ -1066,17 +1069,19 @@ mod tests {
     }
 
     #[test]
-    fn compose_servico_congela_a_formula_e_corta_em_300_chars() {
+    fn compose_servico_congela_a_formula_e_leva_a_descricao_inteira() {
         // Literal esperado, não recomputado: mudar a fórmula exige re-vetorizar os
         // packs de serviços, então a mudança tem que doer aqui primeiro.
         assert_eq!(
             compose_servico_text_to_embed("Empresas", "ICMS", "Emitir guia", "Passos para emitir."),
             "Empresas | ICMS\nEmitir guia\nPassos para emitir."
         );
-        // Snippet: 300 chars da descrição, contados em CHARS (não bytes — há acentos).
-        let descricao = "á".repeat(400);
-        let key = compose_servico_text_to_embed("Cidadãos", "IPVA", "Guia", &descricao);
-        assert_eq!(key, format!("Cidadãos | IPVA\nGuia\n{}", "á".repeat(300)));
+        // A descrição vai inteira, além dos 6.000 das outras coleções, e só o TETO_SERVICO a corta
+        // (em CHARS, não bytes — há acentos).
+        let topo = "Cidadãos | IPVA\nGuia\n";
+        let key = |n| compose_servico_text_to_embed("Cidadãos", "IPVA", "Guia", &"á".repeat(n));
+        assert_eq!(key(15_953), format!("{topo}{}", "á".repeat(15_953)));
+        assert_eq!(key(20_000).chars().count(), 17_000);
     }
 
     #[test]

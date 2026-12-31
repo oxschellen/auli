@@ -37,13 +37,12 @@ contrato em `data/<id>/raw/<id>-<kind>.json` e o `auli update` o consome.
 
 ---
 
-## 3. Fórmula de `text_to_embed` de serviços — **provisória (validada ponta a ponta)**
+## 3. Fórmula de `text_to_embed` de serviços — ✅ **resolvida (31/12/2026)**
 
-Continua `tipo | classe` + título + 300 chars do corpo
-([servicos/mod.rs](auli-server/crates/auli-collections/src/servicos/mod.rs), `servico_text_to_embed`).
-Ainda **rotulada provisória no código**, mas o smoke test do item 1 mostrou recuperação boa nos 4
-estados (respostas citam o serviço principal certo). Falta só a decisão de **fixar** a fórmula (ou
-ajustá-la) e tirar o rótulo. FAQs seguem em `origin + pergunta` (`faq_from_raw`), estável.
+`tipo | classe` + título + a descrição **inteira** (`compose_servico_text_to_embed`, no contrato), com teto de
+17.000 caracteres (`TETO_SERVICO`). Eram só os 300 primeiros caracteres, rótulo provisório da primeira versão.
+Medido em RS, MG, DF e SC, em 200 perguntas: o serviço certo entre os 5 que o chat recebe foi de 189 para 194, e em
+1º lugar, de 154 para 165. Tirar os endereços de internet do índice não melhorou nada e ficou de fora.
 
 ---
 

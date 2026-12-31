@@ -400,10 +400,11 @@ entrada mínima de 6%.</li></ul>";
 /// A impressão digital (FNV-1a) do `src` da figura que a [`TABELA_PARCELAMENTO`] transcreve.
 const FIGURA_PARCELAMENTO: u64 = 0x1b2c_9792_1a48_58ad;
 
-/// Abre a descrição do 1701. A busca lê só os 300 primeiros caracteres, e os da página não falam em ICMS nem em
-/// GIA: em 12 perguntas sobre parcelar, a ficha só chegou ao chat em 4.
-pub(super) const ABERTURA_PARCELAMENTO: &str = "Número máximo de parcelas, entrada mínima e garantia para parcelar \
-ICMS informado em GIA, auto de lançamento, dívida ativa, ITCD, multas e taxas.";
+/// Abre a descrição do 1701, com as palavras de quem pergunta. A página é longa, trata de muita coisa e não diz
+/// "débitos com o Estado": com ela inteira no índice, a ficha chega ao chat em 16 de 20 perguntas sobre parcelar
+/// sem o começo desta frase, e nas 20 com ele.
+pub(super) const ABERTURA_PARCELAMENTO: &str = "Como parcelar débitos com o Estado: número máximo de parcelas, \
+entrada mínima e garantia para parcelar ICMS informado em GIA, auto de lançamento, dívida ativa, ITCD, multas e taxas.";
 
 fn impressao_digital(texto: &str) -> u64 {
     texto.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {

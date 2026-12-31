@@ -449,7 +449,8 @@ publicar. Não é preciso desfazer o código.
 
 - **As tabelas em figura** (§4.5). A de descontos também falta na FAQ "Existem descontos para pagamento ou para
   parcelamento?".
-- **A fórmula da busca** (os 300 caracteres). Mudá-la obriga a refazer os 27 estados.
+- **A fórmula da busca** (os 300 caracteres). Mudou depois deste estudo, à parte: o serviço passou a entrar inteiro
+  no índice, nos 27 estados.
 - **O mapa de sistemas e temas** (`auli-collections extrair-servicos`), feito das descrições antigas. Continua
   valendo; refazê-lo é outra rodada de modelo.
 - **Os outros estados.** Cada portal tem o seu desenho.

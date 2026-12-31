@@ -76,6 +76,11 @@ pub const EMBED_MODEL_ID: &str = "bge-m3-fp32";
 /// 6–8 mil, ou seja, a cauda quase não move o vetor e não compra representação. A queda de memória
 /// — pico de regeneração de 17,7 GiB para ~2 — é consequência, porque o custo é quadrático no maior
 /// texto da coleção.
+///
+/// **Sem bump em 31/12/2026, de propósito**: a key dos serviços passou a levar a descrição inteira
+/// (`auli_contract::TETO_SERVICO`). O bump refaria os ~125 mil vetores de todas as coleções para
+/// trocar 2.213, e o `key_hash` de cada record já diz quais mudaram. O modelo e o espaço vetorial são
+/// os mesmos: um pack de serviços ainda não refeito só busca pelos 300 primeiros caracteres, como antes.
 pub const STRATEGY_VERSION: u32 = 3;
 
 /// Versão do **FORMATO do arquivo de pack** — deliberadamente separada do [`STRATEGY_VERSION`]
