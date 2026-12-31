@@ -5,7 +5,7 @@ import { MdEdit, MdKeyboardArrowDown, MdKeyboardArrowUp } from "react-icons/md";
 import { LuPanelRight } from "react-icons/lu";
 import { Input } from "./Input";
 import { useIsKeyboardVisible } from "./hooks/useIsKeyboardVisible";
-import { HISTORICO_WIDTH, SIDEBAR_VAR, SIDEBAR_WIDTH, Z } from "../../ui/layout";
+import { CHAT_WIDTH, HISTORICO_WIDTH, SIDEBAR_VAR, SIDEBAR_WIDTH, Z } from "../../ui/layout";
 
 /** O botão de "Minhas perguntas", na linha acima da caixa de mensagem. São dois no DOM — um por
  *  modo, escolhidos por CSS (`hideBelow`/`hideFrom`), como os dois botões da barra lateral
@@ -113,7 +113,8 @@ export function Compositor({
       <Flex
         display={{ base: recolhido ? "none" : "flex", md: "flex" }}
         justify="space-between"
-        maxW="760px"
+        w={{ md: "calc(100% - 24px)" }}
+        maxW={CHAT_WIDTH}
         mx={{ base: 3, md: "auto" }}
       >
         <chakra.button

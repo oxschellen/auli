@@ -33,6 +33,11 @@ export const HEADER_HEIGHT = "52px";
  *  dele vira drawer). A barra de composição, que é `fixed`, recua esta largura à direita. */
 export const HISTORICO_WIDTH = "288px";
 
+/** Largura da coluna do chat: as mensagens, o estado inicial e a caixa de mensagem, que se alinham
+ *  (D-UI-4). Acompanha a janela (D-UI-11): 75% do espaço entre a sidebar e "Minhas perguntas", sem
+ *  descer de 836px nem passar de 1120px, em que a linha ficaria longa demais para ler. */
+export const CHAT_WIDTH = "clamp(836px, 75%, 1120px)";
+
 /** As camadas do app, da mais baixa à mais alta. Quem precisa de `zIndex` lê daqui: a relação entre
  *  elas morava em comentários espalhados por doze arquivos. */
 export const Z = {

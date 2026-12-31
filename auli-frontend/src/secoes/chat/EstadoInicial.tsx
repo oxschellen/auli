@@ -2,6 +2,7 @@ import { Box, Flex, Heading, Text, chakra } from "@chakra-ui/react";
 import { MdInfoOutline } from "react-icons/md";
 import type { QuestionType } from "./lib/tipoDeConsulta";
 import { useTipos } from "./lib/textoDosTipos";
+import { CHAT_WIDTH } from "../../ui/layout";
 
 interface EstadoInicialProps {
   tipo: QuestionType;
@@ -20,7 +21,7 @@ export const EstadoInicial = ({ tipo, onExemplo }: EstadoInicialProps) => {
   return (
     <Flex
       w="100%"
-      maxW="760px"
+      maxW={CHAT_WIDTH}
       mx="auto"
       direction="column"
       gap={6}
