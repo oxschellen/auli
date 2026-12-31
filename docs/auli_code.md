@@ -249,6 +249,8 @@ Acionado por `POST /v1/question`. Assinatura:
 8. Chama o LLM externo — com a pergunta **anonimizada** se o flag estiver ligado (default), e
    restaura os placeholders na resposta antes de devolvê-la, menos os de CPF, CNPJ e chave de nota, que ficam
    como `[CPF omitido 1]`.
+   Em todos os tipos, troca antes `【FAQ 1】`, que é a citação de fábrica do gpt-oss, por `[FAQ 1]`, a
+   única que a tela reconhece (`rag::colchetes_comuns`).
    Nas consultas e nos acórdãos, conserta antes os links que o modelo copiou errado (`links.rs`): vale o
    do documento cujo número está ao lado; na dúvida, fica como veio.
 9. Retorna `{ question, answer }` e **anexa o diálogo a `$AULI_LOG_DIR/<timestamp>.txt`** (default
@@ -311,7 +313,7 @@ o seletor só oferece a Geral na entidade com `prompt_geral` (campo `geral` do `
 | **D-GER-10** | `fontes` traz os documentos das cinco coleções. O `titulo` leva a norma e o dispositivo antes da pergunta, na legislação, e a ementa depois do número, nas consultas e nos acórdãos. O acórdão tem ainda o campo `detalhe`, uma informação por linha: a decisão e o número dos parecidos. Fora do tipo 5 esse campo não sai | O título de uma consulta é só o número dela, e o de um par de legislação não diz de que lei é |
 | **D-GER-11** | Teto de **60 s** para a redação. Modelo fora do ar ou pendurado: um aviso no lugar da resposta, **com a lista de fontes** | O navegador desiste aos 70 s, e a busca já feita não se perde |
 | **D-GER-12** | Fora desta versão: triagem, Minhas Notas, consultas relacionadas por grafo e ferramenta MCP | Medir a versão simples antes |
-| **D-GER-19** | O servidor revisa o texto (`geral::revisar`): tira inteiro o bloco "Como a Receita interpreta" sem parecer, serviço ou FAQ citado e o "Como fazer" sem serviço nem FAQ; põe `【Legislação 1】` e `[Parecer 26355]` na grafia da lista | O prompt já pede, e o modelo não obedece sempre: em 8 de 18 respostas o "Como fazer" não tinha fonte. Tirar linha a linha foi testado e descartado: levava embora conteúdo certo |
+| **D-GER-19** | O servidor revisa o texto (`geral::revisar`): tira inteiro o bloco "Como a Receita interpreta" sem parecer, serviço ou FAQ citado e o "Como fazer" sem serviço nem FAQ; põe `[Parecer 26355]` na grafia da lista | O prompt já pede, e o modelo não obedece sempre: em 8 de 18 respostas o "Como fazer" não tinha fonte. Tirar linha a linha foi testado e descartado: levava embora conteúdo certo |
 | **D-GER-20** | O marcador `{{HOJE}}` do prompt vira a data do dia | Sem a data, o modelo oferecia como aberto um programa cuja adesão já tinha terminado |
 | **D-GER-21** | Depois dos documentos vêm os **avisos da busca**: o número dos acórdãos da lista, ou que não há nenhum, e o nome dos programas encerrados. A FAQ com "(encerrado)" na trilha sai do contexto e da lista, e a seguinte toma o lugar dela | O modelo concluía do que não recebia: dizia "não há acórdão do TARF" com cinco na lista. E usava como regra geral a do REFAZ RECONSTRUÇÃO, que terminou: à pergunta "ainda posso aderir?", respondia "Sim". Quem já aderiu encontra as regras na opção Serviços + FAQs |
 | **D-GER-13** | A Geral é a primeira do menu, e o padrão continua sendo Serviços + FAQs. A ordem é uma lista escrita no código (`ORDEM`) | O `Object.keys` devolve chaves numéricas em ordem crescente, e o "5" cairia no fim |
