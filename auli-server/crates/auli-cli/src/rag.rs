@@ -3,6 +3,7 @@
 // and log the exchange. The server embeds ONLY the question here; documents were embedded
 // ahead of time by `auli update`. Retrieval reads immutable `ReadStore`s — no writes, no locks.
 
+use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
@@ -81,6 +82,10 @@ const SEM_RESPOSTA_MISTA: &str =
 // pergunta típica — cabe com folga na janela do modelo.
 const MAX_RELACIONADOS: usize = 5;
 const MIN_DISPOSITIVOS_COMUNS: usize = 2;
+
+/// Quantas FAQs que valem hoje vão, no mínimo, junto com as do programa encerrado que a pergunta cita
+/// ([`escolher_faqs`]).
+const FAQS_QUE_VALEM: usize = 5;
 
 /// Tempos por fase de uma consulta RAG, em milissegundos de relógio de parede — precisão
 /// suficiente para a pergunta que este medidor responde ("onde foi o tempo?").
@@ -254,6 +259,12 @@ pub(crate) fn compor_system_prompt(base: &str, rag: &str) -> String {
     }
 }
 
+/// O prompt com a data de hoje no lugar do [`geral::MARCADOR_HOJE`]. Prompt sem a marca não muda.
+fn com_a_data(base: &str) -> String {
+    let hoje = chrono::Local::now().format("%d/%m/%Y").to_string();
+    base.replace(geral::MARCADOR_HOJE, &hoje)
+}
+
 /// Contexto do tipo `ServicosFaqs`: serviços numerados + FAQs numeradas, nesta ordem.
 ///
 /// A numeração segue **por coleção** (serviços 1..n, depois FAQs 1..m), e não corrida (D-MARC-3):
@@ -263,6 +274,61 @@ pub(crate) fn montar_rag_servicos_faqs(svc_docs: &[String], faq_docs: &[String])
     let rag_service = render(svc_docs, |i, doc| envolver(Kind::Servicos.rotulo(), i, doc));
     let rag_faq = render(faq_docs, |i, doc| envolver(Kind::Faqs.rotulo(), i, doc));
     format!("{}\n{}", rag_service, rag_faq)
+}
+
+/// As FAQs que vão ao contexto de serviços+faqs, das [`geral::FAQS_BUSCA`] mais próximas (D-SF-11). O
+/// Portal mantém no ar as FAQs de programa que já terminou, com "(encerrado)" na trilha.
+///
+/// - Pergunta que **não cita** o programa: só as `n_results` primeiras das que valem. Com as do
+///   encerrado, "qual o número máximo de parcelas para uma dívida de ICMS?" tinha 120 como resposta, que
+///   era a regra do REFAZ.
+/// - Pergunta que **cita**: as `n_results` primeiras, como vierem, e o que faltar para
+///   [`FAQS_QUE_VALEM`] das outras. Quem já aderiu precisa das regras dele, e quem perdeu o prazo, das
+///   que valem hoje. O prompt diz ao modelo o que é "(encerrado)".
+///
+/// Coleção sem a marca sai como saía: as `n_results` primeiras.
+pub(crate) fn escolher_faqs(hits: Vec<Hit>, pergunta: &str) -> Vec<Hit> {
+    let pergunta = pergunta.to_lowercase();
+    let citado = hits
+        .iter()
+        .filter_map(|h| geral::programa_encerrado(&h.payload))
+        .filter_map(|nome| nome.split_whitespace().next().map(str::to_lowercase))
+        .any(|sigla| {
+            pergunta
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|palavra| palavra == sigla)
+        });
+    let mut valem = 0;
+    hits.into_iter()
+        .enumerate()
+        .filter(|(i, h)| {
+            let vale = geral::programa_encerrado(&h.payload).is_none();
+            valem += usize::from(vale);
+            if citado {
+                *i < FAQS.n_results || (vale && valem <= FAQS_QUE_VALEM)
+            } else {
+                vale && valem <= FAQS.n_results
+            }
+        })
+        .map(|(_, h)| h)
+        .collect()
+}
+
+/// O aviso que abre a resposta quando há FAQ de programa encerrado no contexto, o que só acontece se a
+/// pergunta o cita ([`escolher_faqs`]). Quem escreve é o servidor, e não o modelo: "Ainda posso aderir ao
+/// REFAZ Reconstrução?" tinha "Sim" como resposta, e mandar no prompt funcionou só em parte das vezes.
+fn aviso_encerrados(faqs: &[Hit]) -> Option<String> {
+    let programas: BTreeSet<String> = faqs
+        .iter()
+        .filter_map(|h| geral::programa_encerrado(&h.payload))
+        .collect();
+    if programas.is_empty() {
+        return None;
+    }
+    let nomes = programas.into_iter().collect::<Vec<_>>().join(", ");
+    Some(format!(
+        "**Programa encerrado, sem novas adesões:** {nomes}. As regras valem só para quem já aderiu."
+    ))
 }
 
 /// Os rótulos dos documentos de serviços+faqs, na grafia em que o prompt manda citá-los e em que a
@@ -658,6 +724,8 @@ pub async fn exec_all_question(
     let mut blocos_sf: Option<(Vec<String>, Vec<String>)> = None;
     // A lista de fontes da resposta: serviços+faqs (D-SF-10) e Geral (D-GER-10) a preenchem.
     let mut fontes: Vec<Fonte> = Vec::new();
+    // O aviso de programa encerrado (D-SF-11): só em serviços+faqs.
+    let mut aviso: Option<String> = None;
     // A nota do usuário (D-USR-*): só serviços+faqs a procura.
     let mut nota: Option<Nota> = None;
     // As consultas e os acórdãos do contexto, para consertar os links que o modelo copia errado (ver
@@ -681,11 +749,13 @@ pub async fn exec_all_question(
                 cfg.collection(FAQS.kind),
                 "faq",
                 embedding,
-                FAQS.n_results,
+                geral::FAQS_BUSCA,
                 FAQ_FLOOR,
                 FAQ_BAND,
             );
             let (svc_hits, faq_hits, achada) = tokio::try_join!(svc_fut, faq_fut, nota_fut)?;
+            let faq_hits = escolher_faqs(faq_hits, &question);
+            aviso = aviso_encerrados(&faq_hits);
             info!(
                 "Foram selecionados {} serviços e {} faqs",
                 svc_hits.len(),
@@ -930,15 +1000,14 @@ pub async fn exec_all_question(
                     compor_system_prompt(&PROMPT_MINHAS_NOTAS, &contexto_com_nota(n, &rag_resposta))
                 }
                 (None, QueryType::ServicosFaqs) => {
-                    compor_system_prompt(&cfg.system_prompt, &rag_resposta)
+                    compor_system_prompt(&com_a_data(&cfg.system_prompt), &rag_resposta)
                 }
                 (None, QueryType::ColecaoUnica(kind)) => {
                     compor_system_prompt(cfg.prompt_de(kind), &rag_resposta)
                 }
                 (None, QueryType::Geral) => {
-                    let hoje = chrono::Local::now().format("%d/%m/%Y").to_string();
                     let base = cfg.geral_prompt.as_deref().unwrap_or_default();
-                    compor_system_prompt(&base.replace(geral::MARCADOR_HOJE, &hoje), &rag_resposta)
+                    compor_system_prompt(&com_a_data(base), &rag_resposta)
                 }
             };
             trace!("System instructions with RAG: {}", system_prompt);
@@ -967,6 +1036,10 @@ pub async fn exec_all_question(
     let answer = match (anonimizar, &mapping) {
         (true, Some(m)) => anonimizador.restaurar(&resposta_llm, m),
         _ => resposta_llm,
+    };
+    let answer = match aviso {
+        Some(aviso) => format!("{aviso}\n\n{answer}"),
+        None => answer,
     };
 
     // Resposta em `debug!` (não `info!`): evita despejar a resposta crua no stdout por padrão.
@@ -1233,10 +1306,11 @@ mod tests {
     use super::{
         FAQ_BAND, FAQ_FLOOR, Hit, JUR_BAND, JUR_FLOOR, LEG_BAND, LEG_FLOOR, MARCADOR_CONTEXTO,
         QueryType, RegistroConsulta, SEM_RESPOSTA_MISTA, SVC_BAND, SVC_FLOOR, TemposConsulta, Uuid,
-        aderencia, bandas, bloco_documento, blocos_colecao_unica, compor_system_prompt,
-        contexto_com_nota, envolver, fontes_servicos_faqs, format_log_record, log_question,
-        mes_do_log, montar_aderencia, montar_rag_colecao_unica, montar_rag_servicos_faqs,
-        montar_rag_servicos_faqs_sem, recortar, resposta_ou_aviso, rotulos_servicos_faqs,
+        aderencia, aviso_encerrados, bandas, bloco_documento, blocos_colecao_unica, com_a_data,
+        compor_system_prompt, contexto_com_nota, envolver, escolher_faqs, fontes_servicos_faqs,
+        format_log_record, log_question, mes_do_log, montar_aderencia, montar_rag_colecao_unica,
+        montar_rag_servicos_faqs, montar_rag_servicos_faqs_sem, recortar, resposta_ou_aviso,
+        rotulos_servicos_faqs,
     };
     use auli_contract::{DocumentoPack, Kind, mddoc};
     use std::path::Path;
@@ -1262,6 +1336,85 @@ mod tests {
             doc_path: doc_path.into(),
         })
         .unwrap()
+    }
+
+    /// FAQs em ordem de distância: `true` é a de programa encerrado, com a marca do Portal na trilha.
+    fn faqs(marcas: &[bool]) -> Vec<Hit> {
+        marcas
+            .iter()
+            .enumerate()
+            .map(|(i, encerrada)| {
+                let mut p: DocumentoPack =
+                    serde_json::from_str(&payload_de(Kind::Faqs, &i.to_string(), "", "x")).unwrap();
+                p.trilha = if *encerrada {
+                    "Inicial | ICMS | REFAZ RECONSTRUÇÃO (encerrado)".into()
+                } else {
+                    "Inicial | ICMS | Parcelamentos".into()
+                };
+                Hit {
+                    payload: serde_json::to_string(&p).unwrap(),
+                    score: 0.3,
+                }
+            })
+            .collect()
+    }
+
+    fn escolhidas(marcas: &[bool], pergunta: &str) -> Vec<usize> {
+        escolher_faqs(faqs(marcas), pergunta)
+            .iter()
+            .map(|h| {
+                let p: DocumentoPack = serde_json::from_str(&h.payload).unwrap();
+                p.titulo.parse().unwrap()
+            })
+            .collect()
+    }
+
+    /// Caso real (30/12/2026): "Qual o número máximo de parcelas para uma dívida de ICMS?" tinha 120 como
+    /// resposta, a regra do REFAZ encerrado, que ocupava 5 das 10 vagas.
+    #[test]
+    fn pergunta_que_nao_cita_o_programa_so_recebe_as_faqs_que_valem() {
+        let mut marcas = vec![true, false, true];
+        marcas.extend([false; 12]);
+        let q = "Qual o número máximo de parcelas do ICMS?";
+        assert_eq!(escolhidas(&marcas, q), [1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        assert_eq!(aviso_encerrados(&escolher_faqs(faqs(&marcas), q)), None);
+        // Coleção sem a marca: as dez primeiras, como sempre.
+        assert_eq!(
+            escolhidas(&[false; 40], "Perdi o prazo do REFAZ."),
+            (0..10).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn pergunta_que_cita_o_programa_recebe_as_dele_e_ao_menos_cinco_das_que_valem() {
+        // Dez encerradas na frente: entram as cinco seguintes que valem, e nenhuma encerrada a mais.
+        let mut marcas = vec![true; 11];
+        marcas.extend([false; 8]);
+        let q = "Perdi o prazo do Refaz. Ainda consigo parcelar?";
+        let esperado: Vec<usize> = (0..10).chain(11..16).collect();
+        assert_eq!(escolhidas(&marcas, q), esperado);
+        // Já há cinco que valem entre as dez: fica nas dez.
+        let marcas: Vec<bool> = (0..20).map(|i| i % 2 == 0).collect();
+        assert_eq!(escolhidas(&marcas, q), (0..10).collect::<Vec<_>>());
+        // O nome é palavra inteira: "refazer" não é o programa.
+        assert_eq!(escolhidas(&marcas, "Preciso refazer a guia?").len(), 10);
+        assert!(!escolhidas(&marcas, "Preciso refazer a guia?").contains(&0));
+    }
+
+    #[test]
+    fn o_aviso_de_encerrado_nomeia_o_programa_uma_vez() {
+        assert_eq!(
+            aviso_encerrados(&faqs(&[true, true, false])).unwrap(),
+            "**Programa encerrado, sem novas adesões:** REFAZ RECONSTRUÇÃO. As regras valem só para \
+             quem já aderiu."
+        );
+    }
+
+    #[test]
+    fn a_data_de_hoje_entra_no_lugar_da_marca_e_prompt_sem_marca_nao_muda() {
+        let hoje = chrono::Local::now().format("%d/%m/%Y").to_string();
+        assert_eq!(com_a_data("Hoje é {{HOJE}}."), format!("Hoje é {hoje}."));
+        assert_eq!(com_a_data("### Regras\n"), "### Regras\n");
     }
 
     #[test]

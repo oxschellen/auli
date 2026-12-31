@@ -40,11 +40,11 @@ use rmcp::{
 use auli_anon::{Anonimizador, TEXTO_FALLBACK_ERRO};
 use auli_contract::Kind;
 use auli_contract::kind;
-use auli_core::corpus::{FAQS, LEGISLACAO, SERVICES};
+use auli_core::corpus::{LEGISLACAO, SERVICES};
 use auli_retrieval::Engine;
 
 use crate::rag::TemposConsulta;
-use crate::{entities, rag};
+use crate::{entities, geral, rag};
 
 /// Teto de top_k das buscas MCP (mesmo racional do /v1/retrieve).
 const MAX_TOP_K: usize = 20;
@@ -682,12 +682,13 @@ impl AuliMcp {
             format!("{uf}-{KIND_FAQS}"),
             "faq",
             embedding,
-            FAQS.n_results,
+            geral::FAQS_BUSCA,
             rag::FAQ_FLOOR,
             rag::FAQ_BAND,
         );
         let (svc_hits, faq_hits) = tokio::try_join!(svc_fut, faq_fut)
             .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+        let faq_hits = rag::escolher_faqs(faq_hits, &args.pergunta);
 
         // D-MCP-5: só metadados no log — nunca o texto da pergunta.
         tracing::info!(uf = %uf, servicos = svc_hits.len(), faqs = faq_hits.len(),
