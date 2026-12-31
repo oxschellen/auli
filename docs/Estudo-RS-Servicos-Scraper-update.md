@@ -264,6 +264,7 @@ vezes. O conserto pede outro caminho, provavelmente uma FAQ ou um par de legisla
 | **D-RSSV-13** | Não há limpeza ficha a ficha | 2,4% do texto, à custa de uma regra por caso (§4.4) |
 | **D-RSSV-14** | As tabelas em figura não são transcritas aqui | O teste ajudou 1 de 3 perguntas. Merece um conserto próprio (§4.5) |
 | **D-RSSV-15** | O "Prazo" que é só um tempo solto vira "Prazo de atendimento", com uma linha dizendo que é o tempo do órgão | Sem isso, o chat o lê como prazo do contribuinte (§11.2). O prazo que conta da ciência do contribuinte fica como no portal |
+| **D-RSSV-16** | A tabela de parcelas do 1701 é digitada no lugar da figura, com uma frase de abertura, e só vale para a figura de 31/12/2026 | Pergunta sobre parcelar se responde por essa página, e ela não chegava ao chat (§11.4). Revê a D-RSSV-14 só nessa tabela |
 
 As catorze primeiras foram aprovadas como estão em 31/12/2026, incluindo a **D-RSSV-2** (contatos próprios), a
 **D-RSSV-11** (juntar os públicos) e a **D-RSSV-12** (a lista dos encerrados), que muda o título que o portal dá.
@@ -508,3 +509,20 @@ de publicar. As doze perguntas da §3.4 não tinham nenhuma sobre o prazo para r
 - **As tabelas em figura** (§4.5) continuam fora.
 - **A conferência foi menor que a do passo 6.** Em vez das dezoito perguntas três vezes cada, foram oito depois da
   recoleta e onze depois do conserto, uma vez cada.
+
+### 11.4 A página dos parcelamentos (D-RSSV-16)
+
+"Em quantas vezes posso parcelar o ICMS declarado em GIA sem dar garantia?" tinha como resposta que não se pode. A página
+"Parcelamentos - Informações Gerais" (1701) traz a regra, 12 parcelas, mas por duas razões ela não ajudava:
+
+- **A busca não a achava.** Em 12 perguntas sobre parcelar, a ficha ficou entre as cinco do chat em 4. O começo do texto,
+  que é o que a busca lê, não fala em ICMS nem em GIA.
+- **A regra está numa figura.** No teste da §4.5 a tabela foi só para o texto, sem mexer no que a busca lê, e ajudou uma
+  pergunta em três.
+
+Com a frase de abertura e a tabela digitada, a ficha fica entre as três primeiras nas 12 perguntas, e nenhum outro serviço
+perde lugar na busca pelo próprio título (425 de 427, antes e depois). Se o portal trocar a figura, a tabela sai do
+texto e a coleta avisa.
+
+Um campo de resumo escrito por modelo, como o das consultas, foi medido nos 427 serviços e não resolve: sem a tabela no
+texto, o resumo também não fala da GIA, e a ficha continuou em 4 das 12.

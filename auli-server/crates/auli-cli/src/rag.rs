@@ -735,7 +735,7 @@ pub async fn exec_all_question(
     // A nota do usuário (D-USR-*): só serviços+faqs a procura.
     let mut nota: Option<Nota> = None;
     // As consultas e os acórdãos do contexto, para consertar os links que o modelo copia errado (ver
-    // `links`). Vazia nas outras coleções, que não têm número que as identifique.
+    // `links`). Vazia nas outras coleções, que não têm número que as identifique; os serviços vêm de `fontes`.
     let mut citaveis: Vec<Citavel> = Vec::new();
     let rag = match query_type {
         QueryType::ServicosFaqs => {
@@ -1024,6 +1024,15 @@ pub async fn exec_all_question(
             };
             let texto = resposta_ou_aviso(limite, llm::chat(&system_prompt, entrada_llm)).await?;
             let corrigida = links::corrigir(&texto, &rag_resposta, &citaveis);
+            let servicos: Vec<Citavel> = fontes
+                .iter()
+                .filter(|f| f.rotulo.starts_with(Kind::Servicos.rotulo()))
+                .map(|f| Citavel {
+                    titulo: f.titulo.clone(),
+                    link: f.link.clone(),
+                })
+                .collect();
+            let corrigida = links::corrigir_servicos(&corrigida, &servicos);
             if corrigida != texto {
                 info!("resposta com link copiado errado pelo modelo: corrigido");
             }

@@ -23,6 +23,12 @@ pub fn run(data_dir: &str, use_cache: bool) -> Result<(), Box<dyn std::error::Er
     marcar_encerrados(&mut inputs);
     write_servicos_snapshot(data_dir, &inputs, publicos_ordem_from(&tipos))?;
     report_failed_detail_urls(&failed);
+    if tabela_de_parcelamento_mudou(&inputs) {
+        eprintln!(
+            "⚠️  O portal trocou a figura da tabela de parcelas (servico=1701), e a tabela digitada saiu do texto. \
+             Conferir a figura nova e atualizar TABELA_PARCELAMENTO e FIGURA_PARCELAMENTO em extrair_descricoes.rs."
+        );
+    }
     println!("🎉 Coleta de serviços gravada no snapshot.");
     Ok(())
 }
@@ -66,6 +72,16 @@ fn marcar_encerrados(inputs: &mut PerPublicoServicos) {
             s.titulo = format!("{} (encerrado)", s.titulo.trim_end());
         }
     }
+}
+
+/// A ficha 1701 veio sem a tabela digitada: a figura já não é a que ela transcreve.
+fn tabela_de_parcelamento_mudou(inputs: &PerPublicoServicos) -> bool {
+    inputs.iter().flat_map(|(_, servicos)| servicos).any(|s| {
+        s.link.ends_with("servico=1701")
+            && !s
+                .descricao
+                .contains(extrair_descricoes::ABERTURA_PARCELAMENTO)
+    })
 }
 
 /// O portal dá ao mesmo serviço um endereço por público (`/servicos-ao-cidadao/servicos?servico=1705` e
@@ -193,5 +209,34 @@ mod tests {
                 "Consultar débitos"
             ]
         );
+    }
+
+    #[test]
+    fn a_coleta_avisa_quando_o_1701_vem_sem_a_tabela_digitada() {
+        let coleta = |id: &str, descricao: &str| -> PerPublicoServicos {
+            let servico = auli_contract::ServicoPerPublico {
+                id: 1,
+                tipo: "Empresas".into(),
+                classe: "Débitos".into(),
+                orgao: "RECEITA".into(),
+                link: format!("https://exemplo.test/servicos?servico={id}"),
+                titulo: "T".into(),
+                descricao: descricao.into(),
+            };
+            vec![("Empresas".into(), vec![servico])]
+        };
+        let com = format!(
+            "a\nb\nc\n{}\nO pagamento",
+            extrair_descricoes::ABERTURA_PARCELAMENTO
+        );
+        assert!(!tabela_de_parcelamento_mudou(&coleta("1701", &com)));
+        assert!(tabela_de_parcelamento_mudou(&coleta(
+            "1701",
+            "a\nb\nc\nO pagamento"
+        )));
+        assert!(!tabela_de_parcelamento_mudou(&coleta(
+            "1702",
+            "a\nb\nc\nO pagamento"
+        )));
     }
 }
