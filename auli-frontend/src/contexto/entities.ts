@@ -38,7 +38,7 @@ export const ENTITIES: Entity[] = [
     state: "Rio Grande do Sul",
     collections: ["servicos", "faqs", "consultas", "conteudos", "acordaos", "legislacao"],
     tribunal: { sigla: "TARF", nome: "Tribunal Administrativo de Recursos Fiscais" },
-    geral: false,
+    geral: true,
   },
   {
     id: "sc",
