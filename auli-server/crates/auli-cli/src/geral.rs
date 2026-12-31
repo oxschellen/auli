@@ -41,7 +41,7 @@ const ACORDAOS_ASSUNTOS: usize = 5;
 
 /// Quantas FAQs buscar. Vão as `n_results` primeiras de programa que ainda vale (D-GER-21): as do
 /// encerrado tomariam o lugar delas, e na pergunta sobre parcelar ICMS já eram metade das dez.
-const FAQS_BUSCA: usize = 40;
+pub(crate) const FAQS_BUSCA: usize = 40;
 
 /// Como o Portal marca, na trilha, as FAQs de um programa que já terminou.
 const ENCERRADO: &str = "(encerrado)";
@@ -164,7 +164,7 @@ fn separar_encerrados(hits: Vec<Hit>, n: usize) -> (Vec<Hit>, BTreeSet<String>) 
 }
 
 /// O programa encerrado de que a FAQ trata: o trecho da trilha que traz a marca, sem ela.
-fn programa_encerrado(payload: &str) -> Option<String> {
+pub(crate) fn programa_encerrado(payload: &str) -> Option<String> {
     let p: DocumentoPack = serde_json::from_str(payload).ok()?;
     let nome = p
         .trilha

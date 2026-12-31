@@ -8,6 +8,8 @@
 ### - "condicional": o documento trata do assunto, mas vale para uma situação específica que a pergunta não informa (o regime, o público, o tipo de operação).
 ### - "descarta": o documento não trata da situação perguntada, ou vale para uma situação que a pergunta exclui.
 ### Na dúvida entre "condicional" e "descarta", escolha "condicional".
+### Programa encerrado é aquele em que a linha acima do título termina em "(encerrado)": ele já acabou, e as regras dele valem só para quem já aderiu. Se a pergunta citar o programa, mesmo pelo nome curto ("REFAZ"), é "aplica" o documento dele que trata do que foi perguntado, e também o que diz quem pode aderir, se a pergunta for sobre aderir.
+### Se a pergunta quiser saber como parcelar agora, os documentos sobre o parcelamento comum são "aplica" ou "condicional".
 {{CONTEXTO}}
 ### Responda SOMENTE com um objeto JSON válido, sem markdown e sem texto antes ou depois, neste formato exato:
 ### {"documentos": [{"documento": "Serviço 1", "veredito": "aplica", "motivo": "frase curta"}]}
