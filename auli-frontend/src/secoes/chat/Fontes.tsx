@@ -40,6 +40,22 @@ const Item = ({
   largura: string;
 }) => {
   const descartada = f.triagem === "descarta";
+  const titulo = f.link ? (
+    <a
+      href={toAbsoluteHref(f.link)}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{
+        color: descartada ? "inherit" : "var(--chakra-colors-accent)",
+        textDecoration: "underline",
+        textUnderlineOffset: "3px",
+      }}
+    >
+      {f.titulo}
+    </a>
+  ) : (
+    <span>{f.titulo}</span>
+  );
   return (
     <Flex
       id={`${idBase}-${ancora(f.rotulo)}`}
@@ -67,21 +83,15 @@ const Item = ({
       >
         {f.rotulo}
       </Text>
-      {f.link ? (
-        <a
-          href={toAbsoluteHref(f.link)}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            color: descartada ? "inherit" : "var(--chakra-colors-accent)",
-            textDecoration: "underline",
-            textUnderlineOffset: "3px",
-          }}
-        >
-          {f.titulo}
-        </a>
+      {f.detalhe ? (
+        <Box minW={0}>
+          {titulo}
+          <Text fontSize="13.5px" color="fg.muted" whiteSpace="pre-line" mt={0.5}>
+            {f.detalhe}
+          </Text>
+        </Box>
       ) : (
-        <span>{f.titulo}</span>
+        titulo
       )}
       {f.triagem === "condicional" && (
         <Text
@@ -148,18 +158,20 @@ const Alternar = ({
 );
 
 /**
- * As fontes da resposta de Serviços + FAQs e da Geral, em três grupos (D-UI-8; antes era uma lista
+ * As fontes da resposta de Serviços + FAQs e da Geral, em grupos (D-UI-8; antes era uma lista
  * única recolhida, D-SF-10).
  *
  * As **citadas** ficam sempre à vista: são poucas e são o que sustenta o texto. As **consideradas**
  * — inclusive as `condicional`, a alternativa que o texto às vezes omite — abrem por padrão só
  * quando o texto não cita nada (aí elas são tudo o que há). As **descartadas** ficam recolhidas, mas
- * não somem: o descarte errado tem que ser visível.
+ * não somem: o descarte errado tem que ser visível. Os **acórdãos** da Geral têm linha própria, também
+ * recolhida: em muita pergunta eles não vêm ao caso (D-GER-22).
  */
 export const Fontes = ({ fontes, citados, idBase, destaque = null }: FontesProps) => {
   const g = agruparFontes(fontes, citados);
   const comum = { idBase, largura: larguraDoRotulo(fontes) };
   const [consideradasAbertas, setConsideradasAbertas] = useState(g.citadas.length === 0);
+  const [acordaosAbertos, setAcordaosAbertos] = useState(false);
   const [descartadasAbertas, setDescartadasAbertas] = useState(false);
 
   return (
@@ -190,6 +202,22 @@ export const Fontes = ({ fontes, citados, idBase, destaque = null }: FontesProps
             <Item key={f.rotulo} f={f} {...comum} ativo={destaque === f.rotulo} />
           ))}
         </Grupo>
+      )}
+
+      {g.acordaos.length > 0 && (
+        <Box>
+          <Alternar aberto={acordaosAbertos} onClick={() => setAcordaosAbertos((v) => !v)}>
+            {g.acordaos.length} {g.acordaos.length === 1 ? "acórdão" : "acórdãos"}, com a decisão do
+            tribunal
+          </Alternar>
+          {acordaosAbertos && (
+            <Flex direction="column" gap={1} mt={1}>
+              {g.acordaos.map((f) => (
+                <Item key={f.rotulo} f={f} {...comum} ativo={destaque === f.rotulo} />
+              ))}
+            </Flex>
+          )}
+        </Box>
       )}
 
       {g.consideradas.length > 0 &&

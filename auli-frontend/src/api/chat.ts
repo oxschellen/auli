@@ -35,6 +35,9 @@ export interface Fonte {
   /** Veredito da triagem (D-SF-9). Ausente = o documento foi à resposta sem veredito (sem triagem,
    *  triagem que falhou, ou documento que o modelo omitiu). */
   triagem?: "aplica" | "condicional" | "descarta";
+  /** Só nos acórdãos da Geral (D-GER-10): a decisão do tribunal e o número dos parecidos, uma
+   *  informação por linha, copiadas do acórdão. */
+  detalhe?: string;
 }
 
 interface RespostaDoServidor {

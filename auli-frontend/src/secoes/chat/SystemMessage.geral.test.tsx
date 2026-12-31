@@ -9,7 +9,12 @@ import type { Fonte } from "../../api/chat";
 const fontes: Fonte[] = [
   { rotulo: "Legislação 1", titulo: "RICMS, Livro I · Art. 4º, § 2º", link: "https://l/1" },
   { rotulo: "Parecer 6", titulo: "PARECER Nº 25091", link: "https://p/6" },
-  { rotulo: "Acórdão TARF 1", titulo: "153/25", link: "https://a/1" },
+  {
+    rotulo: "Acórdão TARF 1",
+    titulo: "153/25",
+    link: "https://a/1",
+    detalhe: "ACORDAM em negar provimento.",
+  },
 ];
 const resposta = [
   "**Resposta simplificada**",
@@ -65,7 +70,9 @@ describe("resposta da consulta Geral", () => {
       "href",
       "https://p/6",
     );
-    expect(screen.getByRole("button", { name: "1 também considerada" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "1 acórdão, com a decisão do tribunal" }),
+    ).toBeInTheDocument();
   });
 
   it("cada botão copia a sua versão, com as fontes que ELA cita", () => {

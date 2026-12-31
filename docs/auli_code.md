@@ -293,8 +293,8 @@ pedido.
 Quem pergunta nem sempre sabe se a resposta está na lei, num parecer ou num serviço, e hoje repete a
 pergunta em cada opção do chat. O tipo 5 busca nas cinco coleções e redige uma resposta com duas partes:
 a simplificada e a completa. O código é o `geral.rs` (busca, montagem e revisão); a chamada ao modelo e o
-log são os de todos os tipos, no `rag.rs`. **A tela ainda não oferece a opção**: as decisões dela são as
-D-GER-13 a D-GER-18.
+log são os de todos os tipos, no `rag.rs`. As decisões da tela são as D-GER-13 a D-GER-18 e a D-GER-22;
+o seletor só oferece a Geral na entidade com `prompt_geral` (campo `geral` do `contexto/entities.ts`).
 
 | Decisão | O quê | Por quê |
 | --- | --- | --- |
@@ -313,6 +313,13 @@ D-GER-13 a D-GER-18.
 | **D-GER-19** | O servidor revisa o texto (`geral::revisar`): tira inteiro o bloco "Como a Receita interpreta" sem parecer, serviço ou FAQ citado e o "Como fazer" sem serviço nem FAQ; põe `【Legislação 1】` e `[Parecer 26355]` na grafia da lista | O prompt já pede, e o modelo não obedece sempre: em 8 de 18 respostas o "Como fazer" não tinha fonte. Tirar linha a linha foi testado e descartado: levava embora conteúdo certo |
 | **D-GER-20** | O marcador `{{HOJE}}` do prompt vira a data do dia | Sem a data, o modelo oferecia como aberto um programa cuja adesão já tinha terminado |
 | **D-GER-21** | Depois dos documentos vêm os **avisos da busca**: o número dos acórdãos da lista, ou que não há nenhum, e o nome dos programas encerrados. A FAQ com "(encerrado)" na trilha sai do contexto e da lista, e a seguinte toma o lugar dela | O modelo concluía do que não recebia: dizia "não há acórdão do TARF" com cinco na lista. E usava como regra geral a do REFAZ RECONSTRUÇÃO, que terminou: à pergunta "ainda posso aderir?", respondia "Sim". Quem já aderiu encontra as regras na opção Serviços + FAQs |
+| **D-GER-13** | A Geral é a primeira do menu, e o padrão continua sendo Serviços + FAQs. A ordem é uma lista escrita no código (`ORDEM`) | O `Object.keys` devolve chaves numéricas em ordem crescente, e o "5" cairia no fim |
+| **D-GER-14** | O que é citação quem diz é a **lista de fontes da resposta**, e não uma lista de palavras do código | O rótulo muda com a entidade: "Acórdão TARF" no RS, "Acórdão TAT" em SC. Com a lista, nenhum estado novo mexe no `lib/citacoes.ts` |
+| **D-GER-15** | A simplificada fica à vista; a completa abre pelo botão "Ver resposta completa" (`RespostaCompleta.tsx`) | Aberta, a completa empurra as fontes para longe |
+| **D-GER-16** | Um botão de copiar para cada versão, e cada cópia leva no fim as fontes **que ela cita**, com título e link | Fora do Auli, `[Legislação 1]` é a posição numa lista que quem recebe não tem |
+| **D-GER-17** | Na lista de fontes, a coluna do rótulo tem a largura do rótulo mais longo, e na tela larga o título quebra ao lado dele. Vale também para Serviços + FAQs | Com títulos de mediana 124 caracteres, quase todos caíam para a linha de baixo |
+| **D-GER-18** | Em tela baixa, o menu de tipos ganha rolagem | Com cinco opções ele passa de 350px e abre para cima: no celular deitado, a Geral saía da tela |
+| **D-GER-22** | Na lista de fontes, os acórdãos têm linha própria, recolhida ("4 acórdãos, com a decisão do tribunal"), e aberta mostra embaixo de cada um o `detalhe` | O modelo não os lê (D-GER-3), então nunca são citados: cairiam entre os "também consideradas", e a resposta, que manda procurá-los na lista, não teria para onde apontar |
 
 ### 3.5 Clientes e adaptadores (embeddings/busca/LLM in-process)
 
@@ -834,8 +841,8 @@ A versão exibida e um `__BUILD_ID__` para cache-busting são injetados em build
   barra de composição ([Compositor.tsx](auli-frontend/src/secoes/chat/Compositor.tsx)) e o painel
   ([PainelHistorico.tsx](auli-frontend/src/secoes/chat/PainelHistorico.tsx)).
 - [secoes/chat/Fontes.tsx](auli-frontend/src/secoes/chat/Fontes.tsx): a lista fixa de fontes de
-  Serviços + FAQs (§3.4.1, D-SF-10), abaixo da resposta, em três grupos — citadas à vista,
-  também consideradas e descartadas recolhidas (§4.3.1, D-UI-8).
+  Serviços + FAQs (§3.4.1, D-SF-10) e da Geral (§3.4.2), abaixo da resposta, em grupos — citadas à
+  vista; acórdãos (só na Geral, D-GER-22), também consideradas e descartadas recolhidos (§4.3.1, D-UI-8).
 - [secoes/chat/lib/prompt.ts](auli-frontend/src/secoes/chat/lib/prompt.ts): validação do
   prompt (mínimo de 10 caracteres) — fonte única usada pelo guard de envio, botão e contador.
 - **Minhas perguntas** (§4.3.2): [secoes/chat/Historico.tsx](auli-frontend/src/secoes/chat/Historico.tsx)
