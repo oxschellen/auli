@@ -10,7 +10,9 @@
 //! não: numa resposta de MG ele trocou os códigos de dois acórdãos entre si.
 //!
 //! Então o que decide é o **número do documento** citado junto do link: se o trecho cita um único
-//! documento do contexto, o link é o dele. Na dúvida, fica como veio.
+//! documento do contexto, o link é o dele. Se cita vários, só se mexe no link que não existe, e vale o
+//! documento que abre o item da lista ("ACÓRDÃO 569/21 – caso idêntico ao 568/21"). Na dúvida, fica
+//! como veio.
 //!
 //! Este módulo é PURO (sem rede, sem I/O). A chamada vive no `rag.rs`.
 
@@ -39,10 +41,15 @@ pub(crate) fn corrigir(resposta: &str, contexto: &str, docs: &[Citavel]) -> Stri
             // O trecho do link: desde o link anterior até o fim da linha ou o próximo link.
             let depois = resto.lines().next().unwrap_or_default();
             let depois = depois.split("http").next().unwrap_or_default();
-            link_do_citado(&format!("{antes} {depois}"), docs)
-                .filter(|certo| host(certo) == host(url))
-                .filter(|_| !contexto.contains(url) || docs.iter().any(|d| d.link == url))
-                .unwrap_or(url)
+            let inexistente = !contexto.contains(url);
+            let citados = numeros(&format!("{antes} {depois}"));
+            let links: Vec<&str> = links_dos_citados(&citados, docs).into_iter().collect();
+            let certo = match links[..] {
+                [unico] if inexistente || docs.iter().any(|d| d.link == url) => Some(unico),
+                [_, _, ..] if inexistente => link_do_item(antes, docs),
+                _ => None,
+            };
+            certo.filter(|c| host(c) == host(url)).unwrap_or(url)
         };
         corrigida.push_str(antes);
         corrigida.push_str(certo);
@@ -51,9 +58,8 @@ pub(crate) fn corrigir(resposta: &str, contexto: &str, docs: &[Citavel]) -> Stri
     corrigida + resto
 }
 
-/// O link do documento cujo número o trecho cita. `None` quando não cita nenhum, ou cita mais de um.
-fn link_do_citado<'a>(trecho: &str, docs: &'a [Citavel]) -> Option<&'a str> {
-    let citados = numeros(trecho);
+/// Os links dos documentos que os números citados identificam, sem repetir.
+fn links_dos_citados<'a>(citados: &[String], docs: &'a [Citavel]) -> BTreeSet<&'a str> {
     // Em MG o modelo às vezes omite a câmara: escreve `25.648/26` do acórdão `25.648/26/3ª`.
     let cita = |numero: &String| {
         citados.iter().any(|c| {
@@ -61,15 +67,28 @@ fn link_do_citado<'a>(trecho: &str, docs: &'a [Citavel]) -> Option<&'a str> {
                 || c.contains('/') && numero.strip_prefix(c).is_some_and(|r| r.starts_with('/'))
         })
     };
-    let links: BTreeSet<&str> = docs
-        .iter()
+    docs.iter()
         .filter(|d| numeros(&d.titulo).first().is_some_and(cita))
         .map(|d| d.link.as_str())
-        .collect();
-    match links.len() {
-        1 => links.first().copied(),
-        _ => None,
+        .collect()
+}
+
+/// O link do documento que abre o item da lista (ou a linha da tabela) em que o trecho termina.
+/// `None` quando a última linha sem recuo não é a do marcador, porque com um parágrafo ou um título no
+/// meio não há como saber, e quando o primeiro número do item não é o de um documento do contexto.
+fn link_do_item<'a>(trecho: &str, docs: &'a [Citavel]) -> Option<&'a str> {
+    let (i, _) = trecho
+        .match_indices('\n')
+        .rfind(|(i, _)| trecho[i + 1..].starts_with(|c: char| !c.is_whitespace()))?;
+    let item = &trecho[i + 1..];
+    let numerado = item.trim_start_matches(|c: char| c.is_ascii_digit());
+    let marcador = ["- ", "* ", "|"].iter().any(|m| item.starts_with(m))
+        || numerado.len() < item.len() && numerado.starts_with(". ");
+    if !marcador {
+        return None;
     }
+    let abre = links_dos_citados(numeros(item).get(..1)?, docs);
+    (abre.len() == 1).then(|| abre.first().copied())?
 }
 
 /// Os números de um texto como identificam um documento (`300/21`, `25.648/26/3`, `0183-12/21`), sem
@@ -155,8 +174,8 @@ mod tests {
     #[test]
     fn na_duvida_o_link_fica_como_veio() {
         for resposta in [
-            // Cita dois documentos do contexto, antes do link ou com um deles depois.
-            format!("- ACÓRDÃO 300/21, no mesmo sentido do 007/25. [Link]({EMENDADO})"),
+            // Cita dois documentos do contexto, antes do link ou com um deles depois, fora de um item.
+            format!("ACÓRDÃO 300/21, no mesmo sentido do 007/25. [Link]({EMENDADO})"),
             format!("Acórdão 300/21\n[Link]({EMENDADO}) – Acórdão 007/25"),
             // Não cita nenhum.
             format!("- O Tribunal negou o recurso. [Link]({EMENDADO})"),
@@ -185,6 +204,46 @@ mod tests {
         // Um pedaço que não chega ao ano não identifica o acórdão.
         let solto = format!("- multa de 25.648 UFEMG: <{B}>");
         assert_eq!(corrigir(&solto, B, &docs), solto);
+    }
+
+    #[test]
+    fn no_item_que_cita_varios_vale_o_que_abre_o_item() {
+        for item in [
+            // Caso real, no RS, com os acórdãos 568/21 e 569/21.
+            "- **ACÓRDÃO 300/21** – caso idêntico ao 007/25.  \n  [Link](LINK)",
+            "- ACÓRDÃO 300/21\n  - Como no 007/25.\n  - Link: LINK",
+            "| 300/21 | igual ao 007/25 | LINK |",
+            "2. ACÓRDÃO 300/21, igual ao 007/25: LINK",
+        ] {
+            let com = |link: &str| format!("O 007/25 trata disso:\n{}", item.replace("LINK", link));
+            assert_eq!(corrige(&com(EMENDADO)), com(A));
+            // O link que existe pode ser mesmo o do outro: não se mexe.
+            assert_eq!(corrige(&com(B)), com(B));
+        }
+        for resposta in [
+            // O item abre com um documento que não está no contexto.
+            format!("\n- ACÓRDÃO 999/19, como o 300/21 e o 007/25: {EMENDADO}"),
+            // Entre o item e o link há um título ou um parágrafo.
+            format!("\n- ACÓRDÃO 300/21\n\n### Outros\n  O 007/25: {EMENDADO}"),
+            format!("\n- ACÓRDÃO 300/21\n\nO 007/25 é igual: {EMENDADO}"),
+        ] {
+            assert_eq!(corrige(&resposta), resposta);
+        }
+    }
+
+    #[test]
+    fn o_mesmo_numero_em_dois_documentos_nao_decide() {
+        // No DF, a Câmara e o Pleno numeram à parte.
+        let docs = [
+            ("Acórdão TARF/DF 1ª Câmara nº 173/2024", A),
+            ("Acórdão TARF/DF Pleno nº 173/2024", B),
+        ]
+        .map(|(titulo, link)| Citavel {
+            titulo: titulo.into(),
+            link: link.into(),
+        });
+        let resposta = format!("Acórdãos:\n- 173/2024: {EMENDADO}");
+        assert_eq!(corrigir(&resposta, "", &docs), resposta);
     }
 
     #[test]
