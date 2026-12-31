@@ -9,6 +9,7 @@ use ureq::Agent;
 
 use super::types::{Servico, TipoServicos};
 use super::utils::{get_tipo_servicos, save_servicos_to_json, scrape_recovery_path};
+use auli_scraper_kit::html::{Opcoes, html_para_texto};
 use auli_scraper_kit::http::GetOpts;
 
 const ACCEPT: &str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
@@ -17,10 +18,6 @@ const ACCEPT_LANGUAGE: &str = "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7";
 // um desafio JS, com 200, a quem pede a API como página (`Accept: text/html` ou sem `Referer` do
 // site). Passa o curl com o `Accept` do `$.getJSON` do capaservicos.js e o `Referer` da página.
 const ACCEPT_JSON: &str = "application/json, text/javascript, */*; q=0.01";
-
-static LINK_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"<a[^>]*href=["'](https://[^"']+)["'][^>]*>([^<]*)</a>"#).unwrap()
-});
 
 pub fn extrair_descricoes_json(
     data_dir: &str,
@@ -79,7 +76,11 @@ pub fn extrair_descricoes_json(
                 }
             };
 
-            let descricao = build_descricao(&cleaned_output, service);
+            // As três primeiras linhas são colunas próprias no snapshot; o `aggregate_servicos` as tira.
+            let descricao = format!(
+                "{}\n{}\n{}\n{}",
+                service.tipo, service.classe, service.titulo, cleaned_output
+            );
 
             println!("--------------------------------------------------------------");
             println!("Descricao: {:?}\n", descricao);
@@ -320,17 +321,9 @@ fn fetch_cleaned_output_with_retry(
 
     for attempt in 1..=max_attempts {
         match fetch_html(data_dir, client, url, use_cache) {
-            Ok(html_code) => match extract_selector_content(&html_code, "div.artigo__texto") {
-                Ok(output_content) => {
-                    let cleaned_output = clean_text(&output_content);
-                    if !cleaned_output.trim().is_empty() {
-                        return Ok(cleaned_output);
-                    }
-                    last_error = "empty extracted content".to_string();
-                }
-                Err(error) => {
-                    last_error = format!("selector extraction failed: {}", error);
-                }
+            Ok(html_code) => match descricao_da_ficha(&html_code) {
+                Some(texto) if !texto.is_empty() => return Ok(texto),
+                _ => last_error = "página sem a ficha do serviço".to_string(),
             },
             Err(error) => {
                 last_error = format!("http request failed: {}", error);
@@ -350,100 +343,79 @@ fn fetch_cleaned_output_with_retry(
     Err(last_error)
 }
 
-fn clean_text(text: &str) -> String {
-    text.lines()
-        .map(|line| {
-            line.replace('\t', " ")
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-        })
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
+/// As seções que ficam fora da descrição: os canais de contato e de acompanhamento da Receita, texto-padrão que
+/// se repete palavra por palavra em 394 das 593 páginas (21/12/2026) e tomaria o lugar do serviço no contexto.
+const SECOES_FORA: [&str; 3] = [
+    "Mecanismos de Comunicação",
+    "Procedimentos para Receber e Responder as Manifestações",
+    "Mecanismos de Consulta sobre o Andamento do Serviço e Manifestação",
+];
+
+/// As linhas que são SÓ um aviso genérico do protocolo eletrônico, iguais em mais de 200 serviços. A que traz
+/// algo mais na mesma linha fica (no 1899: "A declaração do item 4 acima deve ser assinada digitalmente").
+fn aviso_generico(linha: &str) -> bool {
+    linha
+        .trim_end_matches(['.', ';'])
+        .ends_with("nos locais e formatos indicados dentro do próprio serviço")
+        || linha.starts_with("Assinatura Eletrônica, PDF, P7S e solução de erros")
 }
 
-fn build_descricao(cleaned_output: &str, service: &Servico) -> String {
-    let mut descricao = String::new();
-    let mut flag_descricao = false;
+static IMG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<img\b[^>]*>").unwrap());
 
-    for line in cleaned_output.lines() {
-        if line == "Descrição" {
-            flag_descricao = true;
-            descricao.push_str(service.tipo.as_str());
-            descricao.push(' ');
-            descricao.push('\n');
-            descricao.push_str(service.classe.as_str());
-            descricao.push(' ');
-            descricao.push('\n');
-            descricao.push_str(service.titulo.as_str());
-            descricao.push(' ');
-            descricao.push('\n');
-            continue;
-        }
+static FICHA: LazyLock<Selector> =
+    LazyLock::new(|| Selector::parse("div.ficha-carta-servico").unwrap());
 
-        if line == "Público"
-            || line == "Etapas para realização do serviço"
-            || line == "Documentos Necessários"
-            || line == "Prazo"
-            || line == "Mecanismos de Comunicação"
-            || line == "Legislação Aplicada"
-            || line == "Perguntas Frequentes"
-        {
-            break;
-        }
-
-        if flag_descricao {
-            descricao.push_str(line);
-            descricao.push(' ');
-            descricao.push('\n');
-            continue;
-        }
-    }
-
-    descricao
-}
-
-fn extract_and_replace_links(html: &str) -> String {
-    LINK_REGEX
-        .replace_all(html, |caps: &regex::Captures| {
-            let url = &caps[1];
-            let text = &caps[2];
-
-            if text.trim().is_empty() {
-                format!("\"{}\"", url)
+/// A descrição do serviço: todas as seções da ficha, na ordem da página, menos as [`SECOES_FORA`]. A seção
+/// desconhecida ENTRA: o portal cria título novo sem avisar, e a lista do que sai é curta e conhecida.
+///
+/// O texto da "Descrição" vai primeiro e sem título, porque os 300 primeiros caracteres são o que a busca
+/// vetoriza; o botão "Acessar o serviço", que na página vem no topo, vai para o fim pelo mesmo motivo.
+fn descricao_da_ficha(html: &str) -> Option<String> {
+    let doc = Html::parse_document(html);
+    // A imagem sai e o link em volta dela fica. Quase todas são telas e botões; as poucas tabelas coladas como
+    // figura (1701, 1815, 2977, 4485, 4548) não têm texto que se possa ler aqui.
+    let ficha = doc.select(&FICHA).next()?.html();
+    let ficha = IMG.replace_all(&ficha, "");
+    let texto = |h: &str| {
+        let opcoes = Opcoes {
+            base: Some(SERVICOS_API_BASE),
+            quebras_do_fonte: false,
+        };
+        html_para_texto(h, opcoes)
+            .lines()
+            .filter(|l| !aviso_generico(l))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let (botao, secoes) = ficha.split_once("<h4>")?;
+    let mut partes: Vec<String> = secoes
+        .split("<h4>")
+        .filter_map(|secao| {
+            let (titulo, corpo) = secao.split_once("</h4>")?;
+            let (titulo, corpo) = (texto(titulo), texto(corpo));
+            let vazia = !corpo.contains(char::is_alphanumeric);
+            if vazia || SECOES_FORA.contains(&titulo.as_str()) {
+                None
+            } else if titulo == "Descrição" {
+                Some(corpo)
+            } else if titulo.ends_with('?') {
+                Some(format!("{titulo}\n{corpo}"))
             } else {
-                format!("{} \"{}\"", text.trim(), url)
+                Some(format!("{titulo}:\n{corpo}"))
             }
         })
-        .to_string()
-}
-
-fn extract_selector_content(
-    html: &str,
-    selector: &str,
-) -> Result<String, Box<dyn std::error::Error>> {
-    let document = Html::parse_document(html);
-    let css_selector = Selector::parse(selector)
-        .map_err(|e| format!("Invalid CSS selector '{}': {:?}", selector, e))?;
-
-    let mut result = String::new();
-
-    for element in document.select(&css_selector) {
-        let html_with_links = extract_and_replace_links(&element.html());
-        let temp_doc = Html::parse_fragment(&html_with_links);
-        let text = temp_doc.root_element().text().collect::<Vec<_>>().join(" ");
-        if !text.trim().is_empty() {
-            result.push_str(&clean_text(text.trim()));
-            result.push('\n');
+        .collect();
+    partes.retain(|p| !p.is_empty());
+    let mut ficha = partes.join("\n\n");
+    // Do topo (o botão e os links dos aplicativos) só entra a linha com endereço que o texto ainda não tem.
+    for linha in texto(botao).lines() {
+        let mut urls = linha.split('"').skip(1).step_by(2);
+        if urls.any(|u| !ficha.contains(u.trim_end_matches('/'))) {
+            ficha.push_str("\n\n");
+            ficha.push_str(linha);
         }
     }
-
-    if result.is_empty() {
-        return Err(format!("No elements found for selector: {}", selector).into());
-    }
-
-    Ok(result)
+    Some(ficha)
 }
 
 #[cfg(test)]
@@ -579,5 +551,53 @@ mod tests {
             "https://www.fazenda.rs.gov.br/servicos-a-empresas/servicos?servico=1"
         );
         assert_eq!(servicos[1].titulo, "Alfa");
+    }
+
+    /// Uma ficha com o que as páginas do portal têm: botão no topo, link com negrito dentro, `http`, link da
+    /// raiz, lista, imagem de loja, seção vazia, seção desconhecida e as três que ficam de fora.
+    const FICHA_DE_TESTE: &str = r#"<div class="artigo__texto">Compartilhar</div>
+        <div class="artigo__texto ficha-carta-servico">
+        <div id="FichaAcesso"><a href="https://exemplo.test/servico">Acessar o serviço</a></div><hr>
+        <h4>Descri&ccedil;&atilde;o</h4><div><p>Consulta de débitos.</p><p>Veja a <a href="http://lei.test/a"><b>Instrução</b></a>.</p></div><hr>
+        <h4>Público</h4><div>--</div><hr>
+        <h4>Etapas para realização do serviço</h4><div><ul><li>Primeiro</li><li>Depois, <a href="/ajuda">ajuda</a></li></ul><a href="https://loja.test/app"><img src="/btn.png"></a></div><hr>
+        <h4>Mecanismos de Comunicação</h4><div>Texto padrão um</div><hr>
+        <h4>Procedimentos para Receber e Responder as Manifestações</h4><div>Texto padrão dois</div><hr>
+        <h4>Mecanismos de Consulta sobre o Andamento do Serviço e Manifestação</h4><div>Texto padrão três</div><hr>
+        <h4>Quanto custa?</h4><div>Sem custo.</div><hr>
+        <h4>Seção que o portal criou ontem</h4><div>Vale também.</div>
+        </div><footer>Quem somos</footer>"#;
+
+    #[test]
+    fn descricao_da_ficha_traz_todas_as_secoes_menos_as_tres() {
+        assert_eq!(
+            descricao_da_ficha(FICHA_DE_TESTE).unwrap(),
+            "Consulta de débitos.\nVeja a Instrução \"http://lei.test/a\".\n\n\
+             Etapas para realização do serviço:\nPrimeiro\nDepois, ajuda \"https://www.fazenda.rs.gov.br/ajuda\"\n\"https://loja.test/app\"\n\n\
+             Quanto custa?\nSem custo.\n\n\
+             Seção que o portal criou ontem:\nVale também.\n\n\
+             Acessar o serviço \"https://exemplo.test/servico\""
+        );
+    }
+
+    #[test]
+    fn sai_a_linha_que_e_so_aviso_e_o_botao_que_o_texto_ja_tem() {
+        let ficha = r#"<div class="ficha-carta-servico"><a href="https://exemplo.test/portal/">Acessar o serviço</a>
+            <h4>Descrição</h4><p>Pelo <a href="https://exemplo.test/portal">portal</a>.</p>
+            <h4>Documentos Necessários</h4>
+            <p>Formulário.</p>
+            <p>Obs.: Os documentos devem ser anexados no Protocolo Eletrônico nos locais e formatos indicados dentro do próprio serviço.</p>
+            <p>Assinatura Eletrônica, PDF, P7S e solução de erros - saiba mais <a href="https://exemplo.test/cards">aqui</a>.</p>
+            <p>Obs.: Os documentos devem ser anexados nos locais e formatos indicados dentro do próprio serviço. A declaração deve ser assinada.</p></div>"#;
+        assert_eq!(
+            descricao_da_ficha(ficha).unwrap(),
+            "Pelo portal \"https://exemplo.test/portal\".\n\nDocumentos Necessários:\nFormulário.\nObs.: Os documentos devem ser \
+             anexados nos locais e formatos indicados dentro do próprio serviço. A declaração deve ser assinada."
+        );
+    }
+
+    #[test]
+    fn pagina_sem_ficha_nao_vira_descricao_vazia() {
+        assert_eq!(descricao_da_ficha("<html><p>Manutenção</p></html>"), None);
     }
 }
