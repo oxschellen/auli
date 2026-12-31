@@ -360,6 +360,26 @@ fn aviso_generico(linha: &str) -> bool {
         || linha.starts_with("Assinatura Eletrônica, PDF, P7S e solução de erros")
 }
 
+/// A seção "Prazo". Na ficha ela é quanto o órgão leva para atender, mas a página não diz isso: lendo só
+/// "Prazo: Até 300 (trezentos) dias." no "Recurso ao TARF", o chat respondeu que era o prazo para recorrer.
+/// Ganha a explicação só quando é um tempo solto. A que se explica sozinha, ou que conta da ciência do
+/// contribuinte (2073: "15 dias da ciência […], para envio do recurso"), fica como está no portal.
+fn secao_prazo(corpo: &str) -> String {
+    let minusculas = corpo.to_lowercase();
+    let tempo_solto = minusculas.starts_with(|c: char| c.is_ascii_digit())
+        || minusculas.starts_with("até ")
+        || minusculas.starts_with("em até ")
+        || minusculas.contains("será analisado em até ");
+    if tempo_solto && !minusculas.contains("ciência") && !minusculas.contains("cientific") {
+        format!(
+            "Prazo de atendimento:\n{corpo}\nEsse é o tempo que o órgão leva para concluir, e não o prazo para \
+             pedir ou recorrer."
+        )
+    } else {
+        format!("Prazo:\n{corpo}")
+    }
+}
+
 static IMG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<img\b[^>]*>").unwrap());
 
 static FICHA: LazyLock<Selector> =
@@ -400,6 +420,8 @@ fn descricao_da_ficha(html: &str) -> Option<String> {
                 Some(corpo)
             } else if titulo.ends_with('?') {
                 Some(format!("{titulo}\n{corpo}"))
+            } else if titulo == "Prazo" {
+                Some(secao_prazo(&corpo))
             } else {
                 Some(format!("{titulo}:\n{corpo}"))
             }
@@ -594,6 +616,41 @@ mod tests {
             "Pelo portal \"https://exemplo.test/portal\".\n\nDocumentos Necessários:\nFormulário.\nObs.: Os documentos devem ser \
              anexados nos locais e formatos indicados dentro do próprio serviço. A declaração deve ser assinada."
         );
+    }
+
+    #[test]
+    fn o_prazo_que_e_do_orgao_diz_que_nao_e_do_contribuinte() {
+        for (corpo, do_orgao) in [
+            ("Até 300 (trezentos) dias.", true),
+            ("10 (dez) dias úteis contados do protocolo.", true),
+            ("Em até 10 (dez) dias úteis.", true),
+            (
+                "O pedido de Revisão será analisado em até 20 (vinte) dias.",
+                true,
+            ),
+            ("Imediato.", false),
+            ("Prazos do Programa: adesão até 30/11/2026.", false),
+            (
+                "15 dias da ciência da notificação, para envio do recurso.",
+                false,
+            ),
+            (
+                "Em até 15 dias após publicação do ato cientificando as entidades.",
+                false,
+            ),
+        ] {
+            let ficha =
+                format!(r#"<div class="ficha-carta-servico"><h4>Prazo</h4><p>{corpo}</p></div>"#);
+            let esperado = if do_orgao {
+                format!(
+                    "Prazo de atendimento:\n{corpo}\nEsse é o tempo que o órgão leva para concluir, e não o \
+                     prazo para pedir ou recorrer."
+                )
+            } else {
+                format!("Prazo:\n{corpo}")
+            };
+            assert_eq!(descricao_da_ficha(&ficha).unwrap(), esperado);
+        }
     }
 
     #[test]
