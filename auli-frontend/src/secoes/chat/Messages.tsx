@@ -3,6 +3,7 @@ import { UserMessage } from "./UserMessage";
 import { SystemMessage } from "./SystemMessage";
 import { Pensando } from "./Pensando";
 import type { Message, SetPrompt } from "./tipos";
+import { CHAT_WIDTH } from "../../ui/layout";
 
 interface MessagesProps {
   messages: Message[];
@@ -13,7 +14,7 @@ export const Messages = ({ messages, setPrompt }: MessagesProps) => {
   return (
     <Flex
       w="100%"
-      maxW="760px"
+      maxW={CHAT_WIDTH}
       mx="auto"
       flexDirection="column"
       position="relative"

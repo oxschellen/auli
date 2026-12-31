@@ -3,6 +3,7 @@ import { MdArrowUpward } from "react-icons/md";
 import { useId } from "react";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
 import { isPromptValid, charsRemaining } from "./lib/prompt";
+import { CHAT_WIDTH } from "../../ui/layout";
 
 interface InputProps {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -54,9 +55,11 @@ export const Input = ({
       role="group"
       aria-label="Caixa de mensagem"
       display={{ base: recolhido ? "none" : "block", md: "block" }}
-      // Coluna de leitura (D-UI-4): no desktop a caixa alinha com as mensagens, em 760px.
+      // Coluna de leitura (D-UI-4): no desktop a caixa alinha com as mensagens. O `calc` guarda a
+      // margem onde a janela não comporta a coluna inteira (1280px com os dois painéis abertos).
       mx={{ base: 3, md: "auto" }}
-      maxW="760px"
+      w={{ md: "calc(100% - 24px)" }}
+      maxW={CHAT_WIDTH}
       mb={1.5}
       p={1.5}
       bg="bg.canvas"
