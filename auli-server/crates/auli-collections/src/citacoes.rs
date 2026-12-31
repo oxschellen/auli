@@ -79,6 +79,10 @@ static ARTIGO: LazyLock<Regex> = LazyLock::new(|| {
 static MAIS_ARTIGOS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^\s*(?:,|e|a)\s*(\d+)\s*[º°.ª]*(?:\s*[-–‑]\s*([A-Z])\b)?").unwrap()
 });
+/// `arts. 1º; 3º, 4º do Livro IV` é uma lista só. Cortada no `;`, o art. 1º iria para a norma de antes.
+static LISTA_PARTIDA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(\bart(?:igos|s\.?)\s*\d+\s*[º°])\s*;\s*(\d+\s*[º°])").unwrap()
+});
 /// O que vem depois do artigo, um nível por vez.
 static DEPOIS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
@@ -239,6 +243,7 @@ pub(crate) fn citacoes(texto: &str, normas: &Normas) -> Vec<Citacao> {
     let texto = URL
         .replace_all(texto, " ")
         .replace(['\u{a0}', '\u{202f}'], " ");
+    let texto = LISTA_PARTIDA.replace_all(&texto, "$1, $2");
     let mut out: Vec<Citacao> = Vec::new();
     for linha in texto.split(['\n', ';']) {
         let mut ini = 0;
@@ -547,6 +552,22 @@ mod tests {
                 "CONSTITUIÇÃO FEDERAL, Art. 150, Inciso VI; LEI ESTADUAL 8.115/85 Art. 3º, Inciso I."
             ),
             ["cf:art150:incVI", "lei:8115/85:art3:incI"]
+        );
+    }
+
+    #[test]
+    fn a_lista_de_artigos_atravessa_o_ponto_e_virgula() {
+        // Dos serviços de autorregularização: o art. 1º é do Livro IV, e não do II que vem antes.
+        assert_eq!(
+            chaves("RICMS, arts. 212, IV e V do Livro II e arts. 1º; 3º, 4º, I e III do Livro IV;"),
+            [
+                "ricms-rs:lII:art212:incIV",
+                "ricms-rs:lII:art212:incV",
+                "ricms-rs:lIV:art1",
+                "ricms-rs:lIV:art3",
+                "ricms-rs:lIV:art4:incI",
+                "ricms-rs:lIV:art4:incIII"
+            ]
         );
     }
 
