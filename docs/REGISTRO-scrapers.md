@@ -1586,6 +1586,13 @@ Grava **só o intermediário** `data/rs/ref/rs-pareceres-temp.txt` (numero/assun
 **330 das 332 chaves do `.txt` autorado reproduzidas**, + ~43 pareceres novos; 1 corpo vazio (doc sem
 `#DOCContent`). Intermediário é gitignored (`data/*/ref/*-temp.txt`).
 
+**A página de verificação (31/12/2026).** O "1 corpo vazio" acima não era um documento sem texto. O portal às vezes
+responde, com HTTP 200, um script do FortiWeb (marca `fwb_dat`) no lugar da página pedida: apareceu mais ou menos uma
+vez em cada coleta completa, cada vez numa consulta, e o pedido seguinte trouxe a página certa. Na primeira carga caiu
+no **Parecer 13271**, que ficou sem corpo, com um resumo tirado só do título, até ser refeito em 31/12. O coletor agora
+trata essa página como falha e a pede de novo (detalhe e listagem), não guarda no cache página sem corpo e não grava
+consulta sem texto.
+
 ## Checklist
 
 - [x] Transporte curl + cookie jar (sessão) resolvidos.
