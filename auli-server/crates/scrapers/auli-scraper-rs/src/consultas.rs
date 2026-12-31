@@ -107,17 +107,8 @@ pub fn run(use_cache: bool) -> Result<()> {
     let mut items: Vec<Parecer> = Vec::with_capacity(total);
     for (i, row) in rows.into_iter().enumerate() {
         let url = format!("{DETAIL_BASE}{}", row.inp_key);
-        let html = fetch_detail(&url, use_cache)?;
-        let corpo = parse_corpo(&html);
-        if corpo.is_empty() {
-            eprintln!("⚠️  corpo vazio: inpKey={} ({})", row.inp_key, row.numero);
-        }
-        items.push(Parecer {
-            numero: row.numero,
-            assunto: row.assunto,
-            corpo,
-            link: url,
-        });
+        let corpo = corpo_do_detalhe(CACHE_BASE, &url, use_cache)?;
+        items.extend(consulta(row, url, corpo));
         if (i + 1) % 25 == 0 {
             println!("   detalhe {}/{total}", i + 1);
         }
@@ -150,6 +141,26 @@ pub fn run(use_cache: bool) -> Result<()> {
     let (criados, pulados) = auli_scraper_kit::docs::emitir_consultas(dir, &docs)?;
     auli_scraper_kit::docs::relatar(dir, criados, pulados);
     Ok(())
+}
+
+/// A consulta pronta para a árvore, ou `None` se a página veio sem texto.
+///
+/// Gravada vazia, ficaria vazia para sempre: o "existe ⇒ pula" não a refaz. Foi o caso do Parecer
+/// 13271, que passou de julho a dezembro de 2026 sem corpo e com um resumo tirado só do título.
+fn consulta(row: Row, link: String, corpo: String) -> Option<Parecer> {
+    if corpo.is_empty() {
+        eprintln!(
+            "⚠️  sem texto: inpKey={} ({}). Não é gravada; a próxima coleta pede a página de novo.",
+            row.inp_key, row.numero
+        );
+        return None;
+    }
+    Some(Parecer {
+        numero: row.numero,
+        assunto: row.assunto,
+        corpo,
+        link,
+    })
 }
 
 /// `inpKey` de cada consulta da árvore → nome do arquivo (sem `.md`), lido do `link` do cabeçalho.
@@ -319,14 +330,18 @@ fn collect_form_fields(doc: &Html) -> Vec<(String, String)> {
     fields
 }
 
-/// GET de um detalhe (`DocumentView.aspx?inpKey=N`), com cache. Público — não precisa da sessão.
-fn fetch_detail(url: &str, use_cache: bool) -> Result<String> {
-    if let Some(cached) = cache::read_or_bail(CACHE_BASE, CACHE_KIND, url, use_cache)? {
-        return Ok(cached);
+/// Corpo de um detalhe (`DocumentView.aspx?inpKey=N`), com a página em cache. Público — não precisa
+/// da sessão. Página sem corpo não entra no cache, senão a próxima coleta a leria de lá.
+fn corpo_do_detalhe(cache_base: &str, url: &str, use_cache: bool) -> Result<String> {
+    if let Some(cached) = cache::read_or_bail(cache_base, CACHE_KIND, url, use_cache)? {
+        return Ok(parse_corpo(&cached));
     }
     let html = decode_charset(&curl_get(url, None)?);
-    cache::write(CACHE_BASE, CACHE_KIND, url, &html);
-    Ok(html)
+    let corpo = parse_corpo(&html);
+    if !corpo.is_empty() {
+        cache::write(cache_base, CACHE_KIND, url, &html);
+    }
+    Ok(corpo)
 }
 
 // ---------------------------------------------------------------------------
@@ -358,6 +373,20 @@ fn with_retry(label: &str, mut f: impl FnMut() -> Result<Vec<u8>>) -> Result<Vec
     )))
 }
 
+/// A resposta do portal, ou erro se for a página de verificação do FortiWeb: um script que se
+/// identifica por `fwb_dat`, com HTTP 200, no lugar do documento ou da listagem. Vem mais ou menos
+/// uma vez por coleta completa, cada vez numa página, e o pedido seguinte traz a página certa: como
+/// erro, cai no [`with_retry`].
+fn sem_verificacao(pagina: Vec<u8>) -> Result<Vec<u8>> {
+    const MARCA: &[u8] = b"fwb_dat";
+    if pagina.windows(MARCA.len()).any(|w| w == MARCA) {
+        return Err(Error::Custom(
+            "o portal devolveu a página de verificação no lugar do conteúdo".into(),
+        ));
+    }
+    Ok(pagina)
+}
+
 /// GET via `curl`. Com `jar`, escreve/lê os cookies (`-c`/`-b`) para manter a sessão.
 fn curl_get(url: &str, jar: Option<&str>) -> Result<Vec<u8>> {
     with_retry(&format!("curl GET {url}"), || {
@@ -386,7 +415,7 @@ fn curl_get(url: &str, jar: Option<&str>) -> Result<Vec<u8>> {
                 String::from_utf8_lossy(&out.stderr).trim()
             )));
         }
-        Ok(out.stdout)
+        sem_verificacao(out.stdout)
     })
 }
 
@@ -434,7 +463,7 @@ fn curl_post_form(url: &str, body: &str, jar: &str) -> Result<Vec<u8>> {
                 String::from_utf8_lossy(&out.stderr).trim()
             )));
         }
-        Ok(out.stdout)
+        sem_verificacao(out.stdout)
     })
 }
 
@@ -622,7 +651,12 @@ fn form_urlencoded(pairs: &[(&str, &str)]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Read;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use super::*;
+    use crate::f5::teste::dir_vazio;
 
     #[test]
     fn parse_rows_extracts_key_numero_assunto() {
@@ -677,6 +711,94 @@ mod tests {
         let corpo = parse_corpo(html);
         assert!(corpo.starts_with("PARECER Nº 25148"), "corpo: {corpo:?}");
         assert!(corpo.contains("É o parecer."));
+    }
+
+    /// A página de verificação do portal, encurtada mas com a marca da real.
+    const VERIFICACAO: &str = "<html>\n<head></head>\n<body>\n<script type=\"text/javascript\">\neval(function(p,a,c,k,e,d){return p}('0 1',28,60,'fromCharCode|function|fwb_dat|g|html|xhr|z0'.split('|'),0,{}))</script>\n</body>\n</html>";
+    const DETALHE: &str = r#"<div id="DOCContent"><div class="content"><p>PARECER Nº 25148</p><p>É o parecer.</p></div></div>"#;
+
+    /// Portal local: a n-ésima conexão recebe a n-ésima página (a última se repete), sempre com 200.
+    /// Devolve a origem e o contador de pedidos.
+    fn portal(paginas: Vec<&'static str>) -> (String, Arc<AtomicUsize>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let origem = format!("http://{}/", listener.local_addr().unwrap());
+        let pedidos = Arc::new(AtomicUsize::new(0));
+        let contador = pedidos.clone();
+        std::thread::spawn(move || {
+            for conexao in listener.incoming() {
+                let mut s = conexao.unwrap();
+                // Lê o pedido inteiro: fechar com bytes por ler derruba a conexão do curl.
+                let (mut pedido, mut buf) = (Vec::new(), [0u8; 4096]);
+                while !(pedido.starts_with(b"GET") && pedido.ends_with(b"\r\n\r\n")
+                    || pedido.ends_with(b"pag=2"))
+                {
+                    let n = s.read(&mut buf).unwrap();
+                    pedido.extend_from_slice(&buf[..n]);
+                }
+                let n = contador.fetch_add(1, Ordering::SeqCst);
+                let pagina = paginas[n.min(paginas.len() - 1)];
+                write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{pagina}",
+                    pagina.len()
+                )
+                .unwrap();
+            }
+        });
+        (origem, pedidos)
+    }
+
+    #[test]
+    fn pagina_de_verificacao_e_pedida_de_novo_no_detalhe() {
+        let dir = dir_vazio("verificacao-detalhe");
+        let (url, pedidos) = portal(vec![VERIFICACAO, DETALHE]);
+        let corpo = corpo_do_detalhe(dir.to_str().unwrap(), &url, false).unwrap();
+        assert!(corpo.starts_with("PARECER Nº 25148"), "corpo: {corpo:?}");
+        assert_eq!(pedidos.load(Ordering::SeqCst), 2);
+
+        // A página boa ficou no cache: a segunda leitura não vai à rede.
+        assert_eq!(
+            corpo_do_detalhe(dir.to_str().unwrap(), &url, false).unwrap(),
+            corpo
+        );
+        assert_eq!(pedidos.load(Ordering::SeqCst), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn pagina_de_verificacao_e_pedida_de_novo_na_listagem() {
+        let dir = dir_vazio("verificacao-listagem");
+        let jar = dir.join("jar.txt");
+        let (url, pedidos) = portal(vec![VERIFICACAO, "<h5>listagem</h5>"]);
+        let pagina = curl_post_form(&url, "pag=2", jar.to_str().unwrap()).unwrap();
+        assert_eq!(pagina, b"<h5>listagem</h5>");
+        assert_eq!(pedidos.load(Ordering::SeqCst), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn pagina_sem_texto_nao_entra_no_cache_nem_vira_consulta() {
+        let dir = dir_vazio("sem-texto");
+        let (url, _) = portal(vec!["<html><body>Aguarde</body></html>", DETALHE]);
+        let base = dir.to_str().unwrap();
+        let row = || Row {
+            inp_key: "240122".into(),
+            numero: "Parecer nº 13271".into(),
+            assunto: "ICMS".into(),
+        };
+
+        let corpo = corpo_do_detalhe(base, &url, false).unwrap();
+        assert!(consulta(row(), url.clone(), corpo).is_none());
+
+        // Na coleta seguinte a página é pedida de novo, e a consulta entra com o texto.
+        let corpo = corpo_do_detalhe(base, &url, false).unwrap();
+        let p = consulta(row(), url.clone(), corpo).unwrap();
+        assert_eq!(
+            (p.numero.as_str(), p.assunto.as_str(), &p.link),
+            ("Parecer nº 13271", "ICMS", &url)
+        );
+        assert!(p.corpo.ends_with("É o parecer."), "corpo: {:?}", p.corpo);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
