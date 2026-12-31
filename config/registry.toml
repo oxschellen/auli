@@ -72,6 +72,10 @@ prompt_legislacao = "prompts/rs-legislacao.txt"
 # (aplica / condicional / descarta) e a segunda redige vendo só os que não foram descartados. Sem
 # ele, uma chamada só, como antes. A triagem que falha segue com o contexto integral (fail-open).
 prompt_triagem = "prompts/rs-triagem.txt"
+# Prompt da consulta GERAL (query type=5, D-GER-9): uma resposta só, com todas as fontes. Opcional e
+# SEM default: sem ele, a entidade não oferece a consulta. Os cortes de data das leis estão também em
+# `rs-legislacao.txt`: quando um mudar, mudam os dois.
+prompt_geral = "prompts/rs-geral.txt"
 # `acordaos` é a coleção dos acórdãos do tribunal administrativo — aqui, o TARF (Tribunal
 # Administrativo de Recursos Fiscais). Chamava-se `tarf` até 05/12/2026
 # (docs/ESTUDO-renomear-tarf-acordaos.md). Ela dirige DUAS coisas: a aba de listagem (que lê o

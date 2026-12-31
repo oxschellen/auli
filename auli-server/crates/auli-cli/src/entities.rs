@@ -116,6 +116,10 @@ struct RegistryEntity {
     // a triagem é opt-in por entidade.
     #[serde(default)]
     prompt_triagem: String,
+    // Optional per-entity prompt for the GERAL query (type=5, D-GER-9). Vazio ⇒ a entidade não a
+    // oferece. Também sem default global: o texto diz o que vale cada fonte daquela entidade.
+    #[serde(default)]
+    prompt_geral: String,
 }
 
 #[derive(Debug, Clone)]
@@ -138,6 +142,8 @@ pub struct EntityConfig {
     pub legislacao_prompt: String,
     // Prompt da triagem de serviços+faqs (D-SF-9); `None` = resposta em uma chamada só.
     pub triagem_prompt: Option<String>,
+    // Prompt da consulta Geral (type=5, D-GER-9); `None` = a entidade não a oferece.
+    pub geral_prompt: Option<String>,
 }
 
 /// O tribunal da coleção `acordaos` quando a entidade não declara o seu: o do RS, o primeiro a tê-la.
@@ -326,6 +332,7 @@ fn load_entities() -> HashMap<String, EntityConfig> {
             DEFAULT_LEGISLACAO_PROMPT,
         );
         let triagem_prompt = load_prompt_opcional(&base, &ent.id, &ent.prompt_triagem, "triagem");
+        let geral_prompt = load_prompt_opcional(&base, &ent.id, &ent.prompt_geral, "geral");
         map.insert(
             ent.id.clone(),
             EntityConfig {
@@ -351,6 +358,7 @@ fn load_entities() -> HashMap<String, EntityConfig> {
                 },
                 legislacao_prompt,
                 triagem_prompt,
+                geral_prompt,
             },
         );
     }
@@ -418,6 +426,7 @@ mod tests {
             tribunal: TRIBUNAL_PADRAO.into(),
             legislacao_prompt: legislacao_prompt.into(),
             triagem_prompt: None,
+            geral_prompt: None,
         }
     }
 

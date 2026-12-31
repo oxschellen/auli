@@ -16,6 +16,7 @@ pub mod bundle;
 pub mod config;
 pub mod entities;
 pub mod error;
+mod geral;
 mod links;
 pub mod llm;
 pub mod mcp;
