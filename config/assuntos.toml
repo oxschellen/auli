@@ -1,0 +1,268 @@
+# O arcabouço nacional de assuntos (D-GRF-2). Vale para todos os estados e NÃO cita lei estadual, sigla
+# local nem documento: isso mora em `assuntos/<id>.toml`, a ficha do estado.
+#
+# `nomes` são as formas como as pessoas chamam o assunto. A comparação ignora caixa, acento e pontuação
+# ("ROT ST" e "rot-st" são o mesmo nome), então basta uma grafia de cada.
+
+tributos = ["icms", "itcmd", "ipva", "taxas", "simples-nacional"]
+
+# Etiquetas, não gavetas: um assunto pode ter várias. Lista curta e provisória (D-GRF-4).
+aspectos = [
+    # a regra
+    "incidencia", "imunidade", "isencao-e-beneficio", "base-de-calculo", "aliquota", "responsavel",
+    # o cumprimento
+    "cadastro", "documento-e-escrituracao", "apuracao-e-credito", "pagamento-e-parcelamento",
+    "restituicao", "certidao",
+    # o conflito
+    "lancamento-e-multa", "impugnacao-e-recurso", "decadencia-e-prescricao", "divida-ativa",
+]
+
+# --- A regra do ICMS ---
+
+[[assunto]]
+id = "difal"
+nome = "Diferencial de alíquota (DIFAL)"
+tributos = ["icms"]
+aspectos = ["base-de-calculo", "aliquota"]
+nomes = ["DIFAL", "diferencial de alíquota", "diferencial de alíquotas"]
+relacionados = ["antecipacao-fronteira"]
+
+[[assunto]]
+id = "diferimento-parcial"
+nome = "Diferimento parcial do ICMS"
+tributos = ["icms"]
+aspectos = ["responsavel"]
+nomes = ["diferimento parcial"]
+
+[[assunto]]
+id = "antecipacao-fronteira"
+nome = "Antecipação do ICMS na compra de outro estado"
+tributos = ["icms"]
+aspectos = ["pagamento-e-parcelamento"]
+nomes = ["antecipação do ICMS", "antecipação de fronteira", "imposto de fronteira"]
+relacionados = ["difal"]
+
+[[assunto]]
+id = "bares-restaurantes"
+nome = "Refeições: bares, restaurantes e similares"
+tributos = ["icms"]
+aspectos = ["base-de-calculo", "isencao-e-beneficio"]
+nomes = ["bares e restaurantes", "bares, restaurantes", "fornecimento de refeições"]
+
+[[assunto]]
+id = "cesta-basica"
+nome = "Cesta básica de alimentos"
+tributos = ["icms"]
+aspectos = ["isencao-e-beneficio", "base-de-calculo"]
+nomes = ["cesta básica de alimentos"]
+
+[[assunto]]
+id = "credito-presumido-importacao"
+nome = "Crédito presumido na importação"
+tributos = ["icms"]
+aspectos = ["isencao-e-beneficio"]
+nomes = ["crédito presumido na importação"]
+
+[[assunto]]
+id = "transferencia-mesmo-titular"
+nome = "Transferência entre estabelecimentos do mesmo titular"
+tributos = ["icms"]
+aspectos = ["incidencia", "apuracao-e-credito"]
+nomes = [
+    "estabelecimentos do mesmo titular",
+    "transferência entre estabelecimentos",
+    "transferência entre filiais",
+]
+
+[[assunto]]
+id = "adicional-pobreza"
+nome = "Adicional de alíquota do fundo de combate à pobreza"
+tributos = ["icms"]
+aspectos = ["aliquota"]
+nomes = ["fundo de combate à pobreza", "FECOP"]
+
+[[assunto]]
+id = "credito-ativo-uso-consumo"
+nome = "Crédito de ativo imobilizado, uso e consumo"
+tributos = ["icms"]
+aspectos = ["apuracao-e-credito"]
+nomes = ["ativo permanente", "ativo imobilizado", "uso e consumo"]
+
+# --- A substituição tributária ---
+
+[[assunto]]
+id = "rot-st"
+nome = "Regime optativo de tributação da substituição tributária"
+tributos = ["icms"]
+aspectos = ["responsavel", "base-de-calculo", "restituicao"]
+nomes = ["ROT ST", "regime optativo de tributação"]
+relacionados = ["ajuste-st"]
+
+[[assunto]]
+id = "ajuste-st"
+nome = "Complemento e restituição do ICMS-ST pela base efetiva"
+tributos = ["icms"]
+aspectos = ["responsavel", "base-de-calculo", "restituicao"]
+nomes = ["ajuste ST", "ajuste do imposto retido por substituição tributária"]
+relacionados = ["rot-st", "recuperacao-st"]
+
+[[assunto]]
+id = "calculo-st-mva"
+nome = "Cálculo do ICMS-ST e MVA"
+tributos = ["icms"]
+aspectos = ["base-de-calculo", "responsavel"]
+nomes = ["MVA", "margem de valor agregado"]
+
+[[assunto]]
+id = "recuperacao-st"
+nome = "Recuperação do ICMS-ST pago nas compras"
+tributos = ["icms"]
+aspectos = ["restituicao"]
+nomes = ["ressarcimento do ICMS-ST", "ressarcimento de ICMS-ST", "ressarcimento ST", "restituição do ICMS-ST"]
+relacionados = ["ajuste-st"]
+
+[[assunto]]
+id = "saida-de-produtos-da-st"
+nome = "Produtos que saíram da substituição tributária"
+tributos = ["icms"]
+aspectos = ["responsavel"]
+nomes = [
+    "exclusão da substituição tributária",
+    "exclusão e inclusão ST",
+    "deixaram de estar sujeitas ao regime de substituição tributária",
+]
+relacionados = ["recuperacao-st"]
+
+# --- O cumprimento ---
+
+[[assunto]]
+id = "inscricao-estadual"
+nome = "Inscrição estadual: abrir, alterar, baixar"
+tributos = ["icms"]
+aspectos = ["cadastro"]
+nomes = ["inscrição estadual"]
+
+[[assunto]]
+id = "nfce"
+nome = "Nota fiscal ao consumidor (NFC-e)"
+tributos = ["icms"]
+aspectos = ["documento-e-escrituracao"]
+nomes = ["NFC-e"]
+
+[[assunto]]
+id = "nota-produtor-rural"
+nome = "Nota fiscal do produtor rural e contranota"
+tributos = ["icms"]
+aspectos = ["documento-e-escrituracao"]
+nomes = ["contranota", "nota fiscal de produtor", "nota fiscal do produtor", "NF-e de produtor rural"]
+
+[[assunto]]
+id = "transferencia-saldo-credor"
+nome = "Transferência e uso de saldo credor"
+tributos = ["icms"]
+aspectos = ["apuracao-e-credito"]
+nomes = ["transferência de saldo credor", "transferência de saldos credores"]
+
+[[assunto]]
+id = "repeticao-indebito"
+nome = "Devolução de imposto pago a maior"
+tributos = ["icms", "itcmd", "ipva"]
+aspectos = ["restituicao"]
+nomes = ["repetição de indébito", "imposto pago a maior", "ICMS pago a maior", "pago indevidamente"]
+
+[[assunto]]
+id = "parcelamento"
+nome = "Parcelamento de débitos"
+tributos = ["icms", "itcmd", "ipva"]
+aspectos = ["pagamento-e-parcelamento"]
+nomes = ["parcelamento", "parcelamentos"]
+relacionados = ["divida-ativa-protesto"]
+
+[[assunto]]
+id = "certidao-situacao-fiscal"
+nome = "Certidão de situação fiscal"
+tributos = ["icms", "itcmd", "ipva"]
+aspectos = ["certidao"]
+nomes = ["certidão de situação fiscal", "certidão negativa"]
+relacionados = ["divida-ativa-protesto"]
+
+[[assunto]]
+id = "divida-ativa-protesto"
+nome = "Dívida ativa, protesto e Serasa"
+tributos = ["icms", "itcmd", "ipva"]
+aspectos = ["divida-ativa"]
+nomes = ["dívida ativa", "protesto"]
+relacionados = ["parcelamento", "certidao-situacao-fiscal"]
+
+# --- O Simples Nacional ---
+
+[[assunto]]
+id = "mei"
+nome = "Microempreendedor individual (MEI)"
+tributos = ["simples-nacional"]
+aspectos = ["cadastro"]
+nomes = ["MEI", "microempreendedor individual"]
+
+[[assunto]]
+id = "exclusao-simples"
+nome = "Exclusão do Simples Nacional"
+tributos = ["simples-nacional"]
+aspectos = ["cadastro"]
+nomes = ["exclusão do Simples Nacional", "excluída do Simples Nacional"]
+relacionados = ["sublimite-simples"]
+
+[[assunto]]
+id = "sublimite-simples"
+nome = "Sublimite do Simples Nacional"
+tributos = ["simples-nacional"]
+aspectos = ["cadastro"]
+nomes = ["sublimite"]
+relacionados = ["exclusao-simples"]
+
+# --- O IPVA e o ITCMD ---
+
+[[assunto]]
+id = "ipva-pagamento"
+nome = "IPVA: quem paga, quando e como"
+tributos = ["ipva"]
+aspectos = ["incidencia", "pagamento-e-parcelamento"]
+nomes = ["pagamento do IPVA", "IPVA de veículo", "IPVA em atraso", "parcelamento do IPVA", "IPVA pago"]
+relacionados = ["parcelamento"]
+
+[[assunto]]
+id = "veiculo-pcd"
+nome = "Veículo para pessoa com deficiência: isenção de ICMS e de IPVA"
+tributos = ["icms", "ipva"]
+aspectos = ["isencao-e-beneficio"]
+nomes = ["pessoa com deficiência", "pessoas com deficiência", "deficiência física", "PcD"]
+
+[[assunto]]
+id = "itcmd-aliquota"
+nome = "Alíquotas e progressividade do ITCMD"
+tributos = ["itcmd"]
+aspectos = ["aliquota"]
+nomes = ["alíquota do ITCMD", "progressividade do ITCMD"]
+relacionados = ["itcmd-base-calculo"]
+
+[[assunto]]
+id = "itcmd-base-calculo"
+nome = "Base de cálculo e avaliação do ITCMD"
+tributos = ["itcmd"]
+aspectos = ["base-de-calculo"]
+nomes = ["base de cálculo do ITCMD", "avaliação do ITCMD"]
+relacionados = ["itcmd-aliquota"]
+
+# --- O conflito ---
+
+[[assunto]]
+id = "impugnacao-lancamento"
+nome = "Impugnação do auto de lançamento"
+tributos = ["icms", "itcmd", "ipva"]
+aspectos = ["impugnacao-e-recurso"]
+nomes = [
+    "impugnação de auto de lançamento",
+    "impugnação ao auto de lançamento",
+    "impugnar um auto de lançamento",
+    "impugnação intempestiva",
+    "impugnações e recursos",
+]

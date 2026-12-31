@@ -1,5 +1,7 @@
+mod assuntos;
 mod canonizar;
 mod canonizar_servicos;
+mod citacoes;
 mod derive_faqs;
 mod domain;
 mod errors;
@@ -27,6 +29,7 @@ fn main() -> errors::Result<()> {
     //   extrair-servicos  o mesmo sobre a árvore `docs/servicos` -> servicos-extracao.jsonl (sistemas+temas).
     //   canonizar  canoniza os dispositivos de extracao.jsonl -> dispositivos{.jsonl,-index.json} (TAREFA-CANONIZADOR).
     //   grafo      monta o grafo (dispositivos + temas, co-citação) -> data/<id>/extracao/grafo.json.
+    //   assuntos   liga as cinco coleções aos assuntos de config/assuntos.toml -> extracao/assuntos-index.json.
     // Só `sinopse` e `extrair` aceitam flags; os demais subcomandos continuam rejeitando.
     let args: Vec<String> = std::env::args().skip(1).collect();
 
@@ -109,6 +112,8 @@ fn dispatch(positional: Vec<String>, flags: Vec<String>) -> errors::Result<()> {
         "grafo" => grafo::run(entity)?,
         // OFFLINE (determinístico, sem LLM): monta o grafo de sistemas+temas -> grafo-servicos.json.
         "grafo-servicos" => grafo_servicos::run(entity)?,
+        // OFFLINE (determinístico, sem LLM): o índice geral por assunto -> assuntos-index.json.
+        "assuntos" => assuntos::run(entity)?,
         "faqs" | "servicos" => {
             return Err(
                 "a coleta agora é feita pelos binários `auli-scraper-rs` / `auli-scraper-sc`; \
@@ -118,7 +123,7 @@ fn dispatch(positional: Vec<String>, flags: Vec<String>) -> errors::Result<()> {
         }
         other => {
             return Err(format!(
-                "subcomando desconhecido: '{}'. Use: process (padrão) | sinopse | indice | extrair | extrair-servicos | canonizar | canonizar-servicos | grafo | grafo-servicos",
+                "subcomando desconhecido: '{}'. Use: process (padrão) | sinopse | indice | extrair | extrair-servicos | canonizar | canonizar-servicos | grafo | grafo-servicos | assuntos",
                 other
             )
             .into());
