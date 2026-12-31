@@ -1,6 +1,8 @@
 # Estudo-consulta-unificada-frontend — a consulta "Geral" na tela do chat
 
-**Data:** 30/12/2026 · **Status:** proposto; código testado numa cópia da `main`, ainda não aplicado.
+**Data:** 30/12/2026 · **Status:** em produção desde 30/12/2026 (PR #341, frontend v0.1.94). A coluna do
+chat (§11) saiu de outro jeito, no PR #343, em produção desde 31/12/2026: ela acompanha a janela, entre 836px e
+1120px (D-UI-11). O que vale hoje está no `docs/auli_code.md`, §3.4.2 e D-UI-11.
 **Base:** `main` em `1f30dc3` (30/12/2026), frontend v0.1.93.
 **Par deste estudo:** `estudo-chat-unificado.md` (servidor e prompt). Este cobre a Fase 2 dele e
 substitui a §9.4.

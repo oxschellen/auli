@@ -1,6 +1,6 @@
 # Estudo: consulta "Geral" no chat (todas as fontes numa resposta só)
 
-**Data:** 30/12/2026 · **Base lida:** `d24778b` (#333) · **Status:** estudo, sem mudança no código.
+**Data:** 30/12/2026 · **Base lida:** `d24778b` (#333) · **Status:** implementado e em produção no RS desde 30/12/2026 (servidor: PRs #339 e #340; tela: PR #341). Parte do desenho mudou na implementação: os acórdãos, por exemplo, aparecem na lista de fontes e não vão ao modelo. O que vale hoje está no `docs/auli_code.md`, §3.4.2.
 **Para:** implementação pelo Claude Code. Se este texto e o repositório divergirem, o repositório vence.
 **Relação com o que existe:** realiza o item 1 de `docs/ESTUDO-pos-documento.md` ("Busca federada"). Aqui cada fonte tem a sua cota, então não é preciso fundir rankings (RRF).
 
