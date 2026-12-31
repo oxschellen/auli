@@ -11,8 +11,8 @@ pub struct Question {
     #[serde(default)]
     pub entity: Option<String>,
     // Query type sent by the UI: 1 = Serviços+FAQs (default), 2 = Consultas, 3 = Acórdãos TARF,
-    // 4 = Legislação. Missing/unknown -> default (see `QueryType::from_code`). `type` is a Rust
-    // keyword, hence the rename.
+    // 4 = Legislação, 5 = Geral (all sources). Missing/unknown -> default (see
+    // `QueryType::from_code`). `type` is a Rust keyword, hence the rename.
     #[serde(default, rename = "type")]
     pub query_type: Option<u8>,
     // O código do usuário (D-USR-*), para a busca em Minhas Notas. Ausente = usuário padrão. Nunca
@@ -72,7 +72,7 @@ pub struct Answer {
     /// sair sem a chave em vez de com `null`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub log_id: Option<String>,
-    /// A lista de fontes recuperadas (D-SF-10) — só no tipo serviços+FAQs. Vazia ⇒ a chave não
+    /// A lista de fontes recuperadas: nos tipos serviços+FAQs (D-SF-10) e Geral (D-GER-10). Vazia ⇒ a chave não
     /// sai, e o cliente antigo, que não a conhece, não vê diferença nenhuma.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fontes: Vec<crate::rag::Fonte>,
@@ -259,12 +259,14 @@ mod tests {
                 rotulo: "Serviço 1".into(),
                 titulo: "Emitir guia".into(),
                 link: "https://s/1".into(),
+                detalhe: None,
                 triagem: None,
             },
             Fonte {
                 rotulo: "FAQ 1".into(),
                 titulo: "Como pagar?".into(),
                 link: "https://f/1".into(),
+                detalhe: Some("ACORDAM em negar provimento.".into()),
                 triagem: Some("descarta".into()),
             },
         ];
@@ -272,6 +274,8 @@ mod tests {
         let f = json["fontes"].as_array().unwrap();
         assert_eq!(f[0]["rotulo"], "Serviço 1");
         assert!(f[0].get("triagem").is_none(), "{json}");
+        assert!(f[0].get("detalhe").is_none(), "{json}");
         assert_eq!(f[1]["triagem"], "descarta");
+        assert_eq!(f[1]["detalhe"], "ACORDAM em negar provimento.");
     }
 }

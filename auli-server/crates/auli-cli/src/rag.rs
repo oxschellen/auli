@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::config::config;
 use crate::entities::{PROMPT_MINHAS_NOTAS, get_entity};
 use crate::error::Result;
+use crate::geral;
 use crate::links::{self, Citavel};
 use crate::llm;
 use crate::triagem;
@@ -122,6 +123,8 @@ pub enum QueryType {
     /// e NÃO é jurisprudência (nada de resumo, nada de expansão por grafo). Uma variante própria
     /// duplicaria este braço inteiro para mudar duas constantes, então o que muda é o nome.
     ColecaoUnica(Kind),
+    /// Todas as fontes da entidade numa resposta só (ver [`geral`]).
+    Geral,
 }
 
 impl QueryType {
@@ -129,13 +132,14 @@ impl QueryType {
     /// `type` malformado degrada em vez de derrubar a requisição.
     ///
     /// Os códigos são **contrato com o frontend** e não podem ser reordenados: `2` são as consultas
-    /// (os "pareceres" até 12/2026) desde a primeira versão da tab do auditor, `3` são os acórdãos e
-    /// `4` é a legislação.
+    /// (os "pareceres" até 12/2026) desde a primeira versão da tab do auditor, `3` são os acórdãos, `4`
+    /// é a legislação e `5` é a Geral.
     pub fn from_code(code: Option<u8>) -> Self {
         match code {
             Some(2) => QueryType::ColecaoUnica(Kind::Consultas),
             Some(3) => QueryType::ColecaoUnica(Kind::Acordaos),
             Some(4) => QueryType::ColecaoUnica(Kind::Legislacao),
+            Some(5) => QueryType::Geral,
             _ => QueryType::ServicosFaqs,
         }
     }
@@ -147,6 +151,7 @@ impl QueryType {
         match self {
             QueryType::ServicosFaqs => "servicos+faqs",
             QueryType::ColecaoUnica(k) => k.as_str(),
+            QueryType::Geral => "geral",
         }
     }
 }
@@ -157,7 +162,7 @@ impl QueryType {
 /// Serviços e FAQs não chegam por este caminho (são consultados juntos, no outro braço), mas têm
 /// bandas próprias e é a delas que respondem aqui: é a resposta honesta, e não um `unreachable!`
 /// que viraria pânico se o caminho mudasse.
-fn bandas(kind: Kind) -> (usize, f32) {
+pub(crate) fn bandas(kind: Kind) -> (usize, f32) {
     match kind {
         Kind::Servicos => (SVC_FLOOR, SVC_BAND),
         Kind::Faqs => (FAQ_FLOOR, FAQ_BAND),
@@ -197,7 +202,7 @@ pub(crate) async fn retrieve(
 }
 
 /// Render retrieved docs into the RAG context block, one entry per doc (1-based index).
-fn render(docs: &[String], fmt: impl Fn(usize, &str) -> String) -> String {
+pub(crate) fn render(docs: &[String], fmt: impl Fn(usize, &str) -> String) -> String {
     docs.iter()
         .enumerate()
         .map(|(i, doc)| fmt(i + 1, doc))
@@ -226,7 +231,7 @@ fn render(docs: &[String], fmt: impl Fn(usize, &str) -> String) -> String {
 ///
 /// O template INTERNO do bloco (`## pergunta` / `## resposta` / `Link:`) não muda um byte — ele já
 /// era unificado, e continua vindo pronto de quem chama.
-fn envolver(rotulo: &str, i: usize, conteudo: &str) -> String {
+pub(crate) fn envolver(rotulo: &str, i: usize, conteudo: &str) -> String {
     format!("\n## documento {i}: {rotulo}\n{conteudo}\n")
 }
 
@@ -434,7 +439,7 @@ fn blocos_colecao_unica(
 
 /// Corta um texto longo no MEIO, sem partir palavra: ficam os dois primeiros terços do teto e o
 /// último terço. O começo traz o cabeçalho e a ementa; o fim, a decisão de muitos acórdãos e o link.
-fn recortar(texto: &str, teto: usize) -> String {
+pub(crate) fn recortar(texto: &str, teto: usize) -> String {
     let n = texto.chars().count();
     if n <= teto {
         return texto.to_string();
@@ -462,6 +467,10 @@ pub struct Fonte {
     pub rotulo: String,
     pub titulo: String,
     pub link: String,
+    /// A decisão do acórdão, nas palavras do tribunal, e o número dos que têm ementa parecida: uma
+    /// informação por linha. Só na consulta Geral, em que o acórdão não chega ao modelo (D-GER-3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detalhe: Option<String>,
     /// Veredito da triagem (`aplica` / `condicional` / `descarta` — D-SF-9). Ausente quando não
     /// houve triagem, quando ela falhou, ou quando o modelo omitiu este documento: nos três casos o
     /// documento foi à resposta sem filtro, e não há veredito a mostrar.
@@ -474,7 +483,7 @@ pub struct Fonte {
 pub struct RespostaChat {
     pub answer: String,
     pub log_id: Option<Uuid>,
-    /// Vazia fora do tipo serviços+FAQs — a lista é só dele por decisão (D-SF-10).
+    /// Só nos tipos serviços+FAQs (D-SF-10) e Geral (D-GER-10); vazia nos outros.
     pub fontes: Vec<Fonte>,
     /// A nota do usuário que responde à pergunta (D-USR-\*). Com ela, `answer` é a resposta MISTA.
     pub nota: Option<Nota>,
@@ -508,14 +517,14 @@ async fn nota_mais_proxima(
     .await
 }
 
-/// A resposta do LLM. Sem nota, a falha sobe e vira a resposta, como sempre foi. Com nota (`teto`
-/// presente), **a falha não leva embora o que a pessoa escreveu**: LLM fora do ar ou pendurado vira
-/// um aviso, e a consulta segue — com a nota na tela e o registro no log.
+/// A resposta do LLM. Sem `limite`, a falha sobe e vira a resposta, como sempre foi. Com ele (o teto de
+/// espera e o aviso), **a falha não leva embora o que já está na mão**: a nota que a pessoa escreveu, ou
+/// a lista de fontes da consulta Geral. LLM fora do ar ou pendurado vira o aviso, e a consulta segue.
 async fn resposta_ou_aviso(
-    teto: Option<Duration>,
+    limite: Option<(Duration, &str)>,
     chamada: impl Future<Output = Result<String>>,
 ) -> Result<String> {
-    let Some(teto) = teto else {
+    let Some((teto, aviso)) = limite else {
         return chamada.await;
     };
     let falha = match tokio::time::timeout(teto, chamada).await {
@@ -523,8 +532,8 @@ async fn resposta_ou_aviso(
         Ok(Err(e)) => e.to_string(),
         Err(_) => format!("excedeu o teto de {} s", teto.as_secs()),
     };
-    warn!("resposta mista indisponível, a nota segue sozinha: {falha}");
-    Ok(SEM_RESPOSTA_MISTA.to_string())
+    warn!("resposta indisponível, segue o aviso: {falha}");
+    Ok(aviso.to_string())
 }
 
 /// O contexto da resposta mista: a nota, num bloco com marcador PRÓPRIO, antes dos documentos
@@ -548,32 +557,37 @@ impl RespostaChat {
     }
 }
 
-/// As fontes de serviços+FAQs, na ordem e com os rótulos do contexto ([`rotulos_servicos_faqs`]).
+/// Uma linha da lista de fontes.
 ///
 /// Payload que não desserializa (não deveria passar pelo boot) ainda gera a linha, com título de
 /// aviso e sem link: a lista tem que ter um item por documento, ou a numeração deixa de bater com a
 /// citação.
+pub(crate) fn fonte(rotulo: String, payload: &str) -> Fonte {
+    match serde_json::from_str::<DocumentoPack>(payload) {
+        Ok(p) => Fonte {
+            rotulo,
+            titulo: geral::titulo(&p),
+            link: p.link,
+            detalhe: None,
+            triagem: None,
+        },
+        Err(_) => Fonte {
+            rotulo,
+            titulo: "[documento ilegível]".to_string(),
+            link: String::new(),
+            detalhe: None,
+            triagem: None,
+        },
+    }
+}
+
+/// As fontes de serviços+FAQs, na ordem e com os rótulos do contexto ([`rotulos_servicos_faqs`]).
 pub(crate) fn fontes_servicos_faqs(svc_payloads: &[&str], faq_payloads: &[&str]) -> Vec<Fonte> {
     let rotulos = rotulos_servicos_faqs(svc_payloads.len(), faq_payloads.len());
     rotulos
         .into_iter()
         .zip(svc_payloads.iter().chain(faq_payloads.iter()))
-        .map(
-            |(rotulo, payload)| match serde_json::from_str::<DocumentoPack>(payload) {
-                Ok(p) => Fonte {
-                    rotulo,
-                    titulo: p.titulo,
-                    link: p.link,
-                    triagem: None,
-                },
-                Err(_) => Fonte {
-                    rotulo,
-                    titulo: "[documento ilegível]".to_string(),
-                    link: String::new(),
-                    triagem: None,
-                },
-            },
-        )
+        .map(|(rotulo, payload)| fonte(rotulo, payload))
         .collect()
 }
 
@@ -642,7 +656,7 @@ pub async fn exec_all_question(
     // Os blocos de serviços e de FAQs em separado, guardados para a TRIAGEM (D-SF-9): ela precisa
     // remontar o contexto sem os descartados, mantendo a numeração original. `None` nos outros tipos.
     let mut blocos_sf: Option<(Vec<String>, Vec<String>)> = None;
-    // A lista de fontes da resposta (D-SF-10): só serviços+faqs a preenchem.
+    // A lista de fontes da resposta: serviços+faqs (D-SF-10) e Geral (D-GER-10) a preenchem.
     let mut fontes: Vec<Fonte> = Vec::new();
     // A nota do usuário (D-USR-*): só serviços+faqs a procura.
     let mut nota: Option<Nota> = None;
@@ -813,6 +827,20 @@ pub async fn exec_all_question(
                 &relacionados,
             )
         }
+        QueryType::Geral => {
+            // O interruptor da entidade (D-GER-9): sem prompt, não há o que redigir.
+            if cfg.geral_prompt.is_none() {
+                return Ok(RespostaChat::so_texto(
+                    "A consulta Geral ainda não está disponível para esta entidade.".to_string(),
+                ));
+            }
+            let achados = geral::buscar(&engine, cfg, &embedding).await?;
+            let m = geral::montar(cfg, engine.docs_root(), achados);
+            info!("Foram selecionadas {} fontes", m.fontes.len());
+            itens_aderencia = m.aderencia;
+            fontes = m.fontes;
+            m.rag
+        }
     };
     tempos.retrieve_ms = t.elapsed().as_millis() as u64;
 
@@ -907,15 +935,29 @@ pub async fn exec_all_question(
                 (None, QueryType::ColecaoUnica(kind)) => {
                     compor_system_prompt(cfg.prompt_de(kind), &rag_resposta)
                 }
+                (None, QueryType::Geral) => {
+                    let hoje = chrono::Local::now().format("%d/%m/%Y").to_string();
+                    let base = cfg.geral_prompt.as_deref().unwrap_or_default();
+                    compor_system_prompt(&base.replace(geral::MARCADOR_HOJE, &hoje), &rag_resposta)
+                }
             };
             trace!("System instructions with RAG: {}", system_prompt);
-            let teto = nota.is_some().then_some(RESPOSTA_MISTA_MAX);
-            let texto = resposta_ou_aviso(teto, llm::chat(&system_prompt, entrada_llm)).await?;
+            let limite = match (&nota, query_type) {
+                (Some(_), _) => Some((RESPOSTA_MISTA_MAX, SEM_RESPOSTA_MISTA)),
+                (None, QueryType::Geral) => Some((geral::REDACAO_MAX, geral::SEM_REDACAO)),
+                _ => None,
+            };
+            let texto = resposta_ou_aviso(limite, llm::chat(&system_prompt, entrada_llm)).await?;
             let corrigida = links::corrigir(&texto, &rag_resposta, &citaveis);
             if corrigida != texto {
                 info!("resposta com link copiado errado pelo modelo: corrigido");
             }
-            corrigida
+            if query_type == QueryType::Geral {
+                debug!("Resposta antes da revisão: {}", corrigida);
+                geral::revisar(&corrigida, &fontes)
+            } else {
+                corrigida
+            }
         }
     };
     tempos.llm_ms = t.elapsed().as_millis() as u64;
@@ -1259,7 +1301,7 @@ mod tests {
     /// A nota é do usuário e já está na mão: o LLM fora do ar ou pendurado não pode escondê-la.
     #[tokio::test]
     async fn com_nota_a_falha_do_llm_vira_aviso_e_sem_nota_ela_sobe() {
-        let teto = Some(Duration::from_millis(20));
+        let teto = Some((Duration::from_millis(20), SEM_RESPOSTA_MISTA));
         let fora_do_ar = || async { Err("sem conexão".into()) };
         assert_eq!(
             resposta_ou_aviso(teto, fora_do_ar()).await.unwrap(),
@@ -1448,6 +1490,7 @@ mod tests {
             QueryType::ColecaoUnica(Kind::Legislacao).label(),
             "legislacao"
         );
+        assert_eq!(QueryType::Geral.label(), "geral");
     }
 
     #[test]
@@ -1758,6 +1801,7 @@ mod tests {
             QueryType::from_code(Some(4)),
             QueryType::ColecaoUnica(Kind::Legislacao)
         );
+        assert_eq!(QueryType::from_code(Some(5)), QueryType::Geral);
         assert_eq!(QueryType::from_code(Some(1)), QueryType::ServicosFaqs);
         assert_eq!(QueryType::from_code(None), QueryType::ServicosFaqs);
         // Unknown code degrades to the default rather than erroring.
