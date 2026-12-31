@@ -1,0 +1,424 @@
+# Estudo: índice geral por assunto (grafos novos, 2027)
+
+**Data:** 31/12/2026 · **Base lida:** `db5b593` (#347) · **Status:** Fases 1 e 2 feitas em 31/12/2026, na branch `indice-assuntos`. Falta o portão da Fase 2: a conferência das 60 ligações pelo mantenedor. O servidor não lê o índice, e o chat não mudou.
+**Para:** implementação pelo Claude Code. Se este texto e o repositório divergirem, o repositório vence.
+**Relação com o que existe:** realiza por outro caminho o item 6 do `docs/ESTUDO-pos-documento.md` ("Grafo de citações cross-coleção"). Não mexe no `canonizar`, no `grafo` nem nas consultas relacionadas do chat.
+
+---
+
+## 1. Resposta curta
+
+O acervo do RS tem cinco coleções sobre o mesmo assunto, tributos, e nenhuma sabe da outra. A proposta é um **índice remissivo**: a entrada é o assunto ("ROT ST"), e ela aponta para a lei, os pareceres, os acórdãos, as FAQs e os serviços que tratam dele.
+
+- **Um arcabouço nacional, uma ficha por estado.** Os assuntos são os mesmos no país. A norma, o nome local e os documentos mudam, e ficam na ficha.
+- **A máquina liga os documentos; as pessoas cuidam só da lista de assuntos.** O índice é gerado por regras, sem LLM, e guarda o trecho que prova cada ligação.
+- **Começa com 30 assuntos do RS**, escolhidos a partir dos documentos e aprovados pelo mantenedor (§3.4). Depois, os mesmos em SP, PR e SC.
+- **O chat não muda até a medição dizer que vale a pena** (Fase 4). A alternativa mais barata, a busca híbrida do PR #243, entra na mesma medição.
+
+O que o código já faz: `auli-collections rs assuntos` lê as cinco árvores e grava `data/rs/extracao/assuntos-index.json`. Leva 11 segundos nos 9.306 documentos do RS.
+
+---
+
+## 2. O problema
+
+### 2.1 O assunto se perde na busca
+
+Busquei "ROT-ST regime optativo de tributação da substituição tributária" na base de produção do RS, em 31/12/2026. Todos estes documentos falam do ROT ST ou citam o artigo dele:
+
+| Documento | Posição na busca vetorial | O chat lê (tipos 2 e 3) |
+|---|---|---|
+| Parecer 21156 | 1º | sim |
+| Parecer 22175, com "ROT ST" no título | 15º | não |
+| Parecer 20093, que cita o art. 25-E | fora dos 20 primeiros | não |
+| Acórdão 456/23 | 12º | não |
+| Acórdão 324/21 | 14º | não |
+
+À frente deles vieram documentos sobre substituição tributária em geral.
+
+### 2.2 O que o RS já tem
+
+| Busca | Função | Onde vale |
+|---|---|---|
+| Vetorial | `search_embedded` | as cinco coleções, uma de cada vez |
+| Por dispositivo em comum | `consultas_relacionadas`, sobre o `dispositivos-index.json` | só Consultas, só no chat, só no RS |
+
+A segunda mostra que ligar pelo dispositivo funciona. O `grafo.json` serve apenas ao visualizador de `tools/grafo/`; o servidor não o lê.
+
+---
+
+## 3. O desenho
+
+### 3.1 Três arquivos
+
+| Arquivo | O que é | Quem mantém | No git? |
+|---|---|---|---|
+| `config/assuntos.toml` | o arcabouço nacional: assuntos, nomes comuns, tributos, aspectos | pessoas | sim |
+| `config/assuntos/<id>.toml` | a ficha do estado: apelidos das normas, nomes locais, dispositivos | pessoas | sim |
+| `data/<id>/extracao/assuntos-index.json` | o índice: assunto → documentos de cada coleção | a máquina | não |
+
+Uma entrada do arcabouço e a ficha dela no RS:
+
+```toml
+# config/assuntos.toml
+[[assunto]]
+id = "rot-st"
+nome = "Regime optativo de tributação da substituição tributária"
+tributos = ["icms"]
+aspectos = ["responsavel", "base-de-calculo", "restituicao"]
+nomes = ["ROT ST", "regime optativo de tributação"]
+relacionados = ["ajuste-st"]
+
+# config/assuntos/rs.toml
+secoes_largas = ["LEGISLAÇÃO ICMS (Convênios, Compensação e Transferência de Saldo Credor, Diferimento etc.)"]
+
+[assunto.rot-st]
+dispositivos = ["ricms-rs:lIII:art25-E", "lei:8820/89:art36-A"]
+nomes = ["definitividade da ST"]
+```
+
+### 3.2 Os três sinais
+
+Um documento entra num assunto por um destes sinais, e o índice guarda qual foi:
+
+| Sinal | Quando | Força |
+|---|---|---|
+| `titulo` | um nome do assunto está no título, na ementa ou na trilha | forte |
+| `dispositivo` | o documento cita um dispositivo do assunto; guarda o trecho | forte |
+| `texto` | o nome só aparece no meio do texto | fraco: fica no índice, não vai ao chat |
+
+Duas exceções, que o acervo completo mostrou serem necessárias:
+
+- **Acórdão:** a citação só é forte na ementa ou no resumo. O corpo transcreve o que as partes alegaram, e só metade das ligações tiradas dele tratava do assunto. No corpo, ela vale como `texto`.
+- **Seção larga do portal:** a ficha lista as seções que juntam vários assuntos, e o nome delas não conta. Sem isso, 141 FAQs de "LEGISLAÇÃO ICMS (…)" entrariam em transferência de saldo credor.
+
+A comparação de nomes usa o `mddoc::slug`, que já ignora caixa, acento e pontuação: "ROT ST", "ROT-ST" e "rot‑st" são o mesmo nome.
+
+### 3.3 A chave do dispositivo
+
+É a gramática do `canonizar`: `ricms-rs:lI:art23:incXXXV`. O módulo é novo (`citacoes.rs`) porque o trabalho é outro: o `canonizar` recebe a citação já recortada pela LLM, e aqui o texto é o do documento inteiro.
+
+| Caso | `canonizar` | `citacoes` |
+|---|---|---|
+| "art. 23, XXXV" sem a palavra "inciso" | perde o inciso | reconhece |
+| "Decreto 37.699/97", que é o RICMS | outra norma | a mesma, pelo apelido da ficha |
+| `6.537/73` e `6.537/1973` | duas chaves | uma |
+| "incisos XIV e XXXV do art. 23" | perde os dois | reconhece os dois |
+| RICMS sem o Livro | chave ambígua: há um art. 23 em cada Livro | descarta, não chuta |
+
+### 3.4 Como os 30 assuntos foram escolhidos
+
+O log de perguntas ainda é pequeno. A escolha partiu dos documentos, que também registram perguntas: uma FAQ, um serviço ou um parecer existe porque alguém precisou dele.
+
+1. **Nome:** vem das seções das FAQs (173) e das classes dos serviços (30).
+2. **Cobertura:** sinal forte em pelo menos 3 das 5 coleções. Sem isso, não há o que ligar.
+3. **Procura:** quantas FAQs, serviços e consultas tratam do assunto. Os acórdãos ficam fora, porque medem conflito, e não dúvida.
+4. **Cota:** IPVA, ITCMD e Simples têm lugar reservado, embora tenham poucos documentos.
+
+Testei cerca de 50 candidatos. Ficaram fora os largos demais (importação, GIA e EFD, energia) e os que só aparecem em acórdão (decadência, documento inidôneo). O mantenedor aprovou os 30 em 31/12/2026.
+
+**O limite do método:** ele mostra o que o portal publicou, não o que mais chega ao atendimento. A Fase 3 confere isso com o log.
+
+### 3.5 Decisões
+
+**Definidas pelo mantenedor em 31/12/2026:**
+
+| Nº | Decisão | Por quê |
+|---|---|---|
+| **D-GRF-1** | Um índice geral que serve às cinco coleções, com o **assunto** como entrada. Nome, artigo ou documento: qualquer um leva à mesma entrada | Quem atende pensa por assunto, não por tipo de documento |
+| **D-GRF-2** | O arcabouço é nacional e de alto nível. O que é do estado fica na ficha | O trabalho feito uma vez serve a todos os estados |
+| **D-GRF-3** | Começar pelos 30 assuntos do RS da §4.1, escolhidos a partir dos documentos; depois SP, PR e SC | Descobrir cedo, e barato, se funciona |
+
+**Propostas por mim, já no patch:**
+
+| Nº | Decisão | Por quê |
+|---|---|---|
+| **D-GRF-4** | Aspecto (isenção, base de cálculo, restituição) é **etiqueta**, não gaveta: um assunto pode ter vários. A lista é curta e provisória | O ROT ST é responsável, base de cálculo e restituição ao mesmo tempo. Numa árvore, seria preciso escolher um lugar só |
+| **D-GRF-5** | O catálogo fica em `config/`; o índice, em `data/<id>/extracao/` | É a divisão que o repositório já tem entre configuração e dado. `extracao/` fica fora de `docs/`, então o `docs_hashes` e o boot não mudam |
+| **D-GRF-6** | Três sinais, com a força registrada | Sem isso, uma menção de passagem pesaria como um parecer inteiro sobre o tema |
+| **D-GRF-7** | Determinístico: sem LLM e sem rede. A mesma árvore dá o mesmo arquivo | Roda a cada atualização, de graça, e o resultado se confere por diff |
+| **D-GRF-8** | A chave vai até o inciso e a alínea. O assunto vale para o dispositivo dele e tudo o que está abaixo | O art. 9º do Livro I trata de veículo para pessoa com deficiência, stents e hortaliças. No nível do artigo, tudo se misturaria |
+| **D-GRF-9** | O `canonizar.rs` e o `dispositivos-index.json` ficam como estão | Mudar as chaves deles muda as consultas relacionadas, que estão em produção (pendência 45) |
+| **D-GRF-10** | Nenhuma mudança no servidor antes da Fase 4 | Se não melhorar as respostas, não se paga |
+| **D-GRF-11** | No acórdão, a citação que só está no corpo é sinal fraco | De 28 conferidas, 14 tratavam do assunto; na ementa e no resumo, 24 de 30 |
+| **D-GRF-12** | A ficha lista as `secoes_largas` do portal. Se uma delas sumir das trilhas, a ferramenta avisa | O portal renomeia seções, e o nome novo voltaria a contar em silêncio |
+
+---
+
+## 4. O que medi
+
+Rodei o código sobre o **pacote público do RS** (`auli.com.br/downloads/rs.zip`, de 31/12/2026, sha256 conferido): 9.306 documentos.
+
+### 4.1 Os 30 assuntos
+
+Documentos com sinal forte em cada coleção, já com as correções da Fase 2:
+
+| Grupo | Assunto | Serviços | FAQs | Legislação | Consultas | Acórdãos |
+|---|---|---|---|---|---|---|
+| ICMS: a regra | `difal` | 1 | 61 | 32 | 24 | 48 |
+| ICMS: a regra | `diferimento-parcial` | 0 | 24 | 16 | 10 | 8 |
+| ICMS: a regra | `antecipacao-fronteira` | 1 | 9 | 6 | 11 | 8 |
+| ICMS: a regra | `bares-restaurantes` | 1 | 27 | 5 | 18 | 1 |
+| ICMS: a regra | `cesta-basica` | 0 | 0 | 4 | 27 | 20 |
+| ICMS: a regra | `credito-presumido-importacao` | 2 | 51 | 2 | 4 | 0 |
+| ICMS: a regra | `transferencia-mesmo-titular` | 1 | 6 | 6 | 1 | 40 |
+| ICMS: a regra | `adicional-pobreza` | 0 | 16 | 5 | 3 | 19 |
+| ICMS: a regra | `credito-ativo-uso-consumo` | 1 | 7 | 13 | 6 | 53 |
+| ICMS-ST | `rot-st` | 2 | 1 | 6 | 6 | 3 |
+| ICMS-ST | `ajuste-st` | 2 | 10 | 6 | 10 | 99 |
+| ICMS-ST | `calculo-st-mva` | 0 | 15 | 14 | 14 | 37 |
+| ICMS-ST | `recuperacao-st` | 0 | 43 | 12 | 23 | 13 |
+| ICMS-ST | `saida-de-produtos-da-st` | 0 | 90 | 2 | 1 | 4 |
+| Cumprimento | `inscricao-estadual` | 11 | 108 | 23 | 11 | 2 |
+| Cumprimento | `nfce` | 5 | 78 | 2 | 3 | 2 |
+| Cumprimento | `nota-produtor-rural` | 1 | 114 | 3 | 0 | 1 |
+| Cumprimento | `transferencia-saldo-credor` | 4 | 9 | 15 | 7 | 5 |
+| Cumprimento | `repeticao-indebito` | 11 | 14 | 5 | 8 | 131 |
+| Cumprimento | `parcelamento` | 9 | 39 | 6 | 0 | 3 |
+| Cumprimento | `certidao-situacao-fiscal` | 2 | 14 | 4 | 0 | 0 |
+| Cumprimento | `divida-ativa-protesto` | 6 | 20 | 12 | 1 | 24 |
+| Simples | `mei` | 5 | 59 | 32 | 1 | 5 |
+| Simples | `exclusao-simples` | 0 | 12 | 9 | 1 | 168 |
+| Simples | `sublimite-simples` | 2 | 2 | 5 | 1 | 3 |
+| IPVA e ITCMD | `ipva-pagamento` | 6 | 9 | 19 | 0 | 0 |
+| IPVA e ITCMD | `veiculo-pcd` | 3 | 5 | 8 | 0 | 0 |
+| IPVA e ITCMD | `itcmd-aliquota` | 1 | 1 | 3 | 0 | 3 |
+| IPVA e ITCMD | `itcmd-base-calculo` | 1 | 1 | 10 | 0 | 42 |
+| Conflito | `impugnacao-lancamento` | 1 | 1 | 4 | 0 | 42 |
+
+São 14 assuntos nas cinco coleções, 12 em quatro e 4 em três. Juntos, alcançam 2.018 documentos distintos do acervo.
+
+### 4.2 Quantos documentos citam um dispositivo
+
+| Coleção | Com dispositivo | Parte |
+|---|---|---|
+| Legislação | 1.610 de 1.610 | 100% |
+| Acórdãos | 4.539 de 4.746 | 96% |
+| Consultas | 362 de 387 | 94% |
+| Serviços | 223 de 427 | 52% |
+| FAQs | 500 de 2.136 | 23% |
+
+Três em cada quatro FAQs não citam artigo. Por isso o nome do assunto é um sinal próprio, e os nomes do catálogo pesam tanto quanto os dispositivos.
+
+### 4.3 Acerto
+
+Conferi lendo a ementa, a trilha e o trecho, sem ler cada documento inteiro. A amostra das ligações traz uma por assunto e coleção, fora a legislação.
+
+| O que conferi | Antes das correções | Versão do patch |
+|---|---|---|
+| Ligações fortes no assunto certo | 85 de 103 (83%) | 92 de 101 (91%) |
+| Só os acórdãos | 17 de 28 (61%) | 22 de 26 (85%) |
+| Chaves de dispositivo certas | 59 de 60 | o erro encontrado foi corrigido |
+
+As duas amostras de ligações são sorteios diferentes. As correções foram quatro: o corpo do acórdão, as seções largas, nomes e dispositivos amplos demais no catálogo e o inciso em lista de artigos ("arts. 124 e 135, III" dava o inciso III também ao 124; eram 165 casos em 48.549 citações).
+
+**O que ainda erra:** documento que cita o artigo de passagem ao tratar de um vizinho. Exemplo: o parecer sobre o regime de bares e restaurantes que menciona o ROT ST.
+
+### 4.4 Outras medidas
+
+- **O caso da §2.1:** o índice acha os cinco documentos do ROT ST, todos com sinal forte.
+- **Nome largo atrapalha.** "Cesta básica" trazia a cesta de medicamentos; "cesta básica de alimentos" não traz.
+- **Dispositivo largo também.** A LC 87/96, art. 8º inteiro, levava dezenas de acórdãos do Ajuste ST para o assunto do cálculo. Com os incisos e parágrafos certos, os acórdãos fortes caíram de 90 para 37.
+- **Outro estado, mesmo código.** Com 25 documentos de SP e uma ficha de sete linhas, o `rot-st` achou 9 das 10 consultas buscadas, sem mudar uma linha de Rust.
+- **Parecer retificado: não vale a pena agora.** Achei 11 pareceres do RS que se apresentam como retificação, reformulação ou esclarecimento de outro. Em só 2 casos encontrei o parecer antigo no acervo, e neles a busca já traz os dois lado a lado.
+- **Tempo:** 11 segundos em `--release`.
+
+---
+
+## 5. As fases
+
+Cada fase termina num portão humano. Trabalhe numa worktree: o `start_server.sh` compila o que estiver no checkout de produção.
+
+### Fase 1 — Aplicar o patch (feita)
+
+```bash
+git worktree add -b indice-assuntos ../auli-indice-assuntos main && cd ../auli-indice-assuntos
+cp <este arquivo> docs/
+awk '/^````diff$/{f=1;next} /^````$/{f=0} f' docs/Estudo-grafos-novos-2027.md > /tmp/assuntos.patch
+git apply --check /tmp/assuntos.patch && git apply /tmp/assuntos.patch
+cd auli-server && cargo fmt --all --check && cargo clippy -p auli-collections --all-targets && cargo test -p auli-collections
+cd .. && bash scripts/tools/check-sem-navi.sh
+```
+
+**Pronto quando:** tudo passa, com 9 testes novos (81 no crate).
+
+O catálogo dos 30 assuntos já vem no patch: `config/assuntos.toml` e `config/assuntos/rs.toml`.
+
+### Fase 2 — Rodar na árvore de produção e conferir (feita; falta o portão)
+
+O subcomando lê `../data`, e a worktree não tem `data/`. Aponte um link para a de produção. O comando só escreve em `data/rs/extracao/assuntos-index.json`, que hoje não existe. **Não commite o link:** o `.gitignore` cobre `/data/*`, e não um link chamado `data`.
+
+```bash
+ln -s <raiz de produção>/data data
+cd auli-server && cargo run --release -p auli-collections -- rs assuntos
+```
+
+1. Compare a tabela impressa com a da §4.1. Diferença pequena é atualização do acervo; diferença grande, investigue.
+2. Trate os avisos `⚠️`. Hoje não há nenhum. "Nenhum documento cita" quase sempre é chave mal escrita na ficha; "nenhuma trilha tem a seção larga" é seção renomeada no portal.
+3. Sorteie 60 ligações fortes (documento, assunto e trecho) e mostre ao mantenedor. A conferência da §4.3 foi minha; esta é a de quem conhece a matéria. **Meta:** 90% corretas.
+4. Todo erro que vier de uma regra vira um caso de teste antes da correção.
+5. Se um nome ou um dispositivo trouxer documento de outro assunto, troque-o no catálogo, não a regra no código.
+
+**Resultado, em 31/12/2026.** Com o patch puro, a tabela saiu idêntica à da §4.1 original, sem avisos. Mas o primeiro sorteio de 60 ligações teve 51 certas, 3 duvidosas e 6 erradas: 85%, abaixo da meta. A causa estava em poucas entradas, e a conferência passou a ser por **motivo**: todas as ligações que um mesmo nome ou artigo traz, lidas juntas.
+
+**Um erro de regra.** Em "arts. 212, IV e V do Livro II e arts. 1º; 3º, 4º, I e III do Livro IV", o corte no `;` separava o art. 1º do Livro dele. Ele ia para o Livro II, e 4 serviços de autorregularização entravam em `inscricao-estadual`. O teste veio antes da correção.
+
+**No catálogo:**
+
+| Assunto | O que trazia documento de outro assunto | Como ficou |
+|---|---|---|
+| `recuperacao-st` | "restituição do ICMS-ST": 23 acórdãos do Pleno sobre a base efetiva | saiu; eles estão em `ajuste-st`, por "complementação do ICMS-ST" |
+| `rot-st` | o art. 36-A da Lei 8.820/89 inteiro | só o § 2º, que é a opção; o artigo é de `ajuste-st` |
+| `credito-ativo-uso-consumo` | "uso e consumo" solto: DIFAL e ST | "bens", "material" ou "materiais" de uso e consumo |
+| `inscricao-estadual` | "CGC/TE" solto: acórdãos de ST com remetente não inscrito | "inscrição no CGC/TE", "dados cadastrais do CGC/TE" e outros |
+| `impugnacao-lancamento` | o art. 28 da Lei 6.537/73, que os acórdãos citam ao falar de prova | saiu; entraram "indeferimento da inicial" e "intempestividade da impugnação" |
+| `bares-restaurantes` | o art. 23, VI, do RICMS: acórdãos sobre o que é bebida | só o art. 38-A |
+| `ipva-pagamento` | o art. 2º da lei do IPVA: serviços de isenção | saiu; entraram "pagar IPVA", "pagamento de IPVA" e outros |
+| `nfce` e `transferencia-mesmo-titular` | duas seções da legislação que juntam vários assuntos | entraram nas `secoes_largas` |
+
+O total quase não mudou: 2.201 ligações fortes antes, 2.189 depois. Os 30 assuntos continuam em pelo menos três coleções.
+
+**Acerto depois das correções**, na minha leitura, em dois sorteios sem nenhuma ligação do primeiro:
+
+| Sorteio | Certas | Duvidosas | Erradas |
+|---|---|---|---|
+| Duas por assunto, em coleções diferentes | 53 | 4 | 3 |
+| 60 ao acaso, entre todas | 55 | 4 | 1 |
+
+Contando a dúvida como erro, são 88% e 92%: em torno da meta, sem folga. O primeiro destes dois sorteios é o que vai ao mantenedor.
+
+**Limites conhecidos, que ficaram como estão:**
+
+- **Citação de passagem.** Um acórdão do Ajuste ST que diz ser "inaplicável" o art. 38-A entra em `bares-restaurantes`; o serviço de isenção de IPVA para táxi entra em `mei`, porque cita o art. 18-A da LC 123.
+- **Intervalo dá só as pontas.** "Arts. 25-A a 25-E" dá o 25-A e o 25-E, e o acórdão entra em `rot-st`.
+- **Lista de parágrafos dá só o primeiro.** "§§ 2º e 3º" dá o § 2º.
+- **"Art. 23 - A restituição…"** é lido como art. 23-A. São 28 chaves em 46.449, e nenhuma muda uma ligação. Escrevi a correção, medi e tirei: 25 linhas para nenhum efeito.
+
+### Fase 3 — Conferir a lista com o log (portão)
+
+Os 30 saíram dos documentos. O log diz se são os que mais chegam ao atendimento.
+
+1. Um script local lê **só a seção `PERGUNTA (ANONIMIZADA)`** dos logs e conta em quantas perguntas aparece o nome de cada assunto. Grava em `data/eval/`, que está fora do git.
+2. Mostre ao mantenedor a contagem e, no terminal, as perguntas sem assunto. Ele decide se algum entra ou sai.
+3. **Não copie pergunta do log para `docs/`, commit, PR ou resposta:** o log tem dado pessoal (`auli_operations.md`, §7.0), e a anonimização pode falhar.
+4. Para assunto novo, proponha os nomes e os dispositivos a partir da coleção `legislacao`, com o par que os fundamenta. O mantenedor aprova.
+
+Com o log pequeno, a ausência de um assunto não prova nada. Não tire assunto só por isso.
+
+### Fase 4 — Medir antes de ligar (portão: seguir ou parar)
+
+**O gabarito.** Trinta perguntas, uma por assunto: do log quando houver, e, quando não houver, escrita pelo mantenedor como o contribuinte perguntaria. Não use título de FAQ como pergunta: a busca acharia a própria FAQ. Para cada uma, o mantenedor marca os documentos que deveriam aparecer, **sem olhar o índice**. Se olhar, a medição só confirma o que o índice já diz.
+
+**As três colunas:**
+
+| Coluna | O que é |
+|---|---|
+| A | a consulta Geral de hoje |
+| B | A + o índice de assuntos, pela regra da §6 |
+| C | A + a busca híbrida do PR #243 |
+
+**O que contar:** quantos documentos do gabarito cada coluna encontra, e quantos dos acrescentados não têm a ver com a pergunta.
+
+**Critério proposto para seguir com a B:** ela acha documento que faltava em pelo menos 10 das 30 perguntas, e no máximo 1 em cada 4 documentos acrescentados é irrelevante. **Se a C resolver o mesmo, prefira a C:** é mais barata e não tem catálogo para manter. O caso da §2.1, sozinho, a C talvez resolva, porque o nome está no título.
+
+Faça a medição como módulo `#[cfg(test)]` com testes `#[ignore]`, no molde do `fase0_hibrida.rs` do PR #243. Nenhum caminho de produção muda.
+
+### Fase 5 — Ligar à consulta Geral (só se a Fase 4 aprovar)
+
+Está na §6. Entra junto o passo `assuntos` no `scripts/build-packs.sh`, ao lado do laço do `indice` e só para a entidade que tiver ficha. Sem isso, a árvore muda e o índice fica velho.
+
+### Fase 6 — SP, PR e SC
+
+Um arquivo novo por estado (`config/assuntos/sp.toml`), sem código. Se um estado exigir mudança no Rust, pare e descreva o caso. Esses três não têm a coleção `legislacao`: o dispositivo sai das consultas, e a coluna da lei fica vazia.
+
+---
+
+## 6. A regra do chat (Fase 5)
+
+A função fica no `auli-retrieval`, ao lado de `consultas_relacionadas`, com a mesma regra de degradação: **índice ausente ou ilegível devolve vazio**, e a entidade sem ficha se comporta como hoje.
+
+```rust
+/// Os documentos do assunto da pergunta que a busca vetorial não trouxe.
+/// `ranking` = por coleção, todos os doc_path, do mais próximo da pergunta ao mais distante, e quantos
+/// deles já vieram.
+pub fn documentos_do_assunto(
+    docs_root: &Path,
+    entity_id: &str,
+    pergunta: &str,
+    ranking: &[(Kind, Vec<String>, usize)],
+) -> Vec<(Kind, String)>
+```
+
+**Como descobrir o assunto da pergunta:**
+
+1. Um nome do assunto está na pergunta (mesma comparação do índice). Se dois nomes casarem, vale o mais longo.
+2. Se nenhum casar: o assunto a que pertencem, por sinal forte, documentos de **pelo menos duas coleções** entre os 3 primeiros de cada uma.
+3. No máximo 2 assuntos. Sem assunto, nada muda.
+
+**O que acrescentar:** até 3 documentos por coleção, só de sinal forte, que ainda não vieram: **os mais próximos da pergunta**. A ordem do índice não basta, porque alguns assuntos têm mais de cem documentos fortes. O `query_scored` do `vector-store`, chamado com `len()`, já devolve a coleção inteira em ordem.
+
+**Onde entram:**
+
+- Legislação, consultas, serviços e FAQs vão ao contexto, no fim de cada coleção, com a numeração corrida. O corte de 0,40 das consultas (D-GER-6) não se aplica a eles, porque quem os escolheu foi o assunto; a distância só os ordena.
+- **Acórdãos vão só à lista de fontes** (D-GER-3).
+- Na ADERÊNCIA do log, a distância e o assunto: `consulta (pelo assunto rot-st)`.
+- FAQ de programa encerrado continua de fora (D-GER-21).
+
+**Quando algo falha:** `doc_path` que não está no pack é ignorado, com um `warn!`. O índice pode estar um passo atrás da árvore, e isso não derruba a pergunta.
+
+**Testes:** pergunta com o nome; pergunta sem o nome, com o assunto vindo de duas coleções; só uma coleção (não ativa); documento já achado (não repete); índice ausente (saída idêntica à de hoje). Confirme cada um por mutação.
+
+---
+
+## 7. O que já foi verificado
+
+| Verificação | Resultado |
+|---|---|
+| `cargo test -p auli-collections` | 82 passam (10 novos) |
+| `cargo clippy` e `cargo fmt --check` no crate | sem avisos |
+| Rodar no acervo público completo | 9.306 documentos, sem aviso; 9.307 na árvore de produção, idem |
+| Mutação, em 13 defeitos | os testes pegam os 13 (2 testes precisaram de reforço) |
+| Rodar duas vezes | o mesmo arquivo, byte a byte |
+| Patch extraído deste arquivo e aplicado sobre `db5b593` e `f5cf36c` | aplica e passa |
+
+As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; dar chave ao RICMS sem o Livro; cortar o período em "inc."; casar o inciso X com o XL; comparar nomes sem fronteira de palavra. A sétima era da retificação de pareceres, que saiu do patch. As seis novas: contar a seção larga; tratar o corpo do acórdão como sinal forte; ignorar a citação dele; calar o aviso de seção larga; dar o inciso a todos os artigos da lista; dar ao último o inciso que vem antes dela.
+
+---
+
+## 8. Fora da primeira versão
+
+- **Pareceres retificados** (§4). Vale rever em SP, que tem 7.455 consultas; não medi.
+- **Índice na tela** (uma aba "Assuntos"). Depois que o conteúdo estiver bom.
+- **Artigo na pergunta** ("o que trata do art. 23, XXXV?"). O `citacoes.rs` já sabe ler; falta levá-lo a um crate que o servidor enxergue.
+- **IN DRP 45/98, convênios e Apêndices sem artigo.** Os serviços citam muito a IN, mas ela não está no acervo.
+- **Ferramenta MCP por assunto.**
+- **Grafo desenhado com os assuntos.** O `assuntos-index.json` já tem nós e arestas para isso.
+- **LLM para as FAQs sem artigo nem nome.** Só se a Fase 4 mostrar que elas fazem falta.
+- **Vocabulários públicos.** O [tesauro do STJ](https://arquivocidadao.stj.jus.br/index.php/direito-tributario) e a tabela de assuntos do CNJ podem ajudar a nomear assuntos. Foram feitos para processos judiciais, e não conferi se cobrem cadastro, nota fiscal e guia.
+
+---
+
+## 9. Decisões suas
+
+| Nº | Pergunta | Minha recomendação |
+|---|---|---|
+| 1 | As decisões D-GRF-4 a D-GRF-12 estão certas? | Sim, como estão |
+| 2 | Certidão de quitação do ITCD, que estava na semente e não entrou nos 30, volta? | Só se o log mostrar procura. Tem 2 serviços e 1 par de legislação |
+| 3 | O critério da Fase 4 (10 de 30 perguntas; no máximo 1 irrelevante em 4) | Bom para começar. Mude antes de medir, não depois |
+| 4 | Quem mantém o catálogo depois dos 30? | Uma pessoa por vez, com mudança por PR |
+
+---
+
+## 10. Riscos e o que não verifiquei
+
+- **A conferência é minha, não de quem conhece a matéria.** Li a ementa e o trecho, não o documento inteiro. O portão da Fase 2 refaz isso com o mantenedor.
+- **A escolha dos 30 não passou pelo log.** O portal publica muito sobre um tema novo e pouco sobre um antigo (§3.4).
+- **Não medi se as respostas do chat melhoram.** É a pergunta da Fase 4.
+- **O acórdão aplica a lei da época dos fatos**, e a `legislacao` traz a redação de 2027 em parte das normas. O mesmo artigo pode ter mudado. O índice liga pelo número do artigo e não sabe disso; o `rs-geral.txt` já avisa o modelo.
+- **Trecho com muitas normas confunde a regra.** O erro que conheço vem de "RICMS (art. 108-B Livro II, art. 33 Livro I, inc. II art. 26 Livro II, inc. I art. 60 …)".
+- **O catálogo pode envelhecer.** Assunto novo só entra se alguém o escrever. Trinta são fáceis de manter; trezentos, não.
+
+---
+
+## Anexo — o patch
+
+O patch saiu deste documento ao ser aplicado: o código e o catálogo estão no git, nos três primeiros commits da branch `indice-assuntos`. O primeiro é o patch como veio; os outros dois são as correções da Fase 2.
