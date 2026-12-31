@@ -434,15 +434,18 @@ impl Vetorizador for Embedder {
 /// Cobre TODOS os documentos da coleção, não só o delta a vetorizar: sem tokenizer, contar é de
 /// graça, e o número que interessa é o da coleção.
 fn relatar_teto(kind: Kind, items: &[Documento]) {
+    let teto = match kind {
+        Kind::Servicos => auli_contract::TETO_SERVICO,
+        _ => auli_contract::TETO_TEXT_TO_EMBED,
+    };
     let cortadas = items
         .iter()
-        .filter(|d| d.text_to_embed().chars().count() >= auli_contract::TETO_TEXT_TO_EMBED)
+        .filter(|d| d.text_to_embed().chars().count() >= teto)
         .count();
     if cortadas > 0 {
         println!(
-            "✂️  {kind}: {cortadas} de {} keys no teto de {} chars — a cauda não entra no vetor",
-            items.len(),
-            auli_contract::TETO_TEXT_TO_EMBED
+            "✂️  {kind}: {cortadas} de {} keys no teto de {teto} chars — a cauda não entra no vetor",
+            items.len()
         );
     }
 }
