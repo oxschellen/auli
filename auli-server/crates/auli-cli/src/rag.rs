@@ -591,15 +591,21 @@ async fn resposta_ou_aviso(
     chamada: impl Future<Output = Result<String>>,
 ) -> Result<String> {
     let Some((teto, aviso)) = limite else {
-        return chamada.await;
+        return Ok(colchetes_comuns(&chamada.await?));
     };
     let falha = match tokio::time::timeout(teto, chamada).await {
-        Ok(Ok(texto)) => return Ok(texto),
+        Ok(Ok(texto)) => return Ok(colchetes_comuns(&texto)),
         Ok(Err(e)) => e.to_string(),
         Err(_) => format!("excedeu o teto de {} s", teto.as_secs()),
     };
     warn!("resposta indisponível, segue o aviso: {falha}");
     Ok(aviso.to_string())
+}
+
+/// Troca `【FAQ 1】`, que é a citação de fábrica do gpt-oss, por `[FAQ 1]`, a única que a tela reconhece.
+/// O modelo cerca assim também os links, e o `】` entraria no endereço.
+fn colchetes_comuns(texto: &str) -> String {
+    texto.replace('【', "[").replace('】', "]")
 }
 
 /// O contexto da resposta mista: a nota, num bloco com marcador PRÓPRIO, antes dos documentos
@@ -1471,6 +1477,23 @@ mod tests {
         assert_eq!(mista.unwrap(), "Confirma.");
 
         assert!(resposta_ou_aviso(None, fora_do_ar()).await.is_err());
+    }
+
+    /// Com e sem teto de tempo: toda resposta do chat sai com o colchete que a tela reconhece.
+    #[tokio::test]
+    async fn colchete_de_fabrica_do_modelo_vira_o_comum() {
+        for limite in [None, Some((Duration::from_secs(5), SEM_RESPOSTA_MISTA))] {
+            let modelo = async {
+                Ok(
+                    "Peça a baixa 【FAQ 1】 em 【https://x.gov.br/s?id=2】, não [CPF 1]."
+                        .to_string(),
+                )
+            };
+            assert_eq!(
+                resposta_ou_aviso(limite, modelo).await.unwrap(),
+                "Peça a baixa [FAQ 1] em [https://x.gov.br/s?id=2], não [CPF 1]."
+            );
+        }
     }
 
     #[test]

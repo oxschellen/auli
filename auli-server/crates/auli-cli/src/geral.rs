@@ -279,11 +279,10 @@ pub(crate) fn revisar(resposta: &str, fontes: &[Fonte]) -> String {
     podar(&acertar_citacoes(resposta, fontes), fontes)
 }
 
-/// Põe as citações na grafia da lista de fontes, a única que a tela reconhece. São dois deslizes do
-/// modelo: `【Legislação 1】`, que é a citação de fábrica do gpt-oss, e `[Parecer 26355]`, com o número do
-/// parecer no lugar da posição dele na lista.
+/// Põe as citações na grafia da lista de fontes, a única que a tela reconhece: o modelo escreve
+/// `[Parecer 26355]`, com o número do parecer no lugar da posição dele na lista.
 fn acertar_citacoes(resposta: &str, fontes: &[Fonte]) -> String {
-    let mut resposta = resposta.replace('【', "[").replace('】', "]");
+    let mut resposta = resposta.to_string();
     for f in fontes {
         let Some((fonte, _)) = f.rotulo.rsplit_once(' ') else {
             continue;
@@ -746,7 +745,7 @@ mod tests {
         f[2].titulo = "O que mudou em 2027".into();
         assert_eq!(
             acertar_citacoes(
-                "O Parecer 26355 diz [Parecer\u{202f}26355] [Parecer 12119] 【Legislação 1】 [Parecer 99999].",
+                "O Parecer 26355 diz [Parecer\u{202f}26355] [Parecer 12119] [Legislação 1] [Parecer 99999].",
                 &f
             ),
             "O Parecer 26355 diz [Parecer 2] [Parecer 12] [Legislação 1] [Parecer 99999]."
