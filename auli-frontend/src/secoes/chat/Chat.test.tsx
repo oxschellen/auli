@@ -17,9 +17,9 @@ vi.mock("axios", () => ({
 /** O Chat exige uma entidade: a da aba de estado em que ele estaria. */
 const RS = getEntity("rs")!;
 
-const montar = () =>
+const montar = (entity = RS) =>
   renderWithProvider(
-    <EntityProvider entity={RS}>
+    <EntityProvider entity={entity}>
       <Chat />
     </EntityProvider>,
   );
@@ -170,11 +170,12 @@ describe("o código do usuário na consulta (D-USR-13)", () => {
   it.each([
     ["1", "1234567890"],
     ["2", undefined],
+    ["5", undefined],
   ])("tipo %s manda o código %s: as notas só entram em Serviços + FAQs", async (tipo, codigo) => {
     vi.mocked(axios.post).mockClear();
     localStorage.setItem("auli.questionType", tipo);
     act(() => guardarCodigo("1234567890"));
-    montar();
+    montar({ ...RS, geral: true });
     fireEvent.change(screen.getByLabelText("Sua pergunta"), {
       target: { value: "Qual o prazo para pagar o ICMS da empresa?" },
     });

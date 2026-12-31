@@ -25,13 +25,28 @@ interface FontesProps {
   destaque?: string | null;
 }
 
-const Item = ({ f, idBase, ativo }: { f: Fonte; idBase: string; ativo: boolean }) => {
+/** A coluna dos rótulos, pelo mais longo da lista: "Serviço 5" pede bem menos que "Acórdão TARF 3". */
+const larguraDoRotulo = (fontes: Fonte[]) => `${Math.max(...fontes.map((f) => f.rotulo.length))}ch`;
+
+const Item = ({
+  f,
+  idBase,
+  ativo,
+  largura,
+}: {
+  f: Fonte;
+  idBase: string;
+  ativo: boolean;
+  largura: string;
+}) => {
   const descartada = f.triagem === "descarta";
   return (
     <Flex
       id={`${idBase}-${ancora(f.rotulo)}`}
-      align="center"
-      wrap="wrap"
+      // Na tela larga, o título longo quebra AO LADO do rótulo, e não embaixo dele; na estreita, os
+      // dois empilham.
+      align="baseline"
+      wrap={{ base: "wrap", md: "nowrap" }}
       columnGap={2.5}
       rowGap={0.5}
       px={2}
@@ -45,7 +60,7 @@ const Item = ({ f, idBase, ativo }: { f: Fonte; idBase: string; ativo: boolean }
       <Text
         as="span"
         flex="none"
-        minW="64px"
+        minW={largura}
         fontSize="12px"
         fontWeight="700"
         color={ativo ? "accent.strong" : "inherit"}
@@ -73,6 +88,7 @@ const Item = ({ f, idBase, ativo }: { f: Fonte; idBase: string; ativo: boolean }
           as="span"
           fontSize="12px"
           fontWeight="600"
+          flex="none"
           px={1.5}
           lineHeight="20px"
           borderRadius="6px"
@@ -132,8 +148,8 @@ const Alternar = ({
 );
 
 /**
- * As fontes da resposta de Serviços + FAQs, em três grupos (D-UI-8; antes era uma lista única
- * recolhida, D-SF-10).
+ * As fontes da resposta de Serviços + FAQs e da Geral, em três grupos (D-UI-8; antes era uma lista
+ * única recolhida, D-SF-10).
  *
  * As **citadas** ficam sempre à vista: são poucas e são o que sustenta o texto. As **consideradas**
  * — inclusive as `condicional`, a alternativa que o texto às vezes omite — abrem por padrão só
@@ -142,6 +158,7 @@ const Alternar = ({
  */
 export const Fontes = ({ fontes, citados, idBase, destaque = null }: FontesProps) => {
   const g = agruparFontes(fontes, citados);
+  const comum = { idBase, largura: larguraDoRotulo(fontes) };
   const [consideradasAbertas, setConsideradasAbertas] = useState(g.citadas.length === 0);
   const [descartadasAbertas, setDescartadasAbertas] = useState(false);
 
@@ -170,7 +187,7 @@ export const Fontes = ({ fontes, citados, idBase, destaque = null }: FontesProps
       {g.citadas.length > 0 && (
         <Grupo titulo="Citadas na resposta">
           {g.citadas.map((f) => (
-            <Item key={f.rotulo} f={f} idBase={idBase} ativo={destaque === f.rotulo} />
+            <Item key={f.rotulo} f={f} {...comum} ativo={destaque === f.rotulo} />
           ))}
         </Grupo>
       )}
@@ -179,7 +196,7 @@ export const Fontes = ({ fontes, citados, idBase, destaque = null }: FontesProps
         (consideradasAbertas ? (
           <Grupo titulo="Também consideradas">
             {g.consideradas.map((f) => (
-              <Item key={f.rotulo} f={f} idBase={idBase} ativo={destaque === f.rotulo} />
+              <Item key={f.rotulo} f={f} {...comum} ativo={destaque === f.rotulo} />
             ))}
           </Grupo>
         ) : (
@@ -198,7 +215,7 @@ export const Fontes = ({ fontes, citados, idBase, destaque = null }: FontesProps
           {descartadasAbertas && (
             <Flex direction="column" gap={1} mt={1}>
               {g.descartadas.map((f) => (
-                <Item key={f.rotulo} f={f} idBase={idBase} ativo={destaque === f.rotulo} />
+                <Item key={f.rotulo} f={f} {...comum} ativo={destaque === f.rotulo} />
               ))}
             </Flex>
           )}

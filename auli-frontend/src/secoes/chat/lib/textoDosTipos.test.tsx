@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
 import { EntityProvider } from "../../../contexto/EntityContext";
-import { getEntity } from "../../../contexto/entities";
+import { ENTITIES, getEntity } from "../../../contexto/entities";
 import { TIPOS, useTipos } from "./textoDosTipos";
 
 const naAba = (id: string) => {
@@ -45,5 +45,15 @@ describe("textos dos tipos de consulta — o tribunal do tipo 3 (D-TAT-4)", () =
       TIPOS["3"],
     );
     expect(renderHook(() => useTipos()).result.current).toBe(TIPOS);
+  });
+});
+
+describe("o texto da Geral", () => {
+  it("nomeia as cinco fontes: entidade sem uma delas precisa de texto próprio antes de ligar", () => {
+    const fontes = ["legislacao", "consultas", "acordaos", "servicos", "faqs"] as const;
+    const incompletas = ENTITIES.filter(
+      (e) => e.geral && !fontes.every((c) => e.collections.includes(c)),
+    );
+    expect(incompletas.map((e) => e.id)).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dividirSecoes } from "./secoes";
+import { dividirSecoes, soltarTitulos } from "./secoes";
 
 describe("dividirSecoes", () => {
   it("separa rótulo em negrito sozinho na linha", () => {
@@ -36,5 +36,30 @@ describe("dividirSecoes", () => {
     const s = dividirSecoes("**Resumo**\nA.\n```\n**Detalhes**\n```\n**Resumo**\nB.");
     expect(s.detalhes).toBeNull();
     expect(s.resumo).toContain("**Resumo**\nB.");
+  });
+
+  it("os títulos da consulta Geral caem nas mesmas duas seções", () => {
+    const s = dividirSecoes(
+      "**Resposta simplificada**\nNão incide.\n\n**Resposta completa**\n**O que diz a lei**\n- item",
+    );
+    expect(s).toEqual({
+      antes: "",
+      resumo: "Não incide.",
+      detalhes: "**O que diz a lei**\n- item",
+    });
+  });
+
+  it("prosa que começa com o título da Geral NÃO é rótulo", () => {
+    expect(dividirSecoes("Resposta completa só com o contrato social.").detalhes).toBeNull();
+  });
+});
+
+describe("soltarTitulos", () => {
+  it("isola a linha que é só um título em negrito, e só ela", () => {
+    expect(soltarTitulos("- item\n**Como fazer**\nPeça no portal.")).toBe(
+      "- item\n\n**Como fazer**\n\nPeça no portal.",
+    );
+    const prosa = "**Atenção** ao prazo.\n- **Parecer nº 1**: vale.";
+    expect(soltarTitulos(prosa)).toBe(prosa);
   });
 });

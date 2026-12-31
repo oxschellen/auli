@@ -61,6 +61,7 @@ const body = entities
       `    state: ${JSON.stringify(e.state)},\n` +
       `    collections: [${(e.collections ?? []).map((c) => JSON.stringify(c)).join(", ")}],\n` +
       `    tribunal: { sigla: ${JSON.stringify(e.tribunal ?? TRIBUNAL.sigla)}, nome: ${JSON.stringify(e.tribunal_nome ?? TRIBUNAL.nome)} },\n` +
+      `    geral: ${Boolean(e.prompt_geral)},\n` +
       `  },`,
   )
   .join("\n");
@@ -92,6 +93,9 @@ export interface Entity {
    *  nome à descrição, ao placeholder e aos exemplos do tipo "3" do chat (a aba e o seletor dizem
    *  só "Acórdãos"). Default do registry: o TARF do RS. */
   tribunal: { sigla: string; nome: string };
+  /** Se o chat oferece a consulta Geral (tipo "5"): a entidade tem \`prompt_geral\` no registry
+   *  (D-GER-9). Sem ele, o servidor não tem com que redigir a resposta. */
+  geral: boolean;
 }
 
 export const ENTITIES: Entity[] = [

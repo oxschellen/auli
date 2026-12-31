@@ -1,4 +1,5 @@
 import type { Fonte } from "../../../api/chat";
+import { rotulosCitados } from "./citacoes";
 
 /**
  * A lista de fontes em três grupos (D-UI-8), na ordem do contexto dentro de cada um:
@@ -22,4 +23,19 @@ export function agruparFontes(fontes: Fonte[], citados: Set<string>): FontesAgru
     else g.consideradas.push(f);
   }
   return g;
+}
+
+/**
+ * O texto a copiar, com as fontes que ELE cita no fim (D-GER-16). Fora do Auli, `[Legislação 1]` é a
+ * posição numa lista que quem recebe não tem.
+ */
+export function comFontesCitadas(texto: string, fontes: Fonte[]): string {
+  const citados = rotulosCitados(
+    texto,
+    fontes.map((f) => f.rotulo),
+  );
+  const linhas = fontes
+    .filter((f) => citados.has(f.rotulo))
+    .map((f) => `- ${f.rotulo}: ${f.titulo}${f.link && ` — ${f.link}`}`);
+  return linhas.length > 0 ? `${texto}\n\nFontes citadas:\n${linhas.join("\n")}` : texto;
 }

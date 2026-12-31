@@ -42,7 +42,7 @@ interface RespostaDoServidor {
   /** UUID do registro de auditoria (D-LOG-2). **Ausente quando a gravação falhou** — o chat não
    *  falha por causa do log, só deixa de oferecer o ícone. */
   log_id?: string;
-  /** Fontes recuperadas (D-SF-10). Só vem em Serviços + FAQs; ausente nos demais tipos. */
+  /** Fontes recuperadas (D-SF-10). Só vem em Serviços + FAQs e na Geral; ausente nos demais tipos. */
   fontes?: Fonte[];
   /** A nota do usuário que responde à pergunta (D-USR-*). Com ela, `answer` é a resposta mista. */
   nota?: Nota;
