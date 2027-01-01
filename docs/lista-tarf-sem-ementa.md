@@ -15,6 +15,9 @@ varredura. Para reproduzir, o corpo limpo de qualquer um sai de
 Os nomes das partes aparecem como o tribunal os publicou: alguns acórdãos vêm com o recorrente
 redigido pela própria origem (`RECORRENTE: (...)`), outros não. Não mexemos em nenhum dos dois.
 
+> **Atualização de 01/01/2027.** A conclusão acima estava errada para os de 2020 em diante: dos doze desta lista,
+> **nove entram no acervo** com o coletor de hoje e três continuam fora. Ver [o que mudou](#mudou-2027), no fim.
+
 ---
 
 ## A — sem ementa escrita pelo tribunal (19)
@@ -121,3 +124,22 @@ O corpo devolvido pela API é a frase `ACÓRDÃO INEXISTENTE`. O descarte está 
 | 8 | `ACÓRDÃO Nº 949/09` | 19 c | [portal](https://tarf.sefaz.rs.gov.br/documento/05a41cb3-ee2d-4247-867b-fc1e4699230b) |
 | 9 | `ACÓRDÃO PLENO 001/24` | 20 c | [portal](https://tarf.sefaz.rs.gov.br/documento/6e39137d-67c5-4a1f-070f-08dcbaf9a37a) |
 | 10 | `ACÓRDÃO PLENO 045/23` | 20 c | [portal](https://tarf.sefaz.rs.gov.br/documento/147e3404-eddd-46cc-d688-08dbbb984e1e) |
+
+---
+
+<a id="mudou-2027"></a>
+
+## O que mudou em 01/01/2027
+
+O acervo guarda só de 2020 em diante (D-TARF-9), e dessa faixa esta lista tem doze. Relidos um a um no portal:
+
+| Acórdãos | O que era | Como entra |
+|---|---|---|
+| 629/25, 630/25, 692/25, 693/25, 694/25, 695/25 | a ementa existe, mas sem o rótulo `EMENTA` | é lida depois da linha `DECISÃO DE 1ª INSTÂNCIA Nº` |
+| 054/20 | o rótulo `EMENTA:` está vazio, e o texto fica na linha de baixo | idem |
+| 142/20 | o único publicado sem ementa | a decisão fica no lugar da ementa, e o começo do relatório, no do resumo; tudo é texto do acórdão |
+| 162/21 | o portal tem duas cópias do mesmo dia, e o coletor ficava com a que só tem o número | é lida a outra cópia (`8973275e-4a75-49a5-11bd-08da5b5871c3`) |
+| 400/24, Pleno 001/24, Pleno 045/23 | a página, o PDF e a versão anterior só têm o número do acórdão, e não há outra cópia | continuam fora; só o tribunal pode publicar o texto |
+
+A frase "`ACÓRDÃO INEXISTENTE`" do grupo B não vale para os quatro de 2020 em diante: o corpo deles é só o número,
+por exemplo "ACÓRDÃO 400/24". Os de 2005 a 2019 não foram relidos.
