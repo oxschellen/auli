@@ -103,6 +103,8 @@ const ANOMALIAS: &str = "../data/rs/raw/acordaos-anomalias.txt";
 const UA: &str =
     "AuliBot/0.1 (+https://github.com/oxschellen/auli; carlos.schellenberger@gmail.com)";
 const COURTESY: Duration = Duration::from_millis(1000);
+/// O maior corpo conhecido tem 14 MB (o 233/23, com 11 imagens em base64); o `ureq` para em 10 MB.
+const LIMITE_BYTES: u64 = 64 * 1024 * 1024;
 /// Aceito pelo portal (46 páginas para os ~22,6k acórdãos).
 const TAM_PAGINA_LISTAGEM: usize = 500;
 /// Teto validado pelo servidor para o `DocumentoHtml` (aceita 10–4000).
@@ -520,6 +522,16 @@ enum Cache {
     Ignorar,
 }
 
+/// Como a API é pedida, na listagem e no corpo.
+fn opcoes() -> GetOpts<'static> {
+    GetOpts {
+        log_prefix: "RS-tarf",
+        accept: Some("application/json"),
+        limite_bytes: Some(LIMITE_BYTES),
+        ..GetOpts::default()
+    }
+}
+
 /// GET com cache. Cortesia só em requisição real: cache hit não dorme (como o resto da frota).
 fn buscar(agent: &ureq::Agent, url: &str, use_cache: bool, modo: Cache) -> Result<String> {
     if (modo == Cache::Preferir || use_cache)
@@ -527,12 +539,7 @@ fn buscar(agent: &ureq::Agent, url: &str, use_cache: bool, modo: Cache) -> Resul
     {
         return Ok(cached);
     }
-    let opts = GetOpts {
-        log_prefix: "RS-tarf",
-        accept: Some("application/json"),
-        ..GetOpts::default()
-    };
-    let corpo = get_string(agent, url, &opts)?;
+    let corpo = get_string(agent, url, &opcoes())?;
     cache::write(CACHE_BASE, CACHE_KIND, url, &corpo);
     sleep(COURTESY);
     Ok(corpo)
@@ -913,6 +920,29 @@ mod tests {
         assert_eq!(ano("Acórdão 00121"), None);
         assert!(no_escopo("ACÓRDÃO 001/20") && no_escopo("Acórdão 36721"));
         assert!(!no_escopo("ACÓRDÃO 1389/12") && !no_escopo("ACÓRDÃO 475/19"));
+    }
+
+    #[test]
+    fn corpo_maior_que_10_mb_chega_inteiro() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        // O tamanho do 233/23.
+        let tamanho = 14 * 1024 * 1024;
+        std::thread::spawn(move || {
+            for conexao in listener.incoming() {
+                let mut s = conexao.unwrap();
+                let _ = s.read(&mut [0u8; 4096]);
+                // Quem recusa o corpo fecha a conexão no meio: o erro de escrita não é do teste.
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {tamanho}\r\nConnection: close\r\n\r\n{}",
+                    "a".repeat(tamanho)
+                );
+            }
+        });
+        let corpo = get_string(&build_agent(UA, None), &url, &opcoes()).unwrap();
+        assert_eq!(corpo.len(), tamanho);
     }
 
     /// 510/24 — layout moderno, aparado depois do início do RELATÓRIO.
