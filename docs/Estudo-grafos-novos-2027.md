@@ -1,6 +1,6 @@
 # Estudo: índice geral por assunto (grafos novos, 2027)
 
-**Data:** 31/12/2026 · **Base lida:** `db5b593` (#347) · **Status:** Fases 1 e 2 feitas em 31/12/2026 (#350); Fase 3 feita em 01/01/2027, com quatro assuntos novos: são 34. Falta o portão da Fase 2: a conferência das 60 ligações pelo mantenedor. O servidor não lê o índice, e o chat não mudou.
+**Data:** 31/12/2026 · **Base lida:** `db5b593` (#347) · **Status:** Fases 1 e 2 feitas em 31/12/2026 (#350); Fase 3 feita em 01/01/2027, com quatro assuntos novos: são 34. Fase 4 medida em 01/01/2027, com a recomendação de **parar**: o índice não vai ao chat, e as Fases 5 e 6 não começam. Falta o portão da Fase 2: a conferência das 60 ligações pelo mantenedor. O servidor não lê o índice, e o chat não mudou.
 **Para:** implementação pelo Claude Code. Se este texto e o repositório divergirem, o repositório vence.
 **Relação com o que existe:** realiza por outro caminho o item 6 do `docs/ESTUDO-pos-documento.md` ("Grafo de citações cross-coleção"). Não mexe no `canonizar`, no `grafo` nem nas consultas relacionadas do chat.
 
@@ -13,7 +13,7 @@ O acervo do RS tem cinco coleções sobre o mesmo assunto, tributos, e nenhuma s
 - **Um arcabouço nacional, uma ficha por estado.** Os assuntos são os mesmos no país. A norma, o nome local e os documentos mudam, e ficam na ficha.
 - **A máquina liga os documentos; as pessoas cuidam só da lista de assuntos.** O índice é gerado por regras, sem LLM, e guarda o trecho que prova cada ligação.
 - **Começa com 30 assuntos do RS**, escolhidos a partir dos documentos e aprovados pelo mantenedor (§3.4). O log acrescentou quatro (Fase 3). Depois, os mesmos em SP, PR e SC.
-- **O chat não muda até a medição dizer que vale a pena** (Fase 4). A alternativa mais barata, a busca híbrida do PR #243, entra na mesma medição.
+- **O chat não muda.** A medição da Fase 4 não aprovou a ligação: o índice acha documento que faltava, mas cerca de 2 em cada 3 dos que acrescenta não ajudam. A busca híbrida do PR #243, medida junto, também não passou.
 
 O que o código já faz: `auli-collections rs assuntos` lê as cinco árvores e grava `data/rs/extracao/assuntos-index.json`. Leva 11 segundos nos 9.306 documentos do RS.
 
@@ -380,17 +380,59 @@ Quatro entraram sem passar limpo por essa regra, e a Fase 4 dirá se atrapalham:
 
 Faça a medição como módulo `#[cfg(test)]` com testes `#[ignore]`, no molde do `fase0_hibrida.rs` do PR #243. Nenhum caminho de produção muda.
 
-### Fase 5 — Ligar à consulta Geral (só se a Fase 4 aprovar)
+**Resultado, em 01/01/2027: nenhuma coluna passa no critério.** A recomendação é parar.
+
+**Como foi medido, e o que mudou em relação ao texto acima.** As mudanças foram feitas antes de julgar qualquer documento:
+
+- **As perguntas** são 34, uma por assunto (Anexo B). Foram escritas pelo Claude, como o contribuinte perguntaria, e o mantenedor mandou usá-las como estão. Nenhuma veio do log, e nenhuma é título de documento.
+- **Uma quarta coluna, a D:** A mais os documentos seguintes da mesma busca. É o controle, e diz se bastaria mostrar mais do mesmo. B, C e D acrescentam até 3 documentos por coleção.
+- **O gabarito** é feito só dos documentos que alguma coluna acrescenta, e não do acervo inteiro. São 1.110, e cada rodada sorteia um por coluna em cada pergunta. Quem julga vê os documentos embaralhados, sem saber de qual coluna vieram.
+- **O critério** virou 11 de 34 perguntas e no máximo 25% que não ajudam. Dúvida conta como não ajuda. Se mais de uma coluna passar, vale a mais simples: D, depois C, depois B. Faixa de 90% toda acima de 25% já reprova; se ficar no meio, faz-se outra rodada, até três.
+
+**As duas leituras dos 98 documentos da primeira rodada:**
+
+- **O mantenedor** mandou considerar todos úteis, sem marcar um a um. Assim as três colunas passam com 100%, e a regra escolheria a D. Essa marcação não separa uma coluna da outra.
+- **O Claude** leu os 98 às cegas e fechou as marcas antes de ver a origem: 17 ajudam, 9 são dúvida e 72 não ajudam. É a leitura da tabela:
+
+| Coluna | Julgados | Não ajudam (faixa de 90%) | Perguntas com documento útil que faltava | Critério |
+|---|---|---|---|---|
+| B, índice por assunto | 31 | 67% (52 a 81) | 11 de 34 | não passa |
+| C, busca híbrida | 34 | 92% (83 a 97) | 3 de 34 | não passa |
+| D, mais do mesmo | 34 | 91% (82 a 97) | 3 de 34 | não passa |
+
+As perguntas da quarta coluna da tabela são um mínimo, porque só um documento por pergunta foi julgado. Contar a dúvida como ajuda não muda o resultado: 60%, 86% e 76% não ajudam. Tirar os acórdãos também não.
+
+**O que isso diz:**
+
+- **O índice acha o que a busca não acha.** Cerca de 1 em cada 3 documentos dele ajuda, contra menos de 1 em 10 nas outras duas. Mas dois que não ajudam para cada um que ajuda atrapalhariam a resposta.
+- **Aumentar a cota da consulta Geral não serve.** O que vem depois do que ela já mostra quase nunca ajuda.
+- **Achar o assunto não é o problema.** A regra achou o assunto esperado em 27 das 34 perguntas, e nenhum assunto em 3. O problema é escolher, dentro do assunto, o documento que responde.
+- **As duas leituras levam ao mesmo lugar:** nenhuma manda ligar o índice ao chat.
+
+**O que fica para depois.** O índice continua no repositório, sem uso pelo servidor. Uma regra mais estreita pode valer outra medição: na amostra, os acertos da B vieram da legislação (6 de 11), dos acórdãos (3 de 6) e das consultas (2 de 6), e nenhum das FAQs e dos serviços (0 de 8). É só uma pista, com poucos documentos, e testá-la pede **perguntas novas**: com estas, a conta só confirmaria o que já se viu.
+
+**Limites:**
+
+- **Quem julgou não é neutro nem da área.** O Claude escreveu as perguntas e montou o índice, e leu só o começo de cada documento. Esse viés deveria favorecer a B, que mesmo assim não passou.
+- **A C foi medida só como acréscimo à consulta Geral.** O resultado não diz nada da busca híbrida no lugar da de hoje, nem na busca por número, que foi onde ela se saiu melhor na Fase 0 do PR #243.
+- **Medi os documentos achados, não as respostas do chat.**
+- **As quatro palavras em dúvida da Fase 3** continuam em dúvida: uma pergunta por assunto não basta para dizer se atrapalham.
+
+**A ferramenta** é o `auli-cli/src/geral/fase4.rs`, só em `cfg(test)`. Usa a busca e os cortes da própria consulta Geral e confere a lista da coluna A contra o que ela mostra de verdade. Tem quatro testes, e as sete mutações feitas foram pegas. O `auli-core/src/sparse.rs` veio do PR #243 sem mudança. A página de julgar e a conta ficaram fora do git.
+
+### Fase 5 — Ligar à consulta Geral (não começa: a Fase 4 não aprovou)
 
 Está na §6. Entra junto o passo `assuntos` no `scripts/build-packs.sh`, ao lado do laço do `indice` e só para a entidade que tiver ficha. Sem isso, a árvore muda e o índice fica velho.
 
-### Fase 6 — SP, PR e SC
+### Fase 6 — SP, PR e SC (não começa sem decisão do mantenedor)
 
 Um arquivo novo por estado (`config/assuntos/sp.toml`), sem código. Se um estado exigir mudança no Rust, pare e descreva o caso. Esses três não têm a coleção `legislacao`: o dispositivo sai das consultas, e a coluna da lei fica vazia.
 
 ---
 
 ## 6. A regra do chat (Fase 5)
+
+É a regra que a Fase 4 mediu e não aprovou. Fica aqui como registro do que foi testado.
 
 A função fica no `auli-retrieval`, ao lado de `consultas_relacionadas`, com a mesma regra de degradação: **índice ausente ou ilegível devolve vazio**, e a entidade sem ficha se comporta como hoje.
 
@@ -461,8 +503,9 @@ As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; 
 |---|---|---|
 | 1 | As decisões D-GRF-4 a D-GRF-12 estão certas? | Sim, como estão |
 | 2 | Certidão de quitação do ITCD, que estava na semente e não entrou nos 30, volta? | Não volta: o log trouxe uma única pergunta (Fase 3). Tem 2 serviços e 1 par de legislação |
-| 3 | O critério da Fase 4 (10 de 30 perguntas; no máximo 1 irrelevante em 4) | Bom para começar. Com 34 assuntos, 10 de 30 vira 11 de 34. Mude antes de medir, não depois |
+| 3 | O critério da Fase 4 (10 de 30 perguntas; no máximo 1 irrelevante em 4) | Mantido: com 34 assuntos, 11 de 34 e no máximo 25% que não ajudam, fixado antes de medir |
 | 4 | Quem mantém o catálogo depois dos 30? | Uma pessoa por vez, com mudança por PR |
+| 5 | Parar aqui, sem ligar o índice ao chat? | Sim. As Fases 5 e 6 só voltam com uma regra mais estreita, medida com perguntas novas |
 
 ---
 
@@ -470,13 +513,54 @@ As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; 
 
 - **A conferência é minha, não de quem conhece a matéria.** Li a ementa e o trecho, não o documento inteiro. O portão da Fase 2 refaz isso com o mantenedor.
 - **O log ainda é pequeno.** Metade das perguntas do chat continua sem assunto, e uma parte delas não é de nenhum tema que se repita (Fase 3).
-- **Não medi se as respostas do chat melhoram.** É a pergunta da Fase 4.
+- **Não medi se as respostas do chat melhoram.** A Fase 4 mediu os documentos achados, e pela leitura do Claude.
 - **O acórdão aplica a lei da época dos fatos**, e a `legislacao` traz a redação de 2027 em parte das normas. O mesmo artigo pode ter mudado. O índice liga pelo número do artigo e não sabe disso; o `rs-geral.txt` já avisa o modelo.
 - **Trecho com muitas normas confunde a regra.** O erro que conheço vem de "RICMS (art. 108-B Livro II, art. 33 Livro I, inc. II art. 26 Livro II, inc. I art. 60 …)".
 - **O catálogo pode envelhecer.** Assunto novo só entra se alguém o escrever. Trinta e quatro são fáceis de manter; trezentos, não.
 
 ---
 
-## Anexo — o patch
+## Anexo A — o patch
 
 O patch saiu deste documento ao ser aplicado: o código e o catálogo estão no git, nos três primeiros commits da branch `indice-assuntos`. O primeiro é o patch como veio; os outros dois são as correções da Fase 2.
+
+## Anexo B — as perguntas da Fase 4 e as marcas
+
+As marcas são da leitura do Claude, às cegas, de um documento sorteado por coluna. O traço diz que a coluna não acrescentou nada, porque a regra não achou assunto.
+
+| Assunto | Pergunta | B | C | D |
+|---|---|---|---|---|
+| `adicional-pobreza` | Vendo perfumes e cosméticos no RS. Tenho que pagar algum adicional além do ICMS normal? | — | não | não |
+| `ajuste-st` | Vendi a mercadoria por um preço maior do que o usado no cálculo da ST. Preciso pagar a diferença para o Estado? | não | não | não |
+| `antecipacao-fronteira` | Minha loja é do Simples e compra mercadoria de Santa Catarina para revender. Preciso pagar ICMS quando ela entra no RS? | não | não | não |
+| `bares-restaurantes` | Tenho um restaurante que não é do Simples. Existe um jeito de pagar menos ICMS sobre as refeições? | ajuda | não | ajuda |
+| `calculo-st-mva` | Como calculo o ICMS-ST de uma mercadoria que comprei de outro estado com alíquota de 4%? | não | não | não |
+| `certidao-situacao-fiscal` | Preciso de uma certidão negativa para participar de uma licitação. Como tiro? | não | não | não |
+| `cesta-basica` | Quais produtos da cesta básica pagam menos ICMS no RS? | ajuda | não | dúvida |
+| `credito-ativo-uso-consumo` | Comprei uma máquina para a fábrica. Posso aproveitar o ICMS que veio na nota? | — | não | não |
+| `credito-presumido-importacao` | Importo mercadorias pelo porto de Rio Grande para revender. Existe algum benefício de ICMS para isso? | não | não | ajuda |
+| `difal` | Uma loja de São Paulo vende pela internet para pessoa física aqui no RS. Quem paga o DIFAL? | dúvida | ajuda | não |
+| `diferimento-parcial` | Vendo para uma indústria aqui do estado. Posso destacar só 12% de ICMS na nota? | não | não | não |
+| `divida-ativa-protesto` | Minha empresa está em dívida ativa e o nome foi para o Serasa. O que faço para limpar? | não | não | não |
+| `exclusao-simples` | Recebi um aviso de que minha empresa vai sair do Simples por causa de dívida. Como evito? | dúvida | não | dúvida |
+| `frete` | Sou caminhoneiro autônomo e vou levar uma carga para o Paraná. Tenho que pagar o ICMS do frete antes de sair? | não | não | não |
+| `guia-pagamento` | Perdi a guia do ICMS. Onde emito outra para pagar? | não | não | não |
+| `impugnacao-lancamento` | Recebi um auto de lançamento e não concordo com o valor. Qual é o prazo e como contesto? | ajuda | não | não |
+| `inscricao-estadual` | Vou abrir uma loja. Como tiro a inscrição estadual? | não | não | não |
+| `ipva-pagamento` | Comprei um carro usado que tem IPVA antigo em aberto. Quem tem que pagar? | não | ajuda | não |
+| `itcmd-aliquota` | Vou receber um apartamento de herança. Quantos por cento de imposto vou pagar? | não | não | não |
+| `itcmd-base-calculo` | O Estado avaliou a casa do inventário acima do preço de mercado. Como esse valor é calculado? | não | não | não |
+| `mei` | Sou MEI e vendo artesanato. Preciso de inscrição estadual e de emitir nota? | não | não | não |
+| `nfce` | Minha loja vende direto para o consumidor. Que nota preciso emitir e que programa eu uso? | ajuda | não | não |
+| `nfe` | Emiti uma NF-e com o endereço do cliente errado. Dá para corrigir ou tenho que cancelar? | não | não | não |
+| `nota-produtor-rural` | Planto soja e vendo para uma cerealista. Ainda posso usar o talão de papel? | — | não | não |
+| `parcelamento` | Devo três meses de ICMS e não consigo pagar à vista. Em quantas vezes posso parcelar? | não | não | não |
+| `recuperacao-st` | Comprei mercadoria com a ST já paga e vendi para outro estado. Como recupero o imposto? | ajuda | não | não |
+| `remessa-retorno` | Vou mandar uma máquina para consertar em Santa Catarina. Que nota eu faço, e tem ICMS? | ajuda | não | não |
+| `repeticao-indebito` | Paguei o mesmo ICMS duas vezes. Como peço a restituição? | ajuda | dúvida | ajuda |
+| `rot-st` | Vale a pena aderir ao ROT ST? O que muda se eu entrar, e até quando vale? | ajuda | não | não |
+| `saida-de-produtos-da-st` | Um produto que eu vendo saiu da substituição tributária. O que faço com o estoque? | ajuda | dúvida | dúvida |
+| `sublimite-simples` | Minha empresa é do Simples e passou de R$ 3,6 milhões este ano. O ICMS muda? | ajuda | não | não |
+| `transferencia-mesmo-titular` | Vou passar mercadoria da matriz para a filial em outro estado. Paga ICMS? | ajuda | não | não |
+| `transferencia-saldo-credor` | Tenho saldo credor de ICMS por causa de exportação. Posso passar para um fornecedor? | não | ajuda | dúvida |
+| `veiculo-pcd` | Meu filho é autista. Consigo comprar um carro sem ICMS e sem IPVA? | dúvida | não | dúvida |
