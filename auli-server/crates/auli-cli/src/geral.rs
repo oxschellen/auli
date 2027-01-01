@@ -424,6 +424,9 @@ fn agrupar(ementas: &[&str], max: usize) -> Vec<Vec<usize>> {
 }
 
 #[cfg(test)]
+mod fase4;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use auli_contract::mddoc;
