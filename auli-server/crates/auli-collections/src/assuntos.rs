@@ -42,6 +42,9 @@ struct Assunto {
     tributos: Vec<String>,
     aspectos: Vec<String>,
     nomes: Vec<String>,
+    /// Palavras que dizem o assunto numa pergunta, mas não num documento: "certidão", "parcelar".
+    #[serde(default)]
+    so_na_pergunta: Vec<String>,
     #[serde(default)]
     relacionados: Vec<String>,
 }
@@ -69,6 +72,8 @@ struct Local {
     dispositivos: Vec<String>,
     #[serde(default)]
     nomes: Vec<String>,
+    #[serde(default)]
+    so_na_pergunta: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -83,6 +88,8 @@ struct Entrada {
     aspectos: Vec<String>,
     relacionados: Vec<String>,
     dispositivos: Vec<String>,
+    /// O que procurar na pergunta: os nomes e as palavras `so_na_pergunta`.
+    na_pergunta: Vec<String>,
     documentos: BTreeMap<&'static str, Vec<Ligado>>,
 }
 
@@ -264,17 +271,13 @@ fn sem_trilha<'a>(ficha: &'a Ficha, docs: &[Doc]) -> Vec<&'a str> {
 fn ligar(a: &Assunto, local: Option<&Local>, docs: &[Doc]) -> Entrada {
     let vazio = Local::default();
     let local = local.unwrap_or(&vazio);
-    let nomes: Vec<String> = a
-        .nomes
-        .iter()
-        .chain(&local.nomes)
-        .map(|n| chave_de_nome(n))
-        .collect();
+    let nomes = || a.nomes.iter().chain(&local.nomes);
+    let chaves: Vec<String> = nomes().map(|n| chave_de_nome(n)).collect();
     let cita = |c: &&Citacao| local.dispositivos.iter().any(|d| dentro_de(&c.chave, d));
     let mut documentos: BTreeMap<&'static str, Vec<Ligado>> = BTreeMap::new();
     for d in docs {
         let mut citacao = d.citacoes.iter().find(cita);
-        let tem = |texto: &str| nomes.iter().any(|n| texto.contains(n.as_str()));
+        let tem = |texto: &str| chaves.iter().any(|n| texto.contains(n.as_str()));
         let mut por = Vec::new();
         if tem(&d.cabecalho) {
             por.push("titulo");
@@ -307,6 +310,11 @@ fn ligar(a: &Assunto, local: Option<&Local>, docs: &[Doc]) -> Entrada {
         aspectos: a.aspectos.clone(),
         relacionados: a.relacionados.clone(),
         dispositivos: local.dispositivos.clone(),
+        na_pergunta: nomes()
+            .chain(&a.so_na_pergunta)
+            .chain(&local.so_na_pergunta)
+            .cloned()
+            .collect(),
         documentos,
     }
 }
@@ -517,6 +525,44 @@ mod tests {
         assert_eq!(
             d["legislacao"][0]["doc_path"],
             "docs/legislacao/Decreto 1 — RICMS, Livro III/e.md"
+        );
+    }
+
+    #[test]
+    fn a_palavra_so_da_pergunta_nao_liga_documento() {
+        let nacional = NACIONAL.replace(
+            r#"nomes = ["ROT ST"]"#,
+            r#"nomes = ["ROT ST"]
+        so_na_pergunta = ["regime optativo"]"#,
+        );
+        let ficha =
+            format!("{FICHA}\nnomes = [\"ROT do RS\"]\nso_na_pergunta = [\"definitividade\"]");
+        let i = rodar(
+            "pergunta",
+            &nacional,
+            &ficha,
+            &[
+                doc("faqs", "a", "O que é o ROT ST?", "Geral", "", "x"),
+                // As duas palavras, no título e no texto, e nenhum nome.
+                doc(
+                    "faqs",
+                    "b",
+                    "Regime optativo",
+                    "Definitividade",
+                    "",
+                    "O regime optativo dá definitividade.",
+                ),
+            ],
+        )
+        .unwrap();
+        let e = &i["assuntos"]["rot-st"];
+        let faqs = e["documentos"]["faqs"].as_array().unwrap();
+        assert_eq!(faqs.len(), 1, "{faqs:?}");
+        assert_eq!(faqs[0]["doc_path"], "docs/faqs/a.md");
+        // Para a pergunta valem os nomes e as palavras, do arcabouço e da ficha.
+        assert_eq!(
+            e["na_pergunta"],
+            serde_json::json!(["ROT ST", "ROT do RS", "regime optativo", "definitividade"])
         );
     }
 

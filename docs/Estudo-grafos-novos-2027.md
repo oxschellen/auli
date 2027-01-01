@@ -1,6 +1,6 @@
 # Estudo: índice geral por assunto (grafos novos, 2027)
 
-**Data:** 31/12/2026 · **Base lida:** `db5b593` (#347) · **Status:** Fases 1 e 2 feitas em 31/12/2026, na branch `indice-assuntos`. Falta o portão da Fase 2: a conferência das 60 ligações pelo mantenedor. O servidor não lê o índice, e o chat não mudou.
+**Data:** 31/12/2026 · **Base lida:** `db5b593` (#347) · **Status:** Fases 1 e 2 feitas em 31/12/2026 (#350); Fase 3 feita em 01/01/2027, com quatro assuntos novos: são 34. Falta o portão da Fase 2: a conferência das 60 ligações pelo mantenedor. O servidor não lê o índice, e o chat não mudou.
 **Para:** implementação pelo Claude Code. Se este texto e o repositório divergirem, o repositório vence.
 **Relação com o que existe:** realiza por outro caminho o item 6 do `docs/ESTUDO-pos-documento.md` ("Grafo de citações cross-coleção"). Não mexe no `canonizar`, no `grafo` nem nas consultas relacionadas do chat.
 
@@ -12,7 +12,7 @@ O acervo do RS tem cinco coleções sobre o mesmo assunto, tributos, e nenhuma s
 
 - **Um arcabouço nacional, uma ficha por estado.** Os assuntos são os mesmos no país. A norma, o nome local e os documentos mudam, e ficam na ficha.
 - **A máquina liga os documentos; as pessoas cuidam só da lista de assuntos.** O índice é gerado por regras, sem LLM, e guarda o trecho que prova cada ligação.
-- **Começa com 30 assuntos do RS**, escolhidos a partir dos documentos e aprovados pelo mantenedor (§3.4). Depois, os mesmos em SP, PR e SC.
+- **Começa com 30 assuntos do RS**, escolhidos a partir dos documentos e aprovados pelo mantenedor (§3.4). O log acrescentou quatro (Fase 3). Depois, os mesmos em SP, PR e SC.
 - **O chat não muda até a medição dizer que vale a pena** (Fase 4). A alternativa mais barata, a busca híbrida do PR #243, entra na mesma medição.
 
 O que o código já faz: `auli-collections rs assuntos` lê as cinco árvores e grava `data/rs/extracao/assuntos-index.json`. Leva 11 segundos nos 9.306 documentos do RS.
@@ -91,6 +91,8 @@ Duas exceções, que o acervo completo mostrou serem necessárias:
 - **Acórdão:** a citação só é forte na ementa ou no resumo. O corpo transcreve o que as partes alegaram, e só metade das ligações tiradas dele tratava do assunto. No corpo, ela vale como `texto`.
 - **Seção larga do portal:** a ficha lista as seções que juntam vários assuntos, e o nome delas não conta. Sem isso, 141 FAQs de "LEGISLAÇÃO ICMS (…)" entrariam em transferência de saldo credor.
 
+**Palavra que só vale na pergunta.** Quem pergunta "como parcelar?" fala do parcelamento, mas um documento com "parcelar" no meio pode tratar de outra coisa. O campo `so_na_pergunta`, no arcabouço e na ficha, guarda essas palavras. Elas não ligam documento. O índice junta os nomes e elas no campo `na_pergunta`, que é o que a Fase 5 vai procurar.
+
 A comparação de nomes usa o `mddoc::slug`, que já ignora caixa, acento e pontuação: "ROT ST", "ROT-ST" e "rot‑st" são o mesmo nome.
 
 ### 3.3 A chave do dispositivo
@@ -116,7 +118,7 @@ O log de perguntas ainda é pequeno. A escolha partiu dos documentos, que també
 
 Testei cerca de 50 candidatos. Ficaram fora os largos demais (importação, GIA e EFD, energia) e os que só aparecem em acórdão (decadência, documento inidôneo). O mantenedor aprovou os 30 em 31/12/2026.
 
-**O limite do método:** ele mostra o que o portal publicou, não o que mais chega ao atendimento. A Fase 3 confere isso com o log.
+**O limite do método:** ele mostra o que o portal publicou, não o que mais chega ao atendimento. A Fase 3 conferiu isso com o log e acrescentou quatro assuntos.
 
 ### 3.5 Decisões
 
@@ -142,15 +144,22 @@ Testei cerca de 50 candidatos. Ficaram fora os largos demais (importação, GIA 
 | **D-GRF-11** | No acórdão, a citação que só está no corpo é sinal fraco | De 28 conferidas, 14 tratavam do assunto; na ementa e no resumo, 24 de 30 |
 | **D-GRF-12** | A ficha lista as `secoes_largas` do portal. Se uma delas sumir das trilhas, a ferramenta avisa | O portal renomeia seções, e o nome novo voltaria a contar em silêncio |
 
+**Aprovadas pelo mantenedor em 01/01/2027, depois da contagem do log (Fase 3):**
+
+| Nº | Decisão | Por quê |
+|---|---|---|
+| **D-GRF-13** | Quatro assuntos novos: `guia-pagamento`, `nfe`, `remessa-retorno` e `frete`. Nenhum dos 30 sai | São os temas fora da lista que mais aparecem no log e que têm base na legislação e documentos em pelo menos quatro coleções |
+| **D-GRF-14** | O campo `so_na_pergunta` guarda a palavra que diz o assunto numa pergunta e não liga documento | Como nome, "auto de lançamento" traria 85 acórdãos, e "cesta básica" traria de volta a cesta de medicamentos |
+
 ---
 
 ## 4. O que medi
 
 Rodei o código sobre o **pacote público do RS** (`auli.com.br/downloads/rs.zip`, de 31/12/2026, sha256 conferido): 9.306 documentos.
 
-### 4.1 Os 30 assuntos
+### 4.1 Os 34 assuntos
 
-Documentos com sinal forte em cada coleção, já com as correções da Fase 2:
+Documentos com sinal forte em cada coleção, já com as correções da Fase 2 e os quatro assuntos da Fase 3 (`frete`, `nfe`, `remessa-retorno` e `guia-pagamento`):
 
 | Grupo | Assunto | Serviços | FAQs | Legislação | Consultas | Acórdãos |
 |---|---|---|---|---|---|---|
@@ -163,6 +172,7 @@ Documentos com sinal forte em cada coleção, já com as correções da Fase 2:
 | ICMS: a regra | `transferencia-mesmo-titular` | 1 | 6 | 6 | 1 | 40 |
 | ICMS: a regra | `adicional-pobreza` | 0 | 16 | 5 | 3 | 19 |
 | ICMS: a regra | `credito-ativo-uso-consumo` | 1 | 7 | 13 | 6 | 53 |
+| ICMS: a regra | `frete` | 8 | 79 | 25 | 18 | 15 |
 | ICMS-ST | `rot-st` | 2 | 1 | 6 | 6 | 3 |
 | ICMS-ST | `ajuste-st` | 2 | 10 | 6 | 10 | 99 |
 | ICMS-ST | `calculo-st-mva` | 0 | 15 | 14 | 14 | 37 |
@@ -171,6 +181,9 @@ Documentos com sinal forte em cada coleção, já com as correções da Fase 2:
 | Cumprimento | `inscricao-estadual` | 11 | 108 | 23 | 11 | 2 |
 | Cumprimento | `nfce` | 5 | 78 | 2 | 3 | 2 |
 | Cumprimento | `nota-produtor-rural` | 1 | 114 | 3 | 0 | 1 |
+| Cumprimento | `nfe` | 17 | 245 | 6 | 5 | 10 |
+| Cumprimento | `remessa-retorno` | 0 | 5 | 10 | 20 | 34 |
+| Cumprimento | `guia-pagamento` | 8 | 37 | 1 | 2 | 3 |
 | Cumprimento | `transferencia-saldo-credor` | 4 | 9 | 15 | 7 | 5 |
 | Cumprimento | `repeticao-indebito` | 11 | 14 | 5 | 8 | 131 |
 | Cumprimento | `parcelamento` | 9 | 39 | 6 | 0 | 3 |
@@ -185,7 +198,7 @@ Documentos com sinal forte em cada coleção, já com as correções da Fase 2:
 | IPVA e ITCMD | `itcmd-base-calculo` | 1 | 1 | 10 | 0 | 42 |
 | Conflito | `impugnacao-lancamento` | 1 | 1 | 4 | 0 | 42 |
 
-São 14 assuntos nas cinco coleções, 12 em quatro e 4 em três. Juntos, alcançam 2.018 documentos distintos do acervo.
+São 17 assuntos nas cinco coleções, 13 em quatro e 4 em três. Juntos, alcançam 2.479 documentos distintos do acervo; os 30 primeiros alcançavam 2.018.
 
 ### 4.2 Quantos documentos citam um dispositivo
 
@@ -293,7 +306,7 @@ Contando a dúvida como erro, são 88% e 92%: em torno da meta, sem folga. O pri
 - **Lista de parágrafos dá só o primeiro.** "§§ 2º e 3º" dá o § 2º.
 - **"Art. 23 - A restituição…"** é lido como art. 23-A. São 28 chaves em 46.449, e nenhuma muda uma ligação. Escrevi a correção, medi e tirei: 25 linhas para nenhum efeito.
 
-### Fase 3 — Conferir a lista com o log (portão)
+### Fase 3 — Conferir a lista com o log (feita)
 
 Os 30 saíram dos documentos. O log diz se são os que mais chegam ao atendimento.
 
@@ -304,9 +317,54 @@ Os 30 saíram dos documentos. O log diz se são os que mais chegam ao atendiment
 
 Com o log pequeno, a ausência de um assunto não prova nada. Não tire assunto só por isso.
 
+**Resultado, em 01/01/2027.** Contei as perguntas do RS de julho a dezembro de 2026, sem as de teste e sem repetir pergunta igual. Os scripts imprimem só números, e quem leu as perguntas foi o mantenedor. O chat e o MCP são contados à parte, porque no MCP quem escreve é o assistente, e não o contribuinte.
+
+Parte das perguntas que traz algum assunto:
+
+| Catálogo | Chat | MCP |
+|---|---|---|
+| Os 30 assuntos, só pelos nomes | 23% | 24% |
+| Os 30, com as palavras `so_na_pergunta` | 40% | 32% |
+| Os 34, só pelos nomes | 30% | 37% |
+| **Os 34, com as palavras** | **51%** | **49%** |
+
+**Entraram quatro assuntos**, cada um com o par da `legislacao` que o fundamenta:
+
+| Assunto | O par | Dispositivo na ficha |
+|---|---|---|
+| `guia-pagamento` | "Como pagar o ICMS no RS: GA, GNRE ou autoatendimento?" | nenhum |
+| `nfe` | "Quem é obrigado a emitir NF-e no RS?" e "Até quando posso cancelar uma NF-e no RS?" | RICMS, Livro II, arts. 20-A e 26-A |
+| `remessa-retorno` | "Remessa para industrialização ou conserto em outro Estado tem suspensão do ICMS no RS?" | RICMS, Livro I, art. 55 |
+| `frete` | "O frete dentro do RS é isento de ICMS para empresa inscrita?" | RICMS, Livro I, art. 10, IX |
+
+**Três trocas em relação ao que o mantenedor viu na proposta**, porque a entrada trazia documento de outro assunto:
+
+- O art. 40 do Livro I saiu de `guia-pagamento`. Fora o par da lei, que entra pelo nome, só trazia um serviço sobre fiscalização e uma FAQ sobre transporte.
+- O art. 7º do Livro I saiu de `frete`. Trazia uma FAQ de importação. No lugar dele entrou o art. 10, IX, a isenção do frete.
+- A seção "Documentos Fiscais / Nota Fiscal Eletrônica" entrou nas `secoes_largas`. Ela levava para `nfe` 36 serviços só pela seção, como os de CT-e, de cupom fiscal e de gráficas.
+
+**As palavras `so_na_pergunta`.** Cada uma foi conferida nos títulos públicos das FAQs e dos serviços, que também são perguntas. Ela entra se a maioria dos títulos com ela trata do assunto; sem título que sirva de prova, entra se o sentido não deixa dúvida. Por essa regra ficaram fora "transporte", "remessa", "filial", "IPVA" sozinho, "consumidor final", "produtor rural" e "parcelas".
+
+Quatro entraram sem passar limpo por essa regra, e a Fase 4 dirá se atrapalham:
+
+- **"Auto de lançamento":** só quatro títulos a trazem, e nenhum é sobre impugnação. Mas, no log, quase nenhuma pergunta com ela fala em pagar.
+- **"Guia":** os títulos falam também da guia de liberação (GLME) e da de informação (GIA). No log, é quase sempre a de pagamento.
+- **"Restituição":** metade dos títulos é da restituição do ICMS-ST, que tem assuntos próprios.
+- **"Industrialização":** os dois títulos são de importação. Entrou pelos pareceres e pela legislação: 13 dos 19 com ela na ementa ou no título são do assunto.
+
+**Acerto dos quatro novos**, na minha leitura de 60 ligações sorteadas fora da legislação: 59 certas e 1 duvidosa. Os 30 antigos ficaram com os mesmos documentos.
+
+**O que continua fora:**
+
+- **Certidão de quitação do ITCD** (decisão 2 da §9): uma única pergunta no chat.
+- **GIA, consulta de débitos, andamento de processo e DeSTDA:** têm procura, mas as FAQs e os serviços já os respondem juntos. Nenhum par da `legislacao` explica a GIA.
+- **Perguntas gerais sobre o ITCD:** "ITCD" sozinho não diz se a dúvida é da alíquota ou da base de cálculo, que são dois assuntos.
+
+**Limites:** antes de 18/11/2026 não dá para separar as perguntas de teste das reais. E a contagem mostra que a palavra está na pergunta, não que o assunto está certo: isso é da Fase 4.
+
 ### Fase 4 — Medir antes de ligar (portão: seguir ou parar)
 
-**O gabarito.** Trinta perguntas, uma por assunto: do log quando houver, e, quando não houver, escrita pelo mantenedor como o contribuinte perguntaria. Não use título de FAQ como pergunta: a busca acharia a própria FAQ. Para cada uma, o mantenedor marca os documentos que deveriam aparecer, **sem olhar o índice**. Se olhar, a medição só confirma o que o índice já diz.
+**O gabarito.** Uma pergunta por assunto (são 34 desde a Fase 3, e o critério abaixo foi escrito para 30): do log quando houver, e, quando não houver, escrita pelo mantenedor como o contribuinte perguntaria. Não use título de FAQ como pergunta: a busca acharia a própria FAQ. Para cada uma, o mantenedor marca os documentos que deveriam aparecer, **sem olhar o índice**. Se olhar, a medição só confirma o que o índice já diz.
 
 **As três colunas:**
 
@@ -350,7 +408,7 @@ pub fn documentos_do_assunto(
 
 **Como descobrir o assunto da pergunta:**
 
-1. Um nome do assunto está na pergunta (mesma comparação do índice). Se dois nomes casarem, vale o mais longo.
+1. Um item do campo `na_pergunta` do índice, nome ou palavra, está na pergunta (mesma comparação do índice). Se dois casarem, vale o mais longo.
 2. Se nenhum casar: o assunto a que pertencem, por sinal forte, documentos de **pelo menos duas coleções** entre os 3 primeiros de cada uma.
 3. No máximo 2 assuntos. Sem assunto, nada muda.
 
@@ -373,14 +431,14 @@ pub fn documentos_do_assunto(
 
 | Verificação | Resultado |
 |---|---|
-| `cargo test -p auli-collections` | 82 passam (10 novos) |
+| `cargo test -p auli-collections` | 83 passam (11 novos) |
 | `cargo clippy` e `cargo fmt --check` no crate | sem avisos |
 | Rodar no acervo público completo | 9.306 documentos, sem aviso; 9.307 na árvore de produção, idem |
-| Mutação, em 13 defeitos | os testes pegam os 13 (2 testes precisaram de reforço) |
+| Mutação, em 17 defeitos | os testes pegam os 17 (2 testes precisaram de reforço) |
 | Rodar duas vezes | o mesmo arquivo, byte a byte |
 | Patch extraído deste arquivo e aplicado sobre `db5b593` e `f5cf36c` | aplica e passa |
 
-As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; dar chave ao RICMS sem o Livro; cortar o período em "inc."; casar o inciso X com o XL; comparar nomes sem fronteira de palavra. A sétima era da retificação de pareceres, que saiu do patch. As seis novas: contar a seção larga; tratar o corpo do acórdão como sinal forte; ignorar a citação dele; calar o aviso de seção larga; dar o inciso a todos os artigos da lista; dar ao último o inciso que vem antes dela.
+As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; dar chave ao RICMS sem o Livro; cortar o período em "inc."; casar o inciso X com o XL; comparar nomes sem fronteira de palavra. A sétima era da retificação de pareceres, que saiu do patch. As seis novas: contar a seção larga; tratar o corpo do acórdão como sinal forte; ignorar a citação dele; calar o aviso de seção larga; dar o inciso a todos os artigos da lista; dar ao último o inciso que vem antes dela. As quatro da Fase 3: a palavra `so_na_pergunta` ligar documento, no arcabouço e na ficha; o índice perder as palavras de um ou da outra.
 
 ---
 
@@ -402,8 +460,8 @@ As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; 
 | Nº | Pergunta | Minha recomendação |
 |---|---|---|
 | 1 | As decisões D-GRF-4 a D-GRF-12 estão certas? | Sim, como estão |
-| 2 | Certidão de quitação do ITCD, que estava na semente e não entrou nos 30, volta? | Só se o log mostrar procura. Tem 2 serviços e 1 par de legislação |
-| 3 | O critério da Fase 4 (10 de 30 perguntas; no máximo 1 irrelevante em 4) | Bom para começar. Mude antes de medir, não depois |
+| 2 | Certidão de quitação do ITCD, que estava na semente e não entrou nos 30, volta? | Não volta: o log trouxe uma única pergunta (Fase 3). Tem 2 serviços e 1 par de legislação |
+| 3 | O critério da Fase 4 (10 de 30 perguntas; no máximo 1 irrelevante em 4) | Bom para começar. Com 34 assuntos, 10 de 30 vira 11 de 34. Mude antes de medir, não depois |
 | 4 | Quem mantém o catálogo depois dos 30? | Uma pessoa por vez, com mudança por PR |
 
 ---
@@ -411,11 +469,11 @@ As mutações: aceitar "LC" como número romano; ignorar o parêntese da norma; 
 ## 10. Riscos e o que não verifiquei
 
 - **A conferência é minha, não de quem conhece a matéria.** Li a ementa e o trecho, não o documento inteiro. O portão da Fase 2 refaz isso com o mantenedor.
-- **A escolha dos 30 não passou pelo log.** O portal publica muito sobre um tema novo e pouco sobre um antigo (§3.4).
+- **O log ainda é pequeno.** Metade das perguntas do chat continua sem assunto, e uma parte delas não é de nenhum tema que se repita (Fase 3).
 - **Não medi se as respostas do chat melhoram.** É a pergunta da Fase 4.
 - **O acórdão aplica a lei da época dos fatos**, e a `legislacao` traz a redação de 2027 em parte das normas. O mesmo artigo pode ter mudado. O índice liga pelo número do artigo e não sabe disso; o `rs-geral.txt` já avisa o modelo.
 - **Trecho com muitas normas confunde a regra.** O erro que conheço vem de "RICMS (art. 108-B Livro II, art. 33 Livro I, inc. II art. 26 Livro II, inc. I art. 60 …)".
-- **O catálogo pode envelhecer.** Assunto novo só entra se alguém o escrever. Trinta são fáceis de manter; trezentos, não.
+- **O catálogo pode envelhecer.** Assunto novo só entra se alguém o escrever. Trinta e quatro são fáceis de manter; trezentos, não.
 
 ---
 

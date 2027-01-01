@@ -12,6 +12,7 @@ secoes_largas = [
     "5. Certidão / Protesto / Serasa",
     "Certidão de Situação Fiscal / Protesto / Serasa",
     "Débitos, Pagamentos e Parcelamentos",
+    "Documentos Fiscais / Nota Fiscal Eletrônica",
     "Título III, Capítulo I — Da NF-e e da NFC-e",
     "Título V, Capítulos V e VI — Do crédito fiscal: manutenção e transferência entre filiais",
 ]
@@ -66,6 +67,9 @@ nomes = ["AMPARA"]
 [assunto.credito-ativo-uso-consumo]
 dispositivos = ["ricms-rs:lI:art31:§4", "lc:87/96:art20:§5", "lc:87/96:art33:incI"]
 
+[assunto.frete]
+dispositivos = ["ricms-rs:lI:art10:incIX"]
+
 # --- A substituição tributária ---
 
 [assunto.rot-st]
@@ -117,6 +121,16 @@ dispositivos = ["ricms-rs:lII:art26-C"]
 [assunto.nota-produtor-rural]
 dispositivos = ["ricms-rs:lII:art44:incI"]
 nomes = ["SITAGRO"]
+
+[assunto.nfe]
+dispositivos = ["ricms-rs:lII:art20-A", "ricms-rs:lII:art26-A"]
+
+[assunto.remessa-retorno]
+dispositivos = ["ricms-rs:lI:art55"]
+
+# Sem dispositivo: quem cita o art. 40 do Livro I, o do pagamento, trata de fiscalização ou de frete.
+[assunto.guia-pagamento]
+so_na_pergunta = ["GA"]
 
 [assunto.transferencia-saldo-credor]
 dispositivos = ["ricms-rs:lI:art58", "ricms-rs:lI:art59"]
@@ -174,3 +188,4 @@ nomes = ["base de cálculo do ITCD", "avaliação do ITCD"]
 # Sem dispositivo: o art. 28 da Lei 6.537/73 também é o das provas, e os acórdãos o citam por elas.
 [assunto.impugnacao-lancamento]
 nomes = ["impugnação e contestação", "indeferimento da inicial", "inicial indeferida"]
+so_na_pergunta = ["TARF"]

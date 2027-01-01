@@ -3,6 +3,9 @@
 #
 # `nomes` são as formas como as pessoas chamam o assunto. A comparação ignora caixa, acento e pontuação
 # ("ROT ST" e "rot-st" são o mesmo nome), então basta uma grafia de cada.
+#
+# `so_na_pergunta` são palavras que dizem o assunto quando vêm numa pergunta, mas que num documento não provam
+# nada: "certidão", "parcelar", "auto de lançamento". Elas não ligam documento nenhum.
 
 tributos = ["icms", "itcmd", "ipva", "taxas", "simples-nacional"]
 
@@ -25,6 +28,7 @@ nome = "Diferencial de alíquota (DIFAL)"
 tributos = ["icms"]
 aspectos = ["base-de-calculo", "aliquota"]
 nomes = ["DIFAL", "diferencial de alíquota", "diferencial de alíquotas"]
+so_na_pergunta = ["diferença de alíquota", "diferença de alíquotas"]
 relacionados = ["antecipacao-fronteira"]
 
 [[assunto]]
@@ -55,6 +59,7 @@ nome = "Cesta básica de alimentos"
 tributos = ["icms"]
 aspectos = ["isencao-e-beneficio", "base-de-calculo"]
 nomes = ["cesta básica de alimentos"]
+so_na_pergunta = ["cesta básica"]
 
 [[assunto]]
 id = "credito-presumido-importacao"
@@ -73,6 +78,7 @@ nomes = [
     "transferência entre estabelecimentos",
     "transferência entre filiais",
 ]
+so_na_pergunta = ["transferência de mercadoria", "transferência de mercadorias"]
 
 [[assunto]]
 id = "adicional-pobreza"
@@ -96,6 +102,24 @@ nomes = [
     "materiais de uso e consumo",
     "uso e consumo do estabelecimento",
 ]
+so_na_pergunta = ["CIAP"]
+
+[[assunto]]
+id = "frete"
+nome = "ICMS do frete e CT-e"
+tributos = ["icms"]
+aspectos = ["incidencia", "base-de-calculo", "documento-e-escrituracao"]
+nomes = [
+    "frete",
+    "CT-e",
+    "MDF-e",
+    "conhecimento de transporte",
+    "serviço de transporte",
+    "serviços de transporte",
+    "transporte de cargas",
+    "ICMS do transporte",
+]
+so_na_pergunta = ["CTe", "MDFe", "transportador"]
 
 # --- A substituição tributária ---
 
@@ -134,6 +158,7 @@ tributos = ["icms"]
 aspectos = ["restituicao"]
 # "Restituição do ICMS-ST" fica de fora: nos acórdãos, é a da base efetiva (`ajuste-st`).
 nomes = ["ressarcimento do ICMS-ST", "ressarcimento de ICMS-ST", "ressarcimento ST"]
+so_na_pergunta = ["ressarcimento"]
 relacionados = ["ajuste-st"]
 
 [[assunto]]
@@ -156,6 +181,7 @@ nome = "Inscrição estadual: abrir, alterar, baixar"
 tributos = ["icms"]
 aspectos = ["cadastro"]
 nomes = ["inscrição estadual"]
+so_na_pergunta = ["inscrição", "IE"]
 
 [[assunto]]
 id = "nfce"
@@ -163,6 +189,7 @@ nome = "Nota fiscal ao consumidor (NFC-e)"
 tributos = ["icms"]
 aspectos = ["documento-e-escrituracao"]
 nomes = ["NFC-e"]
+so_na_pergunta = ["NFCe"]
 
 [[assunto]]
 id = "nota-produtor-rural"
@@ -170,6 +197,43 @@ nome = "Nota fiscal do produtor rural e contranota"
 tributos = ["icms"]
 aspectos = ["documento-e-escrituracao"]
 nomes = ["contranota", "nota fiscal de produtor", "nota fiscal do produtor", "NF-e de produtor rural"]
+so_na_pergunta = ["contra nota"]
+
+[[assunto]]
+id = "nfe"
+nome = "NF-e: emitir, corrigir e cancelar"
+tributos = ["icms"]
+aspectos = ["documento-e-escrituracao"]
+nomes = ["NF-e", "nota fiscal eletrônica", "carta de correção", "nota fiscal avulsa"]
+so_na_pergunta = ["NFe", "NFA-e", "nota avulsa", "emitir nota", "DANFE"]
+relacionados = ["nfce", "nota-produtor-rural"]
+
+[[assunto]]
+id = "remessa-retorno"
+nome = "Remessa e retorno: conserto, industrialização e demonstração"
+tributos = ["icms"]
+aspectos = ["incidencia", "documento-e-escrituracao"]
+nomes = [
+    "para conserto",
+    "para industrialização",
+    "para demonstração",
+    "mostruário",
+    "retorno de industrialização",
+    "industrialização por encomenda",
+    "industrialização por terceiros",
+    "armazém-geral",
+    "depósito fechado",
+    "consignação mercantil",
+]
+so_na_pergunta = ["conserto", "remessa e retorno", "industrialização", "armazém"]
+
+[[assunto]]
+id = "guia-pagamento"
+nome = "Guia de pagamento: GA e GNRE"
+tributos = ["icms", "itcmd", "ipva"]
+aspectos = ["pagamento-e-parcelamento"]
+nomes = ["guia de arrecadação", "guias de arrecadação", "guia de pagamento", "GNRE"]
+so_na_pergunta = ["guia", "guias"]
 
 [[assunto]]
 id = "transferencia-saldo-credor"
@@ -177,6 +241,7 @@ nome = "Transferência e uso de saldo credor"
 tributos = ["icms"]
 aspectos = ["apuracao-e-credito"]
 nomes = ["transferência de saldo credor", "transferência de saldos credores"]
+so_na_pergunta = ["saldo credor", "saldos credores"]
 
 [[assunto]]
 id = "repeticao-indebito"
@@ -184,6 +249,16 @@ nome = "Devolução de imposto pago a maior"
 tributos = ["icms", "itcmd", "ipva"]
 aspectos = ["restituicao"]
 nomes = ["repetição de indébito", "imposto pago a maior", "ICMS pago a maior", "pago indevidamente"]
+so_na_pergunta = [
+    "restituição",
+    "restituir",
+    "pago a mais",
+    "pago a maior",
+    "recolhido a maior",
+    "pago em duplicidade",
+    "pagamento em duplicidade",
+    "pagamento indevido",
+]
 
 [[assunto]]
 id = "parcelamento"
@@ -191,6 +266,7 @@ nome = "Parcelamento de débitos"
 tributos = ["icms", "itcmd", "ipva"]
 aspectos = ["pagamento-e-parcelamento"]
 nomes = ["parcelamento", "parcelamentos"]
+so_na_pergunta = ["parcelar", "parcelado", "parcelados"]
 relacionados = ["divida-ativa-protesto"]
 
 [[assunto]]
@@ -199,6 +275,7 @@ nome = "Certidão de situação fiscal"
 tributos = ["icms", "itcmd", "ipva"]
 aspectos = ["certidao"]
 nomes = ["certidão de situação fiscal", "certidão negativa"]
+so_na_pergunta = ["certidão", "certidões", "CND"]
 relacionados = ["divida-ativa-protesto"]
 
 [[assunto]]
@@ -207,6 +284,7 @@ nome = "Dívida ativa, protesto e Serasa"
 tributos = ["icms", "itcmd", "ipva"]
 aspectos = ["divida-ativa"]
 nomes = ["dívida ativa", "protesto"]
+so_na_pergunta = ["CADIN", "Serasa", "protestado", "protestada", "execução fiscal"]
 relacionados = ["parcelamento", "certidao-situacao-fiscal"]
 
 # --- O Simples Nacional ---
@@ -224,6 +302,7 @@ nome = "Exclusão do Simples Nacional"
 tributos = ["simples-nacional"]
 aspectos = ["cadastro"]
 nomes = ["exclusão do Simples Nacional", "excluída do Simples Nacional"]
+so_na_pergunta = ["exclusão do Simples", "excluído do Simples", "excluída do Simples"]
 relacionados = ["sublimite-simples"]
 
 [[assunto]]
@@ -254,6 +333,7 @@ nomes = [
     "fato gerador do IPVA",
     "o que é o IPVA",
 ]
+so_na_pergunta = ["meu IPVA", "pagar o IPVA", "paguei o IPVA", "débito de IPVA", "débitos de IPVA"]
 relacionados = ["parcelamento"]
 
 [[assunto]]
@@ -295,3 +375,4 @@ nomes = [
     "impugnação indeferida",
     "impugnações e recursos",
 ]
+so_na_pergunta = ["auto de lançamento", "impugnação", "impugnar", "contestar"]
