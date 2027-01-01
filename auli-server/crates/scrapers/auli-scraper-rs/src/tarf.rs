@@ -27,6 +27,9 @@
 //! - Corpo `GET /api/documentos/{id}/DocumentoHtml?NumeroPagina=N&TamanhoPagina=4000`, que
 //!   **pagina dispositivos** (mesmo envelope). Não é seguro assumir 1 dispositivo: o 475/19 tem
 //!   dois, e o primeiro é um stub de 14 caracteres (D-TARF-5).
+//! - Corpo, quando o `DocumentoHtml` falha: `GET /api/dispositivo/RedacoesAnteriores?idDocumento={id}`,
+//!   que traz os mesmos dispositivos, com as versões antigas junto ([`redacao_unica`]). É o caso do
+//!   202/23 e do 457/23, cujo `DocumentoHtml` responde `504`.
 //!
 //! DOIS LAYOUTS DE CABEÇALHO (medido em amostra estratificada por ano, 103 documentos):
 //! - **moderno** (~34%, 2015+): a `<tr>` rotulada `EMENTA:` traz a ementa sozinha na célula
@@ -59,8 +62,11 @@
 //!    restrito ao trecho anterior à primeira seção porque um acórdão que **cita a ementa do STJ**
 //!    no voto teria a citação promovida a ementa própria (o `054/12` fazia exatamente isso).
 //!
-//! O que sobra sem ementa é da fonte, não do parser: 19 acórdãos que o tribunal publicou sem
-//! ementa e 10 que o portal declara `ACÓRDÃO INEXISTENTE`. Lista em `docs/lista-tarf-sem-ementa.md`.
+//! Outros três casos, de 01/01/2027, devolveram 9 acórdãos de 2020 em diante: a ementa **sem o rótulo**, ou
+//! numa linha abaixo dele ([`extrair_sem_rotulo`]); o acórdão **publicado sem ementa**, que entra pela
+//! decisão ([`extrair_da_decisao`]); e a cópia mais recente vazia, com o texto na outra
+//! ([`outra_copia`]). O que sobra é página que só tem o número. Lista em
+//! `docs/lista-tarf-sem-ementa.md`.
 //!
 //! ESCOPO (D-TARF-9, decisão do mantenedor, 07/11/2026): só os acórdãos de **2020 em diante**, pelo
 //! ano do número ("ACÓRDÃO 409/26"). O grupo do portal vai de 2005; os 17.802 de 2005–2019 saíram
@@ -109,6 +115,9 @@ const LIMITE_BYTES: u64 = 64 * 1024 * 1024;
 const TAM_PAGINA_LISTAGEM: usize = 500;
 /// Teto validado pelo servidor para o `DocumentoHtml` (aceita 10–4000).
 const TAM_PAGINA_DISPOSITIVOS: usize = 4000;
+/// Quanto do relatório entra no resumo do acórdão sem ementa, em parágrafos inteiros: a fundamentação
+/// dos que têm ementa fica nessa faixa.
+const LETRAS_DO_RELATORIO: usize = 1000;
 /// De quantos em quantos documentos a árvore é gravada (~3 min de coleta por lote).
 const LOTE: usize = 200;
 /// Passadas pela listagem antes de desistir de fechar o `totalItens` (ver [`listar`]).
@@ -157,6 +166,14 @@ impl Item {
 /// conteúdo embrulhado no `<style>`/`<span>` da classe `tarfHack` do portal — não usamos.
 #[derive(Deserialize)]
 struct Dispositivo {
+    texto: String,
+}
+
+/// Uma versão de um dispositivo, como a rota `RedacoesAnteriores` devolve.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Redacao {
+    id_dispositivo: String,
     texto: String,
 }
 
@@ -232,7 +249,12 @@ pub fn run(use_cache: bool) -> Result<()> {
     let (mut criados, mut pulados, mut fallbacks, mut sem_ementa) =
         (0usize, 0usize, 0usize, 0usize);
     let (mut falhas, mut falhas_seguidas) = (0usize, 0usize);
-    reiniciar_anomalias(&descartados)?;
+    reiniciar_anomalias(
+        &descartados
+            .iter()
+            .map(|d| format!("SLUG-DUPLICADO\t{}\t{}\t{}", d.numero(), d.id, d.link()))
+            .collect::<Vec<_>>(),
+    )?;
     for (i, item) in ineditos.iter().enumerate() {
         let numero = item.numero();
         // Um documento cujo corpo o portal não entrega não derruba a coleta: vira anomalia, como
@@ -268,7 +290,13 @@ pub fn run(use_cache: bool) -> Result<()> {
                 continue;
             }
         };
-        let Some(extraido) = extrair(&bruto) else {
+        let lido = match extrair(&bruto).or_else(|| extrair_da_decisao(&bruto)) {
+            Some(extraido) => Some((item.link(), extraido, bruto)),
+            None => outra_copia(&descartados, &numero, |id| {
+                corpo_bruto(&agent, id, use_cache)
+            }),
+        };
+        let Some((link, extraido, bruto)) = lido else {
             eprintln!("⚠️  sem linha EMENTA: {numero} ({})", item.id);
             sem_ementa += 1;
             anexar_anomalias(&[format!(
@@ -279,7 +307,7 @@ pub fn run(use_cache: bool) -> Result<()> {
             continue;
         };
         fallbacks += usize::from(extraido.fundamentacao.is_empty());
-        lote.push(documento(numero, item.link(), extraido, &bruto));
+        lote.push(documento(numero, link, extraido, &bruto));
         if lote.len() >= LOTE {
             gravar(dir, &mut lote, &mut criados, &mut pulados)?;
             println!("   {}/{total} — {criados} gravados.", i + 1);
@@ -444,19 +472,11 @@ fn percorrer(
 /// O título do acórdão não é identidade: 60 números aparecem em 2+ GUIDs, e conferindo o conteúdo
 /// são revisões/republicações do mesmo acórdão (num caso, byte a byte idênticas). Sem este passo o
 /// lote ou aborta (dois `numero` textualmente distintos gerando o mesmo `.md`) ou perde documentos
-/// em silêncio. Devolve também a linha de registro de cada descartado, para o arquivo de anomalias:
-/// a decisão sobre eles é humana.
-fn dedup_por_slug(itens: Vec<Item>) -> (Vec<Item>, Vec<String>) {
+/// em silêncio. Devolve também os descartados: vão para o arquivo de anomalias, porque a decisão sobre
+/// eles é humana, e servem de reserva quando o mantido não tem texto ([`outra_copia`]).
+fn dedup_por_slug(itens: Vec<Item>) -> (Vec<Item>, Vec<Item>) {
     let mut melhor: HashMap<String, Item> = HashMap::new();
-    let mut descartados: Vec<String> = Vec::new();
-    let mut registrar = |perdedor: &Item| {
-        descartados.push(format!(
-            "SLUG-DUPLICADO\t{}\t{}\t{}",
-            perdedor.numero(),
-            perdedor.id,
-            perdedor.link()
-        ));
-    };
+    let mut descartados: Vec<Item> = Vec::new();
     for item in itens {
         let slug = mddoc::slug(&item.numero());
         match melhor.get(&slug) {
@@ -466,10 +486,9 @@ fn dedup_por_slug(itens: Vec<Item>) -> (Vec<Item>, Vec<String>) {
             Some(atual) => {
                 let chave = |i: &Item| (i.data_documento.clone(), i.id.clone());
                 if chave(&item) > chave(atual) {
-                    registrar(atual);
-                    melhor.insert(slug, item);
+                    descartados.extend(melhor.insert(slug, item));
                 } else {
-                    registrar(&item);
+                    descartados.push(item);
                 }
             }
         }
@@ -479,11 +498,63 @@ fn dedup_por_slug(itens: Vec<Item>) -> (Vec<Item>, Vec<String>) {
     (itens, descartados)
 }
 
+/// O acórdão lido de uma das cópias descartadas por slug repetido, quando a mantida não tem texto: a
+/// mais recente do 162/21 só tem o número, e a outra, do mesmo dia, tem o acórdão inteiro. Devolve o
+/// link da cópia lida.
+fn outra_copia(
+    descartados: &[Item],
+    numero: &str,
+    mut corpo: impl FnMut(&str) -> Result<String>,
+) -> Option<(String, Extraido, String)> {
+    let slug = mddoc::slug(numero);
+    descartados
+        .iter()
+        .filter(|d| mddoc::slug(&d.numero()) == slug)
+        .find_map(|d| {
+            let bruto = corpo(&d.id).ok()?;
+            Some((d.link(), extrair(&bruto)?, bruto))
+        })
+}
+
+/// HTML bruto do documento, do `DocumentoHtml` ou, se ele falhar, da rota das redações.
+fn corpo_bruto(agent: &ureq::Agent, id: &str, use_cache: bool) -> Result<String> {
+    corpo_da_pagina(agent, id, use_cache).or_else(|e| {
+        eprintln!("ℹ️  {id}: {e}; tentando pela rota das redações.");
+        let url = format!(
+            "{API_BASE}/dispositivo/RedacoesAnteriores?idDocumento={id}\
+             &dispositivoHistorico=false&NumeroPagina=1&TamanhoPagina={TAM_PAGINA_DISPOSITIVOS}"
+        );
+        redacao_unica(&buscar(agent, &url, use_cache, Cache::Preferir)?)
+    })
+}
+
+/// O corpo pela rota das redações, só quando cada dispositivo tem **uma** versão: com duas, nada na
+/// resposta diz qual está em vigor, e juntá-las misturaria texto revogado ao acórdão.
+fn redacao_unica(json: &str) -> Result<String> {
+    let envelope: Envelope<Redacao> =
+        serde_json::from_str(json).context("redações: JSON inesperado")?;
+    let redacoes = envelope.resultado;
+    let dispositivos: HashSet<&str> = redacoes.iter().map(|r| r.id_dispositivo.as_str()).collect();
+    if redacoes.is_empty()
+        || redacoes.len() != envelope.total_itens
+        || redacoes.len() != dispositivos.len()
+    {
+        bail!(
+            "redações: {} de {} para {} dispositivo(s)",
+            redacoes.len(),
+            envelope.total_itens,
+            dispositivos.len()
+        );
+    }
+    let textos: Vec<String> = redacoes.into_iter().map(|r| r.texto).collect();
+    Ok(textos.join("\n"))
+}
+
 /// HTML bruto do documento: todos os dispositivos, na ordem devolvida, concatenados.
 ///
 /// D-TARF-5: `totalItens` do envelope manda. Truncar em silêncio é proibido — o 475/19 mostra por
 /// quê: seu primeiro dispositivo é um stub de 14 caracteres e o acórdão inteiro está no segundo.
-fn corpo_bruto(agent: &ureq::Agent, id: &str, use_cache: bool) -> Result<String> {
+fn corpo_da_pagina(agent: &ureq::Agent, id: &str, use_cache: bool) -> Result<String> {
     let mut partes: Vec<String> = Vec::new();
     let mut pagina = 1usize;
     loop {
@@ -666,10 +737,13 @@ struct Extraido {
 /// Extrai ementa e fundamentação do cabeçalho tabelado, sobre o HTML BRUTO — a estrutura
 /// `<table>/<tr>/<td>` é a âncora, não o texto. Ver a nota de layouts no topo do módulo.
 ///
-/// `None` = nenhuma linha rotulada `EMENTA` em nenhuma tabela ⇒ anomalia; o chamador não emite
-/// `.md` (documento sem `assunto` não existe) e registra o caso.
+/// `None` = sem ementa no cabeçalho; o chamador tenta a decisão ([`extrair_da_decisao`]) e a outra
+/// cópia ([`outra_copia`]) e, sem elas, não emite `.md` (documento sem `assunto` não existe) e registra
+/// a anomalia.
 fn extrair(html: &str) -> Option<Extraido> {
-    extrair_de_tabela(html).or_else(|| extrair_do_cabecalho_solto(html))
+    extrair_de_tabela(html)
+        .or_else(|| extrair_do_cabecalho_solto(html))
+        .or_else(|| extrair_sem_rotulo(html))
 }
 
 /// Cabeçalho **tabelado** — os dois layouts históricos e as duas variações achadas na varredura
@@ -773,6 +847,51 @@ fn extrair_do_cabecalho_solto(html: &str) -> Option<Extraido> {
         }
     }
     None
+}
+
+/// Cabeçalho tabelado em que a ementa está **sem o rótulo** (629/25, 692/25) ou numa linha abaixo de um
+/// `EMENTA:` vazio (054/20). Ela vem depois da linha `DECISÃO DE 1ª INSTÂNCIA Nº`, em linhas de rótulo
+/// vazio; antes dessa linha, o rótulo vazio é continuação do nome das partes (141/26).
+fn extrair_sem_rotulo(html: &str) -> Option<Extraido> {
+    let tabela = RE_TABELA.captures(html)?;
+    let rotulo = |cels: &[&str]| cels.first().map(|c| texto_de(c)).unwrap_or_default();
+    let mut textos = RE_LINHA
+        .captures_iter(tabela.get(1).unwrap().as_str())
+        .map(|c| celulas(c.get(1).unwrap().as_str()))
+        .skip_while(|cels| !so_letras(&rotulo(cels)).starts_with("DECISAODE"))
+        .filter(|cels| {
+            let r = rotulo(cels);
+            r.is_empty() || e_rotulo_ementa(&r)
+        })
+        .flat_map(|cels| cels.into_iter().skip(1).flat_map(paragrafos));
+    Some(Extraido {
+        ementa: textos.next()?,
+        fundamentacao: textos.collect(),
+    })
+}
+
+/// O acórdão publicado **sem ementa** (142/20): no lugar dela, a decisão (`ACORDAM os membros…`), e no
+/// da fundamentação, o começo do relatório, que diz do que trata a autuação. Tudo é texto do acórdão.
+fn extrair_da_decisao(html: &str) -> Option<Extraido> {
+    let texto = html_para_texto(html);
+    let mut linhas = texto.lines();
+    let ementa = linhas.find_map(|l| l.find("ACORDAM").map(|i| l[i..].to_string()))?;
+    let mut letras = 0;
+    let fundamentacao = linhas
+        .skip_while(|l| so_letras(l) != "RELATORIO")
+        .skip(1)
+        .filter(|l| !l.is_empty())
+        .take_while(|l| {
+            let cabe = letras < LETRAS_DO_RELATORIO;
+            letras += l.len();
+            cabe
+        })
+        .map(String::from)
+        .collect();
+    Some(Extraido {
+        ementa,
+        fundamentacao,
+    })
 }
 
 /// HTML de cada célula de uma linha.
@@ -1077,18 +1196,12 @@ mod tests {
             item("ccc", "ACÓRDÃO  061/25", "2025-05-13T00:00:00"),
             item("ddd", "ACÓRDÃO 061/25", "2025-06-11T00:00:00"),
             item("eee", "ACÓRDÃO 007/26", "2026-02-02T00:00:00"),
+            item("fff", "ACÓRDÃO 007/26", "2026-02-01T00:00:00"),
         ];
         let (mantidos, descartados) = dedup_por_slug(itens);
-        let ids: Vec<&str> = mantidos.iter().map(|i| i.id.as_str()).collect();
-        assert_eq!(ids, vec!["bbb", "ddd", "eee"]);
-        assert_eq!(descartados.len(), 2);
-        assert!(
-            descartados
-                .iter()
-                .all(|l| l.starts_with("SLUG-DUPLICADO\t"))
-        );
-        assert!(descartados.iter().any(|l| l.contains("aaa")));
-        assert!(descartados.iter().any(|l| l.contains("ccc")));
+        let ids = |itens: &[Item]| itens.iter().map(|i| i.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&mantidos), vec!["bbb", "ddd", "eee"]);
+        assert_eq!(ids(&descartados), vec!["aaa", "ccc", "fff"]);
         // E o lote resultante passa na guarda do contrato (nenhum slug repetido).
         assert!(!mantidos.is_empty());
     }
@@ -1264,5 +1377,108 @@ mod tests {
             extrair(CITA_OUTRO_TRIBUNAL).is_none(),
             "sem rótulo no cabeçalho, nada é extraído — nem o que está citado adiante"
         );
+    }
+
+    // -----------------------------------------------------------------------
+    // Os que faltavam de 2020 em diante (01/01/2027)
+    // -----------------------------------------------------------------------
+
+    /// O cabeçalho do 692/25, com as linhas da ementa por conta do teste.
+    fn cabecalho(linhas_da_ementa: &str) -> String {
+        format!(
+            r#"<table>
+            <tr><td><p>ACórdão Nº:</p></td><td><p>692/25</p></td></tr>
+            <tr><td><p>RECORRENTE(S):</p></td><td><p>PRIMEIRA EMPRESA LTDA. E</p></td></tr>
+            <tr><td><p>&nbsp;</p></td><td><p>SEGUNDA EMPRESA LTDA.</p></td></tr>
+            <tr><td><p>DECISÃO DE 1ª INSTÂNCIA Nº:</p></td><td><p>1310240204</p></td></tr>
+            {linhas_da_ementa}
+            <tr><td></td><td></td></tr>
+            </table><p>ACÓRDÃO</p><p>Vistos, relatados e discutidos estes autos, ACORDAM os membros.</p>"#
+        )
+    }
+
+    #[test]
+    fn ementa_sem_rotulo_vem_depois_da_decisao_de_1a_instancia() {
+        let e = extrair(&cabecalho(
+            r#"<tr><td><p>ACÓRDÃO Nº:</p></td><td><p>136/25, DA 2ª CÂMARA</p></td></tr>
+            <tr><td><p>&nbsp;</p></td><td><p>ICMS. PEDIDO DE ESCLARECIMENTO.</p></td><td><p></p></td></tr>
+            <tr><td><p>&nbsp;</p></td><td><p>Ausência de omissões.</p><p>Unânime.</p></td></tr>"#,
+        ))
+        .unwrap();
+        assert_eq!(e.ementa, "ICMS. PEDIDO DE ESCLARECIMENTO.");
+        assert_eq!(e.fundamentacao, ["Ausência de omissões.", "Unânime."]);
+    }
+
+    #[test]
+    fn rotulo_ementa_vazio_com_o_texto_na_linha_de_baixo() {
+        let e = extrair(&cabecalho(
+            r#"<tr><td><p>EMENTA:</p></td><td><p>&nbsp;</p></td></tr>
+            <tr><td><p>&nbsp;</p></td><td><p>A autuação decorreu de omissão.</p><p>Negado.</p></td></tr>"#,
+        ))
+        .unwrap();
+        assert_eq!(e.ementa, "A autuação decorreu de omissão.");
+        assert_eq!(e.fundamentacao, ["Negado."]);
+    }
+
+    #[test]
+    fn acordao_sem_ementa_entra_pela_decisao_e_pelo_comeco_do_relatorio() {
+        let html = format!(
+            "{}<p>RELATÓRIO</p><p>Créditos do ativo permanente.</p><h6>{}</h6><p>Não entra.</p>",
+            cabecalho(""),
+            "a".repeat(LETRAS_DO_RELATORIO)
+        );
+        assert!(extrair(&html).is_none());
+        let e = extrair_da_decisao(&html).unwrap();
+        assert_eq!(e.ementa, "ACORDAM os membros.");
+        assert_eq!(e.fundamentacao.len(), 2);
+        assert_eq!(e.fundamentacao[0], "Créditos do ativo permanente.");
+        // A página que só tem o número continua fora.
+        assert!(extrair_da_decisao("<p>ACÓRDÃO 400/24</p>").is_none());
+    }
+
+    #[test]
+    fn a_copia_descartada_serve_quando_a_mantida_esta_vazia() {
+        let item = |id: &str, titulo: &str| Item {
+            id: id.into(),
+            titulo: titulo.into(),
+            data_documento: String::new(),
+        };
+        let descartados = [
+            item("outro", "ACÓRDÃO 051/24"),
+            item("falha", "ACÓRDÃO 162/21"),
+            item("vazia", "ACÓRDÃO 162/21"),
+            item("cheia", "ACÓRDÃO  162/21"),
+        ];
+        let corpo = |id: &str| match id {
+            "falha" => bail!("504"),
+            "vazia" => Ok("<p>ACÓRDÃO 162/21</p>".to_string()),
+            _ => Ok(cabecalho(&format!(
+                "<tr><td><p>EMENTA:</p></td><td><p>{id}</p></td></tr>"
+            ))),
+        };
+        let (link, e, bruto) = outra_copia(&descartados, "ACÓRDÃO 162/21", corpo).unwrap();
+        assert!(link.ends_with("/cheia"), "{link}");
+        assert_eq!(e.ementa, "cheia");
+        assert!(bruto.contains("cheia"));
+        assert!(outra_copia(&descartados, "ACÓRDÃO 400/24", corpo).is_none());
+    }
+
+    #[test]
+    fn a_rota_das_redacoes_so_vale_com_uma_versao_por_dispositivo() {
+        let json = |total: usize, redacoes: &[(&str, &str)]| {
+            let r: Vec<_> = redacoes
+                .iter()
+                .map(|(d, t)| serde_json::json!({"idDispositivo": d, "texto": t, "ordem": 1}))
+                .collect();
+            serde_json::json!({"totalItens": total, "resultado": r}).to_string()
+        };
+        let dois = [("a", "<p>título</p>"), ("b", "<p>acórdão</p>")];
+        assert_eq!(
+            redacao_unica(&json(2, &dois)).unwrap(),
+            "<p>título</p>\n<p>acórdão</p>"
+        );
+        assert!(redacao_unica(&json(2, &[("a", "nova"), ("a", "velha")])).is_err());
+        assert!(redacao_unica(&json(3, &dois)).is_err(), "resposta cortada");
+        assert!(redacao_unica(&json(0, &[])).is_err());
     }
 }

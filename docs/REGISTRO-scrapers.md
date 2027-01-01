@@ -1772,8 +1772,13 @@ direta:
 - **233/23** — o corpo tem 14 MB (o curl o traz em 76 s), quase tudo em 11 imagens, e passava do limite
   de 10 MB da resposta no scraper. **Recuperável desde 01/01/2027**, com o limite em 64 MB. As imagens
   (telas e fotos de produtos) ficam fora do texto.
-- **202/23** e **457/23** — `504` do gateway do portal depois de ~88 s. É do lado do servidor; não há
-  o que fazer daqui.
+- **202/23** e **457/23** — `504` do gateway do portal depois de ~88 s. **Recuperáveis desde 01/01/2027**: a rota
+  `RedacoesAnteriores` entrega o mesmo acórdão (24 e 21 MB, quase tudo imagem), conferido com o `DocumentoPdf`. O
+  coletor só a usa quando o `DocumentoHtml` falha e há uma versão só de cada dispositivo.
+
+Na mesma data, nove dos "sem ementa" de 2020 em diante passaram a entrar: seis com a ementa sem o rótulo, um com o
+rótulo vazio, um sem ementa (entra pela decisão) e um cuja cópia mais recente está vazia. Ficam de fora três, cuja página só
+tem o número: 400/24, Pleno 001/24 e Pleno 045/23. Detalhe em [lista-tarf-sem-ementa.md](lista-tarf-sem-ementa.md#mudou-2027).
 
 **ACÓRDÃO 066/26** (`aa0f538a-fb65-4d2b-ada4-08deb7f7f86a`, pedido de esclarecimento) saiu da listagem
 do portal e não reaparece com outro id. A árvore é append-only, então ele continua no acervo e
