@@ -1,0 +1,176 @@
+# A ficha do RS: como o estado chama as normas e os assuntos, e em que dispositivo cada um está.
+# A chave do dispositivo é a do índice (`auli-collections rs assuntos`): norma:livro:artigo:§:inciso.
+
+# A norma dividida em Livros. O artigo dela só vale com o Livro, porque a numeração recomeça.
+livros = "ricms-rs"
+
+# Seções do portal que juntam vários assuntos. Sem esta lista, as 149 FAQs de "LEGISLAÇÃO ICMS (…)" contariam
+# como transferência de saldo credor.
+secoes_largas = [
+    "LEGISLAÇÃO ICMS (Convênios, Compensação e Transferência de Saldo Credor, Diferimento etc.)",
+    "Débitos Lançados e Dívida Ativa",
+    "5. Certidão / Protesto / Serasa",
+    "Certidão de Situação Fiscal / Protesto / Serasa",
+    "Débitos, Pagamentos e Parcelamentos",
+    "Título III, Capítulo I — Da NF-e e da NFC-e",
+    "Título V, Capítulos V e VI — Do crédito fiscal: manutenção e transferência entre filiais",
+]
+
+# Uma norma, dois nomes: o Decreto 37.699/97 É o RICMS.
+[apelidos]
+"decreto:37699/97" = "ricms-rs"
+
+[normas]
+"RICMS" = "ricms-rs"
+"Regulamento do ICMS" = "ricms-rs"
+"Regulamento do ITCD" = "decreto:33156/89"
+"RITCD" = "decreto:33156/89"
+"Lei do IPVA" = "lei:8115/85"
+"RIPVA" = "decreto:32144/85"
+
+# --- A regra do ICMS ---
+
+[assunto.difal]
+dispositivos = ["cf:art155:§2:incVII", "cf:art155:§2:incVIII"]
+
+[assunto.diferimento-parcial]
+dispositivos = ["ricms-rs:lIII:art1-K"]
+
+[assunto.antecipacao-fronteira]
+dispositivos = ["ricms-rs:lI:art46:§4"]
+
+[assunto.bares-restaurantes]
+# Sem o art. 23, VI, a base reduzida das refeições: os acórdãos o citam pela definição de bebida.
+dispositivos = ["ricms-rs:lI:art38-A"]
+
+[assunto.cesta-basica]
+dispositivos = ["ricms-rs:lI:art23:incII"]
+
+[assunto.credito-presumido-importacao]
+dispositivos = ["ricms-rs:lI:art32:incCXCIII"]
+nomes = ["crédito presumido art. 32, CXCIII"]
+
+[assunto.transferencia-mesmo-titular]
+dispositivos = [
+    "lc:87/96:art12:§4",
+    "lc:87/96:art12:§5",
+    "ricms-rs:lI:art4:§2",
+    "ricms-rs:lI:art4:§3",
+    "ricms-rs:lI:art35-A",
+]
+
+[assunto.adicional-pobreza]
+dispositivos = ["ricms-rs:lI:art27:§unico"]
+nomes = ["AMPARA"]
+
+[assunto.credito-ativo-uso-consumo]
+dispositivos = ["ricms-rs:lI:art31:§4", "lc:87/96:art20:§5", "lc:87/96:art33:incI"]
+
+# --- A substituição tributária ---
+
+[assunto.rot-st]
+# Do art. 36-A, só a opção (§ 2º). O caput e o § 1º são o complemento, em `ajuste-st`.
+dispositivos = ["ricms-rs:lIII:art25-E", "lei:8820/89:art36-A:§2"]
+
+[assunto.ajuste-st]
+dispositivos = [
+    "ricms-rs:lIII:art25-A",
+    "ricms-rs:lIII:art25-B",
+    "ricms-rs:lIII:art25-C",
+    "lei:8820/89:art36-A",
+    "lei:8820/89:art37:§5",
+]
+
+[assunto.calculo-st-mva]
+dispositivos = [
+    "ricms-rs:lIII:art15",
+    "lc:87/96:art8:incII",
+    "lc:87/96:art8:§2",
+    "lc:87/96:art8:§3",
+    "lc:87/96:art8:§4",
+    "lc:87/96:art8:§6",
+]
+
+[assunto.recuperacao-st]
+dispositivos = ["ricms-rs:lIII:art22", "ricms-rs:lIII:art23", "lc:87/96:art10", "lei:8820/89:art37"]
+
+[assunto.saida-de-produtos-da-st]
+dispositivos = ["ricms-rs:lV:art41", "ricms-rs:lV:art42", "ricms-rs:lV:art53", "ricms-rs:lV:art61"]
+
+# --- O cumprimento ---
+
+[assunto.inscricao-estadual]
+dispositivos = ["lei:8820/89:art38", "ricms-rs:lII:art1"]
+# "CGC/TE" sozinho não serve: nos acórdãos, "não inscrito no CGC/TE" qualifica o contribuinte.
+nomes = [
+    "inscrição no CGC/TE",
+    "junto ao CGC/TE",
+    "dados cadastrais do CGC/TE",
+    "Cadastro Geral de Contribuintes",
+    "Cadastro de Empresas da Receita Estadual",
+    "Solicitação de IE",
+]
+
+[assunto.nfce]
+dispositivos = ["ricms-rs:lII:art26-C"]
+
+[assunto.nota-produtor-rural]
+dispositivos = ["ricms-rs:lII:art44:incI"]
+nomes = ["SITAGRO"]
+
+[assunto.transferencia-saldo-credor]
+dispositivos = ["ricms-rs:lI:art58", "ricms-rs:lI:art59"]
+
+[assunto.repeticao-indebito]
+dispositivos = [
+    "lei:6537/73:art92",
+    "lei:6537/73:art93",
+    "lei:6537/73:art94",
+    "lei:6537/73:art95",
+    "ctn:art165",
+    "ctn:art166",
+    "ricms-rs:lI:art60:incI",
+]
+
+[assunto.parcelamento]
+dispositivos = ["lei:6537/73:art74"]
+
+[assunto.certidao-situacao-fiscal]
+dispositivos = ["ctn:art205", "ctn:art206"]
+
+[assunto.divida-ativa-protesto]
+dispositivos = ["ctn:art201"]
+
+# --- O Simples Nacional ---
+
+[assunto.mei]
+dispositivos = ["lc:123/06:art18-A"]
+
+[assunto.exclusao-simples]
+dispositivos = ["lc:123/06:art28", "lc:123/06:art29", "lc:123/06:art30", "lc:123/06:art31"]
+
+[assunto.sublimite-simples]
+dispositivos = ["lc:123/06:art13-A"]
+
+# --- O IPVA e o ITCMD ---
+
+[assunto.ipva-pagamento]
+# Sem o art. 2º: os pedidos de isenção citam o fato gerador.
+dispositivos = ["lei:8115/85:art5", "lei:8115/85:art6", "lei:8115/85:art11"]
+
+[assunto.veiculo-pcd]
+dispositivos = ["ricms-rs:lI:art9:incXL", "lei:8115/85:art4:incVI", "decreto:32144/85:art4:incVI"]
+
+[assunto.itcmd-aliquota]
+dispositivos = ["lei:8821/89:art18", "lei:8821/89:art19"]
+nomes = ["alíquota do ITCD", "progressividade do ITCD"]
+
+[assunto.itcmd-base-calculo]
+dispositivos = ["lei:8821/89:art12", "decreto:33156/89:art14"]
+nomes = ["base de cálculo do ITCD", "avaliação do ITCD"]
+
+# --- O conflito ---
+
+# Sem dispositivo: o art. 28 da Lei 6.537/73 também é o das provas, e os acórdãos o citam por elas.
+[assunto.impugnacao-lancamento]
+nomes = ["impugnação e contestação", "indeferimento da inicial", "inicial indeferida"]
