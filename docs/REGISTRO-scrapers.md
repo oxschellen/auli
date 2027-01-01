@@ -1769,8 +1769,9 @@ As exceções são re-tentadas a cada rodada (do cache, quando o corpo já veio)
 com a anterior, copie-o antes de rodar. Três `FALHA-CORPO` falham sempre, confirmadas por requisição
 direta:
 
-- **233/23** — o corpo tem 14 MB (o curl o traz em 76 s) e passa do limite de 10 MB da resposta no
-  scraper. Subir esse limite o recupera.
+- **233/23** — o corpo tem 14 MB (o curl o traz em 76 s), quase tudo em 11 imagens, e passava do limite
+  de 10 MB da resposta no scraper. **Recuperável desde 01/01/2027**, com o limite em 64 MB. As imagens
+  (telas e fotos de produtos) ficam fora do texto.
 - **202/23** e **457/23** — `504` do gateway do portal depois de ~88 s. É do lado do servidor; não há
   o que fazer daqui.
 
